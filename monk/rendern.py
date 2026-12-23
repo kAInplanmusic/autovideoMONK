@@ -14,7 +14,7 @@ import numpy as np
 
 from . import MonkFehler
 from . import effekte as ef
-from .ff import ffmpeg, filter_da, kodierer, xfades
+from .ff import ffmpeg, filter_da, kodierer, option_da, xfades
 from .musik import lade
 
 SR = 48000
@@ -163,7 +163,7 @@ def ton(projekt, clips, plan, ziel):
     lufs = lautheit(*ein_args)[0]
     gain = -14.0 - lufs if lufs > -60 else 0.0
     for _ in range(3):
-        ffmpeg("-v", "error", *ein_args, "-af", f"volume={gain:.3f}dB,aresample=192000,alimiter=limit=0.82:attack=3:release=60:level=0:latency=1,aresample={SR}",
+        ffmpeg("-v", "error", *ein_args, "-af", f"volume={gain:.3f}dB,aresample=192000,{_begrenzer(n / SR)},aresample={SR}",
                "-ar", SR, "-c:a", "pcm_s24le", ziel)
         ist = lautheit("-i", ziel)[0]
         if lufs <= -60 or abs(ist + 14) < .3:
@@ -171,6 +171,12 @@ def ton(projekt, clips, plan, ziel):
         gain += max(-3, min(3, -14 - ist))
     roh.unlink()
     return ziel
+
+
+def _begrenzer(dauer):
+    """Fängt Spitzen ab. Er verzögert um seine Anstiegszeit (3 ms). Ältere FFmpeg-Versionen gleichen das nicht selbst aus."""
+    g = "alimiter=limit=0.82:attack=3:release=60:level=0"
+    return g + ":latency=1" if option_da("alimiter", "latency") else f"apad=pad_dur=0.02,{g},atrim=start=0.003:duration={dauer:.6f},asetpts=PTS-STARTPTS"
 
 
 def lautheit(*ein):

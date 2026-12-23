@@ -83,7 +83,7 @@ def messbild(video, zeit, ziel):
     g = "scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv444p"
     ffmpeg("-v", "error", "-ss", zeit, "-i", video, "-frames:v", 1, "-filter_complex",
            f"[0:v]split=3[q1][q2][q3];[q1]{g},split=3[a][e][f];[q2]scale=640:360,setsar=1,split=2[b][d];[q3]scale=640:360,setsar=1,format=yuv444p[c];[b]format=gbrp,waveform=mode=column:display=parade:components=7:intensity=0.2:graticule=green,scale=640:360,format=yuv444p[w];"
-           "[c]vectorscope=mode=color3:graticule=color:flags=name,scale=360:360,pad=640:360:140:0,geq=lum='if(lt(abs((X-320)*0.835+(Y-180)*0.55),1)*lt(Y,180)*lt(hypot(X-320,Y-180),165),200,lum(X,Y))':cb='cb(X,Y)':cr='cr(X,Y)',format=yuv444p[v];"
+           "[c]vectorscope=mode=color3:graticule=color:flags=name,scale=360:360,pad=640:360:140:0,geq=lum='if(lt(abs((X-320)*0.839-(Y-180)*0.545),1)*lt(Y,180)*lt(hypot(X-320,Y-180),165),200,lum(X,Y))':cb='cb(X,Y)':cr='cr(X,Y)',format=yuv444p[v];"
            "[d]format=gbrp,histogram=display_mode=overlay:levels_mode=logarithmic,scale=640:360,format=yuv444p[h];"
            "[e]format=gray,format=yuv444p,pseudocolor=preset=turbo,format=yuv444p[x];"
            "[f]geq=lum='if(gt(lum(X,Y),235)*lt(mod(X+Y,12),6),16,lum(X,Y))':cb='cb(X,Y)':cr='cr(X,Y)'[z];"

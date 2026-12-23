@@ -137,7 +137,10 @@ def test_formate(ordner, fmt, b, h):
 def test_hochkant_und_gedreht_in_querformat(tmp_path):
     ff("-f", "lavfi", "-i", "testsrc2=s=180x320:r=30:d=9", tmp_path / "hoch.mp4")
     ff("-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=9", tmp_path / "x.mp4")
-    ff("-display_rotation", 90, "-i", tmp_path / "x.mp4", "-c", "copy", tmp_path / "gedreht.mp4")
+    try:
+        ff("-display_rotation", 90, "-i", tmp_path / "x.mp4", "-c", "copy", tmp_path / "gedreht.mp4")
+    except subprocess.CalledProcessError:       # FFmpeg vor Version 6
+        ff("-i", tmp_path / "x.mp4", "-c", "copy", "-metadata:s:v", "rotate=90", tmp_path / "gedreht.mp4")
     (tmp_path / "x.mp4").unlink()
     assert cli.main(["mach", str(tmp_path), "6 Sekunden mit weichen Übergängen", "--format", "16:9", "--vorschau"]) in (0, 3)
     clips, _ = material.einlesen(Projekt(tmp_path))
@@ -381,3 +384,15 @@ def test_abgebrochener_lauf_hinterlaesst_nichts(ordner):
     rest.write_bytes(b"x")
     cli.main(["zeig", str(ordner)])
     assert not rest.exists()
+
+
+def test_begrenzer_verzoegert_den_ton_in_keiner_ffmpeg_version(tmp_path, monkeypatch):
+    klick(tmp_path / "k.wav", 120, 6)
+    a = musik.lade(tmp_path / "k.wav", 48000)
+    for neu in {rendern.option_da("alimiter", "latency"), False}:
+        monkeypatch.setattr(rendern, "option_da", lambda *_: neu)
+        ff("-i", tmp_path / "k.wav", "-af", f"aresample=192000,volume=6dB,{rendern._begrenzer(len(a) / 48000)},aresample=48000", tmp_path / "b.wav")
+        b = musik.lade(tmp_path / "b.wav", 48000)
+        assert abs(len(a) - len(b)) <= 2
+        k = np.correlate(b[11000:37000], a[11500:36500], "valid")
+        assert abs(int(k.argmax()) - 500) <= 5

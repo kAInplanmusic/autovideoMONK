@@ -25,6 +25,12 @@ def filter_da(name):
 
 
 @functools.lru_cache(maxsize=None)
+def option_da(filter, option):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-h", f"filter={filter}"], capture_output=True, text=True)
+    return any(z.split()[:1] == [option] for z in r.stdout.splitlines())
+
+
+@functools.lru_cache(maxsize=None)
 def xfades():
     r = subprocess.run(["ffmpeg", "-hide_banner", "-h", "filter=xfade"], capture_output=True, text=True)
     return frozenset(z.split()[0] for z in r.stdout.splitlines() if len(z.split()) > 1 and z.startswith("     "))
