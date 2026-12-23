@@ -13,6 +13,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import threading
 import unicodedata
 from pathlib import Path
@@ -139,7 +140,8 @@ class Sichtung:
 class Gespraech:
     def __init__(self, ordner=None, ohne_modell=False, gefuehrt=False, ein=None, aus=None, oeffne=None):
         self._ein = ein or self._eingabe
-        self._aus = aus or (lambda t="": print(t, flush=True))
+        bildschirm = sys.stdout     # fest merken: beim Bauen zeigt sys.stdout auf _Kurz, das wieder hierher schreibt
+        self._aus = aus or (lambda t="": print(t, file=bildschirm, flush=True))
         self._oeffne = oeffne or self._oeffnen
         self.ordner, self.ohne = ordner, ohne_modell
         self.frei = bool(os.environ.get("MONK_LLM_URL")) and not gefuehrt

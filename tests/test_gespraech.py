@@ -212,3 +212,16 @@ def test_auch_der_ersatz_wird_geprueft(ordner):
         ("Drache.*nicht sicher", "Trotzdem versuchen"), ("dazwischen", "los"), ("Was soll anders", "ende"),
     ])
     assert [s["suche"] for s in plan_von(ordner)["auftrag"]["szenen"]] == ["rot", "Drache"]
+
+
+def test_als_echtes_programm_ohne_ersetzte_ausgabe(ordner):
+    """Alle anderen Tests ersetzen Ein- und Ausgabe. Dieser startet monk so, wie ein Mensch es tut, bis nach der Note."""
+    import subprocess
+    import sys
+    for f in ordner.rglob("*.wav"):
+        f.unlink()                                          # ohne Musik gibt es sicher eine Hinweiszeile
+    antworten = "Reel, 6 Sekunden, am Anfang rot\nlos\nSzene 1 raus\nfertig\n\n4 Tempo super\n"
+    r = subprocess.run([sys.executable, "-m", "monk.cli", "start", str(ordner), "--ohne-bildmodell"], input=antworten, capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and "Traceback" not in r.stderr, r.stderr[-1500:]
+    assert "Dein Video:" in r.stdout and "Bis zum nächsten Video" in r.stdout
+    assert [b for b in gd.lade()["belege"] if b["quelle"] == "note"]
