@@ -73,15 +73,52 @@ def _urteil(p, clips, plan, augen, vorschau):
     return _fertig(p, clips, plan, vorschau)
 
 
-def _fertig(p, clips, plan, vorschau):
+def _gestaltung(au, a):
+    """Schalter --stil, --filter, --uebergang, --lut, --angleichen in den Auftrag übernehmen."""
+    from . import effekte as ef
+    if a.stil:
+        ef.wende_stil_an(au, ef.finde(ef.STIL, a.stil, "Stil"))
+    if a.regie:
+        k = a.regie.strip().lower()
+        n = next((x for x, (name, _, _) in ef.REGIE.items() if k == x or k == name.lower() or k == name.lower().split()[-1]), None)
+        if n is None:
+            raise MonkFehler(f"Handschrift \"{a.regie}\" kenne ich nicht. Vorhanden: {', '.join(ef.REGIE)}")
+        ef.wende_regie_an(au, n)
+    if au.get("regie"):
+        name, _, dreh = ef.REGIE[au["regie"]]
+        melde(f"Handschrift nach {name}, nur im Schnitt angedeutet. Beim Dreh hilft: {dreh}")
+    for f in a.filter or []:
+        n, _, v = f.partition(":")
+        if n.strip().lower() in ("aus", "keine"):
+            au["filter"] = []
+            continue
+        try:
+            v = float(v.replace(",", ".")) if v else .5
+        except ValueError:
+            raise MonkFehler(f"Stärke muss eine Zahl von 0 bis 1 sein: {f}")
+        n = ef.finde(ef.FILTER, n, "Filter")
+        au["filter"] = [x for x in au.get("filter", []) if x[0] != n] + ([[n, min(1, v)]] if v > 0 else [])
+    if a.lut is not None:
+        au["lut"] = a.lut or None
+    if a.angleichen:
+        au["farbangleich"] = True
+
+
+def _fertig(p, clips, plan, vorschau, ziel="standard"):
     from . import pruefen, rendern, timeline
+    from .effekte import filterkette
+    from .plan import pruefe
+    fehler = pruefe(plan, clips)                         # Fehler melden, bevor eine neue Version entsteht
+    if fehler:
+        raise MonkFehler("Der Schnittplan ist fehlerhaft:\n- " + "\n- ".join(fehler))
+    filterkette(plan["auftrag"].get("filter", []))
     pfad = p.plan_speichern(plan)
-    video = rendern.rendere(p, clips, plan, vorschau, melde)
+    video = rendern.rendere(p, clips, plan, vorschau, melde, ziel)
     b = pruefen.pruefe_video(p, plan, video, _musikdaten(p, plan))
     exporte = timeline.exportiere(p, plan, clips)
     for x in b["punkte"]:
         print(f"  {'ok    ' if x['ok'] else 'FEHLER'} {x['was']}: {x['wert']}")
-    for h in plan["hinweise"] + b["hinweise"]:
+    for h in plan.setdefault("hinweise", []) + b["hinweise"]:
         print(f"  Hinweis: {h}")
     print(f"\nVideo:       {video}\nKontaktbogen: {b['bogen']}\nPlan:        {pfad}\nTimeline:    {exporte[0]}")
     p.pfad("berichte", f"bericht_v{plan['version']:03}.json").write_text(
@@ -119,6 +156,10 @@ def mach(a):
     if a.titel is not None:
         au["titel"] = a.titel or None
     au["musik_ab"] = a.musik_ab
+    _gestaltung(au, a)
+    if a.uebergang:
+        from . import effekte as ef
+        au["uebergang"] = "schnitt" if a.uebergang.lower() in ("schnitt", "keiner") else ef.finde(ef.UEBERGANG, a.uebergang, "Übergang")
     f, hinweis = _musik_wahl(p, a.musik or au["musik"])
     if f:
         melde(f"Höre {f.name} ...")
@@ -127,9 +168,11 @@ def mach(a):
         m = musik.ohne_musik(au["dauer_s"] or min(60.0, max(8.0, sum(c.info["dauer"] for c in clips) * .8)))
         if any(c.info["ton"] for c in clips):
             au["originalton"] = True
+    notizen = _erfahrung(p, clips, m, au, a, text)
     print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], False) and (k[:6] != "tempo_" or v != 1)}, ensure_ascii=False))
     plan = pl.baue(clips, m, au, augen, regel.lade())
     plan["text"] = text
+    plan["erfahrung"] = notizen
     plan["musik"]["datei"] = p.rel(f) if f else None
     plan["hinweise"] = probleme + ([hinweis] if hinweis else []) + ([] if f else ["Keine Musik im Ordner, nutze den Originalton."]) + plan["hinweise"]
     if f and not m["takt_sicher"]:
@@ -146,8 +189,102 @@ def mach(a):
             r = r if neu is None else neu
         except MonkFehler as f:       # das fertige Video von oben bleibt gültig
             print(f"Hinweis: {f}")
+    print("Bewerten: monk bewerte ORDNER 1-5 \"was gut oder schlecht war\"")
     print(f"Fertig nach {time.time() - t0:.0f} s.")
     return r
+
+
+def _keine_szene(nr, plan):
+    raise MonkFehler(f"Szene {nr} gibt es nicht. Der Plan hat {len(plan['plaetze'])} Szenen.")
+
+
+def _erfahrung(p, clips, m, au, a, text):
+    """Füllt nur, was der Nutzer offen gelassen hat, mit dem, was sich bei dieser Art Video bewährt hat."""
+    from . import gedaechtnis as gd
+    fmt = au["format"] or ("9:16" if sum(c.info["hoehe"] > c.info["breite"] for c in clips) > .6 * len(clips) else "16:9")
+    dauer = min(au["dauer_s"] or 60, m["dauer"])
+    k, g = gd.kontext(au, dauer, fmt, a.art, text), gd.lade()
+    gesetzt = {d for d, ja in (("tempo", au["tempo"] != 1 or au["ein_take"]), ("einstieg", au["tempo_anfang"] != 1 or au["ein_take"]),
+                               ("uebergang", au["uebergang"] != "schnitt" or a.uebergang or "schnitt" in text.lower()), ("look", au["filter"] or au["stil"] or au.get("lut") or a.filter)) if ja}
+    if au["stil"] or au["regie"]:
+        gesetzt |= {"tempo", "uebergang"}
+    wahl, gruende, versuch = gd.empfehle(g, k, gesetzt, a.sicher) if not a.ohne_erfahrung else (dict(gd.STANDARD), [], None)
+    if "tempo" not in gesetzt:
+        au["tempo"] = gd.OPTIONEN["tempo"][wahl["tempo"]]
+    if "einstieg" not in gesetzt:
+        au["tempo_anfang"] = gd.OPTIONEN["einstieg"][wahl["einstieg"]]
+    if "uebergang" not in gesetzt:
+        au["uebergang"] = wahl["uebergang"]
+    if "look" not in gesetzt:
+        au["filter"] = [list(f) for f in gd.OPTIONEN["look"][wahl["look"]]]
+    print(f"Videoart: {gd.k_text(k)}")
+    for t in gruende:
+        print("  " + t)
+    for n in gd.notizen(g, k):
+        print(f"  Merksatz: {n['text']}")
+    return {"kontext": k, "wahl": _wahl_von(au), "versuch": versuch}
+
+
+def _wahl_von(au):
+    """Was wirklich im Video steckt, in den Stufen des Gedächtnisses. Unbekanntes bleibt None und wird nicht bewertet."""
+    from . import gedaechtnis as gd
+    return {"tempo": gd.stufe("tempo", au["tempo"]), "einstieg": gd.stufe("einstieg", au.get("tempo_anfang", 1)),
+            "uebergang": au["uebergang"] if au["uebergang"] in gd.OPTIONEN["uebergang"] else None, "look": gd.look_von(au.get("filter", []))}
+
+
+def bewerte(a):
+    from . import gedaechtnis as gd
+    from .projekt import Projekt
+    p = Projekt(a.ordner)
+    worte = list(a.urteil)
+    note = None
+    if worte and re.fullmatch(r"[1-5](?:/5)?", worte[0]):
+        note = int(worte.pop(0)[0])
+    elif worte and re.fullmatch(r"\d+(?:/\d+)?", worte[0]):
+        raise MonkFehler("Die Note geht von 1 (schlecht) bis 5 (super).")
+    g, plan = gd.lade(), p.plan_laden(a.version)
+    noten = gd.bewerte(g, p.wurzel, plan, note, " ".join(worte))
+    gd.speichere(g)
+    print(f"Gemerkt für: {gd.k_text(plan['erfahrung']['kontext'])}")
+    for d, n in noten.items():
+        w = plan["erfahrung"]["wahl"].get(d)
+        if w:
+            print(f"  {gd.NAME[d]} \"{w}\": Note {n:.0f}")
+    return 0
+
+
+def vorbild(a):
+    from . import gedaechtnis as gd
+    g = gd.lade()
+    v, k = gd.vorbild(g, Path(a.video).expanduser(), " ".join(a.grund), a.art, a.schlecht, melde)
+    gd.speichere(g)
+    print(f"Vermessen: {v['dauer']} s, {v['schnitte']} Schnitte, im Mittel {v['laenge_im_mittel']} s je Einstellung"
+          + (f", {v['auf_dem_schlag']:.0%} der Schnitte auf dem Schlag" if v["auf_dem_schlag"] is not None else ""))
+    print(f"Farben: Sättigung {v['saettigung']}, Kontrast {v['kontrast']}, Wärme {v['waerme']}")
+    print("Eingeordnet als: " + ", ".join(f"{gd.NAME[d]} {o}" for d, o in v["wahl"].items()) + f"\nGemerkt für: {gd.k_text(k)}. Das Video selbst wird nicht gespeichert.")
+    return 0
+
+
+def merke(a):
+    from . import gedaechtnis as gd
+    g = gd.lade()
+    n = gd.merke(g, " ".join(a.text), a.art)
+    gd.speichere(g)
+    print(f"Gemerkt als Nr. {n}.")
+    return 0
+
+
+def gedaechtnis(a):
+    from . import gedaechtnis as gd
+    g = gd.lade()
+    if a.vergiss is not None:
+        vorher = len(g["notizen"])
+        g["notizen"] = [n for n in g["notizen"] if n["nr"] != a.vergiss]
+        if len(g["notizen"]) == vorher:
+            raise MonkFehler(f"Merksatz Nr. {a.vergiss} gibt es nicht.")
+        gd.speichere(g)
+    print(gd.als_text(g), end="")
+    return 0
 
 
 def _nummern(texte):
@@ -156,7 +293,8 @@ def _nummern(texte):
 
 def deute_aenderung(text):
     """Einfache deutsche Änderungswünsche -> feste Felder. Unverstandenes wird gemeldet, nie geraten."""
-    e = {"weg": [], "tausche": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "offen": []}
+    from . import auftrag, effekte as ef
+    e = {"weg": [], "tausche": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "stil": None, "filter": [], "uebergang": None, "effekt": [], "offen": []}
     for m in list(re.finditer(r"titel[^\"„“»]{0,20}[\"„“»]([^\"“”«]+)[\"“”«]", text, re.I)):
         e["titel"] = m[1].strip()
         text = text.replace(m[0], "")
@@ -172,6 +310,19 @@ def deute_aenderung(text):
         if re.search(r"szenen?\s*\d", k) and re.search(r"\b(raus|weg|entfern\w*|lösch\w*|tausch\w*|austausch\w*|ersetz\w*|andere\w*|anders|doof|schlecht|doppelt|unscharf|verwackelt|dunkel)\b", k):
             e["weg"] += _nummern([k])
             continue
+        eff, rest = ef.im_text(ef.SZENENEFFEKT, k)
+        if eff and re.search(r"szene\s*\d+", rest):
+            e["effekt"] += [(n, eff[0]) for n in _nummern([rest])]
+            continue
+        a = auftrag.regeln(s.strip())
+        if a["stil"] or a["filter"] or a["uebergang"] != "schnitt" or a["farbangleich"]:
+            nr = re.search(r"szene\s*(\d+)", k)
+            e["stil"] = a["stil"] or e["stil"]
+            e["filter"] += [] if a["stil"] else [(int(nr[1]) if nr else None, *x) for x in a["filter"]]
+            e["angleichen"] = a["farbangleich"]
+            if a["uebergang"] != "schnitt":
+                e["uebergang"] = (int(nr[1]) if nr else None, a["uebergang"])
+            continue
         f = 1.4 if re.search(r"schneller|flotter|dynamischer|kürzere", k) else .65 if re.search(r"ruhiger|langsamer|gemütlicher|längere", k) else None
         if f:
             e["anfang_tempo" if re.search(r"anfang|beginn|einstieg|intro", k) else "ende_tempo" if re.search(r"ende|schluss|finale", k) else "tempo"] = f
@@ -181,7 +332,7 @@ def deute_aenderung(text):
 
 
 def aendere(a):
-    from . import material, plan as pl, regel
+    from . import effekte as ef, material, plan as pl, regel
     from .projekt import Projekt
     p = Projekt(a.ordner)
     plan = p.plan_laden(a.version)
@@ -191,14 +342,55 @@ def aendere(a):
     e["tempo"] = a.tempo or e["tempo"]
     if a.titel is not None:
         e["titel"] = a.titel
+    e["effekt"] += [(int(n), None if t.lower() in ("aus", "keiner") else ef.finde(ef.SZENENEFFEKT, t, "Effekt")) for n, t in a.effekt or []]
+    if a.uebergang:
+        *nr, n = a.uebergang
+        if len(a.uebergang) > 2:
+            raise MonkFehler("--uebergang erwartet NAME oder NR NAME")
+        e["uebergang"] = (int(nr[0]) if nr else None, "schnitt" if n.lower() in ("schnitt", "keiner") else ef.finde(ef.UEBERGANG, n, "Übergang"))
+    from .auftrag import LEER
+    au = plan["auftrag"] = {**json.loads(json.dumps(LEER)), **plan["auftrag"]}      # Pläne aus älteren Versionen ergänzen
+    a.stil = a.stil or e["stil"]
+    a.angleichen = a.angleichen or e.get("angleichen", False)
+    if a.regie:
+        raise MonkFehler("Eine Handschrift ändert den ganzen Schnitt. Bitte neu bauen: monk mach ORDNER \"...\" --regie " + a.regie)
+    look = bool(a.stil or a.filter or a.lut is not None or a.angleichen or e["filter"] or e["uebergang"] or e["effekt"])
     if e["offen"]:
         print("Nicht verstanden und deshalb NICHT geändert: " + " | ".join(e["offen"]))
-    if not (e["weg"] or e["tausche"] or e["tempo"] or e["anfang_tempo"] or e["ende_tempo"] or e["titel"] is not None or a.neu):
+    if not (e["weg"] or e["tausche"] or e["tempo"] or e["anfang_tempo"] or e["ende_tempo"] or e["titel"] is not None or a.neu or look):
         raise MonkFehler("Keine Änderung erkannt. Beispiele: \"Szene 7 raus\", \"statt Szene 3 die Drehbank\", \"Anfang ruhiger\", \"insgesamt schneller\", \"Titel \"Neu\"\"")
     augen = _augen(a.ohne_bildmodell)
     clips, _ = material.einlesen(p, augen, melde)
     r, m = regel.lade(), _musikdaten(p, plan)
     plan["hinweise"] = []
+    vorher = _wahl_von(au)
+    platz = lambda nr: plan["plaetze"][nr - 1] if 1 <= nr <= len(plan["plaetze"]) else _keine_szene(nr, plan)
+    if look:
+        if a.stil:       # neuer Stil ersetzt den alten vollständig
+            au.update(filter=[], balken=None)
+            tempo, art = au["tempo"], au["uebergang"]
+            au.update(uebergang="schnitt")
+        _gestaltung(au, a)
+        if a.stil:
+            au["tempo"] = tempo       # Szenenlängen bleiben, sonst gingen Handkorrekturen verloren
+            neu, au["uebergang"] = au["uebergang"], art
+            e["uebergang"] = e["uebergang"] or (None, neu)
+        for nr, n, v in e["filter"]:
+            if nr is None:
+                au["filter"] = [x for x in au.get("filter", []) if x[0] != n] + [[n, v]]
+            else:
+                s = platz(nr)
+                s["filter"] = [x for x in s.get("filter") or [] if x[0] != n] + [[n, v]]
+        if e["uebergang"]:
+            nr, n = e["uebergang"]
+            for s in ([platz(nr)] if nr else plan["plaetze"][1:]):
+                s["uebergang"] = n if nr or n == "schnitt" or s["bis"] - s["von"] > max(.6, 2.2 * ef.UEBERGANG[n][1]) * plan["fps"] else "schnitt"
+            if nr is None:
+                au["uebergang"] = n
+        for nr, n in e["effekt"]:
+            s = platz(nr)
+            s["effekt"], s["originalton"] = n, bool(s["originalton"] and n in (None, "blitz"))
+        pl._farbangleich(plan, {c.name: c for c in clips})
     if e["titel"] is not None:
         plan["auftrag"]["titel"] = e["titel"] or None
     if e["tempo"] or e["anfang_tempo"] or e["ende_tempo"] or a.neu:
@@ -217,6 +409,15 @@ def aendere(a):
         pl.tausche(plan, e["weg"], clips, m, augen, regel=r)
     for n, t in e["tausche"]:
         pl.tausche(plan, [n], clips, m, augen, suche=t, regel=r)
+    if plan.get("erfahrung"):
+        from . import gedaechtnis as gd
+        g, nachher = gd.lade(), _wahl_von(au)
+        for d in nachher:
+            if vorher[d] and nachher[d]:
+                gd.korrektur(g, p.wurzel, plan, d, vorher[d], nachher[d])
+        if vorher != nachher:
+            gd.speichere(g)
+        plan["erfahrung"].update(wahl=nachher, versuch=None)
     return _fertig(p, clips, plan, a.vorschau)
 
 
@@ -265,11 +466,77 @@ def suche(a):
 
 def render(a):
     from . import material
+    from .projekt import Projekt, lies_json
+    p = Projekt(a.ordner)
+    plan = lies_json(a.plan, "Plandatei") if a.plan else p.plan_laden(a.version)
+    clips, _ = material.einlesen(p, None, melde)
+    return _fertig(p, clips, plan, a.vorschau, a.ziel)
+
+
+def _video(p, plan):
+    alle = sorted((p.eigen / "fertig").glob(f"*_v{plan['version']:03}*.m*"), key=lambda f: f.stat().st_mtime)
+    if not alle:
+        raise MonkFehler("Von dieser Fassung gibt es noch kein Video.")
+    return alle[-1]
+
+
+def messbild(a):
+    from . import handwerk
     from .projekt import Projekt
     p = Projekt(a.ordner)
-    plan = json.loads(Path(a.plan).read_text(encoding="utf-8")) if a.plan else p.plan_laden(a.version)
-    clips, _ = material.einlesen(p, None, melde)
-    return _fertig(p, clips, plan, a.vorschau)
+    plan = p.plan_laden(a.version)
+    z = a.zeit
+    if a.szene:
+        s = plan["plaetze"][a.szene - 1] if 1 <= a.szene <= len(plan["plaetze"]) else _keine_szene(a.szene, plan)
+        z = (s["von"] + s["bis"]) / 2 / plan["fps"]
+    ziel = p.pfad("boegen", f"messbild_v{plan['version']:03}_{z:.1f}s.png")
+    print(f"Messbild: {handwerk.messbild(_video(p, plan), z, ziel)}")
+    return 0
+
+
+def sichern(a):
+    from . import handwerk
+    n, liste = handwerk.sichere(a.quelle, a.ziel, melde)
+    print(f"{n} Dateien kopiert und geprüft.\nPrüfsummen: {liste}\nSpäter nachprüfen: cd \"{liste.parent}\" && sha256sum -c pruefsummen.sha256")
+    return 0
+
+
+def archiv(a):
+    from . import handwerk
+    from .projekt import Projekt
+    p = Projekt(a.ordner)
+    n, liste = handwerk.archiviere(p, p.plan_laden(a.version), a.ziel, melde)
+    print(f"{n} Dateien archiviert und geprüft.\nPrüfsummen: {liste}")
+    return 0
+
+
+def shotlist(a):
+    from . import auftrag, handwerk, material
+    from .projekt import Projekt
+    p, augen = Projekt(a.ordner), _augen(a.ohne_bildmodell)
+    clips, _ = material.einlesen(p, augen, melde)
+    au, _ = auftrag.verstehe(" ".join(a.auftrag), material.etiketten(clips, augen), [], melde)
+    if not au["szenen"]:
+        raise MonkFehler("Im Auftrag stehen keine Bildwünsche. Beispiel: \"am Anfang die Werkstatt, dann Funken, am Ende das Ergebnis\"")
+    ziel = p.pfad("shotlist.csv")
+    for z in handwerk.shotlist(p, clips, au, augen, ziel):
+        print(f"  {z['status']:10} {z['bild']}" + (f"  ({z['beste_stelle']})" if z["beste_stelle"] else ""))
+    print(f"Shotlist: {ziel}")
+    return 0
+
+
+def katalog(a):
+    from . import katalog as kat
+    treffer = kat.suche(" ".join(a.begriff))
+    if not treffer:
+        raise MonkFehler("Dazu steht nichts im Katalog.")
+    gruppe = None
+    for e in treffer:
+        if e["gruppe"] != gruppe:
+            gruppe = e["gruppe"]
+            print(f"\n{gruppe}")
+        print(f"  [{e['art']}] {e['name']}: {e['text']}")
+    return 0
 
 
 def lerne(a):
@@ -341,6 +608,12 @@ def main(argv=None):
         x = u.add_parser(name, help=hilfe, description=hilfe)
         x.set_defaults(f=f)
         return x
+    def look(x):
+        x.add_argument("--stil", metavar="NAME", help="z. B. cinematic, vhs, doku (alle: monk katalog Stil)")
+        x.add_argument("--regie", metavar="NAME", help="Schnitt-Handschrift, z. B. tarkowski, godard (alle: monk katalog Handschrift)")
+        x.add_argument("--filter", action="append", metavar="NAME[:STÄRKE]", help="Stärke 0 bis 1, mehrfach möglich; \"aus\" entfernt alle")
+        x.add_argument("--lut", metavar="DATEI", help=".cube-Datei im Projektordner")
+        x.add_argument("--angleichen", action="store_true", help="Helligkeit und Farbstich der Szenen angleichen")
     ohne = lambda x: x.add_argument("--ohne-bildmodell", action="store_true", help="nur Dateinamen, Schärfe und Bewegung nutzen")
     x = neu("mach", mach, "Aus Ordner und Auftrag ein fertiges Video machen")
     x.add_argument("ordner")
@@ -354,6 +627,11 @@ def main(argv=None):
     x.add_argument("--titel")
     x.add_argument("--musik", help="Teil des Dateinamens")
     x.add_argument("--musik-ab", type=float, metavar="SEKUNDE", help="Startstelle im Song")
+    x.add_argument("--uebergang", metavar="NAME")
+    x.add_argument("--art", help="Videoart fürs Gedächtnis, z. B. \"tattoo-reel\"")
+    x.add_argument("--sicher", action="store_true", help="nur Bewährtes, kein Versuch")
+    x.add_argument("--ohne-erfahrung", action="store_true", help="Gedächtnis nicht benutzen")
+    look(x)
     x.add_argument("--vorschau", action="store_true", help="klein und schnell")
     x.add_argument("--nur-plan", action="store_true")
     x.add_argument("--zweiter-blick", action="store_true", help="Bildmodell über MONK_LLM_URL prüft den Schnitt (Standbilder verlassen den Rechner)")
@@ -365,6 +643,9 @@ def main(argv=None):
     x.add_argument("--tausche", action="append", nargs=2, metavar=("NR", "BILD"))
     x.add_argument("--tempo", type=float, help="Faktor, z. B. 1.3 = schneller")
     x.add_argument("--titel")
+    x.add_argument("--effekt", action="append", nargs=2, metavar=("NR", "NAME"), help="z. B. 5 zeitlupe; \"aus\" entfernt")
+    x.add_argument("--uebergang", nargs="+", metavar="[NR] NAME", help="für alle Szenen oder nur vor Szene NR")
+    look(x)
     x.add_argument("--neu", action="store_true", help="alles neu auswählen")
     x.add_argument("--version", type=int, help="von dieser Planversion ausgehen")
     x.add_argument("--vorschau", action="store_true")
@@ -385,8 +666,41 @@ def main(argv=None):
     x = neu("render", render, "Plan (auch von Hand bearbeitet) rendern")
     x.add_argument("ordner")
     x.add_argument("--plan", help="Pfad zu einer Plandatei")
+    x.add_argument("--ziel", default="standard", help="standard, youtube, social, klein, h265, av1, prores, archiv")
     x.add_argument("--version", type=int)
     x.add_argument("--vorschau", action="store_true")
+    x = neu("shotlist", shotlist, "Prüfen, welche gewünschten Bilder im Material fehlen")
+    x.add_argument("ordner")
+    x.add_argument("auftrag", nargs="+")
+    ohne(x)
+    x = neu("messbild", messbild, "RGB-Parade, Vektorskop, Histogramm, Falschfarben und Zebra zu einer Stelle")
+    x.add_argument("ordner")
+    x.add_argument("--zeit", type=float, default=1.0)
+    x.add_argument("--szene", type=int)
+    x.add_argument("--version", type=int)
+    x = neu("sichern", sichern, "Speicherkarte oder Ordner kopieren und jede Datei per Prüfsumme prüfen")
+    x.add_argument("quelle")
+    x.add_argument("ziel")
+    x = neu("archiv", archiv, "Projekt mit allen benutzten Quellen geprüft wegsichern")
+    x.add_argument("ordner")
+    x.add_argument("ziel")
+    x.add_argument("--version", type=int)
+    x = neu("bewerte", bewerte, "Video bewerten, damit das nächste besser wird")
+    x.add_argument("ordner")
+    x.add_argument("urteil", nargs="+", help='z. B. 4 "Tempo super, Übergänge nerven"')
+    x.add_argument("--version", type=int)
+    x = neu("vorbild", vorbild, "Aus einem Video lernen, das dir gefällt (Datei auf deinem Rechner)")
+    x.add_argument("video")
+    x.add_argument("grund", nargs="*", help="was daran gut ist und warum")
+    x.add_argument("--art", help="Videoart, für die es gelten soll")
+    x.add_argument("--schlecht", action="store_true", help="als abschreckendes Beispiel merken")
+    x = neu("merke", merke, "Merksatz fürs Gedächtnis")
+    x.add_argument("text", nargs="+")
+    x.add_argument("--art", help="gilt nur für diese Videoart")
+    x = neu("gedaechtnis", gedaechtnis, "Zeigen, was sich bei welcher Videoart bewährt hat")
+    x.add_argument("--vergiss", type=int, metavar="NR", help="Merksatz löschen")
+    x = neu("katalog", katalog, "Nachschlagen: Begriffe, Filter, Effekte, Stile und was davon ausführbar ist")
+    x.add_argument("begriff", nargs="*")
     x = neu("lerne", lerne, "Im Schnittprogramm korrigierte Timeline auswerten")
     x.add_argument("ordner")
     x.add_argument("timeline", help=".otio oder .xml")
@@ -399,7 +713,17 @@ def main(argv=None):
     from .auftrag import lade_einstellungen
     lade_einstellungen()
     try:
-        return a.f(a)
+        from .projekt import sperre
+        with sperre(getattr(a, "ordner", None)):
+            return a.f(a)
+    except BrokenPipeError:
+        return 0
+    except OSError as f:
+        if os.environ.get("MONK_DEBUG"):
+            raise
+        grund = {28: "Der Datenträger ist voll.", 13: "Keine Schreibrechte.", 30: "Der Datenträger ist schreibgeschützt."}.get(f.errno, str(f))
+        print(f"Fehler: {grund}" + (f" ({f.filename})" if f.filename else ""), file=sys.stderr)
+        return 2
     except MonkFehler as f:
         print(f"Fehler: {f}", file=sys.stderr)
         return 2

@@ -1,4 +1,6 @@
 """Projektordner: Quellen bleiben unberührt, alles Eigene liegt in <ordner>/autovideomonk/."""
+import contextlib
+import fcntl
 import json
 import os
 import re
@@ -10,6 +12,36 @@ VIDEO = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".mts", ".m2ts", ".mpg
 MUSIK = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".opus", ".wma", ".aif", ".aiff"}
 BILD = {".jpg", ".jpeg", ".png", ".heic", ".webp"}
 EIGEN = "autovideomonk"
+
+
+@contextlib.contextmanager
+def sperre(ordner):
+    """Zwei Läufe im selben Ordner würden sich die Fassungen überschreiben. Die Sperre endet auch bei Absturz von selbst."""
+    eigen = Path(ordner).expanduser() / EIGEN if ordner else None
+    if eigen is None or not eigen.parent.is_dir() or not os.access(eigen.parent, os.W_OK):
+        yield
+        return
+    eigen.mkdir(exist_ok=True)
+    with open(eigen / ".sperre", "w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise MonkFehler("In diesem Ordner arbeitet monk gerade schon. Bitte warten, bis der andere Lauf fertig ist.")
+        for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz")]:
+            rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe
+        yield
+
+
+def lies_json(pfad, was):
+    try:
+        d = json.loads(Path(pfad).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise MonkFehler(f"{was} fehlt: {pfad}")
+    except (ValueError, UnicodeDecodeError):
+        raise MonkFehler(f"{was} ist beschädigt oder kein gültiges JSON: {pfad}")
+    if not isinstance(d, dict):
+        raise MonkFehler(f"{was} hat das falsche Format: {pfad}")
+    return d
 
 
 class Projekt:
@@ -57,7 +89,7 @@ class Projekt:
         p = alle[-1] if version is None else self.eigen / "plaene" / f"plan_v{version:03}.json"
         if not p.exists():
             raise MonkFehler(f"Plan v{version} gibt es nicht. Vorhanden: {', '.join(x.stem[-3:] for x in alle)}")
-        return json.loads(p.read_text(encoding="utf-8"))
+        return lies_json(p, "Schnittplan")
 
     def plan_speichern(self, plan):
         alle = self.plaene()

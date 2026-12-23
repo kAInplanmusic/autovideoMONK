@@ -12,7 +12,7 @@ from . import MonkFehler
 from .ff import ffmpeg, sonde
 from .sehen import ETIKETTEN, Augen
 
-STAND = 4          # erhöhen, wenn sich die Sichtung ändert: alter Cache wird dann verworfen
+STAND = 5          # erhöhen, wenn sich die Sichtung ändert: alter Cache wird dann verworfen
 RASTER_FPS = 25
 RAND = 0.12        # Sicherheitsabstand zu Szenengrenzen in Sekunden
 
@@ -29,6 +29,7 @@ class Clip:
     bewegung: np.ndarray
     wackeln: np.ndarray
     kontrast: np.ndarray
+    farbe: np.ndarray
     vek: np.ndarray = field(default=None)
 
 
@@ -97,6 +98,7 @@ def _sichte(pfad, info, schritt):
     return dict(szenen=szenen, t=t,
                 schaerfe=np.array([cv2.Laplacian(g, cv2.CV_64F).var() for g in grau]),
                 hell=np.array([g.mean() for g in grau]), kontrast=np.array([g.std() for g in grau]),
+                farbe=bilder.reshape(n, -1, 3).mean(1),
                 bewegung=np.array([fenster(diff, z, np.median) for z in t]),
                 wackeln=np.array([fenster(ruck, z, np.mean) for z in t]),
                 klein=np.stack([cv2.resize(x, (224, 224), interpolation=cv2.INTER_AREA) for x in bilder]))
@@ -157,7 +159,7 @@ def einlesen(projekt, augen=None, melde=print):
             np.savez_compressed(tmp, **d)
             tmp.replace(ablage)
         clips.append(Clip(p, projekt.rel(p), i, d["szenen"].tolist(), d["t"], d["schaerfe"], d["hell"],
-                          d["bewegung"], d["wackeln"], d["kontrast"], d.get("vek") if augen is not None else None))
+                          d["bewegung"], d["wackeln"], d["kontrast"], d["farbe"], d.get("vek") if augen is not None else None))
     if not clips:
         raise MonkFehler("Kein Clip konnte gesichtet werden:\n" + "\n".join(probleme))
     return clips, probleme

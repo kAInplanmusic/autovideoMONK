@@ -1,0 +1,251 @@
+Brainstorming
+Ideenskizze
+Treatment
+Moodboard
+Referenzvideo
+Zielgruppe
+Kernbotschaft
+Storyline
+Konzeptpapier
+Projektumfang
+Zeitplan
+Budgetrahmen
+Drehbuch
+Storyboard
+Shotlist
+Szenenliste
+Drehplan
+Call Sheet
+Location Scouting
+Recce
+Casting
+Equipmentliste
+Akku-/Speicherplan
+Backup-Strategie
+Kamera-Setup
+Objektivwahl
+Brennweite
+Blende
+ISO
+Shutter
+Weißabgleich
+Belichtung
+Framing
+Bildkomposition
+Kamerabewegung
+Schwenk
+Dolly
+Gimbal
+Stativ
+Tonaufnahme
+Mikrofonierung
+Lavalier
+Lichtsetzung
+Key Light
+Fill Light
+Backlight
+Practical
+Diffusion
+Reflektor
+Farbtemperatur
+ND-Filter
+Zeitlupe
+Master Shot
+Close-up
+Wide Shot
+Medium Shot
+Over-the-Shoulder
+POV
+Establishing Shot
+Reaktion
+Take
+Setup
+B-Roll
+A-Roll
+Ingest
+Offloading
+Proxy-Erstellung
+DIT
+Checksumme
+Logging
+Marker
+Stringout
+Rough Cut
+Fine Cut
+Lock Cut
+J/L-Cut
+Color Correction
+Color Grading
+Primary Correction
+Secondary Correction
+LUT
+Scopes
+Waveform
+Vectorscope
+Histogramm
+Audio-Sync
+EQ
+Kompressor
+Render
+Export
+Queue
+Codec
+Container
+Bitrate
+VBR/CBR
+Auflösung
+Framerate
+Color Space
+Transcoding
+Master
+Color Lookup / LUT-Filter
+RGB Curves
+Color Balance
+Hue/Saturation
+Vibrance
+Exposure/Gamma
+Brightness/Contrast
+Levels
+Shadows/Highlights
+Black & White
+Sepia/Tint
+Bleach Bypass
+Cross-Process
+Film Grain
+Vignette
+Soft Glow
+Gaussian Blur
+Directional Blur
+Sharpen/Unsharp Mask
+Noise Reduction
+Chromatic Aberration
+Lens Distortion
+Deflicker
+Dehaze
+Duotone/Gradient Map
+Jump Cut
+Match Cut
+Cut on Action
+L-Cut
+J-Cut
+Smash Cut
+Hard Cut
+Whip-Pan-Cut
+Freeze Frame
+Speed Ramp
+Time Remap
+Reverse Clip
+Flash Frame
+Insert Cut
+Cutaway
+Reaction Cut
+Montage Cut
+Split Edit
+Cross-Cutting
+Rhythmic Cutting
+Elliptical Editing
+Continuity Cut
+Invisible Cut
+Sound-Bridge Cut
+Frame Hold
+Cinematic
+Documentary
+Corporate
+Commercial
+Music Video
+Vlog
+Travel
+Lifestyle
+Fashion
+Product
+Event
+Wedding
+Sports
+Action
+Horror
+Film Noir
+Retro/Vintage
+VHS
+Super 8
+Found Footage
+Mockumentary
+Experimental
+Minimalist
+Handheld/Verité
+One-Take
+Cross Dissolve
+Dip to Black
+Dip to White
+Dip to Color
+Fade In/Out
+Wipe
+Clock Wipe
+Iris Wipe
+Barn Door Wipe
+Push
+Slide
+Roll
+Flip
+Page Peel
+Zoom Transition
+Whip-Pan Transition
+Whip-Zoom Transition
+Spin Transition
+Glitch Transition
+Light Leak
+Film Burn
+Flash Transition
+Luma Wipe
+Gradient Wipe
+Morph Cut
+Color-Managed Workflow
+Scene-Referred vs. Display-Referred
+ACES
+IDT/ODT
+CDL – Color Decision List
+3D-LUT-Interpolation
+False Color
+Zebra
+RGB-Parade/Waveform
+Vectorscope/Skin-Tone-Line
+Chroma Subsampling
+Bit Depth
+Log vs. RAW
+Dual Native ISO
+Shutter Angle
+Genlock/Timecode
+Timecode Jam-Sync
+Offline/Online Editing
+Proxy-Workflow mit Checksumme
+Conform
+XML/AAF/EDL-Round-Trip
+Media Relinking
+Render Cache/Pre-Render
+Loudness Normalization nach LUFS/True Peak
+Audio-Phase-Alignment
+Aufmerksamkeit in Sekunde 1
+Kuleschow-Effekt
+Stille als Werkzeug
+Law of Two-and-a-Half (Walter Murch)
+Split-Screen, Desktop Montage
+Eine emotionale These je Video
+Stanley Kubrick
+Akira Kurosawa
+Alfred Hitchcock
+Orson Welles
+Federico Fellini
+Andrei Tarkowski
+Martin Scorsese
+Steven Spielberg
+Francis Ford Coppola
+David Lynch
+Hayao Miyazaki
+Werner Herzog
+Agnès Varda
+Bong Joon-ho
+David Fincher
+Yasujirō Ozu
+Ingmar Bergman
+Wong Kar-wai
+Denis Villeneuve
+Jean-Luc Godard

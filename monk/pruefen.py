@@ -52,7 +52,8 @@ def pruefe_video(projekt, plan, video, m):
     if sonde(video)["ton"]:
         r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", str(video)],
                            capture_output=True, text=True)
-        ab = abs(float(r.stdout.strip().strip(",")) - soll / fps) * 1000
+        lang = r.stdout.strip().strip(",")          # MKV nennt nur die Gesamtdauer
+        ab = abs((float(lang) if lang not in ("", "N/A") else sonde(video)["dauer"]) - soll / fps) * 1000
         punkte.append(("Tonlänge gleich Bildlänge", ab < 45, f"{ab:.0f} ms Unterschied"))
         i, tp = lautheit("-i", video)
         punkte.append(("Lautheit", i < -60 or -19 <= i <= -12.5, f"{i:.1f} LUFS, Spitze {tp:.1f} dBTP"))

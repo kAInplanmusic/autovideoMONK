@@ -1,0 +1,265 @@
+"""Bildfilter, Übergänge, Szeneneffekte und Stile. Jeder Eintrag hier ist ausführbar, siehe tests."""
+import re
+
+from . import MonkFehler
+from .ff import filter_da
+
+
+def _k(v, a, b):
+    """Stärke 0..1 auf den Bereich a..b abbilden"""
+    return round(a + (b - a) * v, 4)
+
+
+def _wert(k):
+    """Kurvenpunkt aus 'dunkel/hell'-Paaren"""
+    return "/".join(str(round(min(1, max(0, x)), 3)) for x in k)
+
+
+# Name: (Suchwörter, Kette aus Stärke v). {i} wird durch eine laufende Nummer ersetzt, damit Marken eindeutig bleiben.
+FILTER = {
+    "kurven": (["rgb curves", "kurven", "s-kurve"], lambda v: f"curves=master='0/0 {_wert((.25, .25 - .12 * v))} {_wert((.75, .75 + .12 * v))} 1/1'"),
+    "farbbalance": (["color balance", "farbbalance"], lambda v: f"colorbalance=rm={_k(v, 0, .2)}:bm={_k(v, 0, -.16)}"),
+    "saettigung": (["hue/saturation", "farbton/sättigung", "sättigung", "satte farben", "bunter"], lambda v: f"hue=s={_k(v, 1, 1.9)}"),
+    "entsaettigt": (["entsättigt", "blasse farben"], lambda v: f"hue=s={_k(v, 1, .15)}"),
+    "dynamik": (["vibrance", "dynamik der farben", "lebendige farben"], lambda v: f"vibrance=intensity={_k(v, 0, .9)}"),
+    "belichtung": (["exposure", "gamma", "exposure/gamma", "belichtung", "heller"], lambda v: f"eq=gamma={_k(v, 1, 1.6)}"),
+    "dunkler": (["dunkler"], lambda v: f"eq=gamma={_k(v, 1, .6)}"),
+    "kontrast": (["brightness/contrast", "kontrast", "mehr kontrast"], lambda v: f"eq=contrast={_k(v, 1, 1.5)}"),
+    "tonwerte": (["levels", "tonwerte", "tonwertkorrektur"], lambda v: "colorlevels=" + ":".join(f"{c}imin={_k(v, 0, .09)}:{c}imax={_k(v, 1, .88)}" for c in "rgb")),
+    "schatten_lichter": (["shadows/highlights", "schatten/lichter", "schatten aufhellen"], lambda v: f"curves=master='0/0 {_wert((.2, .2 + .13 * v))} {_wert((.8, .8 - .08 * v))} 1/1'"),
+    "schwarzweiss": (["black & white", "black and white", "schwarzweiß", "schwarz-weiß", "schwarz weiß", "s/w"], lambda v: "hue=s=0"),
+    "sepia": (["sepia", "sepia/tint", "tint"], lambda v: "colorchannelmixer=" + ":".join(f"{n}={_k(v, a, b)}" for n, a, b in (
+        ("rr", 1, .393), ("rg", 0, .769), ("rb", 0, .189), ("gr", 0, .349), ("gg", 1, .686), ("gb", 0, .168), ("br", 0, .272), ("bg", 0, .534), ("bb", 1, .131)))),
+    "bleichbad": (["bleach bypass", "bleichbad", "bleach"], lambda v: f"hue=s={_k(v, 1, .35)},eq=contrast={_k(v, 1, 1.45)}"),
+    "crossprocess": (["cross-process", "cross process", "crossentwicklung"], lambda v: f"curves=r='0/0 {_wert((.3, .3 - .1 * v))} {_wert((.7, .7 + .13 * v))} 1/1':g='0/0 {_wert((.7, .7 + .08 * v))} 1/1':b='0/{round(.16 * v, 3)} 1/{round(1 - .18 * v, 3)}'"),
+    "korn": (["film grain", "filmkorn", "korn", "körnung"], lambda v: f"noise=alls={round(_k(v, 2, 34))}:allf=t+u"),
+    "vignette": (["vignette"], lambda v: f"vignette=angle={_k(v, .25, 1.15)}"),
+    "gluehen": (["soft glow", "glow", "glühen", "weiches licht"], lambda v: f"format=gbrp,split=2[g{{i}}a][g{{i}}b];[g{{i}}b]gblur=sigma=18[g{{i}}c];[g{{i}}a][g{{i}}c]blend=all_mode=screen:all_opacity={_k(v, .1, .75)},format=yuv420p"),
+    "unschaerfe": (["gaussian blur", "unschärfe", "weichzeichner"], lambda v: f"gblur=sigma={_k(v, .5, 14)}"),
+    "bewegungsunschaerfe": (["directional blur", "bewegungsunschärfe", "gerichtete unschärfe"], lambda v: f"dblur=angle=0:radius={_k(v, 2, 40)}"),
+    "schaerfe": (["sharpen", "unsharp mask", "sharpen/unsharp mask", "schärfen", "nachschärfen", "schärfer"], lambda v: f"unsharp=5:5:{_k(v, .2, 1.8)}:5:5:0"),
+    "entrauschen": (["noise reduction", "entrauschen", "rauschen entfernen"], lambda v: f"hqdn3d={_k(v, 1, 9)}:{_k(v, 1, 7)}:{_k(v, 2, 12)}:{_k(v, 2, 9)}"),
+    "farbsaum": (["chromatic aberration", "chromatische aberration", "farbsaum", "rgb-versatz"], lambda v: f"rgbashift=rh={-round(_k(v, 1, 11))}:bh={round(_k(v, 1, 11))}"),
+    "objektiv": (["lens distortion", "linsenverzerrung", "tonnenverzerrung"], lambda v: f"lenscorrection=k1={_k(v, 0, -.32)}:k2=0:i=bilinear"),
+    "entflackern": (["deflicker", "entflackern", "flackern entfernen"], lambda v: f"deflicker=size={round(_k(v, 3, 15))}:mode=pm"),
+    "dunst_weg": (["dehaze", "dunst entfernen", "nebel entfernen"], lambda v: f"colorlevels=" + ":".join(f"{c}imin={_k(v, 0, .14)}" for c in "rgb") + f",unsharp=13:13:{_k(v, .1, .8)}:5:5:0,vibrance=intensity={_k(v, 0, .35)}"),
+    "duoton": (["duotone", "duotone/gradient map", "gradient map", "duoton", "verlaufsumsetzung"], lambda v: "hue=s=0,format=gbrp,curves=r='0/0.1 0.5/0.75 1/1':g='0/0.05 0.5/0.25 1/0.87':b='0/0.35 0.5/0.45 1/0.55',format=yuv420p"),
+    # Bausteine für Stile
+    "kino": (["teal and orange", "teal & orange", "kinofarben"], lambda v: f"colorbalance=rs={_k(v, 0, -.22)}:bs={_k(v, 0, .2)}:rh={_k(v, 0, .2)}:bh={_k(v, 0, -.2)}"),
+    "warm": (["wärmer", "warme farben"], lambda v: f"colorbalance=rm={_k(v, 0, .17)}:gm={_k(v, 0, .03)}:bm={_k(v, 0, -.2)}"),
+    "kuehl": (["kühler", "kalte farben", "kühle farben"], lambda v: f"colorbalance=rm={_k(v, 0, -.17)}:bm={_k(v, 0, .2)}"),
+    "verblasst": (["verblasst", "faded"], lambda v: f"curves=master='0/{round(.16 * v, 3)} 1/{round(1 - .1 * v, 3)}',hue=s={_k(v, 1, .7)}"),
+}
+
+# Name: (Suchwörter, Dauer in s, xfade-Übergang, Rückfall für ältere FFmpeg-Versionen)
+UEBERGANG = {
+    "weich": (["cross dissolve", "weiche blende", "überblendung", "überblendungen", "kreuzblende"], .4, "fade", None),
+    "schwarz": (["dip to black", "schwarzblende", "schwarzblenden", "über schwarz"], .6, "fadeblack", None),
+    "weiss": (["dip to white", "weißblende", "weißblenden", "über weiß"], .6, "fadewhite", None),
+    "farbe": (["dip to color", "farbblende"], .6, None, None),
+    "wischen": (["wipe", "wischblende", "wischblenden"], .5, "wipeleft", None),
+    "uhr": (["clock wipe", "uhrblende"], .6, "radial", None),
+    "iris": (["iris wipe", "irisblende", "kreisblende"], .5, "circleopen", None),
+    "tor": (["barn door wipe", "torblende"], .5, "vertopen", None),
+    "schieben": (["push"], .4, "slideleft", None),
+    "gleiten": (["slide"], .4, "coverleft", "slideleft"),
+    "rollen": (["roll"], .45, "slideup", None),
+    "klappen": (["flip"], .4, "squeezeh", None),
+    "zoom": (["zoom transition", "zoom-übergang", "zoom-übergänge"], .45, "zoomin", "circleopen"),
+    "reissschwenk": (["whip-pan transition", "whip-pan-cut", "whip-pan", "whip pan", "reißschwenk", "reißschwenks"], .28, "slideleft", None),
+    "reisszoom": (["whip-zoom transition", "whip-zoom", "reißzoom"], .32, "zoomin", "circleopen"),
+    "drehen": (["spin transition", "dreh-übergang", "dreh-übergänge"], .4, "fade", None),
+    "stoerung": (["glitch transition", "glitch", "glitch-übergang", "glitch-übergänge", "bildstörung"], .3, "hlslice", None),
+    "lichteinfall": (["light leak", "light leaks", "lichteinfall"], .7, "fade", None),
+    "filmbrand": (["film burn", "filmbrand"], .7, "fadewhite", None),
+    "blitz": (["flash transition", "blitz-übergang", "blitz-übergänge", "blitzübergänge"], .2, "fadewhite", None),
+    "luma": (["luma wipe", "luma-blende"], .5, "custom", None),
+    "verlauf": (["gradient wipe", "verlaufsblende"], .5, "smoothleft", None),
+}
+
+# Name: (Suchwörter, Quellbedarf als Vielfaches der Szenenlänge)
+SZENENEFFEKT = {
+    "zeitlupe": (["zeitlupe", "slow motion", "slowmotion", "slow-mo", "slowmo"], .5),
+    "zeitraffer": (["zeitraffer", "timelapse", "time-lapse"], 4.0),
+    "rampe": (["speed ramp", "speed ramps", "speedramp", "tempo-rampe", "tempo-rampen", "time remap"], 1.15),
+    "rueckwaerts": (["reverse clip", "rückwärts"], 1.0),
+    "standbild": (["freeze frame", "standbild", "eingefroren"], .12),
+    "haltebild": (["frame hold", "bild anhalten", "haltebild"], .6),
+    "blitz": (["flash frame", "blitzbild"], 1.0),
+}
+
+# Name: (Suchwörter, eindeutig?, Einstellungen). Nicht eindeutige Wörter zählen nur mit "Stil"/"Look" oder per Schalter.
+STIL = {
+    "cinematic": (["cinematic", "kino", "filmisch", "film"], False, dict(filter=[("kino", .45), ("kontrast", .3), ("korn", .15)], balken=2.39, tempo=.75)),
+    "doku": (["documentary", "doku", "dokumentarisch", "dokumentation", "reportage"], False, dict(tempo=.7, originalton=True, farbangleich=True)),
+    "firma": (["corporate", "firmenvideo", "business", "imagefilm"], False, dict(filter=[("belichtung", .12), ("dynamik", .2)], tempo=.8, uebergang="weich", farbangleich=True)),
+    "werbung": (["commercial", "werbung", "werbe"], False, dict(filter=[("dynamik", .45), ("schaerfe", .25), ("kontrast", .25)], tempo=1.25)),
+    "musikvideo": (["music video", "musikvideo"], False, dict(filter=[("kontrast", .35), ("dynamik", .3)], tempo=1.25)),
+    "vlog": (["vlog"], True, dict(filter=[("dynamik", .3), ("belichtung", .1)], tempo=1.1, originalton=True)),
+    "reise": (["travel", "reise", "urlaub"], False, dict(filter=[("dynamik", .5), ("warm", .3)], tempo=1.1, uebergang="reissschwenk", farbangleich=True)),
+    "lifestyle": (["lifestyle"], True, dict(filter=[("warm", .3), ("gluehen", .15)], tempo=.85, uebergang="weich")),
+    "mode": (["fashion", "mode"], False, dict(filter=[("bleichbad", .3), ("kontrast", .2)], tempo=1.3, uebergang="blitz")),
+    "produkt": (["product", "produkt", "produktvideo"], False, dict(filter=[("schaerfe", .35), ("kontrast", .2)], tempo=.65, uebergang="weich", farbangleich=True)),
+    "event": (["event", "veranstaltung"], False, dict(filter=[("dynamik", .4), ("kontrast", .2)], tempo=1.2)),
+    "hochzeit": (["wedding", "hochzeit"], False, dict(filter=[("warm", .35), ("gluehen", .3)], tempo=.55, uebergang="weich", farbangleich=True)),
+    "sport": (["sports", "sport"], False, dict(filter=[("kontrast", .4), ("schaerfe", .3)], tempo=1.45, effekt="rampe")),
+    "action": (["action"], False, dict(filter=[("kino", .5), ("kontrast", .5)], balken=2.39, tempo=1.6)),
+    "horror": (["horror"], True, dict(filter=[("entsaettigt", .55), ("kuehl", .4), ("dunkler", .35), ("vignette", .75), ("korn", .4)], tempo=.65, uebergang="schwarz")),
+    "noir": (["film noir", "noir"], True, dict(filter=[("schwarzweiss", 1), ("kontrast", .8), ("vignette", .6), ("korn", .35)], tempo=.6, uebergang="schwarz")),
+    "vintage": (["retro/vintage", "vintage", "retro"], True, dict(filter=[("sepia", .3), ("verblasst", .6), ("korn", .35), ("vignette", .4)], tempo=.8, uebergang="weich")),
+    "vhs": (["vhs"], True, dict(filter=[("unschaerfe", .05), ("farbsaum", .45), ("entsaettigt", .2), ("korn", .5)], uebergang="stoerung")),
+    "super8": (["super 8", "super-8", "super8"], True, dict(filter=[("warm", .6), ("verblasst", .5), ("korn", .75), ("vignette", .75)], tempo=.9, uebergang="filmbrand")),
+    "foundfootage": (["found footage"], True, dict(filter=[("entsaettigt", .3), ("korn", .55), ("farbsaum", .15)], tempo=.6, originalton=True, chronologisch=True, wackeln_ok=True)),
+    "mockumentary": (["mockumentary"], True, dict(tempo=.85, originalton=True, wackeln_ok=True)),
+    "experimentell": (["experimental", "experimentell", "experimentalfilm"], False, dict(filter=[("farbsaum", .5), ("crossprocess", .7)], tempo=1.6, uebergang="stoerung")),
+    "minimal": (["minimalist", "minimalistisch", "minimal"], False, dict(filter=[("entsaettigt", .25)], tempo=.45)),
+    "handkamera": (["handheld/verité", "handheld", "handkamera", "cinéma vérité", "verité"], True, dict(tempo=.7, originalton=True, wackeln_ok=True)),
+    "onetake": (["one-take", "one take", "onetake", "ohne schnitt", "eine einstellung"], True, dict(ein_take=True)),
+}
+
+# Handschriften: übersetzt nur, was im Schnitt steckt. Der dritte Wert sagt, was beim Dreh passieren müsste.
+REGIE = {
+    "kubrick": ("Stanley Kubrick", dict(tempo=.5, filter=[("kontrast", .25)], tempo_anfang=.7), "Kamera exakt mittig, Fluchtpunkt in die Bildmitte, langsam geradeaus fahren. Musik zuerst wählen."),
+    "kurosawa": ("Akira Kurosawa", dict(tempo=.95, schnittart="bewegung", filter=[("kontrast", .3)]), "Immer etwas in Bewegung halten: Wind, Regen, Rauch, Menschen. Von mehreren Seiten drehen."),
+    "hitchcock": ("Alfred Hitchcock", dict(tempo=.75, tempo_anfang=.6, tempo_ende=1.5, stille=True), "Dem Zuschauer die Gefahr zeigen, bevor die Person sie sieht. Gesicht, Blick, Reaktion einzeln drehen."),
+    "welles": ("Orson Welles", dict(tempo=.65, filter=[("schwarzweiss", 1), ("kontrast", .55)]), "Kleine Blende, Vorder- und Hintergrund scharf, tiefe Kamera nach oben."),
+    "fellini": ("Federico Fellini", dict(tempo=.8, uebergang="weich", schnittart="match", filter=[("gluehen", .3)]), "Erinnerung und Gegenwart gleich drehen, überzeichnete Figuren, offene Enden."),
+    "tarkowski": ("Andrei Tarkowski", dict(tempo=.3, originalton=True, filter=[("entsaettigt", .3)]), "Einstellungen von 30 Sekunden und mehr. Wasser, Wind, Feuer. Raumton lange aufnehmen."),
+    "scorsese": ("Martin Scorsese", dict(tempo=1.35, filter=[("kontrast", .35), ("dynamik", .2)], effekte=[{"wo": "mitte", "name": "standbild"}]), "Kamera auf die Person zufahren, Musik aus ihrer Zeit, Erzählstimme."),
+    "spielberg": ("Steven Spielberg", dict(tempo=.95, tempo_ende=1.3, filter=[("warm", .25)], schnittart="bewegung"), "Erst das staunende Gesicht, dann das, was es sieht."),
+    "coppola": ("Francis Ford Coppola", dict(tempo=.55, uebergang="weich", filter=[("warm", .4), ("dunkler", .15)]), "Gegenlicht, Rauch, tiefe Schatten. Ton ineinander laufen lassen."),
+    "lynch": ("David Lynch", dict(tempo=.5, uebergang="schwarz", stille=True, filter=[("dunkler", .3), ("vignette", .5), ("saettigung", .2)]), "Tiefes Brummen als Raumton aufnehmen. Alltägliches zu lange zeigen."),
+    "miyazaki": ("Hayao Miyazaki", dict(tempo=.7, filter=[("dynamik", .55), ("belichtung", .12)]), "Kleine Bewegungen sammeln: Gras, Wolken, Wasser, Haare. Pausen ohne Handlung lassen."),
+    "herzog": ("Werner Herzog", dict(tempo=.5, originalton=True, wackeln_ok=True), "Menschen ausreden lassen und danach weiterdrehen. Eigene Stimme als Kommentar."),
+    "varda": ("Agnès Varda", dict(tempo=.8, originalton=True, wackeln_ok=True, schnittart="match"), "Dinge aufheben, die andere übersehen. Hände und Gegenstände nah zeigen, selbst mit ins Bild."),
+    "bong": ("Bong Joon-ho", dict(tempo=.9, tempo_ende=1.5, schnittart="smash", stille=True), "Oben und unten im Raum bedeuten etwas. Mitten im Witz die Stimmung kippen lassen."),
+    "fincher": ("David Fincher", dict(tempo=.95, farbangleich=True, filter=[("entsaettigt", .3), ("kuehl", .2), ("dunkler", .2), ("kontrast", .25)]), "Stativ, Kamera bewegt sich nur mit der Person. Viele Wiederholungen."),
+    "ozu": ("Yasujirō Ozu", dict(tempo=.4), "Kamera auf Sitzhöhe, nie bewegen. Zwischen Szenen leere Räume und Gegenstände zeigen."),
+    "bergman": ("Ingmar Bergman", dict(tempo=.45, filter=[("schwarzweiss", 1), ("kontrast", .5)]), "Gesichter bildfüllend, Licht von einer Seite, Schweigen aushalten."),
+    "wong": ("Wong Kar-wai", dict(tempo=.6, uebergang="weich", filter=[("warm", .4), ("saettigung", .4)], effekte=[{"wo": "ueberall", "name": "zeitlupe"}]), "Durch Türen und Scheiben filmen, dasselbe Musikstück und denselben Weg wiederholen."),
+    "villeneuve": ("Denis Villeneuve", dict(tempo=.45, stille=True, filter=[("entsaettigt", .35), ("dunst_weg", .1)], balken=2.39), "Kleine Menschen in riesigen Räumen, Nebel, sehr tiefe Töne."),
+    "godard": ("Jean-Luc Godard", dict(tempo=1.2, schnittart="jump", wackeln_ok=True), "Lange Einstellung drehen und später Stücke herausschneiden. In die Kamera sprechen lassen."),
+}
+
+SCHNITTART = {   # wirkt auf die Szenenwahl
+    "match": ["match cut", "match cuts", "matchcut"],
+    "smash": ["smash cut", "smash cuts"],
+    "bewegung": ["cut on action", "schnitt in der bewegung"],
+    "parallel": ["cross-cutting", "parallelmontage", "crosscutting"],
+    "jump": ["jump cut", "jump cuts", "jumpcut", "jumpcuts"],
+}
+TONSCHNITT = {"J": ["j-cut", "j-cuts", "j cut"], "L": ["l-cut", "l-cuts", "l cut"], "JL": ["split edit", "sound-bridge", "sound bridge", "tonbrücke", "j/l-cut"]}
+
+
+def finde(tabelle, name, was):
+    """Name oder Suchwort -> Schlüssel. Fehler mit Vorschlägen statt stillem Übergehen."""
+    n = name.strip().lower()
+    for k, v in tabelle.items():
+        if n == k or n in (v if isinstance(v, list) else v[0]):
+            return k
+    raise MonkFehler(f"{was} \"{name}\" kenne ich nicht. Vorhanden: {', '.join(tabelle)}")
+
+
+def im_text(tabelle, text, nur=None):
+    """Sucht Begriffe im Freitext. Liefert (Treffer, Text ohne die Begriffe); längste Begriffe zuerst."""
+    treffer = []
+    worte = sorted(((w, k) for k, v in tabelle.items() if nur is None or nur(k) for w in (v if isinstance(v, list) else v[0])), key=lambda x: -len(x[0]))
+    for w, k in worte:
+        neu = re.sub(r"(?<![\w-])" + re.escape(w) + r"(?:n|en|s)?(?![\w-])", " ", text, flags=re.I)
+        if neu != text:
+            text = neu
+            if k not in treffer:
+                treffer.append(k)
+    return treffer, text
+
+
+def filterkette(liste, ordner=None):
+    """[(name, stärke)] -> ffmpeg-Kette"""
+    aus = []
+    for i, (n, v) in enumerate(liste):
+        if n == "lut":
+            aus.append("lut3d=file=look.cube:interp=tetrahedral")
+            continue
+        kette = FILTER[n][1](float(min(1, max(0, v)))).replace("{i}", str(i))
+        for teil in re.split(r"[,;]", re.sub(r"\[[^\]]*\]", "", re.sub(r"'[^']*'", "", kette))):
+            if not filter_da(teil.split("=")[0]):
+                raise MonkFehler(f"Filter \"{n}\" braucht ein neueres FFmpeg ({teil.split('=')[0]} fehlt).")
+        aus.append(kette)
+    return ",".join(aus)
+
+
+def blende(name, k, fps, b, h, xfades):
+    """Übergang aus [alt] und [neu] (je k Bilder) nach [blende]."""
+    _, _, x, rueck = UEBERGANG[name]
+    d = k / fps
+    if x and x != "custom" and x not in xfades:
+        x = rueck or "fade"
+    xf = lambda n: f"xfade=transition={n}:duration={d:.5f}:offset=0"
+    if name == "farbe":
+        return (f"[alt]fade=t=out:st=0:d={d / 2:.5f}:color=0xC0392B[a];[neu]fade=t=in:st={d / 2:.5f}:d={d / 2:.5f}:color=0xC0392B[n];"
+                f"[a][n]overlay=enable='gte(t,{d / 2:.5f})'[blende]")
+    if name in ("reissschwenk", "reisszoom"):
+        w = f"dblur=angle=0:radius={b // 22}" if name == "reissschwenk" else f"gblur=sigma={b // 90}"
+        return f"[alt][neu]{xf(x)},{w}[blende]"
+    if name == "drehen":
+        dreh = lambda ein, aus, win: (f"[{ein}]split=2[{ein}1][{ein}2];[{ein}1]scale={b // 8 * 2}:{h // 8 * 2},boxblur=8:2,scale={b}:{h}[{ein}h];"
+                                      f"[{ein}2]format=yuva420p,rotate='{win}':c=none[{ein}v];[{ein}h][{ein}v]overlay=shortest=1,format=yuv420p[{aus}]")
+        return dreh("alt", "a", f"1.3*(t/{d:.5f})*(t/{d:.5f})") + ";" + dreh("neu", "n", f"-1.3*(1-t/{d:.5f})*(1-t/{d:.5f})") + f";[a][n]{xf(x)},gblur=sigma={b // 300}[blende]"
+    if name == "stoerung":
+        return f"[alt][neu]{xf(x)},rgbashift=rh=-{b // 60}:bh={b // 60}:gv={h // 200},noise=alls=45:allf=t[blende]"
+    if name in ("lichteinfall", "filmbrand"):
+        c0, c1 = ("0xFF9A3C", "0x401000") if name == "lichteinfall" else ("0xFFD060", "0xC02000")
+        return (f"[alt][neu]{xf(x)},format=gbrp[bas];gradients=s=64x36:c0={c0}:c1={c1}:x0=6:y0=30:x1=58:y1=4:n=2:r={fps}:d={d + 1:.3f}:speed=0.02,trim=end_frame={k},"
+                f"scale={b}:{h}:flags=bicubic,setsar=1,format=gbrp,fade=t=in:st=0:d={d * .45:.5f},fade=t=out:st={d * .5:.5f}:d={d * .5:.5f}[licht];"
+                f"[bas][licht]blend=all_mode=screen:shortest=1,format=yuv420p[blende]")
+    if name == "luma":
+        e = "st(0,clip((a0(X,Y)/255-P*1.3+0.15)*6+0.5,0,1));A*(1-ld(0))+B*ld(0)"
+        return f"[alt]format=yuv444p[a];[neu]format=yuv444p[n];[a][n]xfade=transition=custom:duration={d:.5f}:offset=0:expr='{e}',format=yuv420p[blende]"
+    return f"[alt][neu]{xf(x)}[blende]"
+
+
+def zeitfilter(effekt, d, fps, quell_fps):
+    """(vor fps-Filter, nach Skalierung) für einen Szeneneffekt"""
+    if effekt == "zeitlupe":
+        return "setpts=2*PTS" + (f",minterpolate=fps={fps}:mi_mode=blend" if quell_fps < fps * 1.6 else ""), ""
+    if effekt == "zeitraffer":
+        return "setpts=PTS/4", ""
+    if effekt == "rampe":
+        t1 = .9 * d
+        return f"setpts='if(lt(T,{t1:.5f}),T/1.8,{t1 / 1.8:.5f}+(T-{t1:.5f})/0.5)/TB'", ""
+    if effekt == "rueckwaerts":
+        return f"trim=duration={d:.5f}", ",reverse,setpts=PTS-STARTPTS"
+    if effekt == "standbild":
+        return "", ",trim=end_frame=1"
+    if effekt == "haltebild":
+        return f"trim=duration={.6 * d:.5f}", ""
+    if effekt == "blitz":
+        return "", ",fade=t=in:st=0:d=0.16:color=white"
+    return "", ""
+
+
+def wende_regie_an(a, name):
+    """Handschrift setzt nur Felder, die noch auf Standard stehen."""
+    from .auftrag import LEER
+    a["regie"] = name
+    for k, v in REGIE[name][1].items():
+        if a.get(k, LEER.get(k)) == LEER.get(k):
+            a[k] = [list(x) for x in v] if k == "filter" else v
+    return a
+
+
+def wende_stil_an(a, name):
+    """Stil füllt nur, was der Nutzer nicht selbst festgelegt hat."""
+    s = STIL[name][2]
+    a["stil"] = name
+    a["filter"] = [list(x) for x in s.get("filter", [])] + [f for f in a["filter"] if f[0] not in {x[0] for x in s.get("filter", [])}]
+    if a["tempo"] == 1.0:
+        a["tempo"] = s.get("tempo", 1.0)
+    if a["uebergang"] == "schnitt":
+        a["uebergang"] = s.get("uebergang", "schnitt")
+    for k in ("originalton", "chronologisch", "farbangleich", "wackeln_ok", "ein_take"):
+        a[k] = a.get(k) or s.get(k, False)
+    a["balken"] = a.get("balken") or s.get("balken")
+    if s.get("effekt") and not a["effekte"]:
+        a["effekte"] = [{"wo": "ueberall", "name": s["effekt"]}]
+    return a

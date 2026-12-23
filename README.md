@@ -56,17 +56,45 @@ MONK_LLM_MODEL=auto
 - `monk mach ... --zweiter-blick` oder `monk blick ORDNER` lässt ein Bildmodell den Schnitt beurteilen und ersetzt beanstandete Szenen. **Dabei verlassen Standbilder deines Videos den Rechner.** Ohne diesen Schalter passiert das nie.
 - Jeder andere OpenAI-kompatible Server geht auch, zum Beispiel Ollama. Fällt der Server aus, arbeitet das Programm mit eingebauten Regeln weiter.
 
-## Es lernt deine Handschrift
+## Look, Übergänge, Effekte
 
-Jeder Tempowunsch ist ein Beleg. Du kannst den Schnitt auch in DaVinci Resolve oder Kdenlive öffnen (`autovideomonk/export/*.otio` oder `*.xml`), korrigieren, wieder als OTIO speichern und auswerten lassen:
+Alles geht im Satz ("im VHS-Look", "mit Light Leaks", "die Maschine in Zeitlupe") oder als Schalter:
 
 ```bash
-monk lerne ORDNER korrigiert.otio
-monk regel        # zeigt, was aufgefallen ist
-monk regel --ja   # übernimmt es
+monk mach ORDNER "..." --stil cinematic --uebergang reissschwenk
+monk aendere ORDNER --effekt 5 zeitlupe --filter korn:0.3 --uebergang 8 lichteinfall
+monk mach ORDNER "..." --regie tarkowski        # Schnitt-Handschrift
+monk render ORDNER --ziel youtube               # social, klein, h265, av1, prores, archiv
+monk katalog                                    # alle Begriffe, z. B. "monk katalog Übergang" oder "monk katalog Zukunft"
 ```
 
-Eine Regel braucht mindestens fünf Belege, die sich zu 80 % einig sind, und immer dein Ja. Sie liegt als lesbare Datei in `~/.config/autovideomonk/regel.json` und enthält kein Material.
+Der Katalog sagt zu jedem Begriff ehrlich: automatisch, auf Wunsch, Wissen für den Dreh, Zukunft, nicht umsetzbar oder Unsinn.
+
+## Es lernt dich kennen
+
+```bash
+monk bewerte ORDNER 4 "Tempo super, Übergänge nerven"
+monk vorbild ~/lieblingsvideo.mp4 "schneller Einstieg, tolle Farben" --art reel
+monk merke "Motiv in den ersten zwei Sekunden zeigen" --art reel
+monk gedaechtnis        # was sich bei welcher Videoart bewährt hat
+```
+
+- Für jede Videoart (Zweck, Format, Länge) führt monk eine Matrix aus Tempo, Einstieg, Übergang und Look mit Noten.
+- Beim nächsten Video nimmt es das Bewährte und probiert **höchstens eine** Sache neu. Es sagt vorher, welche. `--sicher` schaltet Versuche ab.
+- Was du ausdrücklich verlangst, geht immer vor. Auch Änderungen mit `monk aendere` zählen als Hinweis.
+- Vorbilder sind Dateien auf deinem Rechner, die du nutzen darfst. Gespeichert werden nur Messwerte, nie das Video. Einen Downloader gibt es bewusst nicht.
+- Alles liegt lesbar in `~/.config/autovideomonk/gedaechtnis.md`.
+
+Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du in DaVinci Resolve oder Kdenlive korrigiert hast (`autovideomonk/export/`). `monk regel` zeigt den Vorschlag, `monk regel --ja` übernimmt ihn.
+
+## Material sichern und prüfen
+
+| Du willst | Befehl |
+|---|---|
+| Speicherkarte geprüft kopieren | `monk sichern /media/karte ~/drehtag1` |
+| Projekt archivieren | `monk archiv ORDNER /media/platte/projekt` |
+| Wissen, welche Bilder noch fehlen | `monk shotlist ORDNER "am Anfang ..., am Ende ..."` |
+| Farben messen | `monk messbild ORDNER --szene 5` |
 
 ## Wie es arbeitet
 
@@ -85,6 +113,8 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 
 - Es liefert einen guten Rohschnitt, keine Regiearbeit. Geschichte, Humor und Anschlüsse beurteilt weiterhin ein Mensch.
 - Die Takterkennung nimmt 4/4 an. Bei Walzer liegt die Eins oft daneben, die Schnitte bleiben auf dem Schlag.
+- Handschriften und Stile sind Annäherungen im Schnitt. Licht, Kamera und Schauspiel entstehen beim Dreh.
+- Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
 - Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
 - Reden und Interviews schneidet es nicht nach Sinn. Für Sprechpausen liegt ein Versuch in `labor/regula.py`.
 - Fotos werden noch nicht eingebaut.

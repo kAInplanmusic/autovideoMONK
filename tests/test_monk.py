@@ -35,6 +35,7 @@ def sauber(monkeypatch, tmp_path):
     monkeypatch.setenv("MONK_OHNE_BILDMODELL", "1")
     monkeypatch.setenv("MONK_REGEL", str(tmp_path / "regel" / "regel.json"))
     monkeypatch.setenv("MONK_EINSTELLUNGEN", str(tmp_path / "gibtsnicht.env"))
+    monkeypatch.setenv("MONK_GEDAECHTNIS", str(tmp_path / "regel" / "gedaechtnis.json"))
     monkeypatch.delenv("MONK_LLM_URL", raising=False)
 
 
@@ -178,7 +179,7 @@ def test_aendern(ordner, capsys):
     assert cli.main(["aendere", str(ordner), "alles ruhiger", "--vorschau"]) == 0
     assert len(plan_von(ordner)["plaetze"]) < len(a["plaetze"])
     assert cli.main(["aendere", str(ordner), "Szene 99 raus"]) == 2
-    assert cli.main(["aendere", str(ordner), "mach es bunter"]) == 2
+    assert cli.main(["aendere", str(ordner), "mach es knuspriger"]) == 2
     assert "Nicht verstanden" in capsys.readouterr().out
 
 
@@ -341,3 +342,42 @@ def test_einstellungsdatei(tmp_path, monkeypatch):
     pfad = os.environ["PATH"]
     auftrag.lade_einstellungen()
     assert os.environ.pop("MONK_LLM_URL") == "http://localhost:3001/v1" and "MONK_LLM_KEY" not in os.environ and os.environ["PATH"] == pfad
+
+
+def test_tempo_wirkt_bei_jeder_musik():
+    for bpm in (80, 100, 120, 128, 140, 174):
+        for e in (.1, .5, .9):
+            m = dict(dauer=60.0, bpm=bpm, takt_sicher=True, schlaege=np.arange(0, 60, 60 / bpm).tolist(), phase=0,
+                     takt_ab=np.arange(0, 60, 240 / bpm).tolist(), energie=[e] * 60)
+            n = [len(pl.raster(m, 0, 60, 25, t)) for t in (.7, 1.0, 1.3, 1.6)]
+            assert n[0] < n[1] < n[3] and n[1] <= n[2] <= n[3], (bpm, e, n)
+
+
+def test_zweiter_lauf_im_selben_ordner_wird_abgewiesen(ordner, capsys):
+    from monk.projekt import sperre
+    with sperre(ordner):
+        assert cli.main(["zeig", str(ordner)]) == 2
+    assert "gerade schon" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("inhalt", ["{kaputt", "[]", "{}", '{"fps": 25, "bilder": 50, "plaetze": [{"von": "a"}]}', '{"fps": 0, "bilder": 50, "plaetze": [{}]}'])
+def test_kaputter_plan_gibt_klare_meldung(ordner, inhalt, capsys):
+    (ordner / "p.json").write_text(inhalt)
+    assert cli.main(["render", str(ordner), "--plan", str(ordner / "p.json")]) == 2
+    assert "Fehler:" in capsys.readouterr().err
+
+
+def test_kaputtes_gedaechtnis_wird_gemeldet_nicht_ueberschrieben(ordner, tmp_path, capsys):
+    f = tmp_path / "regel" / "gedaechtnis.json"
+    f.parent.mkdir(exist_ok=True)
+    f.write_text("{halb")
+    assert cli.main(["merke", "etwas"]) == 2
+    assert f.read_text() == "{halb" and "beschädigt" in capsys.readouterr().err
+
+
+def test_abgebrochener_lauf_hinterlaesst_nichts(ordner):
+    cli.main(["mach", str(ordner), "4 Sekunden", "--vorschau"])
+    rest = ordner / "autovideomonk" / "fertig" / "tmp_rest.mp4"
+    rest.write_bytes(b"x")
+    cli.main(["zeig", str(ordner)])
+    assert not rest.exists()

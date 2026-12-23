@@ -24,6 +24,18 @@ def filter_da(name):
     return any(z.split()[1:2] == [name] for z in r.stdout.splitlines())
 
 
+@functools.lru_cache(maxsize=None)
+def xfades():
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-h", "filter=xfade"], capture_output=True, text=True)
+    return frozenset(z.split()[0] for z in r.stdout.splitlines() if len(z.split()) > 1 and z.startswith("     "))
+
+
+@functools.lru_cache(maxsize=None)
+def kodierer(name):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True)
+    return any(z.split()[1:2] == [name] for z in r.stdout.splitlines())
+
+
 def _zahl(bruch):
     try:
         a, _, b = str(bruch).partition("/")

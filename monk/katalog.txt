@@ -1,0 +1,325 @@
+# 1 Idee, Konzept, Planung
+Brainstorming | wissen | Agent fragt nach Anlass, Publikum und Gefühl, liefert 5 kurze Ideen und lässt wählen.
+Ideenskizze | wissen | Ein Satz: Wer tut was, und warum sieht man hin?
+Treatment | wissen | Halbe Seite Fließtext im Präsens, was man nacheinander sieht und hört.
+Moodboard | befehl | monk zeig legt Kontaktbögen des eigenen Materials an. Fremde Bilder sammelt der Mensch.
+Referenzvideo | wissen | Beschreiben, was daran gefällt (Tempo, Farbe, Übergänge), dann als Stil, Filter und Tempo übersetzen. Nicht Bild für Bild kopieren.
+Zielgruppe | wissen | Bestimmt Format, Länge und Tempo: Reel 9:16 bis 60 s, YouTube 16:9.
+Kernbotschaft | wissen | Ein Satz, der im Titel oder Abspann stehen könnte. Ohne ihn wird der Schnitt beliebig.
+Storyline | befehl | Reihenfolge im Auftrag angeben: "am Anfang ..., dann ..., am Ende ...".
+Konzeptpapier | wissen | Kernbotschaft, Zielgruppe, Storyline, Stil, Länge, Musik auf einer Seite. Daraus wird auftrag.txt.
+Projektumfang | wissen | Anzahl Videos, Längen, Formate und Korrekturrunden vorher festlegen.
+Zeitplan | wissen | Faustregel: 1 Drehtag braucht 2 bis 3 Tage für Sichtung, Schnitt und Abnahme.
+Budgetrahmen | wissen | Musikrechte, Miete, Fahrt, Speicher und 10 bis 15 % Reserve einplanen.
+
+# 2 Vorbereitung (Pre-Production)
+Drehbuch | wissen | Nur nötig bei Dialog oder Spielszenen. Für Musikvideos reichen Szenenliste und Shotlist.
+Storyboard | befehl | Der Kontaktbogen jedes Schnitts (boegen/schnitt_vNNN.jpg) ist das Storyboard des fertigen Videos.
+Shotlist | befehl | monk shotlist ORDNER "Wünsche" prüft gegen das Material: vorhanden, unsicher, fehlt. Ergebnis als CSV.
+Szenenliste | auto | Steht im Plan (plaene/plan_vNNN.json) mit Quelle, Zeit und Begründung je Szene.
+Drehplan | wissen | Nach Ort und Licht sortieren, nicht nach Reihenfolge im Film.
+Call Sheet | wissen | Ein Blatt pro Drehtag: Ort, Uhrzeit, Personen mit Telefon, Wetter, Sonnenstand, Notfallkontakt.
+Location Scouting | wissen | Ort vorher zur Drehzeit ansehen: Licht, Lärm, Strom, Genehmigung.
+Recce | wissen | Technische Begehung mit Kamera: Blickwinkel, Tonprobe, Steckdosen, Parken.
+Casting | wissen | Schriftliche Einwilligung aller erkennbaren Personen einholen, bei Kindern von den Eltern.
+Equipmentliste | wissen | Kamera, Objektive, Stativ, Ton, Licht, Akkus, Karten, Klebeband, Reinigungstuch.
+Akku-/Speicherplan | wissen | Doppelte erwartete Laufzeit an Akkus. 4K bei 100 Mbit/s braucht etwa 45 GB pro Stunde.
+Backup-Strategie | befehl | 3-2-1: drei Kopien, zwei Datenträger, eine außer Haus. Kopieren mit monk sichern.
+
+# 3 Aufnahme
+Kamera-Setup | wissen | Alle Kameras gleich einstellen: Bildrate, Auflösung, Farbprofil, Uhrzeit.
+Objektivwahl | wissen | Weitwinkel für Raum, 50 bis 85 mm für Gesichter, Makro für Details.
+Brennweite | wissen | Wechsel um mindestens 30 % oder 30 Grad, sonst wirkt der Schnitt wie ein Sprung.
+Blende | wissen | Offen (f/1.8 bis 2.8) trennt vom Hintergrund, f/5.6 bis 8 hält Werkstücke scharf.
+ISO | wissen | So niedrig wie möglich. Lieber mehr Licht als hohe ISO.
+Shutter | wissen | Verschlusszeit etwa 1/(2 x Bildrate): 1/50 bei 25 fps.
+Weißabgleich | wissen | Fest einstellen, nie automatisch. Reste gleicht --angleichen aus.
+Belichtung | wissen | Auf Haut oder Werkstück belichten. Ausgebrannte Lichter sind nicht zu retten.
+Framing | auto | Bei Formatwechsel folgt der Ausschnitt dem, was sich bewegt.
+Bildkomposition | wissen | Drittelregel, Blickraum lassen, Hintergrund aufräumen.
+Kamerabewegung | auto | Ruhige Bewegung wird bevorzugt, ruckartige abgewertet.
+Schwenk | wissen | Langsam, Anfang und Ende je 3 Sekunden stehen lassen.
+Dolly | wissen | Gleichmäßige Fahrt, zur Not mit Rollwagen oder Slider.
+Gimbal | wissen | Vorher ausbalancieren, weich in den Knien gehen, Start und Ziel festlegen.
+Stativ | wissen | Für Details und Interviews. Einstellungen mindestens 8 Sekunden laufen lassen.
+Tonaufnahme | wissen | Pegel um -12 dB, 30 Sekunden Raumton je Ort aufnehmen.
+Mikrofonierung | wissen | Abstand schlägt Preis: Mikrofon so nah wie möglich, 20 bis 30 cm.
+Lavalier | wissen | Handbreit unter dem Kinn, Kabel entlasten, Kleidungsgeräusche prüfen.
+
+# 4 Licht und Bildstil
+Lichtsetzung | wissen | Erst Raumlicht ausschalten, dann Licht für Licht aufbauen.
+Key Light | wissen | Hauptlicht 45 Grad seitlich, leicht über Augenhöhe.
+Fill Light | wissen | Aufhellung gegenüber, halb so hell. Weniger davon wirkt dramatischer.
+Backlight | wissen | Von hinten oben, löst Person vom Hintergrund. Bei Metall sehr wirkungsvoll.
+Practical | wissen | Sichtbare Lampe im Bild, etwa Werkstattlampe. Gibt Tiefe.
+Diffusion | wissen | Softbox oder Backpapier vor der Lampe macht Licht weich. Auf Hitze achten.
+Reflektor | wissen | Weiße Styroporplatte genügt als Aufhellung.
+Farbtemperatur | wissen | Nicht mischen: Tageslicht 5600 K oder Kunstlicht 3200 K.
+ND-Filter | wissen | Sonnenbrille der Kamera: draußen offene Blende bei 1/50 möglich.
+Zeitlupe | befehl | "in Zeitlupe" im Auftrag oder --effekt NR zeitlupe. Sauber nur mit 50 fps Aufnahme oder mehr.
+
+# 5 Einstellungen und Bildsprache
+Master Shot | wissen | Ganze Handlung einmal in der Totalen durchdrehen, das rettet jeden Schnitt.
+Close-up | befehl | Als Wunsch nutzbar: "Hände in Nahaufnahme".
+Wide Shot | befehl | Als Wunsch nutzbar: "Werkstatt in der Totalen". Trefferquote geringer als bei Dingen.
+Medium Shot | wissen | Person ab Hüfte, Standard für Erklärungen.
+Over-the-Shoulder | wissen | Über die Schulter auf Hände oder Gegenüber, zieht den Zuschauer hinein.
+POV | wissen | Blick aus den Augen der Person, etwa mit Kopfkamera.
+Establishing Shot | befehl | "am Anfang das Gebäude von außen" setzt ihn an den Start.
+Reaktion | befehl | Als Wunsch nutzbar: "lachende Menschen".
+Take | wissen | Jede Wiederholung laut ansagen. Aus ähnlichen Takes wählt monk nach Schärfe und Ruhe.
+Setup | wissen | Kamera- und Lichtposition. Alle Einstellungen eines Setups am Stück drehen.
+B-Roll | befehl | --tausche NR "Bild" legt gezielt Schnittbilder ein. Je Thema 5 Details drehen.
+A-Roll | wissen | Hauptmaterial mit Sprache. Sinnschnitt von Interviews kann monk noch nicht.
+
+# 6 Einlesen und Rohschnitt
+Ingest | auto | Alle Clips werden beim ersten Lauf erfasst, defekte gemeldet und übersprungen.
+Offloading | befehl | monk sichern KARTE ZIEL kopiert und prüft. Karte erst danach löschen, und nur von Hand.
+Proxy-Erstellung | auto | Sichtung läuft auf kleinen Kopien, --vorschau rendert klein.
+DIT | wissen | Rolle, die Daten sichert und prüft. Hier: monk sichern plus monk messbild.
+Checksumme | befehl | SHA-256 je Datei, später prüfbar mit sha256sum -c.
+Logging | auto | Inhalt je Clip steht in material.json, Anzeige mit monk zeig.
+Marker | wissen | Setzt man im Schnittprogramm. Die Begründung je Szene steht in der OTIO-Datei.
+Stringout | befehl | monk mach ORDNER "chronologisch, ruhig" reiht das Material der Reihe nach auf.
+Rough Cut | auto | Das ist die erste Fassung.
+Fine Cut | befehl | monk aendere, so oft nötig. Jede Fassung bleibt erhalten.
+Lock Cut | befehl | Version merken und mit monk render --version N ausgeben.
+J/L-Cut | befehl | "mit J-Cut" oder "mit L-Cut" im Auftrag. Braucht Originalton.
+
+# 7 Farbe
+Color Correction | befehl | --angleichen gleicht Helligkeit und Farbstich der Szenen an.
+Color Grading | befehl | Fertiger Look mit --stil, eigene LUT mit --lut oder einzelne Filter.
+Primary Correction | befehl | Wirkt auf das ganze Bild: --angleichen, Belichtung, Kontrast, Farbbalance.
+Secondary Correction | zukunft | Gezielt nur Haut oder Himmel ändern. Bis dahin in DaVinci Resolve, Übergabe per OTIO.
+LUT | befehl | --lut look.cube, Datei im Projektordner.
+Scopes | befehl | monk messbild ORDNER --szene 5 zeigt alle Messanzeigen auf einem Bild.
+Waveform | befehl | Im Messbild als RGB-Parade: Helligkeit über die Bildbreite.
+Vectorscope | befehl | Im Messbild: Farbton als Richtung, Sättigung als Abstand zur Mitte.
+Histogramm | befehl | Im Messbild: Stau links heißt abgesoffen, Stau rechts ausgebrannt.
+
+# 8 Ton
+Audio-Sync | zukunft | Getrennt aufgenommenen Ton automatisch anlegen. Bis dahin vorher in Resolve oder Kdenlive. Ton in der Videodatei bleibt automatisch synchron.
+EQ | befehl | "klare Sprache" im Auftrag: Tiefen weg, Verständlichkeit angehoben. Wirkt auf den Originalton.
+Kompressor | befehl | In "klare Sprache" enthalten. Musik wird nicht komprimiert.
+
+# 9 Ausgabe, Verteilung, Archiv
+Render | auto | Unveränderte Szenen kommen aus dem Zwischenspeicher.
+Export | befehl | monk render ORDNER --ziel youtube, social, klein, h265, av1, prores oder archiv.
+Queue | wissen | Mehrere Befehle mit && verketten, der Rechner arbeitet sie nacheinander ab.
+Codec | befehl | Über --ziel: H.264 läuft überall, H.265 und AV1 sind kleiner, ProRes für Weiterbearbeitung, FFV1 verlustfrei.
+Container | auto | Folgt dem Ziel: MP4, MOV (ProRes) oder MKV (Archiv).
+Bitrate | auto | Ziel social etwa 8 Mbit/s, sonst nach Qualität.
+VBR/CBR | auto | Variable Bitrate mit Qualitätsvorgabe, bei social gedeckelt. CBR braucht nur Live-Streaming.
+Auflösung | auto | 1080p. 16:9, 9:16 oder 1:1 je nach Auftrag oder Material.
+Framerate | auto | 25 oder 30, nach Mehrheit des Materials.
+Color Space | auto | Ausgabe Rec.709. HDR-Handyvideos werden umgerechnet.
+Transcoding | befehl | monk render mit anderem --ziel erzeugt weitere Formate aus demselben Schnitt.
+Master | befehl | --ziel prores oder archiv als Masterdatei, danach monk archiv ORDNER ZIEL.
+
+# Filter
+Color Lookup / LUT-Filter | befehl | --lut look.cube
+RGB Curves | befehl | --filter kurven
+Color Balance | befehl | --filter farbbalance
+Hue/Saturation | befehl | --filter saettigung oder entsaettigt
+Vibrance | befehl | --filter dynamik. Hebt blasse Farben, schont Haut.
+Exposure/Gamma | befehl | --filter belichtung oder dunkler
+Brightness/Contrast | befehl | --filter kontrast
+Levels | befehl | --filter tonwerte
+Shadows/Highlights | befehl | --filter schatten_lichter
+Black & White | befehl | --filter schwarzweiss
+Sepia/Tint | befehl | --filter sepia
+Bleach Bypass | befehl | --filter bleichbad. Hart und entsättigt, gut für Metall.
+Cross-Process | befehl | --filter crossprocess
+Film Grain | befehl | --filter korn
+Vignette | befehl | --filter vignette
+Soft Glow | befehl | --filter gluehen
+Gaussian Blur | befehl | --filter unschaerfe
+Directional Blur | befehl | --filter bewegungsunschaerfe
+Sharpen/Unsharp Mask | befehl | --filter schaerfe
+Noise Reduction | befehl | --filter entrauschen. Rechnet langsam.
+Chromatic Aberration | befehl | --filter farbsaum
+Lens Distortion | befehl | --filter objektiv
+Deflicker | befehl | --filter entflackern. Gegen Lampenflimmern.
+Dehaze | befehl | --filter dunst_weg. Näherung über Tonwerte und lokalen Kontrast.
+Duotone/Gradient Map | befehl | --filter duoton
+
+# Schnitteffekte
+Jump Cut | befehl | "mit Jump Cuts": bleibt in derselben Einstellung und springt nach vorn.
+Match Cut | befehl | "mit Match Cuts": sucht als nächste Szene ein ähnliches Bild. Bildmodell nötig.
+Cut on Action | befehl | "Cut on Action": bevorzugt Szenen, die mitten in Bewegung beginnen.
+L-Cut | befehl | "mit L-Cut": Ton läuft eine halbe Sekunde über den Schnitt weiter.
+J-Cut | befehl | "mit J-Cut": Ton kommt eine halbe Sekunde vor dem Bild.
+Smash Cut | befehl | "Smash Cut": sucht als nächste Szene einen möglichst starken Gegensatz.
+Hard Cut | auto | Der Normalfall.
+Whip-Pan-Cut | befehl | --uebergang reissschwenk
+Freeze Frame | befehl | --effekt NR standbild
+Speed Ramp | befehl | --effekt NR rampe: erst schnell, dann Zeitlupe.
+Time Remap | befehl | zeitlupe, zeitraffer oder rampe. Freie Kurven nur im Schnittprogramm.
+Reverse Clip | befehl | --effekt NR rueckwaerts
+Flash Frame | befehl | --effekt NR blitz
+Insert Cut | befehl | --tausche NR "Detail"
+Cutaway | befehl | --tausche NR "Bild daneben"
+Reaction Cut | befehl | --tausche NR "Gesicht, das reagiert"
+Montage Cut | auto | Schnelle Bildfolge auf Musik, das ist die Grundfunktion.
+Split Edit | befehl | "mit Split Edit": J- und L-Cut zusammen.
+Cross-Cutting | befehl | "Parallelmontage": wechselt zwischen den Wünschen der Mitte hin und her.
+Rhythmic Cutting | auto | Jeder Schnitt liegt auf einem Schlag, das Tempo folgt der Lautstärke.
+Elliptical Editing | auto | Langes Material wird auf Momente gekürzt. Mit "chronologisch" bleibt die Reihenfolge.
+Continuity Cut | nein | Anschlüsse (Hand links, Hand rechts) beurteilt nur ein Mensch.
+Invisible Cut | nein | Muss beim Dreh geplant werden, etwa Schnitt im Vorbeigehen.
+Sound-Bridge Cut | befehl | "mit Tonbrücke": Originalton überlappt den Schnitt auf beiden Seiten.
+Frame Hold | befehl | --effekt NR haltebild: läuft an und friert dann ein.
+
+# Stilrichtungen
+Cinematic | befehl | --stil cinematic: Kinofarben, Korn, Balken 2,39:1, ruhiger.
+Documentary | befehl | --stil doku: Originalton, ruhig, Farben angeglichen.
+Corporate | befehl | --stil firma: hell, sauber, weiche Blenden.
+Commercial | befehl | --stil werbung: kräftig, scharf, zügig.
+Music Video | befehl | --stil musikvideo: Kontrast und Tempo.
+Vlog | befehl | --stil vlog: hell, Originalton.
+Travel | befehl | --stil reise: warm, bunt, Reißschwenks.
+Lifestyle | befehl | --stil lifestyle: warm, leichtes Glühen.
+Fashion | befehl | --stil mode: entsättigt, hart, Blitze.
+Product | befehl | --stil produkt: scharf, langsam, weich geblendet.
+Event | befehl | --stil event: farbig und zügig.
+Wedding | befehl | --stil hochzeit: warm, weich, sehr ruhig.
+Sports | befehl | --stil sport: schnell, scharf, Speed Ramps.
+Action | befehl | --stil action: Kinobalken, harter Kontrast, sehr schnell.
+Horror | befehl | --stil horror: kalt, dunkel, Vignette, Schwarzblenden.
+Film Noir | befehl | --stil noir: Schwarzweiß, harter Kontrast.
+Retro/Vintage | befehl | --stil vintage: verblasst, Korn, Sepia.
+VHS | befehl | --stil vhs: Farbsaum, Rauschen, Bildstörungen.
+Super 8 | befehl | --stil super8: warm, viel Korn, Filmbrand.
+Found Footage | befehl | --stil foundfootage: Wackeln erlaubt, Originalton, chronologisch.
+Mockumentary | befehl | --stil mockumentary: Handkamera und Originalton. Der Witz entsteht beim Dreh.
+Experimental | befehl | --stil experimentell: Falschfarben, Störungen, sehr schnell.
+Minimalist | befehl | --stil minimal: wenige, lange Einstellungen.
+Handheld/Verité | befehl | --stil handkamera: Wackeln erlaubt, Originalton.
+One-Take | befehl | --stil onetake: eine einzige Einstellung, wenn eine lang genug ist.
+
+# Überblendungen
+Cross Dissolve | befehl | --uebergang weich
+Dip to Black | befehl | --uebergang schwarz
+Dip to White | befehl | --uebergang weiss
+Dip to Color | befehl | --uebergang farbe (Rot)
+Fade In/Out | auto | Jedes Video blendet am Ende aus, die Musik am Anfang ein und am Ende aus.
+Wipe | befehl | --uebergang wischen
+Clock Wipe | befehl | --uebergang uhr
+Iris Wipe | befehl | --uebergang iris
+Barn Door Wipe | befehl | --uebergang tor
+Push | befehl | --uebergang schieben
+Slide | befehl | --uebergang gleiten
+Roll | befehl | --uebergang rollen
+Flip | befehl | --uebergang klappen. Zusammenfalten, keine echte 3D-Drehung.
+Page Peel | unsinn | Blätterseite aus den Neunzigern. Lenkt ab und braucht 3D, bewusst weggelassen.
+Zoom Transition | befehl | --uebergang zoom
+Whip-Pan Transition | befehl | --uebergang reissschwenk
+Whip-Zoom Transition | befehl | --uebergang reisszoom
+Spin Transition | befehl | --uebergang drehen
+Glitch Transition | befehl | --uebergang stoerung
+Light Leak | befehl | --uebergang lichteinfall
+Film Burn | befehl | --uebergang filmbrand
+Flash Transition | befehl | --uebergang blitz
+Luma Wipe | befehl | --uebergang luma. Helle Stellen wechseln zuerst.
+Gradient Wipe | befehl | --uebergang verlauf
+Morph Cut | zukunft | Braucht Gesichtsverformung. Bis dahin in Premiere oder Resolve (Smooth Cut) lösen.
+
+# Für Fortgeschrittene
+Color-Managed Workflow | wissen | Quelle, Arbeitsraum und Ausgabe bewusst festlegen. monk arbeitet durchgehend in Rec.709.
+Scene-Referred vs. Display-Referred | wissen | Szenenbezogen speichert Lichtmengen (Log, RAW), anzeigebezogen fertige Bildwerte. monk ist anzeigebezogen.
+ACES | nein | Szenenbezogener Farbraum fürs Kino. In Resolve graden, monk liefert den Schnitt per OTIO.
+IDT/ODT | nein | Ein- und Ausgabe-Umrechnung von ACES. Für Log-Material ersatzweise die Hersteller-LUT nach Rec.709 mit --lut.
+CDL – Color Decision List | zukunft | Slope, Offset, Power je Szene als Austauschformat. Stattdessen als LUT exportieren und --lut nutzen.
+3D-LUT-Interpolation | auto | LUTs werden tetraedrisch interpoliert, das vermeidet Farbstufen.
+False Color | befehl | Im Messbild: Farben zeigen Helligkeitsstufen.
+Zebra | befehl | Im Messbild: Streifen auf ausgebrannten Stellen.
+RGB-Parade/Waveform | befehl | Im Messbild. Stehen die drei Kanäle bei Grau gleich hoch, stimmt der Weißabgleich.
+Vectorscope/Skin-Tone-Line | befehl | Im Messbild: Haut liegt zwischen Gelb und Rot, etwa auf 11 Uhr.
+Chroma Subsampling | wissen | 4:2:0 reicht fürs Ansehen, 4:2:2 (Ziel prores) für Weiterbearbeitung. Fehlende Farbe kommt nie zurück.
+Bit Depth | wissen | 8 Bit fürs Ansehen, 10 Bit gegen Streifen im Himmel. monk rechnet mit 8 Bit.
+Log vs. RAW | wissen | Log braucht eine LUT, sonst flau. RAW vorher in Resolve entwickeln.
+Dual Native ISO | wissen | Zwei rauscharme Empfindlichkeiten. Die Werte stehen im Kamerahandbuch.
+Shutter Angle | wissen | 180 Grad entspricht 1/(2 x Bildrate) und wirkt natürlich.
+Genlock/Timecode | wissen | Hält mehrere Kameras bildgleich. Ohne Gerät: einmal klatschen.
+Timecode Jam-Sync | wissen | Uhren der Geräte morgens und mittags abgleichen, sie laufen auseinander.
+Offline/Online Editing | befehl | --vorschau ist offline, monk render rechnet denselben Schnitt aus den Originalen.
+Proxy-Workflow mit Checksumme | befehl | monk sichern für die Originale, Vorschau für den Schnitt.
+Conform | auto | Der Plan verweist immer auf die Originale, die Ausgabe wird daraus gebaut.
+XML/AAF/EDL-Round-Trip | befehl | OTIO und FCP7-XML in export/, zurück mit monk lerne. AAF und EDL nicht.
+Media Relinking | auto | Projektordner darf umziehen, Pfade sind relativ. Dateien nicht umbenennen.
+Render Cache/Pre-Render | auto | cache/ darf jederzeit gelöscht werden.
+Loudness Normalization nach LUFS/True Peak | auto | -14 LUFS, Spitzen unter -1 dBTP, wird nachgemessen.
+Audio-Phase-Alignment | zukunft | Mehrere Mikrofone zeitlich ausrichten: in der Audiosoftware vor dem Schnitt.
+
+# Wirkung: Zuschauer verstehen
+Aufmerksamkeit in Sekunde 1 | auto | Bei Hochkant bis 60 s nimmt monk als erstes Bild Bewegung, Schärfe und Kontrast. Sonst "mit starkem Einstieg". Die oft genannten 1,7 s sind die mittlere Verweildauer je Beitrag im Facebook-Feed (Studie, 2017), keine Entscheidungszeit.
+Emotionale Intensität | wissen | Stärke des Gefühls zählt oft mehr als gut oder schlecht. Je Video ein Gefühl wählen.
+Pacing als Strukturvariable | auto | Tempo folgt der Musik. Schnell für aufgeladene Bilder, ruhig für neutrale. Was bei dir wirkt, lernt das Gedächtnis.
+Soziale Ko-Präsenz | wissen | Lachende oder staunende Menschen im Bild stecken an. Als Wunsch: "lachende Menschen".
+Orientierung, Führung, Belohnung | wissen | Drei Fragen an jeden Schnitt: Was ist los? Was soll ich fühlen? Hat es sich gelohnt?
+Laufzeit | befehl | Kurz hilft beim Zu-Ende-Schauen: 15 bis 30 s für Reels, 60 bis 90 s zum Erklären. Startwerte, das Gedächtnis korrigiert sie.
+Hochformat als eigene Sprache | auto | Format 9:16 mit Ausschnitt, der dem Geschehen folgt. Näher drehen, weniger Totale.
+Text in der ersten Sekunde | auto | Der Titel steht bei Hochkant ab dem ersten Bild.
+Musik lenkt Gefühl | wissen | Musik und Bild sollen dasselbe wollen. Passt sie nicht, lieber weglassen: Sie kann auch Abstand schaffen.
+Kausales, semantisches, reduziertes Hören | wissen | Woher kommt der Klang, was bedeutet er, wie fühlt er sich an? Am stärksten, wenn alle drei passen.
+Stille als Werkzeug | befehl | "mit Stille vor dem Höhepunkt": ein Schlag Pause direkt vor dem stärksten Anstieg der Musik.
+Einzelnes präzises Geräusch | befehl | Szene mit Originalton nehmen, etwa Klick oder Säge. Auftrag: "mit Originalton".
+Dolby Atmos | nein | Braucht Objekttonspuren und lizenzierte Werkzeuge. Ausgabe ist Stereo.
+KI-generierte Musik | zukunft | Lokal möglich, aber Rechte und Qualität vorher klären.
+KI-Klanglandschaften | zukunft | Passende Umgebungsgeräusche je Szene. Heute besser selbst Raumton aufnehmen.
+
+# Wirkung: Montage
+Kuleschow-Effekt | wissen | Bedeutung entsteht zwischen zwei Bildern: Gesicht, dann das, was es sieht. Mit --tausche gezielt nebeneinander legen.
+Montage als Kollision (Eisenstein) | befehl | "Smash Cut": sucht als nächste Szene den Gegensatz.
+Montage als Konstruktion (Pudowkin) | wissen | Jedes neue Bild deutet das vorige um. Reihenfolge ändern und prüfen, was sich ändert.
+Rule of Six (Walter Murch) | wissen | Reihenfolge beim Bewerten eines Schnitts: Gefühl, Geschichte, Rhythmus, Blickführung, Bildfläche, Raum. Bei Konflikt von hinten opfern.
+Law of Two-and-a-Half (Walter Murch) | wissen | Betrifft den TON, nicht die Augen: Mehr als etwa zweieinhalb Klangquellen verfolgt niemand einzeln. Die Liste hatte das verwechselt.
+Schnitt als Partitur (Thelma Schoonmaker) | auto | Rhythmus trägt das Gefühl. Deshalb liegt hier jeder Schnitt auf der Musik.
+Suspense durch Präzision (George Tomasini) | wissen | Spannung kommt vom genauen Zeitpunkt, nicht vom Tempo. Eine Szene länger stehen lassen als bequem.
+Materieller Klang (Skip Lievsay) | wissen | Echte Geräusche von Metall, Holz, Schritten verankern den Ort. Immer Originalton mitdrehen.
+Match on Action, Eyeline Match | befehl | "Cut on Action" sucht Bewegung am Schnitt. Blickrichtung muss ein Mensch prüfen.
+Flash Cuts | zukunft | Einzelbilder von 1 bis 3 Frames. Vorsicht: Schnelles Flackern kann epileptische Anfälle auslösen.
+Distance Montage (Pelechian) | wissen | Ähnliche Bilder weit auseinander wiederholen, etwa das gleiche Motiv am Anfang und am Ende.
+Polyvalent Editing | wissen | Bilder bewusst mehrdeutig lassen. Gut für Kunst, schlecht für Anleitungen.
+Microdrama-Editing | wissen | Frage öffnen, Antwort hinauszögern, dann einlösen. Nie die Antwort schuldig bleiben.
+Split-Screen, Desktop Montage | zukunft | Zwei Bilder gleichzeitig. Geplant als eigene Szenenart.
+
+# Trends und eigene Haltung
+Dialogisches Schneiden | befehl | monk aendere in normaler Sprache, Schritt für Schritt.
+KI-Agenten in der Postproduktion | befehl | Hermes oder Claude Code steuern monk über den mitgelieferten Skill.
+KI als Co-Editor | auto | Vorschlag, dein Widerspruch, Gedächtnis. Genau dafür ist monk gebaut.
+Bild, Ton und Schnitt als Einheit | auto | Schnitt entsteht aus der Musik, nicht danach.
+Virtual Production mit KI | nein | Braucht Studio, Echtzeit-Rendering und starke Grafikkarten.
+Echtzeit-Hybrid-Filmmaking | nein | Fertiges Bild schon beim Dreh: andere Geräteklasse.
+Personalisierte Mikro-Narrative | zukunft | Mehrere Fassungen aus einem Material je Zielgruppe wären machbar. Ohne Ausspähen von Zuschauern.
+24/7-KI-Sender mit dem Zuschauer als Hauptfigur | unsinn | Patentidee eines Konzerns, braucht Sehverlauf und Gesichtsdaten. Passt nicht zu lokal und privat.
+Interaktive Kurzformate | zukunft | Varianten mit verschiedenen Enden kann man schon rendern, die Verzweigung bietet nur die Plattform.
+Format, das nur mit KI geht | wissen | Idee vor Technik: Was könntest du zeigen, wenn Sichten und Schneiden nichts kosten?
+Schnitt alle 1 bis 2 Sekunden | unsinn | Als feste Regel falsch. Die Musik und deine Bewertungen entscheiden.
+Retention-Anker alle 30 bis 60 Sekunden | wissen | Bei langen Videos regelmäßig etwas Neues: Ort, Frage, Ergebnis. Als Wünsche in die Mitte setzen.
+Erste Zeile der Beschreibung | wissen | Wirkt wie eine Betreffzeile. Agent schlägt drei zur Auswahl vor, veröffentlichen tut der Mensch.
+Eine emotionale These je Video | wissen | Ein Satz. Was ihm nicht dient, fliegt raus: --weg NR.
+Pausen tragen Bedeutung | befehl | "Ende ruhiger" oder --effekt NR standbild lässt ein Bild stehen.
+Geräusch behauptet einen Ort | befehl | Mit J-Cut hört man den nächsten Raum, bevor man ihn sieht.
+
+# Handschriften großer Regisseure
+Stanley Kubrick | befehl | --regie kubrick: sehr lange Einstellungen, Farbe: kontrast. Beim Dreh: Kamera exakt mittig, Fluchtpunkt in die Bildmitte, langsam geradeaus fahren. Musik zuerst wählen.
+Akira Kurosawa | befehl | --regie kurosawa: Schnitt in der Bewegung, Farbe: kontrast. Beim Dreh: Immer etwas in Bewegung halten: Wind, Regen, Rauch, Menschen. Von mehreren Seiten drehen.
+Alfred Hitchcock | befehl | --regie hitchcock: ruhig, Steigerung zum Ende, Stille vor dem Höhepunkt. Beim Dreh: Dem Zuschauer die Gefahr zeigen, bevor die Person sie sieht. Gesicht, Blick, Reaktion einzeln drehen.
+Orson Welles | befehl | --regie welles: ruhig, Farbe: schwarzweiss, kontrast. Beim Dreh: Kleine Blende, Vorder- und Hintergrund scharf, tiefe Kamera nach oben.
+Federico Fellini | befehl | --regie fellini: ruhig, ähnliche Bilder verbunden, weiche Blenden, Farbe: gluehen. Beim Dreh: Erinnerung und Gegenwart gleich drehen, überzeichnete Figuren, offene Enden.
+Andrei Tarkowski | befehl | --regie tarkowski: sehr lange Einstellungen, Originalton, Farbe: entsaettigt. Beim Dreh: Einstellungen von 30 Sekunden und mehr. Wasser, Wind, Feuer. Raumton lange aufnehmen.
+Martin Scorsese | befehl | --regie scorsese: schnell, ein Standbild, Farbe: kontrast, dynamik. Beim Dreh: Kamera auf die Person zufahren, Musik aus ihrer Zeit, Erzählstimme.
+Steven Spielberg | befehl | --regie spielberg: Steigerung zum Ende, Schnitt in der Bewegung, Farbe: warm. Beim Dreh: Erst das staunende Gesicht, dann das, was es sieht.
+Francis Ford Coppola | befehl | --regie coppola: sehr lange Einstellungen, weiche Blenden, Farbe: warm, dunkler. Beim Dreh: Gegenlicht, Rauch, tiefe Schatten. Ton ineinander laufen lassen.
+David Lynch | befehl | --regie lynch: sehr lange Einstellungen, Schwarzblenden, Stille vor dem Höhepunkt, Farbe: dunkler, vignette, saettigung. Beim Dreh: Tiefes Brummen als Raumton aufnehmen. Alltägliches zu lange zeigen.
+Hayao Miyazaki | befehl | --regie miyazaki: ruhig, Farbe: dynamik, belichtung. Beim Dreh: Kleine Bewegungen sammeln: Gras, Wolken, Wasser, Haare. Pausen ohne Handlung lassen.
+Werner Herzog | befehl | --regie herzog: sehr lange Einstellungen, Originalton. Beim Dreh: Menschen ausreden lassen und danach weiterdrehen. Eigene Stimme als Kommentar.
+Agnès Varda | befehl | --regie varda: ruhig, ähnliche Bilder verbunden, Originalton. Beim Dreh: Dinge aufheben, die andere übersehen. Hände und Gegenstände nah zeigen, selbst mit ins Bild.
+Bong Joon-ho | befehl | --regie bong: Steigerung zum Ende, harte Gegensätze, Stille vor dem Höhepunkt. Beim Dreh: Oben und unten im Raum bedeuten etwas. Mitten im Witz die Stimmung kippen lassen.
+David Fincher | befehl | --regie fincher: Farbe: entsaettigt, kuehl, dunkler, kontrast. Beim Dreh: Stativ, Kamera bewegt sich nur mit der Person. Viele Wiederholungen.
+Yasujirō Ozu | befehl | --regie ozu: sehr lange Einstellungen. Beim Dreh: Kamera auf Sitzhöhe, nie bewegen. Zwischen Szenen leere Räume und Gegenstände zeigen.
+Ingmar Bergman | befehl | --regie bergman: sehr lange Einstellungen, Farbe: schwarzweiss, kontrast. Beim Dreh: Gesichter bildfüllend, Licht von einer Seite, Schweigen aushalten.
+Wong Kar-wai | befehl | --regie wong: ruhig, weiche Blenden, Zeitlupen, Farbe: warm, saettigung. Beim Dreh: Durch Türen und Scheiben filmen, dasselbe Musikstück und denselben Weg wiederholen.
+Denis Villeneuve | befehl | --regie villeneuve: sehr lange Einstellungen, Stille vor dem Höhepunkt, Farbe: entsaettigt, dunst_weg. Beim Dreh: Kleine Menschen in riesigen Räumen, Nebel, sehr tiefe Töne.
+Jean-Luc Godard | befehl | --regie godard: schnell, Jump Cuts. Beim Dreh: Lange Einstellung drehen und später Stücke herausschneiden. In die Kamera sprechen lassen.

@@ -7,7 +7,7 @@ import os
 import statistics as st
 from pathlib import Path
 
-from .projekt import schreibe_json
+from .projekt import lies_json, schreibe_json
 
 LEER = {"schema": "autovideomonk-regel/1", "tempo": {"ruhig": 1.0, "mittel": 1.0, "laut": 1.0}, "meiden": [], "belege": []}
 MIN_BELEGE, MIN_EINIG = 5, .8
@@ -21,7 +21,7 @@ def lade():
     p = pfad()
     r = json.loads(json.dumps(LEER))
     if p.exists():
-        r.update(json.loads(p.read_text(encoding="utf-8")))
+        r.update(lies_json(p, "Regeldatei"))
     return r
 
 

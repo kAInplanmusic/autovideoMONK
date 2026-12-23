@@ -1,0 +1,29 @@
+name: Tests
+on:
+  push:
+    branches: [main, "autovideomonk-*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:            # entspricht Linux Mint 21 und 22
+          - { os: ubuntu-22.04, teil: "test_monk.py test_gedaechtnis.py" }
+          - { os: ubuntu-22.04, teil: "test_gestaltung.py" }
+          - { os: ubuntu-24.04, teil: "test_monk.py test_gedaechtnis.py" }
+          - { os: ubuntu-24.04, teil: "test_gestaltung.py" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-venv
+      - run: ./install.sh
+      - run: .venv/bin/pip install -q pytest
+      - run: cd tests && ../.venv/bin/python -m pytest -q ${{ matrix.teil }}

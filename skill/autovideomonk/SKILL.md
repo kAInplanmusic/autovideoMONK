@@ -25,7 +25,24 @@ Der Befehl `monk` erledigt alles lokal. Schreibe keine eigenen ffmpeg-Befehle f�
 6. **Fertig rendern:** `monk render ORDNER` erzeugt die letzte Fassung in voller Auflösung.
 7. **Melden:** Pfad zum Video, was gut passt und welche Wünsche laut Hinweis nicht im Material gefunden wurden.
 
+## Gestaltung
+
+- Bevor du einen Effekt, Stil oder Fachbegriff zusagst: `monk katalog BEGRIFF`. Nur "automatisch" und "auf Wunsch" sind machbar. Bei "Wissen" gib den Rat weiter, bei "Zukunft", "nicht umsetzbar" und "Unsinn" sag das offen.
+- `--stil`, `--regie`, `--filter NAME:0.4`, `--uebergang`, `--effekt NR NAME`, `--lut look.cube`, `--angleichen`. Sparsam: ein Stil, höchstens zwei Extras.
+
+## Gedächtnis: bei jedem Auftrag benutzen
+
+1. **Vorher** `monk gedaechtnis` lesen. Merksätze für diese Videoart sind verbindlich.
+2. Mit `--art NAME` die Videoart benennen und dabei bleiben (z. B. immer `tattoo-reel`), sonst zerfällt die Erfahrung.
+3. Die Zeilen "bewährt" und "Versuch" aus der Ausgabe an den Menschen weitergeben.
+4. **Nachher** nach einer Note von 1 bis 5 und dem Warum fragen und wörtlich eintragen: `monk bewerte ORDNER 4 "Tempo super, Übergänge nerven"`. Nie selbst eine Note erfinden.
+5. Sagt der Mensch etwas Dauerhaftes ("immer", "nie wieder"): `monk merke "..." --art NAME`.
+6. Gefällt ihm ein Video auf seinem Rechner: `monk vorbild DATEI "Begründung" --art NAME`. Keine Videos von Plattformen herunterladen.
+
 ## Weitere Befehle
+
+- `monk shotlist ORDNER "Wünsche"` zeigt, was noch gedreht werden muss. `monk sichern KARTE ZIEL` kopiert geprüft, Karten löscht nur der Mensch.
+- `monk render ORDNER --ziel youtube|social|h265|prores|archiv` für weitere Formate.
 
 - `monk suche ORDNER "Text"` findet Stellen. "Unsicher" heißt: vermutlich nicht vorhanden. Dann nachfragen statt etwas Unpassendes zu nehmen.
 - `monk lerne ORDNER korrigiert.otio` wertet eine im Schnittprogramm korrigierte Fassung aus.
