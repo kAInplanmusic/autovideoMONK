@@ -1,0 +1,78 @@
+"""Bildverständnis: SigLIP 2 (Apache-2.0) als ONNX auf der CPU. Versteht deutsche Suchtexte.
+
+Lädt beim ersten Mal rund 750 MB nach ~/.cache/autovideomonk. Danach läuft alles offline.
+"""
+import os
+from pathlib import Path
+
+import numpy as np
+
+REPO = "onnx-community/siglip2-base-patch16-224-ONNX"
+STAND = "dedd1e35000301332db9d8d769b3c0f9d5af72ad"   # fest, damit Ergebnisse wiederholbar bleiben
+DATEIEN = {"bild": "onnx/vision_model_fp16.onnx", "text": "onnx/text_model_fp16.onnx", "worte": "tokenizer.model"}
+SCHWELLE = 0.07   # darunter ist ein Treffer unsicher (Erfahrungswert aus tests/messung.md)
+
+ETIKETTEN = """Person;Frau;Mann;Kind;Baby;Gruppe von Menschen;Menschenmenge;Gesicht in Nahaufnahme;Hände bei der Arbeit;
+lachende Menschen;tanzende Menschen;Band auf der Bühne;Sängerin am Mikrofon;Gitarre;Schlagzeug;Klavier;DJ am Mischpult;Konzert;Party;
+Hochzeit;Geburtstag;Sport;Fußball;Laufen;Fahrrad;Motorrad;Auto;Auto fahren;Straße;Autobahn;Zug;Flugzeug;Boot;Stadt;Hochhäuser;altes Gebäude;
+Dorf;Haus;Garten;Wohnzimmer;Küche;Büro;Klassenzimmer;Werkstatt;Fabrikhalle;Fließband;Maschine;Werkzeug;Metall bearbeiten;Schrauben;Holz sägen;
+Schweißen mit Funken;Elektronik und Platinen;Computerbildschirm;Lautsprecher;Tätowieren;Tätowierung;Supermarkt;Geschäft;Essen;Kochen;Obst und Gemüse;
+Getränk;Flaschen;Kaffee;Hund;Katze;Pferd;Vogel;Wald;Berge;Strand;Meer;Wellen;See;Fluss;Wasserfall;Schnee;Regen;Himmel mit Wolken;Sonnenuntergang;
+Sonnenaufgang;Nacht;Lichter in der Nacht;Feuerwerk;Feuer;Rauch;Blumen;Wiese;Luftaufnahme;Bildschirmaufnahme;Text und Schrift;leerer Raum;dunkles Bild"""
+ETIKETTEN = [e.strip() for e in ETIKETTEN.replace("\n", "").split(";") if e.strip()]
+
+
+class Augen:
+    def __init__(self):
+        self._bild = self._text = self._worte = None
+        self._merk = {}
+
+    @staticmethod
+    def ordner():
+        return Path(os.environ.get("MONK_MODELL", Path.home() / ".cache" / "autovideomonk" / "siglip2"))
+
+    @classmethod
+    def vorhanden(cls):
+        return all((cls.ordner() / f).exists() for f in DATEIEN.values())
+
+    @classmethod
+    def laden(cls, melde=print):
+        if cls.vorhanden():
+            return
+        from huggingface_hub import hf_hub_download
+        melde("Lade Bildmodell (einmalig, rund 750 MB) ...")
+        for f in DATEIEN.values():
+            hf_hub_download(REPO, f, revision=STAND, local_dir=cls.ordner())
+
+    def _sitzung(self, was):
+        import onnxruntime as ort
+        o = ort.SessionOptions()
+        o.log_severity_level = 3
+        return ort.InferenceSession(str(self.ordner() / DATEIEN[was]), o, providers=["CPUExecutionProvider"])
+
+    @staticmethod
+    def _norm(x):
+        x = np.asarray(x, np.float32)
+        return x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-9)
+
+    def bilder(self, rgb):
+        """rgb: (n, 224, 224, 3) uint8 -> normierte Vektoren"""
+        self._bild = self._bild or self._sitzung("bild")
+        aus = []
+        for i in range(0, len(rgb), 8):
+            x = rgb[i:i + 8].transpose(0, 3, 1, 2).astype(np.float32) / 127.5 - 1
+            aus.append(self._bild.run(["pooler_output"], {"pixel_values": x})[0])
+        return self._norm(np.concatenate(aus))
+
+    def texte(self, texte):
+        fehlt = [t for t in dict.fromkeys(texte) if t not in self._merk]
+        if fehlt:
+            if self._text is None:
+                import sentencepiece
+                self._worte = sentencepiece.SentencePieceProcessor(model_file=str(self.ordner() / DATEIEN["worte"]))
+                self._text = self._sitzung("text")
+            ids = np.array([(self._worte.encode(t.lower())[:63] + [1] + [0] * 64)[:64] for t in fehlt], np.int64)
+            for t, v in zip(fehlt, self._norm(np.concatenate(
+                    [self._text.run(["pooler_output"], {"input_ids": ids[i:i + 16]})[0] for i in range(0, len(ids), 16)]))):
+                self._merk[t] = v
+        return np.array([self._merk[t] for t in texte])

@@ -1,0 +1,40 @@
+---
+name: autovideomonk
+description: Macht aus einem Ordner mit Videos und Musik plus einem Satz ein fertig geschnittenes Musikvideo (MP4). Nutzen, wenn jemand ein Video, einen Clip, ein Reel oder Musikvideo aus eigenem Material schneiden, ändern oder darin eine Szene suchen will.
+---
+
+# autovideoMONK
+
+Der Befehl `monk` erledigt alles lokal. Schreibe keine eigenen ffmpeg-Befehle für den Schnitt.
+
+## Ablauf
+
+1. **Ansehen:** `monk zeig ORDNER`. Zeigt je Clip Länge und Inhalt in Stichworten. Wenn du Bilder lesen kannst, öffne den genannten Kontaktbogen.
+2. **Auftrag übersetzen:** Mach aus dem Wunsch kurze Bildbeschreibungen dessen, was man *sieht* ("Funken beim Schweißen", nicht "Leidenschaft"). Nutze Begriffe, die zum Material passen.
+3. **Bauen:** Gib die Szenen fest vor, das ist zuverlässiger als freier Text:
+
+   ```bash
+   monk mach ORDNER "Wunsch im Wortlaut" --dauer 60 --format 16:9 \
+     --anfang "leere Werkstatt" --mitte "Hände bei der Arbeit" --mitte "Funken" --ende "fertige Maschine" \
+     --titel "Mein Titel" --musik songname
+   ```
+   Nur angeben, was gewünscht ist. `--mitte` in der Reihenfolge, wie es erscheinen soll.
+4. **Prüfen:** Lies die Ausgabe. Jede Zeile mit `FEHLER` oder `Hinweis` ist wichtig. Sieh dir den Kontaktbogen `boegen/schnitt_vNNN.jpg` an, wenn du Bilder lesen kannst: Passt jede Szene zum Wunsch, gibt es Dopplungen?
+5. **Nachbessern:** `monk aendere ORDNER --weg 7 --tausche 3 "Drehbank" --vorschau`
+   Tempo getrennt ändern (`--tempo 1.3`), weil sich dabei die Szenennummern verschieben. Höchstens drei Runden selbst nachbessern, dann den Menschen fragen.
+6. **Fertig rendern:** `monk render ORDNER` erzeugt die letzte Fassung in voller Auflösung.
+7. **Melden:** Pfad zum Video, was gut passt und welche Wünsche laut Hinweis nicht im Material gefunden wurden.
+
+## Weitere Befehle
+
+- `monk suche ORDNER "Text"` findet Stellen. "Unsicher" heißt: vermutlich nicht vorhanden. Dann nachfragen statt etwas Unpassendes zu nehmen.
+- `monk lerne ORDNER korrigiert.otio` wertet eine im Schnittprogramm korrigierte Fassung aus.
+- `monk regel` zeigt die gelernte Handschrift. `monk regel --ja` **nur auf ausdrücklichen Wunsch des Menschen**.
+- `monk doktor` prüft die Installation.
+
+## Regeln
+
+- Quelldateien nie ändern, verschieben oder löschen. Alles Eigene liegt in `ORDNER/autovideomonk/`.
+- Nichts veröffentlichen oder hochladen, ohne dass der Mensch das fertige Video freigegeben hat.
+- Der erste Lauf dauert (Bildmodell laden, Material sichten). Zeitlimit hoch ansetzen oder im Hintergrund starten. Danach ist alles im Cache.
+- Rückgabewerte: 0 gut, 1 Installation unvollständig, 2 Fehler im Auftrag, 3 Video gebaut, aber eine Prüfung ist fehlgeschlagen.
