@@ -2,6 +2,20 @@
 
 Ordner mit Videos und Musik + ein Satz = fertiges Video. Läuft lokal, kostenlos, ohne API-Schlüssel und ohne Grafikkarte.
 
+Einfach `monk` eintippen. Es schaut sich dein Material an, stellt dir Fragen, zeigt eine Vorschau und verbessert sie mit dir, bis es passt:
+
+```
+Ordner Werkstatt: 34 Videos, 1 Musikdatei. Ich schaue sie mir schon mal an.
+
+Was soll das Video werden? Ein Satz reicht.
+du> ein Reel über den Bau, am Ende die fertige Maschine
+
+Wie lang soll es sein?
+(Enter = 30 Sekunden) du>
+```
+
+Oder alles in einem Satz:
+
 ```bash
 monk mach ~/meinvideo "60 Sekunden, am Anfang die Werkstatt, dann Hände bei der Arbeit, am Ende die fertige Maschine. Titel \"Neubau\""
 ```
@@ -18,6 +32,21 @@ cd autovideoMONK
 ```
 
 Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alles offline. `monk doktor` prüft die Installation.
+
+**Auf eine externe Platte:** genauso, nur vorher in den Ordner auf der Platte wechseln und `bash install.sh` nehmen. Das Bildmodell landet dann auch dort. Auf exFAT kommt nur die Python-Umgebung in den Benutzerordner.
+
+## Im Gespräch
+
+`monk` oder `monk start ORDNER`, oder autovideoMONK im Startmenü. Den Ordner kannst du ins Fenster ziehen.
+
+- Es fragt nur, was noch offen ist. Enter nimmt den Vorschlag, `egal` überlässt es monk, `los` beendet die Fragen.
+- `zurück` stellt die vorige Frage neu, bei der Vorschau holt es die vorige Fassung zurück.
+- `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Weitermachen geht jederzeit.
+- Findet es eine gewünschte Szene nicht, fragt es nach, statt etwas Falsches zu zeigen.
+- Versteht es eine Änderung nicht, fragt es ebenfalls nach.
+- Am Ende fragt es nach deiner Note. Daraus lernt es.
+
+Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit FreeLLMAPI (siehe unten) wird ein freies Gespräch daraus. Fällt der Server aus, geht es mit den festen Fragen weiter. `--gefuehrt` erzwingt sie.
 
 ## Benutzen
 

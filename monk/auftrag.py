@@ -18,10 +18,11 @@ LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.
 WO = ("anfang", "mitte", "ende", "ueberall")
 ZAHL = {"eine": 1, "einer": 1, "ein": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "zehn": 10, "halbe": .5, "halben": .5,
         "anderthalb": 1.5, "eineinhalb": 1.5, "zwanzig": 20, "dreißig": 30, "vierzig": 40, "sechzig": 60, "neunzig": 90}
-_N = r"(\d+(?:[.,]\d+)?|" + "|".join(sorted(ZAHL, key=len, reverse=True)) + ")"
+_N = r"(?<![\wäöüß])(\d+(?:[.,]\d+)?|" + "|".join(sorted(ZAHL, key=len, reverse=True)) + ")"
 FUELL = set("""mach mache mir bitte ein eine einen einer eines das der die den dem des daraus aus und dann danach mit von vom zum zur für über
 video videos clip clips film musikvideo filmchen lang langes langer länge sekunden sekunde minuten minute sek min kurzes kurz kurzen schönes schön cooles cool
-geiles geil ordner meinem meinen meine mein unserem unsere unser davon dazu soll sollen sein ist sind wird werden ich will möchte hätte gern gerne
+geiles geil ordner meinem meinen meine mein unserem unsere unser davon dazu soll sollen sein ist sind wird werden ich will möchte hätte gern gerne lieber eher stattdessen doch
+klein kleine kleines kleinen tolles tolle neues neue einfaches einfach nettes lustiges witziges spannendes gutes professionelles
 schnitt schnitte schneide schnell schnelle schneller schnellen ruhig ruhige ruhiger ruhigen langsam langsame langsamer beat takt musik auf im in am
 hochkant hochformat querformat quadratisch reel reels tiktok shorts short story youtube instagram fürs als etwas so sehr viel viele alles alle
 zeig zeige zeigen soll sieht sehen man wie es kommen kommt komm sollte refrain strophe drop dauer laut leise verwackelte verwackelten sollte erst zuerst zunächst format material szenen szene bilder bild insgesamt circa ca etwa ungefähr
@@ -223,6 +224,8 @@ def pruefe(d):
         if isinstance(e, dict) and e.get("name") in ef.SZENENEFFEKT:
             a["effekte"].append({"wo": e.get("wo") if e.get("wo") in WO else "ueberall", "name": e["name"]})
     a["farbangleich"], a["hook"], a["stille"] = (d.get(x) is True for x in ("farbangleich", "hook", "stille"))
+    if isinstance(d.get("regie"), str) and d["regie"] in ef.REGIE:
+        ef.wende_regie_an(a, d["regie"])
     if isinstance(d.get("stil"), str) and d["stil"] in ef.STIL:
         ef.wende_stil_an(a, d["stil"])
     return a

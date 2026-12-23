@@ -1,7 +1,7 @@
 name: Tests
 on:
   push:
-    branches: [main, "autovideomonk-*"]
+    branches: [main, "autovideomonk-*", gespraech]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -17,6 +17,8 @@ jobs:
         include:            # entspricht Linux Mint 21 und 22
           - { os: ubuntu-22.04, teil: "test_monk.py test_gedaechtnis.py" }
           - { os: ubuntu-22.04, teil: "test_gestaltung.py" }
+          - { os: ubuntu-22.04, teil: "test_gespraech.py" }
+          - { os: ubuntu-24.04, teil: "test_gespraech.py" }
           - { os: ubuntu-24.04, teil: "test_monk.py test_gedaechtnis.py" }
           - { os: ubuntu-24.04, teil: "test_gestaltung.py" }
     runs-on: ${{ matrix.os }}

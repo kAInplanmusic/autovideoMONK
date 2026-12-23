@@ -18,12 +18,45 @@ if [ ${#fehlt[@]} -gt 0 ]; then
 fi
 
 echo "Richte Python-Umgebung ein ..."
-[ -x .venv/bin/python ] || python3 -m venv .venv
-.venv/bin/python -m pip install --quiet --upgrade pip
-.venv/bin/python -m pip install --quiet -e .
+# Externe Platten mit exFAT kennen keine Verknüpfungen, manche sind ohne Startrecht eingehängt.
+# Dann kommt nur die Python-Umgebung in den Benutzerordner, alles andere bleibt hier.
+umgebung="${MONK_VENV:-$PWD/.venv}"
+probe="$PWD/.probe-$$"
+printf '#!/bin/sh\nexit 0\n' > "$probe" || { rot "In $PWD kann ich nicht schreiben. Ist die Platte schreibgeschützt eingehängt?"; exit 1; }
+chmod +x "$probe" 2>/dev/null || true
+if [ -z "${MONK_VENV:-}" ] && ! { ln -s "$probe" "$probe.l" 2>/dev/null && "$probe.l" 2>/dev/null; }; then
+  umgebung="${XDG_DATA_HOME:-$HOME/.local/share}/autovideomonk/venv"
+  echo "Diese Platte kann keine Programme mit Verknüpfungen aufnehmen, Python-Umgebung kommt nach $umgebung"
+fi
+rm -f "$probe" "$probe.l"
+[ -x "$umgebung/bin/python" ] || python3 -m venv "$umgebung"
+"$umgebung/bin/python" -m pip install --quiet --upgrade pip
+"$umgebung/bin/python" -m pip install --quiet -e .
+
+# Liegt das Programm auf einer anderen Platte als der Benutzerordner, kommt auch das Bildmodell (750 MB) dorthin
+einst="$HOME/.config/autovideomonk/einstellungen.env"
+if [ "$(stat -c %d .)" != "$(stat -c %d "$HOME")" ] && [ ! -d "$HOME/.cache/autovideomonk/siglip2" ] && ! grep -qs '^MONK_MODELL=' "$einst"; then
+  mkdir -p "$(dirname "$einst")"
+  echo "MONK_MODELL=$PWD/modell" >> "$einst"
+  echo "Bildmodell wird hier abgelegt: $PWD/modell"
+fi
 
 mkdir -p "$HOME/.local/bin"
-ln -sfn "$PWD/.venv/bin/monk" "$HOME/.local/bin/monk"
+ln -sfn "$umgebung/bin/monk" "$HOME/.local/bin/monk"
+
+# Startsymbol im Menü: öffnet ein Terminal und beginnt das Gespräch
+menue="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+mkdir -p "$menue"
+cat > "$menue/autovideomonk.desktop" <<ENDE
+[Desktop Entry]
+Type=Application
+Name=autovideoMONK
+Comment=Im Gespräch ein Video schneiden
+Exec="$umgebung/bin/monk" start
+Icon=video-x-generic
+Terminal=true
+Categories=AudioVideo;Video;
+ENDE
 
 # Skill für Terminal-Agenten verlinken, aber nur, wenn der Agent schon da ist
 for ziel in "$HOME/.hermes" "$HOME/.claude"; do
@@ -39,9 +72,9 @@ for ziel in "$HOME/.hermes" "$HOME/.claude"; do
 done
 
 echo
-.venv/bin/monk doktor
+"$umgebung/bin/monk" doktor
 echo
 case ":$PATH:" in
-  *":$HOME/.local/bin:"*) echo "Fertig. Los geht's mit:  monk mach ~/meinvideo \"60 Sekunden, am Ende das fertige Teil\"" ;;
+  *":$HOME/.local/bin:"*) echo "Fertig. Los geht's: einfach  monk  eintippen, oder autovideoMONK im Startmenü öffnen." ;;
   *) echo "Fertig. Einmal neu anmelden, damit der Befehl 'monk' gefunden wird (oder $HOME/.local/bin/monk nutzen)." ;;
 esac

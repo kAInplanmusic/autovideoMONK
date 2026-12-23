@@ -15,17 +15,21 @@ def melde(*a):
     print(*a, file=sys.stderr, flush=True)
 
 
-def _augen(aus):
+def _augen(aus, sag=None):
     """Bildmodell, oder None mit klarer Ansage. Ohne Modell zählt der Dateiname."""
     if aus or os.environ.get("MONK_OHNE_BILDMODELL"):
         return None
     from .sehen import Augen
     try:
-        Augen.laden(melde)
+        Augen.laden(sag or melde)
         return Augen()
     except Exception as f:
-        melde(f"Bildmodell nicht verfügbar ({type(f).__name__}). Ich arbeite ohne Bildverständnis weiter: Dateinamen, Schärfe und Bewegung zählen.")
+        (sag or melde)(f"Bildmodell nicht verfügbar ({type(f).__name__}). Ich arbeite ohne Bildverständnis weiter: Dateinamen, Schärfe und Bewegung zählen.")
         return None
+
+
+def _augen_von(a):
+    return a.augen if hasattr(a, "augen") else _augen(a.ohne_bildmodell)
 
 
 def _musik_wahl(p, wunsch):
@@ -132,15 +136,18 @@ def mach(a):
     t0, p = time.time(), Projekt(a.ordner)
     text = " ".join(a.auftrag).strip()
     datei = p.wurzel / "auftrag.txt"
+    fertig = getattr(a, "fertiger_auftrag", None)
+    if fertig:
+        text = fertig[1] or "Gespräch"
     if not text and datei.exists():
         text = datei.read_text(encoding="utf-8").strip()
     if not text:
         raise MonkFehler("Es fehlt der Auftrag. Beispiel: monk mach meinordner \"60 Sekunden, am Anfang die Werkstatt, am Ende das fertige Teil\"")
-    augen = _augen(a.ohne_bildmodell)
+    augen = _augen_von(a)
     clips, probleme = material.einlesen(p, augen, melde)
     tags = material.etiketten(clips, augen)
     material.speichere_uebersicht(p, clips, tags)
-    au, wer = auftrag.verstehe(text, tags, [f.name for f in p.musik()], melde)
+    au, wer = (fertig[0], "aus dem Gespräch") if fertig else auftrag.verstehe(text, tags, [f.name for f in p.musik()], melde)
     if a.dauer:
         au["dauer_s"] = a.dauer
     if a.format:
@@ -205,7 +212,7 @@ def _erfahrung(p, clips, m, au, a, text):
     dauer = min(au["dauer_s"] or 60, m["dauer"])
     k, g = gd.kontext(au, dauer, fmt, a.art, text), gd.lade()
     gesetzt = {d for d, ja in (("tempo", au["tempo"] != 1 or au["ein_take"]), ("einstieg", au["tempo_anfang"] != 1 or au["ein_take"]),
-                               ("uebergang", au["uebergang"] != "schnitt" or a.uebergang or "schnitt" in text.lower()), ("look", au["filter"] or au["stil"] or au.get("lut") or a.filter)) if ja}
+                               ("uebergang", au["uebergang"] != "schnitt" or a.uebergang or (not getattr(a, "fertiger_auftrag", None) and "schnitt" in text.lower())), ("look", au["filter"] or au["stil"] or au.get("lut") or a.filter)) if ja}
     if au["stil"] or au["regie"]:
         gesetzt |= {"tempo", "uebergang"}
     wahl, gruende, versuch = gd.empfehle(g, k, gesetzt, a.sicher) if not a.ohne_erfahrung else (dict(gd.STANDARD), [], None)
@@ -314,6 +321,9 @@ def deute_aenderung(text):
         if eff and re.search(r"szene\s*\d+", rest):
             e["effekt"] += [(n, eff[0]) for n in _nummern([rest])]
             continue
+        if re.search(r"hart(?:e|en)? schnitt|(?:keine|ohne) (?:übergäng|blend|überblend)", k):
+            e["uebergang"] = (None, "schnitt")
+            continue
         a = auftrag.regeln(s.strip())
         if a["stil"] or a["filter"] or a["uebergang"] != "schnitt" or a["farbangleich"]:
             nr = re.search(r"szene\s*(\d+)", k)
@@ -323,7 +333,8 @@ def deute_aenderung(text):
             if a["uebergang"] != "schnitt":
                 e["uebergang"] = (int(nr[1]) if nr else None, a["uebergang"])
             continue
-        f = 1.4 if re.search(r"schneller|flotter|dynamischer|kürzere", k) else .65 if re.search(r"ruhiger|langsamer|gemütlicher|längere", k) else None
+        f = 1.4 if re.search(r"schneller|flotter|dynamischer|kürzere|zu (?:langsam|lahm|ruhig|träge)|langweilig", k) \
+            else .65 if re.search(r"ruhiger|langsamer|gemütlicher|längere|zu (?:schnell|hektisch|wild)", k) else None
         if f:
             e["anfang_tempo" if re.search(r"anfang|beginn|einstieg|intro", k) else "ende_tempo" if re.search(r"ende|schluss|finale", k) else "tempo"] = f
             continue
@@ -359,7 +370,7 @@ def aendere(a):
         print("Nicht verstanden und deshalb NICHT geändert: " + " | ".join(e["offen"]))
     if not (e["weg"] or e["tausche"] or e["tempo"] or e["anfang_tempo"] or e["ende_tempo"] or e["titel"] is not None or a.neu or look):
         raise MonkFehler("Keine Änderung erkannt. Beispiele: \"Szene 7 raus\", \"statt Szene 3 die Drehbank\", \"Anfang ruhiger\", \"insgesamt schneller\", \"Titel \"Neu\"\"")
-    augen = _augen(a.ohne_bildmodell)
+    augen = _augen_von(a)
     clips, _ = material.einlesen(p, augen, melde)
     r, m = regel.lade(), _musikdaten(p, plan)
     plan["hinweise"] = []
@@ -424,7 +435,7 @@ def aendere(a):
 def blick(a):
     from . import material
     from .projekt import Projekt
-    p, augen = Projekt(a.ordner), _augen(a.ohne_bildmodell)
+    p, augen = Projekt(a.ordner), _augen_von(a)
     plan = p.plan_laden(a.version)
     if not (p.eigen / "boegen" / f"schnitt_v{plan['version']:03}.jpg").exists():
         raise MonkFehler("Diese Fassung wurde noch nicht gerendert.")
@@ -435,7 +446,7 @@ def blick(a):
 def zeig(a):
     from . import material, pruefen
     from .projekt import Projekt
-    p, augen = Projekt(a.ordner), _augen(a.ohne_bildmodell)
+    p, augen = Projekt(a.ordner), _augen_von(a)
     clips, probleme = material.einlesen(p, augen, melde)
     tags = material.etiketten(clips, augen)
     material.speichere_uebersicht(p, clips, tags)
@@ -453,7 +464,7 @@ def zeig(a):
 def suche(a):
     from . import material, plan as pl, sehen
     from .projekt import Projekt
-    p, augen = Projekt(a.ordner), _augen(a.ohne_bildmodell)
+    p, augen = Projekt(a.ordner), _augen_von(a)
     clips, _ = material.einlesen(p, augen, melde)
     aw = pl.Auswahl(clips, augen)
     text = " ".join(a.text)
@@ -513,7 +524,7 @@ def archiv(a):
 def shotlist(a):
     from . import auftrag, handwerk, material
     from .projekt import Projekt
-    p, augen = Projekt(a.ordner), _augen(a.ohne_bildmodell)
+    p, augen = Projekt(a.ordner), _augen_von(a)
     clips, _ = material.einlesen(p, augen, melde)
     au, _ = auftrag.verstehe(" ".join(a.auftrag), material.etiketten(clips, augen), [], melde)
     if not au["szenen"]:
@@ -599,10 +610,15 @@ def doktor(a):
     return 0 if gut else 1
 
 
-def main(argv=None):
+def start(a):
+    from .gespraech import Gespraech
+    return Gespraech(a.projekt, a.ohne_bildmodell, a.gefuehrt).starte()
+
+
+def parser():
     h = argparse.ArgumentParser(prog="monk", description="Ordner mit Videos und Musik + ein Satz = fertiges Video.")
     h.add_argument("--version", action="version", version=__version__)
-    u = h.add_subparsers(dest="befehl", required=True)
+    u = h.add_subparsers(dest="befehl")
 
     def neu(name, f, hilfe):
         x = u.add_parser(name, help=hilfe, description=hilfe)
@@ -615,6 +631,10 @@ def main(argv=None):
         x.add_argument("--lut", metavar="DATEI", help=".cube-Datei im Projektordner")
         x.add_argument("--angleichen", action="store_true", help="Helligkeit und Farbstich der Szenen angleichen")
     ohne = lambda x: x.add_argument("--ohne-bildmodell", action="store_true", help="nur Dateinamen, Schärfe und Bewegung nutzen")
+    x = neu("start", start, "Im Gespräch ein Video machen: monk fragt nach und verbessert mit dir")
+    x.add_argument("projekt", nargs="?", metavar="ordner")
+    x.add_argument("--gefuehrt", action="store_true", help="feste Fragen, auch wenn ein Sprachmodell eingerichtet ist")
+    ohne(x)
     x = neu("mach", mach, "Aus Ordner und Auftrag ein fertiges Video machen")
     x.add_argument("ordner")
     x.add_argument("auftrag", nargs="*", help="Auftrag in normaler Sprache, sonst aus auftrag.txt im Ordner")
@@ -709,7 +729,18 @@ def main(argv=None):
     x.add_argument("--ja", action="store_true", help="Vorschläge annehmen")
     x.add_argument("--vergiss", action="store_true", help="alles Gelernte löschen")
     neu("doktor", doktor, "Installation prüfen")
+    return h
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv and sys.stdin.isatty():
+        argv = ["start"]            # einfach "monk" eintippen genügt
+    h = parser()
     a = h.parse_args(argv)
+    if not a.befehl:
+        h.print_help()
+        return 2
     from .auftrag import lade_einstellungen
     lade_einstellungen()
     try:

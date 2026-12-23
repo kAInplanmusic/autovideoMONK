@@ -1,9 +1,12 @@
 """Sichtet alle Clips einmal: Szenen, Schärfe, Helligkeit, Bewegung, Wackeln, Bildinhalt. Danach aus dem Cache."""
 import hashlib
 import json
+import os
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from zipfile import BadZipFile
 
 import cv2
 import numpy as np
@@ -115,6 +118,31 @@ def _vektoren(augen, bilder):
     return augen.bilder(bilder[nimm])[von]
 
 
+class _Voraus:
+    """Sichtet die nächsten Clips schon, während der aktuelle noch verarbeitet wird. Hält nie mehr als eine Handvoll im Speicher."""
+
+    def __init__(self, auftraege):
+        self.n = max(1, min(4, (os.cpu_count() or 2) // 3))
+        self.pool, self.rest, self.laufend = ThreadPoolExecutor(self.n), list(auftraege), {}
+
+    def hole(self, p):
+        while self.rest and len(self.laufend) <= self.n:
+            a = self.rest.pop(0)
+            self.laufend[a[0]] = self.pool.submit(_sichte, *a)
+        return self.laufend.pop(p).result()
+
+    def ende(self):
+        self.pool.shutdown(wait=False, cancel_futures=True)
+
+
+def _aus_cache(ablage):
+    try:
+        with np.load(ablage) as z:
+            return {k: z[k] for k in z.files}
+    except (OSError, ValueError, EOFError, BadZipFile):
+        return None
+
+
 def einlesen(projekt, augen=None, melde=print):
     """Liefert (clips, probleme). Bereits gesichtete Dateien kommen aus dem Cache."""
     dateien = projekt.videos()
@@ -132,21 +160,27 @@ def einlesen(projekt, augen=None, melde=print):
     gesamt = sum(i["dauer"] for _, i in infos)
     grob = 1.0 if gesamt <= 1800 else 2.0
     clips = []
+    schritte = {p: grob if i["dauer"] >= 6 else .5 for p, i in infos}
+    ablagen = {p: projekt.pfad("cache", "sicht", f"{_schluessel(p)}_{schritte[p]}.npz") for p, _ in infos}
+    voraus = _Voraus((p, i, schritte[p]) for p, i in infos if not ablagen[p].exists())
+    try:
+        _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, probleme)
+    finally:
+        voraus.ende()
+    if not clips:
+        raise MonkFehler("Kein Clip konnte gesichtet werden:\n" + "\n".join(probleme))
+    return clips, probleme
+
+
+def _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, probleme):
     for nr, (p, i) in enumerate(infos, 1):
-        schritt = grob if i["dauer"] >= 6 else .5
-        ablage = projekt.pfad("cache", "sicht", f"{_schluessel(p)}_{schritt}.npz")
-        d = None
-        if ablage.exists():
-            try:
-                with np.load(ablage) as z:
-                    d = {k: z[k] for k in z.files}
-            except (OSError, ValueError, EOFError):
-                d = None
+        ablage, lag_vor = ablagen[p], p not in voraus.laufend and not any(a[0] == p for a in voraus.rest)
+        d = _aus_cache(ablage) if lag_vor else None
         neu = d is None
         if neu:
             melde(f"[{nr}/{len(infos)}] sichte {projekt.rel(p)} ({i['dauer']:.0f} s)")
             try:
-                d = _sichte(p, i, schritt)
+                d = _sichte(p, i, schritte[p]) if lag_vor else voraus.hole(p)      # lag vor, war aber beschädigt: neu
             except MonkFehler as f:
                 probleme.append(f"{projekt.rel(p)}: {str(f).splitlines()[-1]}, übersprungen")
                 continue
@@ -160,9 +194,6 @@ def einlesen(projekt, augen=None, melde=print):
             tmp.replace(ablage)
         clips.append(Clip(p, projekt.rel(p), i, d["szenen"].tolist(), d["t"], d["schaerfe"], d["hell"],
                           d["bewegung"], d["wackeln"], d["kontrast"], d["farbe"], d.get("vek") if augen is not None else None))
-    if not clips:
-        raise MonkFehler("Kein Clip konnte gesichtet werden:\n" + "\n".join(probleme))
-    return clips, probleme
 
 
 def ausschnitt(clip, ab, dauer, ziel):

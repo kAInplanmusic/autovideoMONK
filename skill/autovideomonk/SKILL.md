@@ -7,6 +7,12 @@ description: Macht aus einem Ordner mit Videos und Musik plus einem Satz ein fer
 
 Der Befehl `monk` erledigt alles lokal. Schreibe keine eigenen ffmpeg-Befehle für den Schnitt.
 
+## Erst fragen, dann schneiden
+
+Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage auf einmal, mit zwei oder drei Vorschlägen aus dem Material. Frage nur, was offen ist, höchstens sechs Fragen: Wo wird es gezeigt? Wie lang? Was sieht man zuerst? Womit hört es auf? Was darf nicht fehlen? Wie soll es sich anfühlen? Sagt der Mensch "mach einfach", fang an. Fasse vor dem Bauen in zwei Sätzen zusammen, baue mit `--vorschau`, frage nach Änderungen und rechne erst dann in voller Größe.
+
+`monk start` ist das Gespräch für Menschen am Terminal. Rufe es nicht selbst auf, es wartet auf Tastatureingaben.
+
 ## Ablauf
 
 1. **Ansehen:** `monk zeig ORDNER`. Zeigt je Clip Länge und Inhalt in Stichworten. Wenn du Bilder lesen kannst, öffne den genannten Kontaktbogen.
