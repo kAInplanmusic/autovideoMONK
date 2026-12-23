@@ -29,6 +29,7 @@ GUT = r"super|gut|gute[rnsm]?|geil|toll|top|perfekt|stark|passt|mag|liebe|klasse
 SCHLECHT = r"schlecht|nerv\w*|doof|blöd|zu |nicht|kein|mies|langweilig|hektisch|lahm|störend|stört|schrecklich|unpassend|hass\w*|übertrieben|zieht sich"
 VORWISSEN, NEUTRAL = 2.0, 3.0      # so viele gedachte neutrale Belege hat jede Option am Anfang
 BEWAEHRT = 3.35
+SCHNITTE_JE_S = .5       # so oft schneidet monk bei Tempo 1 im Mittel (gemessen .44 bei gleichförmiger, .53 bei wechselnder Musik)
 
 
 def pfad():
@@ -236,7 +237,6 @@ def vermesse(video, melde=print):
     from . import musik
     from .ff import ffmpeg, sonde
     from .material import RASTER_FPS, _szenen
-    from .plan import raster
     i = sonde(video)
     if not i or not i["video"] or i["dauer"] < 3:
         raise MonkFehler(f"Kein lesbares Video von mindestens 3 Sekunden: {video}")
@@ -255,12 +255,11 @@ def vermesse(video, melde=print):
         m = musik.analysiere(Path(video)) if i["ton"] else musik.ohne_musik(d)
     except MonkFehler:
         m = musik.ohne_musik(d)
-    # Welche Tempostufe hätte bei dieser Musik am ehesten so viele Schnitte erzeugt?
-    ende = min(d, m["dauer"])
-    anzahl = lambda tp, ta=1: [a / 25 for a, *_ in raster(m, 0, ende, 25, tp, None, lambda x: ta if x < .25 else 1)][1:]
-    tempo = min(OPTIONEN["tempo"], key=lambda o: abs(len(anzahl(OPTIONEN["tempo"][o])) - len(schnitte)))
-    vorn = sum(s < d / 4 for s in schnitte)
-    einstieg = min(OPTIONEN["einstieg"], key=lambda o: (abs(sum(s < d / 4 for s in anzahl(OPTIONEN["tempo"][tempo], OPTIONEN["einstieg"][o])) - vorn), o != "normal"))
+    # Schnitte je Sekunde gegen das eigene Normaltempo. Bewusst ohne Lautstärke: Eine Ausblendung würde sie verfälschen.
+    rate = lambda s, dauer: max(len(s), .3) / max(dauer, .1)
+    tempo = stufe("tempo", rate(schnitte, d) / SCHNITTE_JE_S)
+    vorn = [s for s in schnitte if s < d / 4]
+    einstieg = stufe("einstieg", rate(vorn, d / 4) / rate(schnitte[len(vorn):], d * .75)) if len(schnitte) >= 8 else "normal"
     rgb = np.frombuffer(roh, np.uint8)
     rgb = rgb[:len(rgb) // (96 * 54 * 3) * 96 * 54 * 3].reshape(-1, 54, 96, 3)
     hsv = np.stack([cv2.cvtColor(b, cv2.COLOR_RGB2HSV) for b in rgb]).astype(float)

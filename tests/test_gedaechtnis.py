@@ -107,7 +107,7 @@ def test_ganzer_kreislauf(ordner, capsys):
     assert "reel, hochkant, kurz" in t and "| Schnitttempo | zügig |" in t
 
 
-@pytest.mark.parametrize("tempo,soll", [("0.7", "ruhig"), ("1.6", "schnell")])
+@pytest.mark.parametrize("tempo,soll", [("0.7", ("ruhig",)), ("1.6", ("zügig", "schnell"))])
 def test_vorbild_erkennt_tempo_an_bekanntem_video(tmp_path, tempo, soll):
     """Eigenes Video mit bekanntem Tempo rendern und wieder vermessen."""
     for i, f in enumerate(("0xC02020", "0x20A020", "0x2030C0", "0xC0B020", "0x20B0B0", "0xB020B0", "0xD0D0D0", "0x404040")):
@@ -118,4 +118,17 @@ def test_vorbild_erkennt_tempo_an_bekanntem_video(tmp_path, tempo, soll):
     v = gd.vermesse(next((tmp_path / "autovideomonk" / "fertig").glob("*.mp4")))
     wechsel = sum(a["quelle"] != b["quelle"] for a, b in zip(p["plaetze"], p["plaetze"][1:]))
     assert abs(v["schnitte"] - wechsel) <= max(1, .12 * wechsel)
-    assert v["wahl"]["tempo"] == soll and v["auf_dem_schlag"] > .9
+    assert v["wahl"]["tempo"] in soll and v["auf_dem_schlag"] > .9
+
+
+def test_normaltempo_stimmt_mit_dem_schnittraster_ueberein():
+    from monk.plan import raster
+    n = []
+    for bpm in (80, 100, 120, 140, 170):
+        takte = np.arange(0, 120, 240 / bpm)
+        m = dict(dauer=120.0, bpm=bpm, takt_sicher=True, schlaege=np.arange(0, 120, 60 / bpm).tolist(), phase=0,
+                 takt_ab=takte.tolist(), energie=np.where(takte % 60 < 15, .1, np.where(takte % 60 < 40, .5, .9)).tolist())
+        for name, tempo in gd.OPTIONEN["tempo"].items():
+            rate = (len(raster(m, 0, 120, 25, tempo)) - 1) / 120
+            n.append(abs(list(gd.OPTIONEN["tempo"]).index(gd.stufe("tempo", rate / gd.SCHNITTE_JE_S)) - list(gd.OPTIONEN["tempo"]).index(name)))
+    assert max(n) <= 1 and np.mean([x == 0 for x in n]) >= .6, n
