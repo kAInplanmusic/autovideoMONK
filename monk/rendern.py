@@ -266,8 +266,9 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     if vorschau:
         vc = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", 26, "-pix_fmt", "yuv420p"]
     ffmpeg("-v", "error", "-f", "concat", "-safe", 0, "-i", "liste.txt", *(["-i", "ton.wav"] if audio else []),
-           "-filter_complex", f"[0:v:0]{f}[aus]", "-map", "[aus]", *(["-map", "1:a:0", *ac] if audio else []),
-           "-frames:v", plan["bilder"], "-r", fps, *vc, "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+           "-filter_complex", f"[0:v:0]trim=end_frame={plan['bilder']},{f}[aus]", "-map", "[aus]", *(["-map", "1:a:0", *ac] if audio else []),
+           "-r", fps, *vc,      # kein -frames:v: FFmpeg 4 bricht damit auch die Tonspur zu früh ab
+           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
            *(["-movflags", "+faststart"] if endung in ("mp4", "mov") else []), tmp, ein=arbeit)
     tmp.replace(ziel)
     return ziel

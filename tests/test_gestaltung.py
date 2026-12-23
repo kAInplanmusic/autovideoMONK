@@ -111,6 +111,12 @@ def test_jeder_stil(ordner, stil):
 
 @pytest.mark.parametrize("ziel,codec", [("youtube", "h264"), ("social", "h264"), ("klein", "h264"), ("h265", "hevc"), ("av1", "av1"), ("prores", "prores"), ("archiv", "ffv1")])
 def test_ausgabeziele(ordner, ziel, codec):
+    from monk.ff import kodierer
+    from monk.rendern import ZIELE
+    if not kodierer(ZIELE[ziel][3]):
+        assert cli.main(["mach", str(ordner), "3 Sekunden", "--nur-plan"]) == 0
+        assert cli.main(["render", str(ordner), "--ziel", ziel]) == 2       # klare Meldung statt Absturz
+        pytest.skip(f"FFmpeg ohne {ZIELE[ziel][3]}")
     cli.main(["mach", str(ordner), "3 Sekunden", "--nur-plan"])
     p = plan_von(ordner)
     p["groesse"] = [320, 180]
