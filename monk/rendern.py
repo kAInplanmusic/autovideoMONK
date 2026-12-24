@@ -33,6 +33,7 @@ ZIELE = {
     "prores": ("mov", ["-c:v", "prores_ks", "-profile:v", 3, "-vendor", "apl0", "-pix_fmt", "yuv422p10le"], ["-c:a", "pcm_s24le"], "prores_ks"),
     "archiv": ("mkv", ["-c:v", "ffv1", "-level", 3, "-g", 1, "-slicecrc", 1, "-pix_fmt", "yuv420p"], ["-c:a", "pcm_s24le"], "ffv1"),
 }
+DECKEL = {"standard": 20, "youtube": 35, "klein": 5}       # höchstens so viele Mbit/s bei Full HD
 STIMME = "highpass=f=85,acompressor=threshold=-22dB:ratio=3:attack=8:release=160,equalizer=f=3000:t=q:w=1:g=3,equalizer=f=250:t=q:w=1:g=-2"
 VERSATZ_S = .5      # so weit ragt der Ton bei J- und L-Cut über den Bildschnitt
 
@@ -260,6 +261,9 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     if ziel_art not in ZIELE:
         raise MonkFehler(f"Ziel \"{ziel_art}\" kenne ich nicht. Vorhanden: {', '.join(ZIELE)}")
     endung, vc, ac, kod = ZIELE[ziel_art]
+    if ziel_art in DECKEL:      # Korn und Rauschen blähen die Datei sonst auf das Zehnfache auf
+        mbit = DECKEL[ziel_art] * max(1, plan["groesse"][0] * plan["groesse"][1] / (1920 * 1080)) ** .75
+        vc = vc + ["-maxrate", f"{mbit:.0f}M", "-bufsize", f"{2 * mbit:.0f}M"]
     if not kodierer(kod):
         raise MonkFehler(f"Dein FFmpeg kann {kod} nicht. Nimm ein anderes Ziel.")
     fehler = pruefe(plan, cliplist)

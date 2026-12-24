@@ -389,3 +389,9 @@ def test_zeitlupe_aus_zu_wenigen_bildern_mischt_zwischenbilder(tmp_path):
     h = bilder(video(tmp_path)).mean((1, 2, 3))
     skala = (h[125] - h[100]) / 1.0
     assert len(h) == 150 and (h[95] - h[100]) / skala == pytest.approx(1.9, abs=.12) and abs(h[0] - h[100]) / skala < .08
+
+
+def test_korn_blaeht_die_datei_nicht_auf(ordner):
+    cli.main(["mach", str(ordner), "6 Sekunden, 16:9", "--stil", "camcorder", "--filter", "korn:1", "--ohne-bildmodell"])
+    v = max((ordner / "autovideomonk" / "fertig").glob("*.mp4"), key=lambda f: f.stat().st_mtime)
+    assert v.stat().st_size * 8 / 6 / 1e6 < 27, v.stat().st_size
