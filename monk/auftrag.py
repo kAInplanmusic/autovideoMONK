@@ -14,7 +14,8 @@ from . import effekte as ef
 LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.0, "tempo_anfang": 1.0, "tempo_ende": 1.0, "titel": None, "abspann": None,
         "originalton": False, "uebergang": "schnitt", "chronologisch": False, "musik": None,
         "stil": None, "filter": [], "effekte": [], "schnittart": None, "tonschnitt": None, "farbangleich": False, "stimme_klar": False,
-        "balken": None, "wackeln_ok": False, "ein_take": False, "hook": False, "stille": False, "regie": None}
+        "balken": None, "wackeln_ok": False, "ein_take": False, "hook": False, "stille": False, "regie": None,
+        "aufloesung": None, "ohne_musik": False}       # aufloesung: 1080 oder 2160; musik: Name, mehrere mit " + " oder "alle"
 WO = ("anfang", "mitte", "ende", "ueberall")
 ZAHL = {"eine": 1, "einer": 1, "ein": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "zehn": 10, "halbe": .5, "halben": .5,
         "anderthalb": 1.5, "eineinhalb": 1.5, "zwanzig": 20, "dreißig": 30, "vierzig": 40, "sechzig": 60, "neunzig": 90}
