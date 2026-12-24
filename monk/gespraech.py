@@ -993,7 +993,7 @@ class Gespraech:
                 self.vorgemerkt = d
 
     def _direkt(self, d):
-        """Handlungen aus der Oberfläche: aendern (text), rendern (ziel, hoehe), note (text), freigeben (nr). version: worauf sie sich beziehen."""
+        """Handlungen aus der Oberfläche: aendern (text), rendern (ziel, hoehe), note (text), freigeben (nr), setze (nr, datei, ab). version: worauf sie sich beziehen."""
         try:
             if d.mehr.get("version") not in (None, self.version):
                 self._lies_plan(self.p.plan_laden(d.mehr["version"]))
@@ -1001,6 +1001,8 @@ class Gespraech:
                 self._aendere(d.mehr["text"])
             elif d.was == "rendern":
                 self._final(d.mehr["ziel"], d.mehr.get("hoehe"))
+            elif d.was == "setze":
+                self._aendere("", setze=[[str(d.mehr["nr"]), f"{d.mehr['datei']}@{d.mehr['ab']:.2f}"]])
             elif d.was == "note":
                 self._bewerte(d.mehr["text"])
             elif d.was == "freigeben":
@@ -1043,7 +1045,7 @@ class Gespraech:
         self.sage(f"Ich mache mit Fassung {self.version} weiter.")
         self._zeige()
 
-    def _aendere(self, text, felder=None):
+    def _aendere(self, text, felder=None, setze=None):
         """Eine Änderung. Unklares wird genau einmal nachgefragt, erst danach wird gebaut."""
         e = vs.aenderung(text, self._lieder())
         teile = list(e["klar"])
@@ -1063,12 +1065,12 @@ class Gespraech:
                     neu = None
                 teile = [x.replace(m, neu.lstrip("\0")) if neu else None if m in x else x for x in teile]
                 teile = [x for x in teile if x]
-        if not teile and not felder:
+        if not teile and not felder and not setze:
             self.sage("Es bleibt, wie es ist.")
             return
         vorher = max(nummer(x) for x in self.p.plaene())
         try:
-            self._fuehre_aus(["aendere", self.ordner, "--version", str(self.version), "--vorschau"], wunsch=[", ".join(teile)] if teile else [], felder=felder or {})
+            self._fuehre_aus(["aendere", self.ordner, "--version", str(self.version), "--vorschau"], wunsch=[", ".join(teile)] if teile else [], felder=felder or {}, **({"setze": setze} if setze else {}))
         except (MonkFehler, OSError) as f:
             self.sage(str(f), "Es bleibt, wie es war.")
             return

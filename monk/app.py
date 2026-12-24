@@ -272,10 +272,10 @@ class Rechner:
         finally:
             tmp.unlink(missing_ok=True)
 
-    def bild(self, p, d):
-        """Standbild einer Quelle"""
+    def bild(self, p, d, t=None):
+        """Standbild einer Quelle, mit t von genau dieser Stelle"""
         from .ff import ffmpeg, sonde
-        z = self.ziel(p, d, ".jpg")
+        z = self.ziel(p, d, ".jpg" if t is None else f"_{t:.2f}.jpg")
         if not z.is_file():
             with self.bilder:
                 i = sonde(d)
@@ -284,7 +284,7 @@ class Rechner:
                 z.parent.mkdir(parents=True, exist_ok=True)
                 tmp = z.with_name(f"tmp_{secrets.token_hex(4)}.jpg")
                 try:
-                    ffmpeg("-v", "error", "-ss", i["dauer"] * .3, "-i", d, "-map", "0:v:0", "-frames:v", 1, "-vf", "scale=320:320:force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuvj420p", tmp)
+                    ffmpeg("-v", "error", "-ss", i["dauer"] * .3 if t is None else min(t, max(0, i["dauer"] - .2)), "-i", d, "-map", "0:v:0", "-frames:v", 1, "-vf", "scale=320:320:force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuvj420p", tmp)
                     if tmp.is_file():
                         tmp.replace(z)
                 finally:
@@ -313,6 +313,107 @@ class Rechner:
         if not z.is_file():
             raise Nein(404, "Kein Bild.")
         return z
+
+
+# --- Suchen ---------------------------------------------------------------------------
+TREFFER, WARTEN = 12, 30
+
+
+class Sucher:
+    """Die Suche aus `monk suche` für die Oberfläche. Sie sichtet nie selbst: Was noch nicht angeschaut ist, fehlt, mit Ansage.
+    Das Bildmodell gibt es höchstens einmal, ab der ersten Suche, solange die App läuft."""
+
+    def __init__(self, ohne_modell=False):
+        self.ohne, self.augen, self.merk, self.schloss = ohne_modell, None, {}, threading.Lock()
+
+    @staticmethod
+    def _angeschaut(p, videos):
+        """{Video: Sichtungsdatei}. Legt nichts an."""
+        from .material import _schluessel, _schluessel_alt
+        aus = {}
+        for v in videos:
+            alle = (p.eigen / "cache" / "sicht" / f"{k(v)}_{x}.npz" for k in (_schluessel, _schluessel_alt) for x in (.5, 1.0, 2.0))
+            if d := next((d for d in alle if d.exists()), None):
+                aus[v] = d
+        return aus
+
+    def _modell(self, dateien):
+        """Augen nur, wenn das Modell schon da ist und alles damit gesichtet wurde: Hier wird weder geladen noch nachgerechnet."""
+        import numpy as np
+        from .sehen import Augen
+        if self.ohne or os.environ.get("MONK_OHNE_BILDMODELL") or not Augen.vorhanden():
+            return None
+        for d in dateien:
+            try:
+                with np.load(d) as z:
+                    if "vek" not in z.files:
+                        return None
+            except Exception:       # beschädigte Ablage: ohne Modell kostet sie am wenigsten
+                return None
+        self.augen = self.augen or Augen()
+        return self.augen
+
+    def _clips(self, p, videos, da, augen):
+        from . import material
+        stempel = lambda f: (str(f), f.stat().st_size, f.stat().st_mtime_ns) if f.exists() else str(f)
+        k = (augen is None, *(stempel(f) for f in [*videos, *(p.eigen / n for n in ("beschreibung.json", "gesprochen.json"))]), *sorted(d.name for d in da.values()))
+        alt = self.merk.pop(p.wurzel, None)
+        if not alt or alt[0] != k:
+            alt = (k, *material.einlesen(p, augen, lambda *a: None, fotos=False, nur_gesichtet=True))
+        self.merk[p.wurzel] = alt
+        while len(self.merk) > 2:
+            del self.merk[next(iter(self.merk))]
+        return alt[1], alt[2]
+
+    def suche(self, p, faden, text):
+        videos = [v for v in p.videos() if v.suffix.lower() != ".lrv"]
+        if not videos:
+            return {"stand": "fehlt", "text": "Hier sind noch keine Videos. Lade zuerst welche hoch."}
+        da = self._angeschaut(p, videos)
+        try:        # material.json entsteht, wenn die Sichtung eines Gesprächs durch ist
+            fertig = (p.eigen / "material.json").stat().st_mtime >= faden.seit
+        except OSError:
+            fertig = False
+        dabei = faden.laeuft() and not fertig
+        if not da:
+            if dabei:
+                return {"stand": "laeuft", "text": "Ich schaue dein Material gerade noch an. Such gleich noch einmal."}
+            return {"stand": "fehlt", "text": "Dein Material habe ich noch nicht angeschaut. Fang unter Gespräch an, dabei schaue ich mir alles an."}
+        if not self.schloss.acquire(timeout=WARTEN):
+            raise Nein(409, "Es läuft noch eine andere Suche. Gleich noch einmal.")
+        try:
+            return self._finde(p, videos, da, dabei, text)
+        finally:
+            self.schloss.release()
+
+    def _finde(self, p, videos, da, dabei, text):
+        from . import bibliothek as bib
+        augen = self._modell(da.values())
+        try:
+            clips, probleme = self._clips(p, videos, da, augen)
+        except MonkFehler as f:
+            return {"stand": "fehlt", "text": ohne_pfade(str(f), p.wurzel)[:500]}
+        try:
+            liste, nur, ohne, inhalt, sicher = bib.suche(clips, augen, text, TREFFER)
+        except Exception as f:
+            if augen is None:
+                raise
+            print(f"Bildmodell: {type(f).__name__}", file=sys.stderr)
+            self.augen, augen = None, None
+            clips, probleme = self._clips(p, videos, da, None)
+            liste, nur, ohne, inhalt, sicher = bib.suche(clips, None, text, TREFFER)
+        if augen is not None and len(augen._merk) > 200:
+            augen._merk.clear()
+        hinweise = bib.begruende(clips, nur, ohne) if nur or ohne else []
+        if n := len(videos) - len(da):
+            hinweise.append(f"{n} von {len(videos)} Videos habe ich noch nicht angeschaut, {'es fehlt' if n == 1 else 'sie fehlen'} in der Suche." + (" Ich bin noch dabei." if dabei else ""))
+        if p.bilder():
+            hinweise.append("Fotos durchsucht diese Seite noch nicht.")
+        if augen is None and inhalt:
+            hinweise.append("Ohne Bildverständnis erkenne ich Motive nur an Dateinamen und Beschreibungen.")
+        hinweise += [ohne_pfade(x, p.wurzel)[:300] for x in probleme[:3]]
+        return {"stand": "fertig", "gesucht": ", ".join(x for x in (inhalt, bib.satz(nur, ohne)) if x), "hinweise": hinweise, "unsicher": bool(liste) and not sicher,
+                "treffer": [{"datei": t["datei"], "ab": t["ab_s"], "was": t["was"], "zeit": int((p.wurzel / t["datei"]).stat().st_mtime)} for t in liste]}
 
 
 # --- Hochladen ------------------------------------------------------------------------
@@ -411,6 +512,7 @@ class Faden:
         self.name, self.ordner, self.haupt, self.ohne = name, ordner, haupt, ohne_modell
         self.lauf, self.nr, self.verlauf, self.neues = secrets.token_hex(4), 0, [], threading.Condition()
         self.prozess, self.wartet, self.vorhaben, self.abgebrochen, self.zuletzt = None, None, None, False, time.time()
+        self.seit = 0               # Start des laufenden Prozesses
         self.frisch = False         # gerade für eine Handlung gestartet, die erste Frage steht noch aus
 
     def laeuft(self):
@@ -433,7 +535,7 @@ class Faden:
         with self.neues:
             if self.prozess:
                 return
-            self.abgebrochen, self.wartet, self.frisch = False, None, weiter
+            self.abgebrochen, self.wartet, self.frisch, self.seit = False, None, weiter, time.time()
             self.prozess = subprocess.Popen([sys.executable, "-m", "monk.app", "kind", str(self.ordner), *(["weiter"] if weiter else []), *(["ohne"] if self.ohne else [])],
                                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd="/", env=umgebung, start_new_session=True)
             self._merke({"typ": "stand", "text": "Einen Moment"})
@@ -630,6 +732,7 @@ class App:
         self.namen = {"localhost", "127.0.0.1", "::1", *(n.lower().rstrip(".") for n in namen)}
         self.rechner, self.hoch, self.faeden, self.schloss = Rechner(), Hochladen(), {}, threading.Lock()
         self.stroeme = threading.BoundedSemaphore(STROEME)
+        self.sucher = Sucher(ohne_modell)
         self.html, self.regel = _seite()
         threading.Thread(target=self._raeume_auf, daemon=True).start()
 
@@ -722,6 +825,14 @@ def handlung(d):
     if was == "freigeben":
         n = _nr(d.get("nr"), "Diese Szene gibt es nicht.")
         return {"tu": was, "version": v, "nr": n}, f"Szene {n} freigeben"
+    if was == "setze":
+        n, datei, ab = _nr(d.get("nr"), "Diese Szene gibt es nicht."), d.get("datei"), d.get("ab")
+        if not isinstance(datei, str) or len(datei) > 1000 or any(unicodedata.category(c)[0] == "C" for c in datei):
+            raise Nein(404, "Diese Datei gibt es nicht.")
+        if type(ab) not in (int, float) or not 0 <= ab < 1e6:
+            raise Nein(400, "Diese Stelle gibt es nicht.")
+        return ({"tu": was, "version": v, "nr": n, "datei": datei, "ab": round(float(ab), 2)},
+                f"Szene {n}: {datei.rsplit('/', 1)[-1]} ab {int(ab) // 60}:{int(ab) % 60:02} einsetzen")
     raise Nein(400, "Das kenne ich nicht.")
 
 
@@ -859,7 +970,7 @@ class Bedienung(BaseHTTPRequestHandler):
             self.close_connection = True
 
     WEGE = {"/api/projekte": "g_projekte", "/api/projekt": "g_projekt", "/api/fassung": "g_fassung", "/api/spiel": "g_spiel", "/api/strom": "g_strom", "/medien": "g_medien", "/spiel": "g_spieldatei", "/bild": "g_bild"}
-    TATEN = {"/api/anmelden": "p_anmelden", "/api/abmelden": "p_abmelden", "/api/projekte": "p_projekt", "/api/hoch": "p_hoch_beginn", "/api/start": "p_start", "/api/sag": "p_sag", "/api/tu": "p_tu", "/api/abbrechen": "p_abbrechen"}
+    TATEN = {"/api/anmelden": "p_anmelden", "/api/abmelden": "p_abmelden", "/api/projekte": "p_projekt", "/api/hoch": "p_hoch_beginn", "/api/start": "p_start", "/api/sag": "p_sag", "/api/tu": "p_tu", "/api/suche": "p_suche", "/api/abbrechen": "p_abbrechen"}
 
     def _projekt(self, name=None):
         return self.app.ablage.projekt(self.q.get("p") if name is None else name)
@@ -909,8 +1020,11 @@ class Bedienung(BaseHTTPRequestHandler):
 
     def g_bild(self):
         p = self._projekt()
+        t = self.q.get("t")
+        if t is not None and not re.fullmatch(r"\d{1,6}(\.\d{1,3})?", t):
+            raise Nein(404, "Kein Bild.")
         try:
-            z = self.app.rechner.szene(p, _nr(self.q["v"]), _nr(self.q.get("nr"))) if "v" in self.q else self.app.rechner.bild(p, self.app.ablage.datei(p, self.q.get("d")))
+            z = self.app.rechner.szene(p, _nr(self.q["v"]), _nr(self.q.get("nr"))) if "v" in self.q else self.app.rechner.bild(p, self.app.ablage.datei(p, self.q.get("d")), None if t is None else float(t))
         except MonkFehler:
             raise Nein(404, "Kein Bild.")
         self._datei(z, typ="image/jpeg")
@@ -942,9 +1056,24 @@ class Bedienung(BaseHTTPRequestHandler):
     def p_tu(self):
         d = self._koerper()
         tat, satz = handlung(d)
-        self._projekt(d.get("p")).plan_laden(tat["version"])        # gibt es die Fassung überhaupt?
+        p = self._projekt(d.get("p"))
+        plan = p.plan_laden(tat["version"])        # gibt es die Fassung überhaupt?
+        if tat["tu"] == "setze":
+            z = self.app.ablage.datei(p, tat["datei"])
+            if tat["datei"].split("/")[0] == EIGEN or z.suffix.lower() not in VIDEO:
+                raise Nein(404, "Diese Datei gibt es nicht.")
+            if tat["nr"] not in [s["nr"] for s in plan["plaetze"]]:
+                raise Nein(404, "Diese Szene gibt es nicht.")
         self.app.starte(d.get("p"), weiter=True).tue(tat, satz)
         self._json({"ok": True})
+
+    def p_suche(self):
+        d = self._koerper()
+        t = _text(d, "text", 200)
+        if not t:
+            raise Nein(400, "Was soll ich suchen?")
+        p = self._projekt(d.get("p"))
+        self._json(self.app.sucher.suche(p, self.app.faden(d.get("p")), t))
 
     def p_abbrechen(self):
         self.app.faden(self._koerper().get("p")).brich_ab()
