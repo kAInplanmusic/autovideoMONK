@@ -1,10 +1,11 @@
 """Titel und Abspann: mit Pillow gesetzt und über das Bild gelegt, damit Umbruch und Breite genau stimmen."""
 import re
 import unicodedata
+from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-from . import gestaltung as g
+from . import MonkFehler, gestaltung as g
 
 VOKALE = "aeiouyäöü"
 UNTRENNBAR = ("sch", "ch", "ck", "ph", "th")
@@ -16,10 +17,10 @@ def _fehlt(f, z):
     return m.size == leer.size and bytes(m) == bytes(leer)
 
 
-def waehle_schrift(text):
+def waehle_schrift(text, eigene=None):
     """(Datei oder None, Text ohne nicht darstellbare Zeichen). Nimmt die erste Schrift, die alles kann."""
     text = "".join(z for z in re.sub(r"\s+", " ", text).strip() if unicodedata.category(z) not in ("Cc", "Cf", "Mn"))
-    alle = g.schriften() or [None]
+    alle = g.schriften(eigene) or [None]
     for datei in alle:
         f = g.schrift(40, datei)
         if not any(_fehlt(f, z) for z in set(text) - {" "}):
@@ -94,17 +95,17 @@ def _ausgewogen(worte, f, sperrung, breite, trenne):
     return z
 
 
-def setze(text, form, rolle, b, h):
-    """Umbruch und Größe in Bezugsmaßen (kurze Seite 1080). Liefert (Zeilen, Schriftgröße, Datei, breite, höhe des Bezugsbilds)."""
+def setze(text, form, rolle, b, h, mal=1, eigene=None):
+    """mal: gewünschte Größe gegenüber der üblichen. eigene: Schriftdatei des Projekts. Umbruch und Größe in Bezugsmaßen (kurze Seite 1080). Liefert (Zeilen, Schriftgröße, Datei, breite, höhe des Bezugsbilds)."""
     k = 1080 / min(b, h)
     bb, hh = round(b * k), round(h * k)
     art = g.FORMEN[form]
-    datei, text = waehle_schrift(text.upper() if art["gross"] else text)
+    datei, text = waehle_schrift(text.upper() if art["gross"] else text, eigene)
     stufe = 3 if len(text) <= g.KURZ else 2 if len(text) <= g.MITTEL else 1
     stufe = max(1, min(4, stufe + art["stufe"] - (rolle == "abspann")))
     frei = g.freiraum(bb, hh)
     platz = bb * (1 - frei[2] - frei[3])
-    start, klein = round(g.STUFEN[stufe] * 1080), round(g.STUFEN[0] * 1080)
+    start, klein = round(g.STUFEN[stufe] * 1080 * mal), round(g.STUFEN[0] * 1080 * min(1, mal))
     worte = re.sub(r" (?=[–—&|-](?: |$))", "\u00a0", text).split(" ")      # Gedankenstrich beginnt keine Zeile
     groessen = list(range(start, klein, -3)) + [klein]
     versuche = [(gr, False) for gr in groessen] + [(gr, True) for gr in groessen] + [(gr, True) for gr in range(klein - 3, 8, -3)]
@@ -159,9 +160,9 @@ def form_von_plan(plan):
     return g.FORM_JE_STIL.get(plan["auftrag"].get("stil"), "klar")
 
 
-def schilder(plan, b, h):
-    """[(rolle, Bild, x, y, von, bis, einblenden)] für Titel und Abspann."""
-    au = plan["auftrag"]
+def schilder(plan, b, h, eigene=None, logo_da=None):
+    """[(rolle, Bild, x, y, von, bis, einblenden)] für Titel und Abspann. logo_da: (x, y, Breite, Höhe) des Logos, die Schrift weicht aus."""
+    au, mal = plan["auftrag"], plan["auftrag"].get("titel_groesse") or 1
     d = plan["bilder"] / plan["fps"]
     form = form_von_plan(plan)
     texte = [(r, " ".join(au[r].split())) for r in ("titel", "abspann") if au.get(r) and au[r].strip()]
@@ -176,11 +177,11 @@ def schilder(plan, b, h):
         dauer = {r: x * faktor for r, x in dauer.items()}
     aus = []
     for rolle, text in texte:
-        zeilen, gr, datei, bb, hh = setze(text, form, rolle, b, h)
+        zeilen, gr, datei, bb, hh = setze(text, form, rolle, b, h, mal, eigene)
         if not zeilen:
             plan.setdefault("hinweise", []).append(f"{rolle.title()} enthält nur Zeichen, die keine Schrift hier darstellen kann.")
             continue
-        if gr < round(g.STUFEN[0] * 1080) or any(z.endswith("-") for z in zeilen):
+        if gr < round(g.STUFEN[0] * 1080 * min(1, mal)) or any(z.endswith("-") for z in zeilen):
             plan.setdefault("hinweise", []).append(f"Der {rolle.title()} ist lang, kürzer wäre besser lesbar.")
         k = b / bb
         bild, pad = male(zeilen, max(1, round(gr * k)), datei, form)
@@ -189,21 +190,48 @@ def schilder(plan, b, h):
         if rest := g.balken(plan, h):
             oben, unten = max(oben, rest + .02 * h), min(unten, h - rest - .02 * h)
         text_h = bild.height - 2 * pad
-        mitte = oben + (unten - oben) / (6 if rolle == "titel" else 2)
+        mitte = oben + (unten - oben) * ({"unten": 5 / 6, "mitte": .5}.get(au.get("titel_lage"), 1 / 6) if rolle == "titel" else .5)
         y = max(oben, min(mitte - text_h / 2, unten - text_h))
         x = b * frei[2] + (b * (1 - frei[2] - frei[3]) - bild.width) / 2
+        if logo_da and x + pad < logo_da[0] + logo_da[2] and logo_da[0] < x + bild.width - pad and y < logo_da[1] + logo_da[3] and logo_da[1] < y + text_h:
+            luft = .02 * h
+            y = min(unten - text_h, logo_da[1] + logo_da[3] + luft) if logo_da[1] < h / 2 else max(oben, logo_da[1] - luft - text_h)
         von = ein if rolle == "titel" else d - .1 - dauer[rolle]
         aus.append((rolle, bild, round(x), round(y - pad), von, von + dauer[rolle], g.BLENDE_EIN_HOCH if hoch and von == 0 else g.BLENDE_EIN))
     return aus
 
 
-def filter(plan, arbeit, b, h):
+def filter(plan, arbeit, b, h, eigene=None, logo_da=None):
     """Filterkette, die die Schilder auf das laufende Bild legt, oder ""."""
     fps, teile = plan["fps"], []
-    for i, (rolle, bild, x, y, von, bis, ein) in enumerate(schilder(plan, b, h)):
+    for i, (rolle, bild, x, y, von, bis, ein) in enumerate(schilder(plan, b, h, eigene, logo_da)):
         bild.save(arbeit / f"{rolle}.png")
         aus = min(g.BLENDE_AUS, (bis - von) / 2)
         teile.append(f"null[m{i}];movie={rolle}.png,format=rgba,loop=loop={int(bis * fps) + 1}:size=1,setpts=N/({fps}*TB),"
                      f"fade=t=in:st={von:.3f}:d={min(ein, (bis - von) / 2):.3f}:alpha=1,fade=t=out:st={bis - aus:.3f}:d={aus:.3f}:alpha=1[s{i}];"
                      f"[m{i}][s{i}]overlay={x}:{y}:eof_action=pass:enable='between(t,{von:.3f},{bis:.3f})',format=yuv420p")
     return ",".join(teile)
+
+
+def logo(plan, datei, arbeit, b, h):
+    """(Filterkette, (x, y, Breite, Höhe)) für das Logo über dem ganzen Video. Es bleibt in den freien Rändern und auf dem Bild, nie auf den Kinobalken."""
+    try:
+        with Image.open(datei) as x:
+            bild = ImageOps.exif_transpose(x).convert("RGBA")
+    except (OSError, ValueError):
+        raise MonkFehler(f"Das Logo kann ich nicht lesen: {Path(datei).name}. Am besten geht ein PNG mit durchsichtigem Hintergrund.")
+    if rand := bild.getchannel("A").getbbox():          # durchsichtiger Rand zählt nicht zur Größe
+        bild = bild.crop(rand)
+    kurz, frei = min(b, h), g.freiraum(b, h)
+    k = min(g.LOGO_BREITE * kurz / bild.width, g.LOGO_HOEHE * kurz / bild.height)
+    bild = bild.resize((max(1, round(bild.width * k)), max(1, round(bild.height * k))), Image.LANCZOS)
+    bild.save(arbeit / "logo.png")
+    oben, unten = h * frei[0], h * (1 - frei[1])
+    if rest := g.balken(plan, h):
+        oben, unten = max(oben, rest + .02 * h), min(unten, h - rest - .02 * h)
+    ecke = plan["auftrag"].get("logo_ecke") or "oben rechts"
+    x = b * frei[2] if "links" in ecke else b * (1 - frei[3]) - bild.width
+    y = oben if "oben" in ecke else unten - bild.height
+    return ((f"null[lm];movie=logo.png,format=rgba,loop=loop={plan['bilder'] + 1}:size=1,setpts=N/({plan['fps']}*TB)[ls];"
+            f"[lm][ls]overlay={round(x)}:{round(y)}:eof_action=pass,format=yuv420p"),
+            (round(x), round(y), *bild.size))

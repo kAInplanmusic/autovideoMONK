@@ -19,6 +19,7 @@ BLENDE_EIN, BLENDE_EIN_HOCH, BLENDE_AUS = .35, .08, .45
 # freie Ränder (oben, unten, links, rechts) als Anteil: hochkant wegen der Knöpfe von Reels und TikTok
 FREI_HOCH = (270 / 1920, 672 / 1920, 120 / 1080, 180 / 1080)
 FREI_SONST = (.05, .05, .05, .05)
+LOGO_BREITE, LOGO_HOEHE = .20, .11          # höchstens so groß, als Anteil der kurzen Bildseite
 
 # Titelform: Stufe gegenüber "klar", Großbuchstaben, Sperrung (Anteil der Größe), Farbe, liegt unter dem Look
 FORMEN = {
@@ -59,16 +60,20 @@ def balken(plan, h):
 
 
 @functools.lru_cache(maxsize=None)
-def schriften():
-    """Alle gefundenen Schriftdateien in der Reihenfolge der Vorliebe. MONK_SCHRIFT geht vor."""
+def _gefunden(eigene):
+    """Alle gefundenen Schriftdateien in der Reihenfolge der Vorliebe, die eigene zuerst"""
     da = {}
     for ort in SCHRIFTORTE:
         for wurzel, _, dateien in os.walk(Path(ort).expanduser()):
             for d in dateien:
                 if d in SCHRIFTEN:
                     da.setdefault(d, str(Path(wurzel) / d))
-    eigene = os.environ.get("MONK_SCHRIFT")
     return ([eigene] if eigene and Path(eigene).is_file() else []) + [da[n] for n in SCHRIFTEN if n in da]
+
+
+def schriften(datei=None):
+    """datei: Schrift dieses Projekts. Sonst gilt MONK_SCHRIFT, dann die Liste oben."""
+    return _gefunden(str(datei) if datei else os.environ.get("MONK_SCHRIFT"))
 
 
 @functools.lru_cache(maxsize=256)

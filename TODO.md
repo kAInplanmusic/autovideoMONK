@@ -78,7 +78,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **D2. Handyseite: löschen, umbenennen, abbrechen.** Projekte, Dateien und Fassungen lassen sich dort nicht entfernen, laufende Uploads nicht anhalten. Hochgeladene Fotos werden nur gezählt, nicht gezeigt. Aufwand mittel. **Erledigt:** Alles da. Gelöscht wird dort nur, was vom Handy kam und unverändert ist.
 - [x] **D3. Handyseite: Format und Ziel wählen.** Beim Rendern gibt es nur Qualität und 4K. Der Knopf heißt „Videos und Musik hochladen“, obwohl Fotos auch gehen. **Erledigt:** Das Format ist unter „Rendern“ wählbar, der Knopf nennt jetzt auch Fotos.
 - [x] **D4. Weitere Formate:** 4:5 für den Instagram-Feed, 21:9, feste Bildrate wie 60 Bilder je Sekunde. **Erledigt:** 4:5, 21:9, 4:3 und 24, 25, 30, 50 oder 60 Bilder je Sekunde, im Satz und als `--format` und `--fps`.
-- [ ] **D5. Logo und eigene Schrift** einblenden, Größe und Platz der Titel ändern.
+- [x] **D5. Logo und eigene Schrift** einblenden, Größe und Platz der Titel ändern. **Erledigt:** „mit Logo unten links“, „Titel größer“, „Titel unten“, `--schrift DATEI`.
 - [ ] **D6. Lautstärke und Farbe nur für eine Stelle** ändern („am Ende leiser“, „am Anfang heller“). **Teilweise erledigt:** Lautstärke geht („Musik am Ende leiser“). Farbe geht für die erste und die letzte Szene („am Anfang heller“) und je Szene. Im allerersten Auftrag lehnt monk das noch ab, weil es die Szenen erst danach gibt.
 - [x] **D7. `monk doktor` erweitern:** freier Platz, Grafikchip, KI-Server wirklich erreichbar, Version von FFmpeg. **Erledigt.**
 - [x] **D8. Speicherbedarf bei langer Musik.** Der Ton wird ganz in den Arbeitsspeicher geladen. *Gelesen*, `monk/rendern.py:151`. **Erledigt:** monk lädt nur noch den Ausschnitt, den das Video braucht. Bei mehreren gemischten Songs lädt es weiter ganze Lieder.
@@ -115,7 +115,7 @@ Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung
 ## Vorschlag für die Reihenfolge
 
 1. Wegplan: Export mit Zeitlupe, Ton und Titeln.
-2. D5 (Logo, Schrift), Rest von D6.
+2. Rest von D6.
 3. C1 Rest, bevor viel Neues ins Sprachverstehen kommt. C10 nebenbei.
 4. B14: Ursache des wackligen Tests finden.
 

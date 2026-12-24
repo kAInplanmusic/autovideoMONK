@@ -15,6 +15,7 @@ LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.
         "stil": None, "filter": [], "effekte": [], "schnittart": None, "tonschnitt": None, "farbangleich": False, "stimme_klar": False,
         "balken": None, "wackeln_ok": False, "ein_take": False, "hook": False, "stille": False, "regie": None,
         "musik_db": 0, "originalton_db": 0, "teilpegel": {}, "sprecher": None, "untertitel": False,
+        "logo": None, "logo_ecke": "oben rechts", "schrift": None, "titel_groesse": 1.0, "titel_lage": "oben",         # logo, schrift: Dateien im Projektordner, logo "?" heißt: such eine
         "aufloesung": None, "fps": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; fps: Bilder je Sekunde, None = passend zum Material; musik: Name, mehrere mit " + " oder "alle"
         "nur": [], "ohne": [], "fotos": False, "takes": False,       # nur, ohne: Listen von {"art", "wert"}, siehe bibliothek.deute; takes: gleiche Aufnahmen dürfen nebeneinander
         "fest": [], "unklar": [], "schon": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind; schon: Hinweise auf das, was monk ohnehin tut
@@ -388,8 +389,15 @@ def regeln(text, lieder=()):
     t = re.sub(r"([^,.;!?]+?)\s+(?:(?:soll|sollen|darf|dürfen|möchte ich|will ich|bitte)\s+)?nicht\s+(?:zu\s+sehen|sehen|zeigen|gezeigt|drauf|drin|vorkommen|mit\s+rein|mit\s+drauf|dabei)(?:\s+(?:sein|werden|haben))?\b",
                lambda m: re.sub(r"^(\s*(?:und|aber)\b|)\s*(.*)$", r"\1 , ohne \2 , ", m[1], flags=re.S) if _kern(m[1]) and not _MARKE.search(m[1]) else m[0], t, flags=re.I)
     t = re.sub(r"\b(?:(?:direkt|gleich|sofort)\s+)?mit\s+((?:dem|der|den|einem|einer|meine[mr]|unsere[mr])\s+[^,.;!?]+?)\s+(starten|anfangen|beginnen|losgehen|loslegen|aufhören|enden)\b", lambda m: f" am {'Ende' if m[2].lower() in ('aufhören', 'enden') else 'Anfang'} {m[1]} ", t, flags=re.I)
+    an, ecke, t = vs.logo(t)
+    a["logo"], a["logo_ecke"] = "?" if an else None, ecke or a["logo_ecke"]
+    if an is False:
+        a["fest"].append("logo")
     if vs.SCHRIFTWUNSCH.search(t) or vs._FREMDSPRACHE.search(t):
         def schrift(m):
+            if w := vs.schild(m[0]):
+                stelle_schild(a, w)
+                return " , "
             a["unklar"].append(m[0].strip())
             return " , mit Untertiteln , " if re.search(r"\bmit\b.*untertitel", m[0], re.I) else " , "
         t = vs.SCHRIFTWUNSCH.sub(schrift, vs._FREMDSPRACHE.sub(schrift, t))
@@ -400,7 +408,10 @@ def regeln(text, lieder=()):
     if not a["titel"]:
         a["titel"], t = beschriftung(t)
         if a["titel"] and (x := ohne_groesse(a["titel"])):
-            a["unklar"].append("Titel " + a["titel"][len(x):].strip())
+            if w := vs.schild(a["titel"][len(x):]):
+                stelle_schild(a, w)
+            else:
+                a["unklar"].append("Titel " + a["titel"][len(x):].strip())
             a["titel"] = x
     a["titel"], a["abspann"], t = *(x and x.replace("\u2024", ".") for x in (a["titel"], a["abspann"])), t.replace("\u2024", ".")
     if z := zwei_formate(t):
@@ -646,7 +657,15 @@ def frage_llm(text, material, musik):
         {"role": "user", "content": f"Material: {json.dumps(material, ensure_ascii=False)[:6000]}\nMusik: {musik}\nAuftrag: {text}"}]))
 
 
-HANDFEST = ("untertitel", "musik_db", "originalton_db", "teilpegel", "dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
+HANDFEST = ("untertitel", "musik_db", "originalton_db", "teilpegel", "dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "logo", "logo_ecke", "titel_groesse", "titel_lage", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
+
+
+def stelle_schild(a, w):
+    """Größe und Platz der Schrift, siehe vs.schild. "Größer" zählt von der jetzigen Größe aus"""
+    if "mal" in w:
+        a["titel_groesse"] = round(min(2.0, max(.5, a["titel_groesse"] * w["mal"])), 2)
+    a["titel_lage"] = w.get("lage", a["titel_lage"])
+    return {k: a[k] for k in ("titel_groesse", "titel_lage")}
 
 
 def stelle_ein(a, paare):
@@ -660,6 +679,12 @@ def stelle_ein(a, paare):
         teil[k] = vs.STUMM if db == vs.STUMM else max(-24, min(12, (0 if jetzt == vs.STUMM else jetzt) + db))
         neu["teilpegel"] = {x: y for x, y in teil.items() if y}
     return neu
+
+
+def schild_text(a):
+    """['größer', 'unten'], leer bei den üblichen Werten"""
+    m = a["titel_groesse"]
+    return ["größer" if m > 1 else "kleiner"] * (m != 1) + [{"mitte": "in der Mitte"}.get(a["titel_lage"], a["titel_lage"])] * (a["titel_lage"] != "oben")
 
 
 def ton_text(a):

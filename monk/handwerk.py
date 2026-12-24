@@ -64,7 +64,7 @@ def sichere(quelle, ziel, melde=print):
 
 def archiviere(projekt, plan, ziel, melde=print):
     """Nur, was der Schnitt braucht: benutzte Quellen, Musik, Pläne, fertige Videos, Timelines. Ohne Zwischenspeicher."""
-    namen = {s["quelle"] for s in plan["plaetze"]} | {x for x in (plan["musik"].get("datei"), plan["auftrag"].get("lut")) if x}
+    namen = {s["quelle"] for s in plan["plaetze"]} | {x for x in (plan["musik"].get("datei"), *(plan["auftrag"].get(k) for k in ("lut", "logo", "schrift"))) if x}
     if Path(ziel).expanduser().resolve().is_relative_to(projekt.wurzel):
         raise MonkFehler("Das Archiv darf nicht im Projektordner liegen.")
     paare = [(projekt.wurzel / n, n) for n in sorted(namen)]

@@ -12,8 +12,8 @@ from functools import cached_property
 
 from . import auftrag, bibliothek as bib, effekte as ef, formate
 from .verstehen import (LEER, NEUTRAL, NR, SCHRIFT_FEST, _ANDERS, _ANF, _AUF, _BLENDET, _END, _HOCH, _LOBWORT, _NEBENBEI, _RAUS, _RUNTER, _UNNOETIG, _WEG, _auch,
-                        _aus_dem_bild, _fremd, _gegenteil, _jede_text, _motiv, _nummern, _szenenlaenge, _tempo, dauer, lesbar, musik, nenne,
-                        ordnungspunkte, pegel, schlussblende, schriftwunsch, untertitel)
+                        _aus_dem_bild, _fremd, _gegenteil, _jede_text, _motiv, _nummern, _szenenlaenge, _tempo, dauer, lesbar, logo, musik, nenne,
+                        ordnungspunkte, pegel, schild, schlussblende, schriftwunsch, untertitel)
 
 REGELN = []
 
@@ -82,6 +82,9 @@ def ist_eine_frage(x):
 def schrift_und_ausblenden(x):
     """Aussehen der Schrift, Ausblenden am Ende"""
     s, k, frei, nrs, e = x.s, x.k, x.frei, x.nrs, x.e
+    if not nrs and schriftwunsch(s) and (w := schild(s)):
+        e["schild"] = w
+        return True
     if r := schriftwunsch(frei if nrs else s) or (schlussblende(s) if not nrs or nrs == [-1] and re.search(_BLENDET, k) else None):
         if isinstance(r, tuple):
             return r
@@ -396,6 +399,16 @@ def alles_neu(x):
         return True
 
 
+@regel(nur="video")
+def logo_einblenden(x):
+    """'mit Logo unten links', 'ohne Logo'"""
+    an, ecke, rest = logo(x.s)
+    if an is None:
+        return None
+    x.e["felder"].update({"logo": "?" if an else None}, **{"logo_ecke": ecke} if ecke else {})
+    return _auch(rest, x.e, x.lieder)
+
+
 @regel
 def schrift_an_stelle(x):
     """'am Ende soll Danke stehen'"""
@@ -421,6 +434,9 @@ def titel_und_abspann(x):
         x, rest = auftrag.beschriftung(ordnungspunkte(s), feld)
         if x and x not in re.findall(r"[\"„“”»«]([^\"“”„«»]+)", s) and (name := auftrag.ohne_groesse(x)):
             name = name.replace("\u2024", ".")
+            if w := schild(x[len(name):]):
+                e[feld], e["schild"] = name, w
+                return True
             return f"{SCHRIFT_FEST} Oder soll „{lesbar(x)}“ so dastehen?", f"{feld.capitalize()} „{name}“", f"{feld.capitalize()} „{lesbar(x)}“"
         if x:
             e[feld] = x.replace("\u2024", ".")

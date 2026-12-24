@@ -41,6 +41,11 @@ class _Immer(TypedDict):
     tempo_ende: float
     titel: str | None
     abspann: str | None
+    titel_groesse: float            # 1 ist die Größe, die monk wählt. Gilt auch für den Abspann
+    titel_lage: str                 # oben, mitte, unten. Der Abspann steht immer in der Mitte
+    schrift: str | None             # Schriftdatei im Projektordner
+    logo: str | None                # Bilddatei im Projektordner
+    logo_ecke: str                  # "oben rechts"
     stil: str | None                # effekte.STIL
     regie: str | None               # effekte.REGIE
     filter: list[Filter]

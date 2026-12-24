@@ -26,7 +26,7 @@ AUFTRAG = [
     ("am Anfang der Text Hallo Welt, 20 Sekunden", {"titel": "Hallo Welt", "szenen": []}),
     ("am Ende der Schriftzug Danke", {"abspann": "Danke", "titel": None}),
     ("am Ende ein Text an der Wand", {"abspann": None, "szenen": [("ende", "Text an der Wand")]}),
-    ("Titel Neubau größer", {"titel": "Neubau", "unklar": ["Titel größer"]}),
+    ("Titel Neubau größer", {"titel": "Neubau", "titel_groesse": 1.3, "unklar": []}),
     ("Titel \"Neubau größer\"", {"titel": "Neubau größer", "unklar": []}),
     ("Titel Alles wird größer", {"titel": "Alles wird größer", "unklar": []}),
     # Musik
@@ -63,7 +63,7 @@ AENDERUNG = [
     ("am Anfang der dunkle Wald", {"filter": [], "szene_wo": [("anfang", "dunkle Wald")]}),
     ("am Anfang rot", {"filter": [], "szene_wo": [("anfang", "rot")]}),
     ("am Ende ruhiger", {"filter": [], "ende_tempo": .65}),
-    ("Titel Neubau größer", {"titel": None, "offen": ["Titel Neubau größer"]}),
+    ("Titel Neubau größer", {"titel": "Neubau", "schild": {"mal": 1.3}, "offen": []}),
     ("Titel Haus groß", {"titel": "Haus groß"}),
     ("Titel Neubau", {"titel": "Neubau"}),
     ("am Ende der Text Danke", {"abspann": "Danke", "szene_wo": []}),

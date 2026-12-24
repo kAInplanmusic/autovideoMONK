@@ -225,6 +225,14 @@ def _auftrag_aenderungen(alt, neu):
     for k, n in (("titel", "Titel"), ("abspann", "Abspann")):
         if (a.get(k) or None) != (b.get(k) or None):
             t.append(f"{n} „{b[k]}“" if b.get(k) else f"{n} weg")
+    if (a.get("logo"), a.get("logo_ecke")) != (b.get("logo"), b.get("logo_ecke")) and (a.get("logo") or b.get("logo")):
+        t.append(f"Logo {b['logo_ecke']}" if b.get("logo") else "ohne Logo")
+    if (a.get("schrift") or None) != (b.get("schrift") or None):
+        t.append("eigene Schrift" if b.get("schrift") else "übliche Schrift")
+    if (x := (b.get("titel_groesse") or 1) - (a.get("titel_groesse") or 1)):
+        t.append(f"Schrift {'größer' if x > 0 else 'kleiner'}")
+    if (a.get("titel_lage") or "oben") != (lage := b.get("titel_lage") or "oben"):
+        t.append("Titel " + ("in der Mitte" if lage == "mitte" else lage))
     if a.get("stil") != b.get("stil"):
         t.append(f"Stil {b['stil']}" if b.get("stil") else f"Stil {a['stil']} weg")
     if a.get("stil") == b.get("stil") or not b.get("stil"):

@@ -512,7 +512,7 @@ class Gespraech:
             if v != at.LEER[k]:
                 self.au[k] = self.au[k] + [x for x in v if x not in self.au[k]] if isinstance(v, list) else v
         # Ausdrücklich Abgewähltes setzt zurück, auch wenn es der Standard ist
-        zurueck = {"uebergang": {"uebergang": "schnitt"}, "titel": {"titel": None}, "abspann": {"abspann": None}, "look": {"filter": [], "stil": None, "balken": None}, "originalton": {"originalton": neu["originalton"]}}
+        zurueck = {"uebergang": {"uebergang": "schnitt"}, "titel": {"titel": None}, "abspann": {"abspann": None}, "logo": {"logo": None}, "look": {"filter": [], "stil": None, "balken": None}, "originalton": {"originalton": neu["originalton"]}}
         for f in fest:
             for k, v in zurueck.get(f, {}).items():
                 if neu[k] == at.LEER[k]:
@@ -528,10 +528,20 @@ class Gespraech:
             self.au["unklar"] = [x for x in self.au["unklar"] if x in neu["unklar"] or not absage(x)]
         self.au["fest"] = sorted({*self.au["fest"], *fest})
         self.wunsch.append(text)
+        self._pruefe_logo()
         at.merke_unverstanden(neu["unklar"])
         for x in neu["unklar"]:
             self.sage((absage(x) or f"{zitat(x)} kann ich so nicht umsetzen, den Rest nehme ich") + ".")
         return klar or json.dumps(self.au, sort_keys=True) != vorher
+
+    def _pruefe_logo(self):
+        """Fehlt das Logo, dann jetzt sagen und nicht erst beim Bauen."""
+        if self.au["logo"] == "?":
+            try:
+                self.au["logo"] = self.p.logo()
+            except MonkFehler as f:
+                self.au["logo"] = None
+                self.sage(f"{f} Ich mache erst mal ohne weiter.")
 
     def _pruefe_musik(self):
         """Ein genannter Song muss im Ordner liegen, sonst lieber fragen."""
@@ -902,6 +912,8 @@ class Gespraech:
         from .bibliothek import auswahl_dazu
         a.update(auswahl_dazu(a, f))
         a.update(at.stelle_ein(a, e["pegel"]))
+        at.stelle_schild(a, e["schild"])
+        self._pruefe_logo()
         if f.get("ohne_musik"):
             a.update(musik=None, originalton=True, fest=sorted({*a["fest"], "musik"}))
         self.wunsch.append(t)
@@ -937,6 +949,10 @@ class Gespraech:
         for k, n in (("titel", "Titel"), ("abspann", "Abspann")):
             if a[k]:
                 z.append(f"  {n}: {a[k]}")
+        if (a["titel"] or a["abspann"]) and (schild := at.schild_text(a)):
+            z.append("  Schrift: " + ", ".join(schild))
+        if a["logo"]:
+            z.append(f"  Logo: {a['logo_ecke']}")
         if a["musik"] or a["ohne_musik"]:
             z.append("  Musik: " + ("keine, nur Originalton" if a["ohne_musik"] else "alle Songs" if a["musik"] == "alle" else a["musik"].replace(" + ", ", dann ")))
         ton = at.ton_text(a) + ["mit Untertiteln"] * bool(a.get("untertitel"))

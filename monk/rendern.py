@@ -275,11 +275,14 @@ def _abschluss(projekt, plan, arbeit, h, zeilen=()):
     gb, gh = plan["groesse"]
     if y := g.balken(plan, h):
         f.append(f"drawbox=0:0:iw:{y}:black:fill,drawbox=0:ih-{y}:iw:{y}:black:fill")
-    schrift = titel.filter(plan, arbeit, round(gb * h / gh / 2) * 2, h)
+    br, au, logo_da = round(gb * h / gh / 2) * 2, plan["auftrag"], None
+    if au.get("logo"):
+        kette, logo_da = titel.logo(plan, projekt.beigabe(au["logo"], "Logo", "--logo aus"), arbeit, br, h)
+        f.append(kette)
+    schrift = titel.filter(plan, arbeit, br, h, projekt.beigabe(au["schrift"], "Schriftdatei", "--schrift aus") if au.get("schrift") else None, logo_da)
     if schrift:     # "alt" liegt unter dem Look und bekommt Korn und Farbsaum ab
         f.insert(0 if g.FORMEN[titel.form_von_plan(plan)]["unter"] else len(f), schrift)
     if plan["auftrag"].get("untertitel") and zeilen:
-        br = round(gb * h / gh / 2) * 2
         (arbeit / "untertitel.ass").write_text(wissen.ass(zeilen, br, h), encoding="utf-8")
         f.append("ass=untertitel.ass")
     return f

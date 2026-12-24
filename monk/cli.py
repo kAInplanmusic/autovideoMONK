@@ -430,6 +430,8 @@ def parser():
         x.add_argument("--regie", metavar="NAME", help="Schnitt-Handschrift, z. B. tarkowski, godard (alle: monk katalog Handschrift)")
         x.add_argument("--filter", action="append", metavar="NAME[:STÄRKE]", help="Stärke 0 bis 1, mehrfach möglich; \"aus\" entfernt alle")
         x.add_argument("--lut", metavar="DATEI", help=".cube-Datei im Projektordner")
+        x.add_argument("--logo", metavar="DATEI", help="Bild im Projektordner, liegt über dem ganzen Video. \"aus\" nimmt es weg")
+        x.add_argument("--schrift", metavar="DATEI", help="Schriftdatei (.ttf, .otf) im Projektordner für Titel und Abspann. \"aus\" für die übliche")
         x.add_argument("--angleichen", action="store_true", help="Helligkeit und Farbstich der Szenen angleichen")
     def bildform(x):
         x.add_argument("--format", type=_format, metavar="|".join(MASSE))

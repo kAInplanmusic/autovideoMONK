@@ -41,7 +41,7 @@ Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alle
 
 - Es fragt nur, was noch offen ist. Enter nimmt den Vorschlag, `egal` überlässt es monk, `los` beendet die Fragen.
 - Rede normal, auch diktiert: „dreißig Sekunden“, „eins“, „brauch ich nicht“, „ok, aber hochkant“.
-- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `in 4:5`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel weg`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`, `kein Obst mehr`, `ohne Stuttgart`. Bei „kein Obst mehr“ findet monk die Szenen selbst und tauscht nur sie. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
+- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `in 4:5`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel größer`, `Titel unten`, `Titel weg`, `mit Logo unten rechts`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`, `kein Obst mehr`, `ohne Stuttgart`. Bei „kein Obst mehr“ findet monk die Szenen selbst und tauscht nur sie. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
 - Danach sagt monk in einem Satz, was neu ist und was gleich blieb. Szenennummer und Zeit stehen oben links in der Vorschau.
 - `zurück` stellt die vorige Frage neu, bei der Vorschau holt es die vorige Fassung zurück.
 - `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Antworten werden laufend gesichert.
@@ -99,6 +99,8 @@ Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinat
 Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`.
 
 `monk aufraeumen` zeigt erst, was wegkann, und löscht nach deinem Ja. Deine Originale, Erzeugtes (`KI_...`), Beschreibungen und Mitschriften bleiben immer. Mit `--alles` geht auch weg, was monk sich über dein Material gemerkt hat. Dann sieht es alles neu an, das dauert.
+
+**Logo und Schrift:** Leg `logo.png` in den Projektordner und sag `mit Logo` oder `Logo unten links`. Eine eigene Schriftdatei nimmst du mit `--schrift meine.ttf`.
 
 **Was der Wunsch versteht:** Länge ("60 Sekunden", "1:30"), Format ("hochkant", "Reel", "16:9", "4:5", "21:9"), Bilder je Sekunde ("mit 60 fps"), Reihenfolge ("am Anfang", "dann", "am Ende"), Ausschlüsse ("keine Gesichter"), Tempo ("ruhig", "schnelle Schnitte"), Übergänge ("weiche Übergänge"), Ton ("mit Originalton"), "chronologisch", Titel und Abspann in Anführungszeichen. Alles geht auch als fester Schalter: `monk mach --help`.
 

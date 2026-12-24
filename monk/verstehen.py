@@ -563,13 +563,45 @@ _SCHLUSSWORT = r"(?:\s+(?:machen|sein|werden|haben|schreiben|setzen|zeigen|stehe
 _SATZENDE = rf"(?=\s*(?:$|[,.;!?\n]|\d|(?:und|mit|ohne|hochkant|querformat|{_SCHRIFTORT})\b))"
 SCHRIFTWUNSCH = re.compile(rf"(?:\b(?:mit|die|den|der|das|dem|in|eine[rnm]?|mach\w*|etwas|ein|bisschen|viel|sehr|bitte)\s+)*(?:"
                            rf"\b{_GESTALT}\s+{_SCHRIFTDING}(?:\s+{_SCHRIFTORT})?"
-                           rf"|{_SCHRIFTDING}(?:\s+{_ZWISCHEN}){{0,7}}\s+{_GESTALT}"
+                           rf"|{_SCHRIFTDING}(?:\s+{_ZWISCHEN}){{0,7}}\s+{_GESTALT}(?:\s+und\s+{_GESTALT})?"
                            rf"|\b(?:andere\s+|neue\s+)?schrift(?:art|größe|grösse|farbe)\b(?:\s+[\w-]+){{0,3}}?"
                            rf"){_SCHLUSSWORT}{_SATZENDE}", re.I)
 _FREMDSPRACHE = re.compile(r"\b(?:mit\s+)?(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\w*\s+untertiteln?\b|\buntertiteln?\s+(?:bitte\s+)?(?:auf|in)\s+(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\b", re.I)
 
 
-SCHRIFT_FEST = "Größe, Farbe und Platz der Schrift kann ich nicht einstellen, das wähle ich passend zum Bild."
+SCHRIFT_FEST = "Farbe und Dauer der Schrift kann ich nicht einstellen, das wähle ich passend zum Bild. Es gehen: Titel größer, Titel kleiner, Titel oben, Titel in die Mitte, Titel unten."
+
+
+def schild(s):
+    """'Titel größer', 'Schrift nach unten' -> {"mal": 1.3} oder {"lage": "unten"}. {} wenn etwas anderes gemeint ist, etwa eine Farbe."""
+    k, neu = s.lower(), {}
+    if re.search(r"untertitel", k) or re.search(rf"\b{_FARBE}\b|\b(?:links|rechts|länger|kürzer|lang|kurz|später|früher|andere\w*|neue\w*|farbig\w*|bunt\w*|kursiv\w*|fett\w*|dick\w*|dünn\w*|lesbar\w*|leserlich\w*)\b", k):
+        return neu
+    if m := re.search(r"\b(?:(?:zu|so)\s+)?(größ\w*|gross\w*|groß\w*|riesig\w*|klein\w*|winzig\w*)\b", k):
+        gross, zu = m[1][0] in "gr", re.match(r"zu|so", m[0])        # "zu klein" will es größer
+        neu["mal"] = 1.3 if gross != bool(zu) else round(1 / 1.3, 2)
+    if m := re.search(r"\b(oben|höher|mitte|mittig|zentriert|unten|tiefer)\b", k):
+        if re.search(r"\b(?:abspanns?|ende|schluss)\b", k):            # der Abspann steht immer in der Mitte
+            return {}
+        neu["lage"] = {"oben": "oben", "höher": "oben", "unten": "unten", "tiefer": "unten"}.get(m[1], "mitte")
+    return neu
+
+
+_LOGO = re.compile(r"(?:\b(?:und|mit|ohne|kein\w*|bitte|das|dem|unser\w*|mein\w*|ein\w*|blende|setz\w*|zeig\w*|pack\w*|mach\w*)\s+)*\b(?:firmen|vereins|marken)?logo\b(?:\s+(?:bitte|klein|in|die|der|nach|ecke|oben|unten|links|rechts|einblenden|drauf|rein|"
+                   r"zeigen|dazu|weg|weglassen|raus|nicht|mehr|dauerhaft|immer|ein|soll|kommt|hin)\b)*(?=\s*(?:$|[,.;!?\n]|(?:und|mit|ohne|hochkant|querformat|am|titel|\d+)\b))", re.I)
+
+
+def logo(t):
+    """'mit Logo unten links' -> (True, "unten links", Rest). (None, None, t), wenn kein Logo eingeblendet werden soll: 'am Ende das Logo' ist ein Bildwunsch."""
+    for m in _LOGO.finditer(t):
+        davor, k = t[:m.start()].rstrip(), m[0].lower()
+        satz = re.split(r"[,.;!?\n]", davor)[-1]            # "das Auto mit Logo" ist ein Bild, "Neubau mit Logo" ein Wunsch
+        if satz.strip() and (not re.match(r"\s*(?:und|mit|ohne|kein)", k) or re.search(r"\b(?:de[rnm]|die|das|ein\w*|am|im|zum|zu|dann|zuerst)\b", satz, re.I)):
+            continue
+        an = not re.search(r"\b(?:ohne|kein\w*|weg|weglassen|raus|nicht)\b", k)
+        ecke = f"{'unten' if 'unten' in k else 'oben'} {'links' if 'links' in k else 'rechts'}" if re.search(r"\b(?:oben|unten|links|rechts)\b", k) else None
+        return an, ecke, t[:m.start()] + " , " + t[m.end():]
+    return None, None, t
 
 
 def schriftwunsch(s):
@@ -717,7 +749,7 @@ _LOBWORT = r"\b(?:behalt\w*|bleib\w*|lass\w*|gefällt|gut|super|toll|passt|schö
 _HOCH = r"schneller|flotter|dynamischer|zackiger|knackiger|kürzere|mehr (?:tempo|schnitte|power|action|schwung)|zu (?:langsam|lahm|ruhig|träge)|lahm\b|langweilig|zieht sich|nicht so (?:langsam|lahm|ruhig|träge)"
 _RUNTER = r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele schnitte)|nicht (?:ganz )?(?:so|zu) (?:schnell|hektisch|wild)|hektisch"
 _ANF, _END = r"\b(?:anfang\w*|beginn|einstieg|intro|start)\b", r"\b(?:ende|schluss|finale|outro)\b"
-LEER = {"weg": [], "raus": [], "laengen": [], "schieben": [], "tausche": [], "platz": [], "behalten": [], "nicht_mehr": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "pegel": None,
+LEER = {"weg": [], "raus": [], "laengen": [], "schieben": [], "tausche": [], "platz": [], "behalten": [], "nicht_mehr": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "schild": {}, "pegel": None,
         "uebergang": None, "effekt": [], "szene_wo": [], "laenge": None, "neu": False, "felder": {}, "jede": [], "schon": [], "offen": [], "rat": {}, "klar": []}
 # jede: Sätze wie "jede zweite Szene raus", solange die Szenenzahl nicht bekannt ist. schon: Hinweise auf das, was monk ohnehin tut
 NEUTRAL = ("eine Szene austauschen", "alles ruhiger")
@@ -1002,7 +1034,7 @@ def aenderung(text, lieder=(), anzahl=None):
         if ok is not True and trenner == "und" and e["klar"] and (letzte := e.pop("_letzte", None)):
             satz = letzte[1] + " und " + s
             neu = copy.deepcopy(LEER)
-            if deute(satz, neu) is True and (neu["tausche"] or neu["titel"] or neu["abspann"] or neu["szene_wo"]):
+            if deute(satz, neu) is True and (neu["tausche"] or neu["titel"] or neu["abspann"] or neu["szene_wo"] or neu["schild"]):
                 e, s, ok = letzte[0], satz, True
                 neu["weg"], neu["raus"] = e["weg"] + neu["weg"], e["raus"] + neu["raus"]
             else:

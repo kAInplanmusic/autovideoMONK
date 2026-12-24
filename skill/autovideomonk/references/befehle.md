@@ -19,7 +19,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 
 ## Was der Satz versteht
 
-- Länge, Format, Reihenfolge („am Anfang … dann … am Ende“), Titel und Abspann in Anführungszeichen, Tempo, Übergänge, Looks, „in 4K“
+- Länge, Format, Reihenfolge („am Anfang … dann … am Ende“), Titel und Abspann in Anführungszeichen („Titel größer“, „Titel unten“), „mit Logo unten links“ (Datei `logo.png` im Ordner, sonst `--logo DATEI`), eigene Schrift mit `--schrift DATEI`, Tempo, Übergänge, Looks, „in 4K“
 - Format: „hochkant“, „quer“, „quadratisch“, „4:5“ oder „für den Instagram-Feed“, „Breitbild“ oder „21:9“, „4:3“. Eine Zahl geht vor Wörtern wie „Instagram“. Andere Formate sagt monk ab und nimmt das ähnlichste. „mit 60 fps“ geht auch
 - Auswahl: „nur vom Samstag“, „nur aus Schwäbisch Gmünd“, „ohne verwackelte Clips“, „keine Gesichter“, „mit Fotos“, „chronologisch“
 - Je Szene: „am Anfang das Auto aus Schwäbisch Gmünd“. Ort und Zeit gelten dann nur dort

@@ -287,11 +287,12 @@ def test_bild_und_ton_blenden_am_schluss_wirklich_aus(ordner):
     assert t[-400:].max() < .05 * t[8000:-16000].max()
 
 
-# --- A9: Schrift lässt sich nicht einstellen ------------------------------------------------------------
+# --- A9: Farbe und Dauer der Schrift lassen sich nicht einstellen ------------------------------------------------------------
 UNTERTITEL = ["Untertitel kleiner", "Untertitel gelb", "Untertitel größer", "Untertitel sind zu klein", "gelbe Untertitel", "Untertitel weiter oben", "Untertitel in Rot", "Untertitel fett", "Untertitel höher", "Untertitel lesbarer",
               "Untertitel andere Farbe", "Untertitel nicht so groß", "kleinere Untertitel", "die Untertitel bitte etwas größer machen", "Untertitel nach unten"]
-SCHRIFT = ["Text am Anfang kleiner", "Text am Anfang größer", "der Text am Anfang ist zu klein", "Titel gelb", "Titel in Gelb", "Titel größer", "Titel blau", "Titel nach unten", "Titel in die Mitte", "Schrift größer", "gelbe Schrift", "größere Schrift",
-           "Schriftgröße kleiner", "Schriftfarbe gelb", "andere Schriftart", "der Titel soll größer sein", "Abspann größer", "Abspann gelb", "am Ende den Text größer", "am Ende Text in Rot", "die Schrift am Ende kleiner", "Überschrift kleiner", "Titel länger"]
+SCHRIFT = ["Titel gelb", "Titel in Gelb", "Titel blau", "gelbe Schrift", "Schriftfarbe gelb", "andere Schriftart", "Abspann gelb", "am Ende Text in Rot", "Titel länger"]
+SCHRIFT_GEHT = ["Text am Anfang kleiner", "Text am Anfang größer", "der Text am Anfang ist zu klein", "Titel größer", "Titel nach unten", "Titel in die Mitte", "Schrift größer", "größere Schrift",
+                "Schriftgröße kleiner", "der Titel soll größer sein", "Abspann größer", "am Ende den Text größer", "die Schrift am Ende kleiner", "Überschrift kleiner"]
 
 
 @pytest.mark.parametrize("text", UNTERTITEL + SCHRIFT)
@@ -300,6 +301,14 @@ def test_schrift_laesst_sich_nicht_einstellen(text):
     assert "kann ich nicht einstellen" in grund and ("Untertitel" in grund) == ("ntertitel" in text)
     a = kern("30 Sekunden, " + text)
     assert a.pop("unklar") and a == dict(dauer_s=30, szenen=[])
+
+
+@pytest.mark.parametrize("text", SCHRIFT_GEHT)
+def test_groesse_und_platz_der_schrift(text):
+    e = vs.aenderung(text, (), 9)
+    a = kern("30 Sekunden, " + text)
+    assert e["schild"] and not e["offen"] and a.pop("dauer_s") == 30 and not a.pop("szenen")
+    assert a and a == {k: v for k, v in auftrag.stelle_schild(dict(auftrag.LEER), e["schild"]).items() if v != auftrag.LEER[k]}
 
 
 def test_schrift_in_einer_szene_ist_kein_bildwunsch():

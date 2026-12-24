@@ -13,6 +13,7 @@ VIDEO = {".mp4", ".mov", ".qt", ".mkv", ".avi", ".webm", ".m4v", ".mts", ".m2ts"
 UNKLAR = {".ts", ".mod", ".ari", ".dif", ".nut", ""}      # heißen auch andere Dateien so (Programmtexte, Musikmodule): nur mit passendem Inhalt
 MUSIK = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".opus", ".wma", ".aif", ".aiff"}
 BILD = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
+LOGO = re.compile(r"logo(?![a-zäöüß])", re.I)        # logo.png, Logo_weiß.png, firmenlogo.png
 EIGEN = "autovideomonk"
 
 
@@ -131,7 +132,21 @@ class Projekt:
         return [f for f in self._dateien(MUSIK) if not f.name.startswith("KI_Sprecher")]     # gesprochener Text ist keine Musik
 
     def bilder(self):
-        return self._dateien(BILD)
+        return [f for f in self._dateien(BILD) if not LOGO.search(f.stem)]          # ein Logo ist kein Urlaubsfoto
+
+    def logo(self):
+        """Das Logo im Ordner, erkannt am Namen"""
+        alle = [f for f in self._dateien(BILD) if LOGO.search(f.stem)]
+        if not alle:
+            raise MonkFehler("Ich finde kein Logo. Leg es als PNG in den Projektordner und nenn die Datei logo.png.")
+        return self.rel(min(alle, key=lambda f: (f.suffix.lower() != ".png", len(f.stem))))
+
+    def beigabe(self, name, was, ohne):
+        """Logo oder Schriftdatei. Fehlt sie, dann mit einem Weg heraus."""
+        f = (self.wurzel / name).resolve()
+        if not f.is_file() or not f.is_relative_to(self.wurzel):
+            raise MonkFehler(f"{was} fehlt: {name}. Leg die Datei in den Projektordner oder mach ohne weiter: monk aendere ORDNER {ohne}")
+        return f
 
     def lut(self, name):
         """Datei mit Farbtabelle. Fehlt sie, dann mit einem Weg heraus: Der Name steht in der Fassung und käme bei jeder Änderung wieder."""

@@ -155,8 +155,28 @@ def _gestaltung(au, a):
         au["filter"] = [x for x in au.get("filter", []) if x[0] != n] + ([[n, min(1, v)]] if v > 0 else [])
     if a.lut is not None:
         au["lut"] = a.lut or None
+    for k in ("logo", "schrift"):
+        if (x := getattr(a, k, None)) is not None:
+            au[k] = None if x.lower() in ("aus", "") else x
     if a.angleichen:
         au["farbangleich"] = True
+
+
+def _beigaben(p, au):
+    """LUT, Logo und Schrift müssen da und lesbar sein, bevor eine Fassung entsteht."""
+    from PIL import ImageFont
+    if au.get("lut"):
+        p.lut(au["lut"])
+    if au.get("logo") == "?":
+        au["logo"] = p.logo()
+    if au.get("logo"):
+        p.beigabe(au["logo"], "Logo", "--logo aus")
+    if au.get("schrift"):
+        f = p.beigabe(au["schrift"], "Schriftdatei", "--schrift aus")
+        try:
+            ImageFont.truetype(str(f), 20)
+        except OSError:
+            raise MonkFehler(f"{au['schrift']} ist keine Schrift, die ich lesen kann. Es gehen .ttf und .otf.")
 
 
 def ausgabe(plan, ziel):
@@ -186,8 +206,7 @@ def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
     setze_aufloesung(plan, clips)
     filterkette(plan["auftrag"].get("filter", []))
     m = musikdaten(p, plan)
-    if plan["auftrag"].get("lut"):
-        p.lut(plan["auftrag"]["lut"])
+    _beigaben(p, plan["auftrag"])
     ziel = ausgabe(plan, ziel)
     plan["version"] = p.naechste_nummer()
     video = rendern.rendere(p, clips, plan, vorschau, melde, ziel, nummern)
@@ -251,6 +270,8 @@ def mach(a):
         au["szenen"] = [s for s in au["szenen"] if s["wo"] != "ende"] + [{"wo": "ende", "suche": s} for s in a.ende]
     if a.titel is not None:
         au["titel"] = a.titel or None
+    if au.get("logo") == "?":
+        au["logo"] = p.logo()
     au["musik_ab"] = a.musik_ab
     _gestaltung(au, a)
     if a.uebergang:
@@ -284,7 +305,8 @@ def mach(a):
         else:
             hinweise.append(("Ohne Musik gewünscht" if stumm else "Keine Musik im Ordner") + ", und die Clips haben keinen Ton: Das Video bleibt stumm.")
     notizen = _erfahrung(p, clips, m, au, a, text)
-    print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], {}, False) and (k[:6] != "tempo_" or v != 1)}, ensure_ascii=False))
+    still = {k for k in ("tempo_anfang", "tempo_ende", "titel_groesse", "titel_lage") if au[k] == auftrag.LEER[k]} | (set() if au["logo"] else {"logo_ecke"})
+    print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], {}, False) and k not in still}, ensure_ascii=False))
     plan = pl.baue(clips, m, au, augen, regel.lade(), slots=getattr(a, "slots", None), slots_fps=getattr(a, "slots_fps", None))
     plan["text"] = text
     plan["erfahrung"] = notizen
@@ -299,8 +321,7 @@ def mach(a):
     if p.bilder() and not any(c.info.get("foto") for c in clips):
         plan["hinweise"].append(f"{len(p.bilder())} Fotos im Ordner sind nicht dabei. Mit \"auch die Fotos\" werden sie zu ruhigen kurzen Clips.")
     if a.nur_plan:
-        if au.get("lut"):
-            p.lut(au["lut"])
+        _beigaben(p, au)
         print(f"Plan: {p.plan_speichern(plan)}")
         for h in plan["hinweise"]:
             print(f"Hinweis: {h}")
@@ -525,7 +546,7 @@ class _Aenderung:
         a.stil, a.angleichen, a.neu = a.stil or e["stil"], a.angleichen or e.get("angleichen", False), a.neu or e["neu"]
         if a.regie:
             raise MonkFehler("Eine Handschrift ändert den ganzen Schnitt. Bitte neu bauen: monk mach ORDNER \"...\" --regie " + a.regie)
-        self.look = bool(a.stil or a.filter or a.lut is not None or a.angleichen or e["filter"] or e["filter_weg"] or e["uebergang"] or e["effekt"])
+        self.look = bool(a.stil or a.filter or a.lut is not None or getattr(a, "logo", None) is not None or getattr(a, "schrift", None) is not None or a.angleichen or e["filter"] or e["filter_weg"] or e["uebergang"] or e["effekt"])
 
     def rueckmeldung(self):
         """Sagt, was monk nicht verstanden hat. False, wenn es nichts zu tun gibt."""
@@ -546,7 +567,7 @@ class _Aenderung:
     def felder_setzen(self):
         """Neue Werte in den Auftrag schreiben und entscheiden, ob das Video neu gebaut werden muss."""
         from . import bibliothek as bib
-        from .auftrag import LEER, stelle_ein
+        from .auftrag import LEER, stelle_ein, stelle_schild
         a, e, au, plan, felder = self.a, self.e, self.au, self.plan, self.felder
         sekunden = plan["bilder"] / plan["fps"]
         if e["laenge"]:
@@ -557,6 +578,12 @@ class _Aenderung:
             felder["dauer_s"] = float(neu)
         if e["pegel"]:
             felder.update(stelle_ein({**au, **felder}, e["pegel"]))
+        if e["schild"]:
+            felder.update(stelle_schild({**au, **felder}, e["schild"]))
+            if not any((felder.get(k) or e[k] or au[k]) and e[k] != "" for k in ("titel", "abspann")):
+                raise MonkFehler("Es gibt noch keinen Titel. Sag zum Beispiel: Titel Neubau")
+        if felder.get("logo") == "?":
+            felder["logo"] = au["logo"] or self.p.logo()
         if getattr(a, "sprecher", None):
             felder["sprecher"] = None if a.sprecher.lower() == "aus" else _sprecher(self.p, a.sprecher)
         if felder.get("musik"):
