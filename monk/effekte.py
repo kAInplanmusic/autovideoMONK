@@ -160,16 +160,62 @@ def finde(tabelle, name, was):
     raise MonkFehler(f"{was} \"{name}\" kenne ich nicht. Vorhanden: {', '.join(tabelle)}")
 
 
+# Alltagswörter: als Filter oder Übergang nur gemeint, wenn der Teilsatz sonst nichts sagt oder "Filter", "Look", "Übergang" dabeisteht
+EINWORT = {"kontrast", "belichtung", "heller", "dunkler", "korn", "körnung", "glow", "unschärfe", "sättigung", "bunter", "wärmer", "kühler", "schärfer", "schärfen", "verblasst", "eingefroren", "bleach", "faded",
+           "warme farben", "kalte farben", "kühle farben", "satte farben", "blasse farben"}
+DINGWORT = {"kurven", "gamma", "exposure", "levels", "tint", "glühen", "push", "slide", "roll", "flip", "wipe", "s-kurve"}       # nur mit ausdrücklichem Zusatz
+STIL_VAGE = {"vintage", "retro", "horror", "lifestyle"}
+_ZUSATZ = r"filter|look|effekt|effekte|übergang|übergänge|übergängen|transition|optik|blende|farbfilter|stil"
+_BEIWERK = set("""mach mache macht machen mir bitte es das die der den dem alles ganze ganzen video bild bilder farben farbe insgesamt überall mehr etwas bisschen viel viele leicht leichter leichte leichtes leichtem stark starker starken
+hoher hohem hohen ein eine einen wenig mit und in im soll sollen sein werden wird noch gern gerne lieber eher aber auch dazu ich will möchte hätte sehr richtig ist zu szene szenen ruhig am besten mal halt weicher weniger nicht kein keine wieder weg raus so ohne""".split())
+
+
+def _teilsatz(text, m):
+    """Der Teilsatz um einen Treffer, ohne den Treffer selbst"""
+    grenze = r"[,.;!?\n]|\b(?:und|dann|aber|oder|außerdem)\b"
+    ab = max([x.end() for x in re.finditer(grenze, text[:m.start()], re.I)], default=0)
+    bis = re.search(grenze, text[m.end():], re.I)
+    return text[ab:m.start()] + " " + text[m.end():m.end() + bis.start() if bis else len(text)]
+
+
+def allein(text, m):
+    """Steht im Teilsatz außer diesem Wort nur Beiwerk?"""
+    w = re.findall(r"[^\W\d_]+", _teilsatz(text, m).lower())
+    return all(x in _BEIWERK or x in EINWORT for x in w)
+
+
+def nur_filterwort(text):
+    return text.lower().strip() in EINWORT
+
+
+def _gemeint(wort, text, m):
+    if re.search(rf"\b(?:{_ZUSATZ})\b", m[0] + " " + " ".join(re.findall(r"\w+$", text[:m.start()].rstrip()) + re.findall(r"^[\s-]*\w+", text[m.end():])), re.I):
+        return True
+    if wort in DINGWORT:
+        return False
+    if wort in EINWORT or wort == "rückwärts":
+        if wort == "rückwärts":
+            return not re.search(r"\b(?:fähr\w*|fahr\w*|geh\w*|lauf\w*|läuf\w*|park\w*|einpark\w*|roll\w*)\s*$|^\s*(?:fahr\w*|einpark\w*|geh\w*|lauf\w*|roll\w*)", text[:m.start()].split(",")[-1] if re.search(r"\w\s*$", text[:m.start()]) else text[m.end():], re.I)
+        if wort == "korn" and not re.search(r"\b(?:mehr|etwas|bisschen|viel|leicht\w*|mit|weniger)\b", _teilsatz(text, m), re.I):
+            return False
+        return allein(text, m)
+    return True
+
+
 def im_text(tabelle, text, nur=None):
     """Sucht Begriffe im Freitext. Liefert (Treffer, Text ohne die Begriffe); längste Begriffe zuerst."""
     treffer = []
     worte = sorted(((w, k) for k, v in tabelle.items() if nur is None or nur(k) for w in (v if isinstance(v, list) else v[0])), key=lambda x: -len(x[0]))
     for w, k in worte:
-        neu = re.sub(r"(?<![\w-])" + re.escape(w) + r"(?:n|en|s)?(?![\w-])", " ", text, flags=re.I)
-        if neu != text:
-            text = neu
-            if k not in treffer:
-                treffer.append(k)
+        muster = r"(?<![\w-])" + re.escape(w) + rf"(?:n|en|s)?(?:-(?:{_ZUSATZ})\b|(?![\w-]))"
+        ab = 0
+        while m := re.compile(muster, re.I).search(text, ab):
+            if _gemeint(w, text, m):
+                text, ab = text[:m.start()] + " " + text[m.end():], m.start()
+                if k not in treffer:
+                    treffer.append(k)
+            else:
+                ab = m.end()
     return treffer, text
 
 
