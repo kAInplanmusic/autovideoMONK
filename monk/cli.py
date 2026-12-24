@@ -183,7 +183,10 @@ def _fertig(p, clips, plan, vorschau, ziel=None, nummern=True):
         print(f"  Hinweis: {h}")
     if not vorschau:
         mb = video.stat().st_size / 1e6
-        print(f"  Dateigröße: {mb:.0f} MB" + (". Mit \"kleine Datei\" oder \"ausgewogen\" wird sie kleiner." if ziel == "standard" and mb > 100 else ""))
+        kleiner = "" if ziel != "standard" or mb < 100 else ". Mit \"ausgewogen\" oder \"kleine Datei\" wird sie kleiner."
+        if kleiner and any(f[0] in ("korn", "grobkorn") for f in plan["auftrag"].get("filter", [])):
+            kleiner = ". Das Korn braucht den meisten Platz: \"ohne Korn\" oder \"ausgewogen\" macht sie viel kleiner."
+        print(f"  Dateigröße: {mb:.0f} MB{kleiner}")
     print(f"\nVideo:       {video}\nKontaktbogen: {b['bogen']}\nPlan:        {pfad}\nTimeline:    {exporte[0]}")
     p.pfad("berichte", f"bericht_v{plan['version']:03}.json").write_text(
         json.dumps({"video": str(video), **b, "plan_hinweise": plan["hinweise"]}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -441,9 +444,10 @@ def _filter_weg(ziel, was, au):
             au["lut"] = None
         return da
     halb, n = was[0] == "-", was.lstrip("-")
-    if n not in [x[0] for x in liste]:
+    n = {"korn", "grobkorn"} if n in ("korn", "grobkorn") else {n}       # wer Korn sagt, meint beide Sorten
+    if not n & {x[0] for x in liste}:
         return False
-    ziel["filter"] = [[x, round(v * .5, 3)] if x == n else [x, v] for x, v in liste if x != n or halb]
+    ziel["filter"] = [[x, round(v * .5, 3)] if x in n else [x, v] for x, v in liste if x not in n or halb]
     return True
 
 

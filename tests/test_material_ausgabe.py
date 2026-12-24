@@ -412,3 +412,49 @@ def test_ausgabe_vergisst_sich_nicht_nach_der_vorschau(ordner, capsys):
     assert Projekt(ordner).plan_laden()["version"] == 1        # dafür wird keine neue Vorschau gerechnet
     cli.main(["render", str(ordner)])
     assert list((ordner / "autovideomonk" / "fertig").glob("*_klein.mp4"))
+
+
+@pytest.mark.parametrize("trc", ["arib-std-b67", "smpte2084"])
+def test_hdr_vom_handy_behaelt_weiss_und_mitten(trc):
+    """Graukeil nach BT.2408, normales Weiß bei 203 nits. Früher kam Weiß nur bei 76 % an, HDR-Clips wirkten flau."""
+    if not rendern.filter_da("zscale"):
+        pytest.skip("FFmpeg ohne zscale")
+    soll = np.linspace(0, 1, 11)
+    nits = 203 * soll ** 2.4
+    if trc == "smpte2084":
+        y = (nits / 1e4) ** .1593017578125
+        signal = ((.8359375 + 18.8515625 * y) / (1 + 18.6875 * y)) ** 78.84375
+    else:
+        e = (nits / 1000) ** (1 / 1.2)
+        signal = np.where(e <= 1 / 12, np.sqrt(3 * e), .17883277 * np.log(np.maximum(12 * e - .28466892, 1e-9)) + .55991073)
+    zeile = np.repeat(np.round(64 + 876 * signal), 16).astype("<u2")
+    roh = np.tile(zeile, (176, 1)).tobytes() + np.full(2 * 88 * 88, 512, "<u2").tobytes()
+    info = dict(hdr=True, breite=176, hoehe=176, fps=25)
+    kette = rendern._bildfilter(info, 176, 176, 25, {}, 1, "x")
+    aus = subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "yuv420p10le", "-s", "176x176", "-r", "25", "-i", "-", "-vf",
+                          f"setparams=color_primaries=bt2020:color_trc={trc}:colorspace=bt2020nc:range=tv," + kette, "-frames:v", "1", "-f", "rawvideo", "-"], input=roh, capture_output=True, check=True).stdout
+    ist = (np.frombuffer(aus, np.uint8)[:176 * 176].reshape(176, 176)[88, 8::16] - 16.) / 219
+    assert np.abs(ist - soll)[:9].max() < .02 and ist[-1] > .92, ist.round(2)
+
+
+def test_iphone_zeitlupe_wird_auf_wunsch_langsam(ordner):
+    for v in ordner.rglob("*.mp4"):
+        v.unlink()
+    ff("-f", "lavfi", "-i", "testsrc2=s=640x360:r=240:d=3", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", ordner / "IMG_0002.MOV")
+    cli.main(["mach", str(ordner), "4 Sekunden", "--vorschau", "--ohne-bildmodell", "--ohne-nummern"])
+    cli.main(["aendere", str(ordner), "Szene 1 in Zeitlupe", "--vorschau", "--ohne-bildmodell"])
+    s = plan_von(ordner)["plaetze"][0]
+    assert s["effekt"] == "zeitlupe"
+
+
+@pytest.mark.parametrize("stil", ["cinematic", "portraetfilm", "digicam", "sofortbild"])
+def test_korn_nur_wo_man_es_sieht(stil):
+    """Kaum sichtbares Korn machte den Kino-Look fünfmal so groß."""
+    assert not {f[0] for f in ef.STIL[stil][2]["filter"]} & {"korn", "grobkorn"}
+
+
+def test_ohne_korn_gilt_auch_fuer_grobes(ordner):
+    cli.main(["mach", str(ordner), "4 Sekunden", "--stil", "film16mm", "--vorschau", "--ohne-bildmodell"])
+    cli.main(["aendere", str(ordner), "ohne Korn", "--vorschau", "--ohne-bildmodell"])
+    f = {x[0] for x in plan_von(ordner)["auftrag"]["filter"]}
+    assert f and not f & {"korn", "grobkorn"}, f

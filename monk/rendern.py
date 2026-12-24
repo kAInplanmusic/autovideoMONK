@@ -58,7 +58,8 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False):
     vor, nach = ef.zeitfilter(s.get("effekt"), d, fps, info["fps"])
     f = ([vor] if vor else []) + [f"fps={fps}:start_time=0"]
     if info.get("hdr") and filter_da("zscale") and filter_da("tonemap"):
-        f += ["zscale=t=linear:npl=100", "format=gbrpf32le", "zscale=p=bt709", "tonemap=hable:desat=0", "zscale=t=bt709:m=bt709:r=tv"]
+        # Normales Weiß liegt in HDR bei 203 nits (BT.2408). Bis 70 % bleibt alles, wie es ist, nur die Lichter darüber werden zusammengeschoben.
+        f += ["zscale=t=linear:npl=203", "format=gbrpf32le", "zscale=p=bt709", "tonemap=mobius:param=0.7:desat=0:peak=4.93", "zscale=t=bt709:m=bt709:r=tv"]
     if info.get("gestaucht"):
         f += ["scale=trunc(iw*sar/2)*2:ih,setsar=1"]
     quelle, ziel = info["breite"] / max(1, info["hoehe"]), b / h
@@ -87,7 +88,7 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False):
     if k < 2:
         art = None
     c = clips[s["quelle"]]
-    teile = [c.name, c.pfad.stat().st_size, c.pfad.stat().st_mtime_ns // 2_000_000_000, n, b, h, fps, schnell, 7, json.dumps(
+    teile = [c.name, c.pfad.stat().st_size, c.pfad.stat().st_mtime_ns // 2_000_000_000, n, b, h, fps, schnell, 8 if c.info.get("hdr") else 7, json.dumps(
         [s["ab_s"]] + [s.get(x) for x in ("ausschnitt", "effekt", "korrektur", "filter")])]
     if fein:
         teile.append("fein")

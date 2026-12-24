@@ -113,7 +113,7 @@ SZENENEFFEKT = {
 
 # Name: (Suchwörter, eindeutig?, Einstellungen). Nicht eindeutige Wörter zählen nur mit "Stil"/"Look" oder per Schalter.
 STIL = {
-    "cinematic": (["cinematic", "kino", "filmisch", "film"], False, dict(filter=[("kino", .45), ("kontrast", .3), ("korn", .15)], balken=2.39, tempo=.75)),
+    "cinematic": (["cinematic", "kino", "filmisch", "film"], False, dict(filter=[("kino", .45), ("kontrast", .3)], balken=2.39, tempo=.75)),
     "doku": (["documentary", "doku", "dokumentarisch", "dokumentation", "reportage"], False, dict(tempo=.7, originalton=True, farbangleich=True)),
     "firma": (["corporate", "firmenvideo", "business", "imagefilm"], False, dict(filter=[("belichtung", .12), ("dynamik", .2)], tempo=.8, uebergang="weich", farbangleich=True)),
     "werbung": (["commercial", "werbung", "werbe"], False, dict(filter=[("dynamik", .45), ("schaerfe", .25), ("kontrast", .25)], tempo=1.25)),
@@ -138,15 +138,15 @@ STIL = {
     "minimal": (["minimalist", "minimalistisch", "minimal"], False, dict(filter=[("entsaettigt", .25)], tempo=.45)),
     "handkamera": (["handheld/verité", "handheld", "handkamera", "cinéma vérité", "verité"], True, dict(tempo=.7, originalton=True, wackeln_ok=True)),
     # Filmmaterial und Kameracharakter: Annäherungen, keine Nachbildung eines bestimmten Produkts
-    "portraetfilm": (["porträtfilm", "portraetfilm", "warmer negativfilm"], False, dict(filter=[("film_portraet", 1), ("lichthof", .15), ("grobkorn", .1)])),
+    "portraetfilm": (["porträtfilm", "portraetfilm", "warmer negativfilm"], False, dict(filter=[("film_portraet", 1), ("lichthof", .15)])),
     "diafilm": (["diafilm", "dia-film"], False, dict(filter=[("film_dia", 1), ("schaerfe", .15), ("vignette", .15)])),
     "kinofilm_tag": (["kinofilm tageslicht", "tageslicht-kinofilm"], False, dict(filter=[("film_tag", 1), ("lichthof", .2), ("grobkorn", .18)])),
     "kinofilm_kunstlicht": (["kinofilm kunstlicht", "kunstlicht-kinofilm"], False, dict(filter=[("film_kunstlicht", 1), ("lichthof", .55), ("grobkorn", .22)])),
     "koernig_sw": (["körniger schwarzweißfilm", "körniges schwarzweiß", "körniger film"], True, dict(filter=[("schwarzweiss", 1), ("film_sw", 1), ("grobkorn", .65), ("vignette", .35)])),
-    "digicam": (["digicam", "alte digitalkamera", "digitalkamera von 2005"], False, dict(filter=[("film_digicam", 1), ("schaerfe", .8), ("farbsaum", .08), ("korn", .15)])),
+    "digicam": (["digicam", "alte digitalkamera", "digitalkamera von 2005"], False, dict(filter=[("film_digicam", 1), ("schaerfe", .8), ("farbsaum", .08)])),
     "camcorder": (["camcorder", "90er camcorder"], False, dict(filter=[("film_video", 1), ("farbverlaufen", .55), ("schaerfe", .3), ("korn", .22)])),
     "film16mm": (["16 mm", "16mm", "16-mm-film", "schmalfilm"], False, dict(filter=[("film_16", 1), ("unschaerfe", .03), ("lichthof", .3), ("grobkorn", .45), ("vignette", .5)])),
-    "sofortbild": (["sofortbild"], False, dict(filter=[("film_sofort", 1), ("lichthof", .2), ("grobkorn", .15), ("vignette", .25)])),
+    "sofortbild": (["sofortbild"], False, dict(filter=[("film_sofort", 1), ("lichthof", .2), ("vignette", .25)])),
     "onetake": (["one-take", "one take", "onetake", "ohne schnitt", "eine einstellung"], True, dict(ein_take=True)),
 }
 

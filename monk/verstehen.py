@@ -752,7 +752,8 @@ def _klausel(s, e, lieder):
         return True
     if nein:
         t2 = re.sub(r"\b(?:nicht|kein\w*|ohne|weniger|wieder|weg|raus|mehr|so|das|den|die|bitte)\b", " ", s, flags=re.I)
-        for x in ef.im_text(ef.FILTER, s)[0]:
+        allein = [n for n, (worte, *_) in ef.FILTER.items() if t2.strip(" .,!?").lower() in (n, *worte)]        # "ohne Korn": hier ist nicht das Getreide gemeint
+        for x in ef.im_text(ef.FILTER, s)[0] or allein[:1]:
             e["filter_weg"].append((None, x if "weniger" not in k else "-" + x))
         if stil := auftrag.regeln(t2)["stil"]:
             e["filter_weg"].append((None, "stil:" + stil))

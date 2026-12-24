@@ -101,6 +101,14 @@ monk katalog                                    # alle Begriffe, z. B. "monk kat
 
 **Film und Kamera:** `--stil portraetfilm`, `diafilm`, `kinofilm_tag`, `kinofilm_kunstlicht`, `koernig_sw`, `digicam`, `camcorder`, `film16mm`, `sofortbild`. Das sind Annäherungen aus eigenen Farbkurven, keine Nachbauten bestimmter Marken.
 
+**iPhone-Videos** gehen direkt: MOV mit HEVC oder ProRes, HDR, hochkant, schwankende Bildrate. HDR wird in normale Farben umgerechnet.
+
+- *Slo-Mo:* Bring das Original auf den Rechner (USB, AirDrop oder „Unbearbeitetes Original exportieren“). Per Messenger verschickte Fassungen sind schon fertig verlangsamt und haben nur noch 30 Bilder je Sekunde.
+- *Zeitraffer:* Ist ein normales Video ohne Ton. Eigene Clips macht monk mit „Szene 3 als Zeitraffer“ viermal so schnell.
+- *Fotos und Live Photos (HEIC):* noch nicht.
+
+**Korn** steckt nur in Looks, die davon leben (16 mm, Super 8, VHS, körniges Schwarzweiß, Kinofilm). `ohne Korn` nimmt es überall heraus. Es macht Dateien groß, weil jedes Bild ein neues Zufallsmuster hat, das sich nicht zusammenfassen lässt.
+
 **Was zählt beim fertigen Video?** Vorgabe ist beste Qualität. Am Ende des Gesprächs fragt monk, was dir diesmal wichtig ist, oder du sagst es vorher: „beste Qualität“, „ausgewogen“, „kleine Datei“, „zum Verschicken“, „muss schnell gehen“.
 
 | Wahl | Schalter | 15 s Full HD | mit starkem Korn |
