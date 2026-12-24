@@ -499,18 +499,8 @@ def _schluss(a, t):
     return t
 
 
-def regeln(text, lieder=()):
-    """Satz -> Auftrag ohne Sprachmodell. lieder: vorhandene Musikdateien, damit ihre Namen erkannt werden."""
-    a = json.loads(json.dumps(LEER))
-    if vs.ist(text, "egal", "nein"):
-        return a
-    t = " " + vs.ordnungspunkte(woertlich(text.strip())) + " "
-    a["titel"], a["abspann"], t = text_an_stelle(t)
-    x, t = beschriftung(t, "abspann") if re.search(rf"abspann[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
-    a["abspann"] = x or a["abspann"]
-    x, t = beschriftung(t) if re.search(rf"(?:titel|überschrift|schriftzug|text)[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
-    a["titel"] = x or a["titel"]
-    t = " " + vs.frage_heisst_bitte(vs.glatt(t).strip()) + " "
+def _stelle_verneinungen_um(t):
+    """'alles außer den Autos', 'nicht die Flasche sondern das Auto': so umstellen, dass vor dem Unerwünschten "ohne" steht"""
     # "darf nicht fehlen" ist ein Wunsch, kein Ausschluss
     t = re.sub(r"\b(?:darf|dürfen|soll|sollen|sollte|sollten)\s+(?:auch\s+|auf keinen fall\s+)?nicht\s+fehlen\b|\b(?:bitte\s+)?nicht\s+(?:zu\s+)?vergessen\b:?|\bnicht\s+nur\b", " ", t, flags=re.I)
     t = re.sub(r"\b(?:alles|alle\s+(?:clips|videos|aufnahmen|szenen))\s+(?:(?:nehmen|bitte|zeigen)\s+)*(?:außer|ausser|bis\s+auf)\s+(?!\d)", " ohne ", bib._umgestellt(t), flags=re.I)
@@ -543,6 +533,11 @@ def regeln(text, lieder=()):
         t,
         flags=re.I,
     )
+    return t
+
+
+def _logo_titel_abspann(a, t):
+    """Was als Schrift oder Logo über dem Bild liegt"""
     an, ecke, t = vs.logo(t)
     a["logo"], a["logo_ecke"] = "?" if an else None, ecke or a["logo_ecke"]
     if an is False:
@@ -568,6 +563,11 @@ def regeln(text, lieder=()):
                 a["unklar"].append("Titel " + a["titel"][len(x):].strip())
             a["titel"] = x
     a["titel"], a["abspann"], t = *(x and x.replace("\u2024", ".") for x in (a["titel"], a["abspann"])), t.replace("\u2024", ".")
+    return t
+
+
+def _geht_nicht_oder_noch_nicht(a, t):
+    """Widersprüche und Wünsche, für die es erst Szenen geben muss. Dazu Farben an einer Stelle"""
     if z := zwei_formate(t):
         a["unklar"].append(z[0])
     if x := bib.falsches_datum(t):
@@ -580,10 +580,20 @@ def regeln(text, lieder=()):
         flags=re.I,
     )
     a["stellen"], t = look_an_stelle(t)
-    rate = fo.bildrate(t)           # vor Länge und Bildwünschen, sonst wird aus "60 fps" ein Bild und aus "4:5 - 30 Sekunden" ein Bereich
+    return t
+
+
+def _bildrate_und_verhaeltnis(a, t):
+    """Vor Länge und Bildwünschen, sonst wird aus "60 fps" ein Bild und aus "4:5 - 30 Sekunden" ein Bereich"""
+    rate = fo.bildrate(t)
     form = fo.verhaeltnis(rate.rest)
     a["fps"], t = rate.fps, form.rest
     a["unklar"] += [f"Format {form.fremd}"] * bool(form.fremd) + [rate.fremd] * bool(rate.fremd)
+    return t, form
+
+
+def _ton_und_musik(a, t, lieder):
+    """Lautstärke, Stimmen, Musik"""
     if m := re.search(rf"[^,.;!?\n]*\bjede[nrsm]?\s+(?:{vs._ORD}|\d+\.)\s+(?:szene|bild|clip|einstellung)\b[^,.;!?\n]*", t, re.I):         # das geht erst, wenn es Szenen gibt
         a["unklar"].append(m[0].strip())
         t = t[:m.start()] + " , " + t[m.end():]
@@ -620,6 +630,11 @@ def regeln(text, lieder=()):
         a["originalton"] = ohne
     if name and name != "?andere":
         a["musik"] = name
+    return t
+
+
+def _auswahl_und_laenge(a, t):
+    """Welche Aufnahmen, wie lang, wofür"""
     a["nur"], a["ohne"], t = bib.wuensche(t)
     foto = {"art": "eigenschaft", "wert": "foto"}
     art, rest = bib.fotowunsch(t)
@@ -638,6 +653,11 @@ def regeln(text, lieder=()):
         a["unklar"].append("HDR" if re.search("hdr", t, re.I) else "8K")
         t = re.sub(r"\b(?:in\s+)?(?:hdr|8k)\b", " ", t, flags=re.I)
     a["ausgabe"], t = ausgabe(t)
+    return t
+
+
+def _untertitel(a, t):
+    """An, aus oder unklar"""
     if m := re.search(r"\b(?:die\s+)?untertitel\s+(?:sind|ist|stör\w*|schöner|besser|anders|nicht\s+(?!mehr|nötig))\b[^,.;!?\n]*", t, re.I):          # weder an noch aus
         a["unklar"].append(m[0].strip())
         t = t[:m.start()] + " , " + t[m.end():]
@@ -651,8 +671,11 @@ def regeln(text, lieder=()):
             a["untertitel"] = a["originalton"] = True
             a["fest"].append("originalton")
         t = t[:m.start()] + " , " + t[m.end():]
-    a["format"], a["aufloesung"], t = format_und_groesse(t, form)
-    t = _schluss(a, t)          # noch einmal, jetzt ohne Länge und Format dazwischen
+    return t
+
+
+def _originalton_und_reihenfolge(a, t):
+    """'mit Ton', 'in der Reihenfolge der Aufnahme'"""
     t = re.sub(r"(?<=\w)\s+(?:statt|anstatt|anstelle)\s+[^,.;!?]+", " ", t, flags=re.I)        # "die Hände statt der Flaschen"
     if m := re.search(r"originalton|o-ton|original-ton|mit (?:dem )?ton(?: der videos)?\b", t, re.I):
         nein = vs.verneint(t, m.start()) or re.match(r"\s+(?:weg|raus|aus)\b", t[m.end():], re.I)
@@ -670,6 +693,11 @@ def regeln(text, lieder=()):
     if m := re.search(folge, t, re.I):
         a["chronologisch"] = not vs.verneint(t, m.start())
         t = re.sub(rf"(?:\b{vs._NEG}\s+)?{folge}", " ", t, flags=re.I)
+    return t
+
+
+def _verneintes(a, t):
+    """'nicht so hektisch', 'ohne Autos'. Was vom Verneinten kein Bild ist, trägt sich selbst ein"""
     for muster, f in ((r"nicht (?:so|zu|ganz so) (?:hektisch|schnell|wild|flott)", .8), (r"nicht (?:so|zu|ganz so) (?:langsam|lahm|ruhig|träge)", 1.2)):
         if re.search(muster, t, re.I):
             a["tempo"], t = f, re.sub(muster, " , ", t, flags=re.I)
@@ -681,9 +709,11 @@ def regeln(text, lieder=()):
         t = re.sub(r"\b(?:mit\s+)?(?:weiche|sanfte)[nrs]? (?:übergäng\w*|schnitt\w*)", " ", t, flags=re.I)
     if re.search(r"\bhart(?:e|en|er)? (?:schnitt|übergäng)", t, re.I):
         a["fest"].append("uebergang")
-    t = _gestaltung(a, t)
-    k = t.lower()
-    # Tempo nur gesamt, wenn es nicht an eine Stelle gebunden ist
+    return t
+
+
+def _tempo(a, k):
+    """Tempo nur gesamt, wenn es nicht an eine Stelle gebunden ist"""
     ganz = " , ".join(s for s in re.split(r"[,.;]", k) if not re.search(r"\b(anfang|beginn|start|ende|schluss|zuerst|erst|einstieg|refrain|strophe|drop)\b|dann", s))
     if a["tempo"] in (1.0, REGIE_TEMPO.get(a["regie"]), STIL_TEMPO.get(a["stil"])):
         if _tempowort(ganz, _RASCH):
@@ -696,7 +726,10 @@ def regeln(text, lieder=()):
             a["tempo_anfang"] = f
         elif f and re.search(r"\b(ende|schluss|finale)\b", s):
             a["tempo_ende"] = f
-    # Szenenwünsche
+
+
+def _szenenwuensche(a, t):
+    """Was jetzt noch dasteht, sind Bilder: 'am Anfang die Werkstatt, dann Hände'"""
     letzte, folge = None, None
     for satz in re.split(r"[,.;!?\n]", t):
         for marke, s in _ordne(satz):
@@ -728,6 +761,34 @@ def regeln(text, lieder=()):
                 if any(x["wo"] == "anfang" for x in a["szenen"]):
                     break
                 s["wo"] = "anfang"
+
+
+def regeln(text, lieder=()):
+    """Satz -> Auftrag ohne Sprachmodell. lieder: vorhandene Musikdateien, damit ihre Namen erkannt werden."""
+    a = json.loads(json.dumps(LEER))
+    if vs.ist(text, "egal", "nein"):
+        return a
+    t = " " + vs.ordnungspunkte(woertlich(text.strip())) + " "
+    a["titel"], a["abspann"], t = text_an_stelle(t)
+    x, t = beschriftung(t, "abspann") if re.search(rf"abspann[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
+    a["abspann"] = x or a["abspann"]
+    x, t = beschriftung(t) if re.search(rf"(?:titel|überschrift|schriftzug|text)[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
+    a["titel"] = x or a["titel"]
+    t = " " + vs.frage_heisst_bitte(vs.glatt(t).strip()) + " "
+    t = _stelle_verneinungen_um(t)
+    t = _logo_titel_abspann(a, t)
+    t = _geht_nicht_oder_noch_nicht(a, t)
+    t, form = _bildrate_und_verhaeltnis(a, t)
+    t = _ton_und_musik(a, t, lieder)
+    t = _auswahl_und_laenge(a, t)
+    t = _untertitel(a, t)
+    a["format"], a["aufloesung"], t = format_und_groesse(t, form)
+    t = _schluss(a, t)          # noch einmal, jetzt ohne Länge und Format dazwischen
+    t = _originalton_und_reihenfolge(a, t)
+    t = _verneintes(a, t)
+    t = _gestaltung(a, t)
+    _tempo(a, t.lower())
+    _szenenwuensche(a, t)
     a["fest"] = sorted(set(a["fest"]))
     return a
 

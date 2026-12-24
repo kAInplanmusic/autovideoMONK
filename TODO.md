@@ -2,12 +2,12 @@
 
 Geprüft: Idee, alte Reste, Umsetzung, Aufbau, Fehler, Lücken und Ausbau. Stand des Programms: `c7e572e`. Alle 936 Tests liefen dabei durch (Python 3.13, FFmpeg 6.1). Die Fehler unten deckte also noch kein Test ab.
 
-**Stand jetzt:** Alle Fehler aus A und fast alle aus B sind behoben, jeweils mit Test. Offen ist vor allem Umbau (C) und Ausbau (D). Zwei Fehler kamen beim Abarbeiten dazu und sind ebenfalls behoben:
+**Stand jetzt:** 55 von 60 Punkten sind erledigt, alle Fehler aus A und B jeweils mit Test. Die letzten fünf (C5, C8, C9, D9, E7) brauchen deine Entscheidung. Zwei Fehler kamen beim Abarbeiten dazu und sind ebenfalls behoben:
 
 - Liefen beim allerersten Start zwei Projekte zugleich, stürzte monk ab, danach bei jedem Lauf. Aufgefallen auf GitHub, lokal dreimal von drei nachgestellt.
 - Der Hinweis auf Dateinamen in alter Kodierung kam nicht mehr. Aufgefallen im vollen Testlauf.
 
-**Kurz gesagt:** Die Idee trägt und der Kern läuft. Am dringendsten war Etappe A, sie ist erledigt. Jetzt lohnt das Aufteilen der vier großen Dateien, sonst wird jede Änderung am Sprachverstehen riskanter.
+**Kurz gesagt:** Die Idee trägt und der Kern läuft. Am dringendsten war Etappe A, sie ist erledigt. Das Sprachverstehen ist in kleine, benannte Schritte zerlegt.
 
 **So liest du die Liste**
 
@@ -61,7 +61,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 
 ## C. Aufbau und alte Reste
 
-- [ ] **C1. Vier Dateien sind zu groß.** `gespraech.py` (1351 Zeilen), `app.py` (1244), `cli.py` (1176), `verstehen.py` (1045). Am schwersten wiegen drei Funktionen: `verstehen._klausel` mit rund 290 Zeilen und 95 Verzweigungen, `cli.aendere` mit 68 und `auftrag.regeln` mit 44. Vorschlag für `_klausel`: eine Liste kleiner Regeln, jede mit Namen, Muster und eigenem Test. Dann sieht man, welche Regel gegriffen hat. Aufwand groß, aber der größte Gewinn für alle Punkte A6 bis A15. **Teilweise erledigt:** Das Sprachverstehen für Änderungen besteht jetzt aus über 40 kleinen Regeln in `klauseln.py`, `MONK_DEBUG=1` zeigt, welche gegriffen hat. Verglichen mit vorher an 6746 Sätzen: anders sind nur die gewollten zu Musik und Ton am Anfang oder Ende. Aus `cli.py` und `app.py` sind `bau.py` und `ablage.py` herausgelöst. Offen sind `auftrag.regeln` und `gespraech.py`.
+- [x] **C1. Vier Dateien sind zu groß.** `gespraech.py` (1351 Zeilen), `app.py` (1244), `cli.py` (1176), `verstehen.py` (1045). Am schwersten wiegen drei Funktionen: `verstehen._klausel` mit rund 290 Zeilen und 95 Verzweigungen, `cli.aendere` mit 68 und `auftrag.regeln` mit 44. Vorschlag für `_klausel`: eine Liste kleiner Regeln, jede mit Namen, Muster und eigenem Test. Dann sieht man, welche Regel gegriffen hat. Aufwand groß, aber der größte Gewinn für alle Punkte A6 bis A15. **Erledigt:** Das Sprachverstehen für Änderungen besteht jetzt aus über 40 kleinen Regeln in `klauseln.py`, `MONK_DEBUG=1` zeigt, welche gegriffen hat. Verglichen mit vorher an 6746 Sätzen: anders sind nur die gewollten zu Musik und Ton am Anfang oder Ende. Aus `cli.py` und `app.py` sind `bau.py` und `ablage.py` herausgelöst. `auftrag.regeln` ruft jetzt elf benannte Schritte der Reihe nach auf, an 1650 Sätzen verglichen: kein Unterschied. `gespraech.py` bleibt eine große Datei, darin ist aber keine Funktion länger als 60 Zeilen.
 - [x] **C2. Fachlogik aus `cli.py` herausholen.** Das Gespräch holt sich interne Teile aus `cli` (`gespraech.py:857`), und die Handyseite tauscht dort eine Funktion im laufenden Betrieb aus (`app.py:640`). Besser: ein Modul mit „neu bauen“, „ändern“ und „fertig rechnen“, das alle drei Oberflächen benutzen. Aufwand mittel. **Erledigt:** Neu ist `monk/bau.py`. Befehle, Gespräch und Handyseite rufen genau dieselben Funktionen auf. `aendere` besteht jetzt aus zwölf benannten Schritten.
 - [x] **C3. Schnittplan und Auftrag festschreiben.** Beides sind lose Wörterbücher, die Felder stehen nirgends beschrieben. Vorschlag: `dataclass` oder `TypedDict` und eine kurze Beschreibung. Aufwand mittel. **Erledigt:** `monk/schema.py` beschreibt jedes Feld. Die Tests prüfen jeden gelesenen Plan dagegen.
 - [x] **C4. Doppeltes zusammenlegen:** Pfad der Einstellungen (mindestens 4 Stellen), Einstellungen schreiben (2), Tonspur wählen (2), HDR umrechnen (2), Fehlertexte bei voller Platte (3), Fingerabdruck einer Datei (2), Frage „Hat diese Szene Originalton?“ (7). **Erledigt:** Jede dieser Fragen wird nur noch an einer Stelle beantwortet.
@@ -70,7 +70,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **C7. Übergangshilfen für alte Zwischenspeicher** (`material._schluessel_alt`, alter Name in `musik.py:37`) mit Ablaufdatum versehen, dann löschen. **Erledigt:** Alle drei sind gekennzeichnet und fallen mit Version 0.4.0 weg.
 - [ ] **C8. `labor/regula.py` entscheiden.** Es ist der erste Versuch für Sprechpausen und hat keinen Test. Entweder als Grundlage für „Sprache lokal erkennen“ einbauen oder entfernen.
 - [ ] **C9. Alte Zweige löschen.** Zehn Zweige auf GitHub sind vollständig in `main` enthalten: neun mal `autovideomonk-...` und `gespraech`. Bitte selbst bestätigen, ich habe nichts gelöscht.
-- [ ] **C10. Sehr lange Zeilen umbrechen.** Über 150 Zeilen sind länger als 200 Zeichen, die längste hat 767. Das macht Vergleiche zwischen Fassungen unlesbar.
+- [x] **C10. Sehr lange Zeilen umbrechen.** Über 150 Zeilen sind länger als 200 Zeichen, die längste hat 767. Das macht Vergleiche zwischen Fassungen unlesbar. **Erledigt:** Keine Zeile ist mehr länger als 200 Zeichen, `ruff` achtet darauf. Reiner Umbruch, der Syntaxbaum ist gleich geblieben.
 
 ## D. Was fehlt und was man ausbauen kann
 
@@ -112,9 +112,8 @@ Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung
 - Bild und Ton hängen nur an Bildnummern. In meinen Versuchen gab es keinen Versatz.
 - Der `WEGPLAN.md` ist ehrlich und aktuell.
 
-## Vorschlag für die Reihenfolge
+## Wie es weitergeht
 
-1. Wegplan: Export mit Zeitlupe, Ton und Titeln.
-2. C1 Rest, bevor viel Neues ins Sprachverstehen kommt. C10 nebenbei.
+Alles, was ohne dich geht, ist abgehakt. Neue Funktionen stehen in `WEGPLAN.md`, als Nächstes lohnt der Export mit Zeitlupe, Ton und Titeln.
 
 **Das musst du entscheiden:** C5 (wer gewinnt beim Tempo), C8 (`labor/` behalten?), C9 (alte Zweige löschen), D9 (Mac und Windows), E7 (Lizenz).

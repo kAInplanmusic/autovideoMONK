@@ -1360,7 +1360,8 @@ Antworte NUR mit JSON: {{"sagen": "was der Mensch liest", "setze": {{geänderte 
 Aktionen: "vorschau" (Video bauen), "suche" (text = Bildbeschreibung, Ergebnis kommt zurück), "aendern" (text = Wünsche, NUR in diesen Formen, mit Komma \
 getrennt: "Szene 4 raus" (Video wird kürzer), "Szene 4 austauschen" (gleiche Länge), "Szene 4 länger", "Szene 4 2 Sekunden lang", "statt Szene 3 BILD", "Szene \
 5 in Zeitlupe", "tausche Szene 3 und 5", "Szene 5 an den Anfang", "Szene 5 vor Szene 2", "Anfang ruhiger", "Ende schneller", "insgesamt ruhiger", "45 Sekunden \
-lang", "hochkant", "Format 4:5", "in 4K", "mit 60 fps", "andere Musik", "Musik: NAME", "ohne Musik", "mit Logo unten links", "ohne Logo", "Titel größer", "Titel unten", "Titel weg", "Titel \\"...\\"", "im Stil NAME", ein \
+lang", "hochkant", "Format 4:5", "in 4K", "mit 60 fps", "andere Musik", "Musik: NAME", "ohne Musik", "mit Logo unten links", "ohne Logo", \
+"Titel größer", "Titel unten", "Titel weg", "Titel \\"...\\"", "im Stil NAME", ein \
 Filter- oder Übergangsname), "fertig" (volle Größe rechnen), "note" (text = Worte des Menschen mit seiner Zahl), "merken" (text = dauerhafter Wunsch des Menschen).
 Auftragsfelder: dauer_s, format ({", ".join(MASSE)}), fps (24, 25, 30, 50, 60), szenen (vollständige Liste aus {{"wo": "anfang|mitte|ende|ueberall", "suche": \
 "was man sieht"}}), meiden, tempo (0.4 bis 2), titel, abspann, originalton, uebergang ({", ".join(ef.UEBERGANG)}), stil ({", ".join(ef.STIL)}), \
