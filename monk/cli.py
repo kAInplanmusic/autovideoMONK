@@ -712,7 +712,7 @@ def zeig(a):
     for c in clips:
         print(f"{c.name}: {c.info['dauer']:.0f} s, {len(c.szenen)} Szene(n), {c.info['breite']}x{c.info['hoehe']}, "
               f"{c.info['fps']:.3g} Bilder/s{' (als Zeitlupe gefilmt)' if material.als_zeitlupe(c.info) else ''}, "
-              f"{'mit' if c.info['ton'] else 'ohne'} Ton, {bib.beschreibe(c)}. Zu sehen: {', '.join(tags[c.name]) or 'unbekannt'}")
+              f"{'mit' if c.info['ton'] else 'ohne'} Ton, {bib.beschreibe(c).replace(', mit Ton', '')}. Zu sehen: {', '.join(tags[c.name]) or 'unbekannt'}")
     print("Musik: " + (", ".join(f.name for f in p.musik()) or "keine"))
     for x in probleme:
         print("Hinweis: " + x)

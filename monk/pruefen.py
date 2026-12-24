@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 from . import gestaltung as g
 from .effekte import UEBERGANG
 from .ff import ffmpeg, sonde
-from .rendern import lautheit
+from .rendern import lautheit, ziel_lautheit
 
 
 def _bild(pfad, t, b, h):
@@ -78,7 +78,7 @@ def pruefe_video(projekt, plan, video, m):
         ab = abs((float(lang) if lang not in ("", "N/A") else sonde(video)["dauer"]) - soll / fps) * 1000
         punkte.append(("Tonlänge gleich Bildlänge", ab < 45, f"{ab:.0f} ms Unterschied"))
         i, tp = lautheit("-i", video)
-        punkte.append(("Lautheit", i < -60 or -19 <= i <= -12.5, f"{i:.1f} LUFS, Spitze {tp:.1f} dBTP"))
+        punkte.append(("Lautheit", i < -60 or ziel_lautheit(plan) - 5 <= i <= -12.5, f"{i:.1f} LUFS, Spitze {tp:.1f} dBTP"))
         punkte.append(("Keine Übersteuerung", tp <= -.5, f"{tp:.1f} dBTP"))
     elif plan["musik"].get("datei"):
         punkte.append(("Ton vorhanden", False, "Tonspur fehlt"))
@@ -99,7 +99,7 @@ def pruefe_video(projekt, plan, video, m):
     punkte.append(("Keine Schwarzbilder", not schwarz, "bei " + ", ".join(f"{x:.1f}s" for x in schwarz) if schwarz else "keine"))
     starr = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", t)]
     stand = [p["nr"] for p in plan["plaetze"] if any(p["von"] / fps - .05 <= x < p["bis"] / fps for x in starr)]
-    if sonde(video)["ton"] and -19 <= i < -15.5:
+    if sonde(video)["ton"] and ziel_lautheit(plan) - 5 <= i < ziel_lautheit(plan) - 1.5:
         stand_ton = [f"Ton bleibt mit {i:.1f} LUFS leiser als üblich (-14), weil die Musik starke Spitzen hat."]
     else:
         stand_ton = []

@@ -273,6 +273,14 @@ def regeln(text, lieder=()):
         a["abspann"], t = beschriftung(t, "abspann")
     if not a["titel"]:
         a["titel"], t = beschriftung(t)
+    if m := re.search(r"(?:\b(?:die|den|mit|und|aber)\s+)*\b(musik|lied|song|originalton|o-ton)\s+((?:\w+\s+)?)(?:sein\s+)?(leiser|lauter|leise)\b(?:\s+(?:machen|sein))?|\b(?:mit\s+)?((?:\w+\s+)?)(leiser(?:e[nrm]?)?|leise[nrm]?)\s+(musik)\b", t, re.I):
+        was, wie, hoch = m[1] or m[6], (m[2] or m[4] or "").strip().lower(), (m[3] or m[5]).lower() == "lauter"
+        if wie in ("", "etwas", "bisschen", "deutlich", "viel", "ganz", "bitte", "soll", "eher"):
+            a["originalton_db" if was.lower().startswith("o") else "musik_db"] = (1 if hoch else -1) * (3 if wie in ("etwas", "bisschen", "eher") else 10 if wie in ("deutlich", "viel", "ganz") else 6)
+            if was.lower().startswith("o"):
+                a["originalton"] = True
+                a["fest"].append("originalton")
+            t = t[:m.start()] + " , " + t[m.end():]
     name, ohne, t = vs.musik(t, lieder)
     if ohne is not None:
         a["ohne_musik"] = ohne
@@ -467,7 +475,7 @@ def frage_llm(text, material, musik):
         {"role": "user", "content": f"Material: {json.dumps(material, ensure_ascii=False)[:6000]}\nMusik: {musik}\nAuftrag: {text}"}]))
 
 
-HANDFEST = ("untertitel", "dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
+HANDFEST = ("untertitel", "musik_db", "originalton_db", "dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
 
 
 def ergaenze(a, text, lieder=()):

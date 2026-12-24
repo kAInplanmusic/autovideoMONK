@@ -439,3 +439,30 @@ def test_gespraech_nimmt_die_einschraenkung_mit(reise):
     g.au, g.wunsch, g._lieder = json.loads(json.dumps(auftrag.LEER)), [], lambda: []
     assert g._uebernimm("nur Clips vom Samstag, 30 Sekunden") and g._uebernimm("alles aus Stuttgart")
     assert g.au["nur"] == Z("wochentag:samstag") + O("Stuttgart") and "Auswahl: nur vom Samstag, aus Stuttgart" in g.zusammenfassung()
+
+
+def test_wann_und_wo_je_szene(tmp_path):
+    """"am Ende die Frau aus Gmünd": Der Ort gilt nur für diese Szene und gehört nicht in den Bildvergleich"""
+    from types import SimpleNamespace as N
+    import numpy as np
+    from monk import plan as pl
+    a = pl.Auswahl.__new__(pl.Auswahl)
+    a.clips = [N(name="eins.mp4", worte=[], merkmale={"wo": (48.8, 9.8), "szenen": [{}]}), N(name="zwei.mp4", worte=[], merkmale={"wo": None, "szenen": [{}]})]
+    a.ci, a.sz, a.t, a.augen, a._merk = np.array([0, 0, 1, 1]), np.zeros(4, int), np.arange(4.), None, {}
+    assert a._wann_wo("das Auto aus Schwäbisch Gmünd")[0] == "Auto"
+    assert list(a.passt("Auto aus Schwäbisch Gmünd") > 1) == [True, True, False, False]
+    assert a._wann_wo("das Auto aus Hamburg")[1] is None        # nicht im Material: nichts erzwingen
+
+
+def test_musik_leiser_im_auftrag():
+    from monk import auftrag, rendern
+    a = auftrag.regeln("20 Sekunden, am Anfang das Auto, Musik leiser")
+    assert a["musik_db"] == -6 and [s["suche"] for s in a["szenen"]] == ["Auto"]
+    assert auftrag.regeln("mit etwas leiserer Musik, Funken")["musik_db"] == -3
+    a = auftrag.regeln("Originalton lauter, die Frau")
+    assert a["originalton"] and a["originalton_db"] == 6
+    assert auftrag.regeln("leise fallender Schnee")["musik_db"] == 0
+    plan = {"auftrag": {"musik_db": -6}, "plaetze": [{}]}
+    assert rendern.ziel_lautheit(plan) == -20
+    plan["plaetze"] = [{"originalton": True}]
+    assert rendern.ziel_lautheit(plan) == -14

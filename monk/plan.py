@@ -99,6 +99,7 @@ class Auswahl:
                 self.sz[k], self.sa[k], self.sb[k] = j, a, b
         self.ab = np.where(self.sa > 0, np.maximum(self.t, self.sa + RAND), self.t)     # frühester sauberer Start je Messpunkt
         self.meiden = [self._z(self._sim(m)) for m in meiden]
+        self._merk = {}
         self.belegt = []            # (clip, von, bis)
         self.reden = False          # gesprochene Stellen bevorzugen
         self.sprache = np.zeros(len(self.t))
@@ -151,11 +152,25 @@ class Auswahl:
                 aus[k] = np.maximum(aus[k], sum(any(x[:max(4, len(x) - 2)] in y for y in teile) for x in w) / len(w))
         return aus
 
+    def _wann_wo(self, text):
+        """"das Auto aus Gmünd" -> ("Auto", Messpunkte aus Gmünd). Nur Zeit und Ort, die im Material vorkommen; None: nichts davon verlangt."""
+        if text not in self._merk:
+            f, rest = bib.deute(text, da=lambda x: any(c.merkmale and bib.liegt_in(c.merkmale["wo"], x) for c in self.clips))
+            f = [x for x in f if x["art"] in ("zeit", "tageszeit", "ort")]
+            ja = np.array([bool(self.clips[c].merkmale) and all(bib.passt(x, self.clips[c], s) for x in f) for c, s in zip(self.ci, self.sz)], bool)
+            self._merk[text] = (rest, ja) if f and ja.any() else (text, None)
+        return self._merk[text]
+
     def passt(self, text):
-        return self._z(self._sim(text)) + 1.5 * self._name(text) + 1.2 * self._wort(text)
+        text, ja = self._wann_wo(text)
+        s = self._z(self._sim(text)) + 1.5 * self._name(text) + 1.2 * self._wort(text) if text else np.zeros(len(self.t))
+        return s if ja is None else s + 3. * ja
 
     def sicherheit(self, text):
         """Bester Rohtreffer. Unter SCHWELLE heißt: vermutlich nicht im Material."""
+        text, ja = self._wann_wo(text)
+        if not text:
+            return 1.0
         if self._name(text).any() or self._wort(text).max() >= .99:
             return 1.0
         return float(np.sort(self._sim(text))[-3:].mean()) if self.augen is not None else 0.0

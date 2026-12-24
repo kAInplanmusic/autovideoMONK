@@ -214,16 +214,24 @@ def ton(projekt, clips, plan, ziel):
     ein_args = ["-f", "f32le", "-ar", SR, "-ac", 2, "-i", roh]
     # Zwei Durchgänge: messen, dann linear anheben. Begrenzer fängt nur Spitzen.
     lufs = lautheit(*ein_args)[0]
-    gain = -14.0 - lufs if lufs > -60 else 0.0
+    ziel_lufs = ziel_lautheit(plan)
+    gain = ziel_lufs - lufs if lufs > -60 else 0.0
     for _ in range(3):
         ffmpeg("-v", "error", *ein_args, "-af", f"volume={gain:.3f}dB,aresample=192000,{_begrenzer(n / SR)},aresample={SR}",
                "-ar", SR, "-c:a", "pcm_s24le", ziel)
         ist = lautheit("-i", ziel)[0]
-        if lufs <= -60 or abs(ist + 14) < .3:
+        if lufs <= -60 or abs(ist - ziel_lufs) < .3:
             break
-        gain += max(-3, min(3, -14 - ist))
+        gain += max(-3, min(3, ziel_lufs - ist))
     roh.unlink()
     return ziel
+
+
+def ziel_lautheit(plan):
+    """-14 LUFS wie bei den Plattformen. Läuft nur Musik und soll sie leiser sein, wird das ganze Video leiser: Sonst höbe das Angleichen den Wunsch wieder auf."""
+    au = plan["auftrag"]
+    allein = not au.get("sprecher") and not any(s.get("originalton") for s in plan["plaetze"])
+    return -14.0 + (min(0, au.get("musik_db", 0)) if allein else 0)
 
 
 def _begrenzer(dauer):
