@@ -169,6 +169,7 @@ def test_untertitel_nur_was_zu_hoeren_ist():
 def test_sprecher_und_pegel(server, ordner):
     cli.main(["sprich", str(ordner), "Willkommen in der Werkstatt"])
     f = next(ordner.glob("KI_Sprecher_*"))
+    assert f not in Projekt(ordner).musik()
     cli.main(["mach", str(ordner), "6 Sekunden", "--vorschau", "--ohne-bildmodell"])
     cli.main(["aendere", str(ordner), "--sprecher", f.name, "--vorschau", "--ohne-bildmodell"])
     assert plan_von(ordner)["auftrag"]["sprecher"] == f.name

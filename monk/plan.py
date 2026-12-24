@@ -100,6 +100,11 @@ class Auswahl:
         self.ab = np.where(self.sa > 0, np.maximum(self.t, self.sa + RAND), self.t)     # frühester sauberer Start je Messpunkt
         self.meiden = [self._z(self._sim(m)) for m in meiden]
         self.belegt = []            # (clip, von, bis)
+        self.reden = False          # gesprochene Stellen bevorzugen
+        self.sprache = np.zeros(len(self.t))
+        for i, c in enumerate(clips):
+            for z in c.gesprochen:
+                self.sprache[(self.ci == i) & (self.t >= z["von"] - .6) & (self.t < z["bis"])] = 1
         self.folge = []             # Clip-Reihenfolge
         gesamt = np.cumsum([0] + [c.info["dauer"] for c in clips])
         self.lauf = (gesamt[self.ci] + self.t) / max(gesamt[-1], 1e-6)
@@ -178,6 +183,8 @@ class Auswahl:
         for m in self.meiden:
             p -= 1.3 * np.maximum(0, m)
         p += .7 * self.scharf - 1.2 * self.wackel - 1.5 * self.leer - .7 * np.abs(self.beweg - energie)
+        if self.reden:
+            p += 1.5 * self.sprache
         p = self._fenster(p, d)
         p -= 6 * (self._fenster(self.unbrauchbar.astype(float), d) > 0)
         if self.chrono:
@@ -282,6 +289,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel):
                    lambda x: ta if x < .25 else te if x > .75 else 1)
     aw = Auswahl(clips, augen, list(auftrag["meiden"]) + list(regel.get("meiden", [])), auftrag["chronologisch"],
                  auftrag.get("wackeln_ok", False), auftrag.get("schnittart"))
+    aw.reden = bool(auftrag.get("untertitel"))
     parallel = auftrag.get("schnittart") == "parallel"
     allg = [aw.passt(s["suche"]) for s in auftrag["szenen"] if s["wo"] == "ueberall"]
     wahl, grob = [None] * len(slots), _wuensche(slots, auftrag["szenen"], parallel)

@@ -164,6 +164,10 @@ def _ausgabe(plan, ziel):
 def _fertig(p, clips, plan, vorschau, ziel=None, nummern=True):
     if plan["auftrag"].get("untertitel") and not any(c.gesprochen for c in clips):
         plan["hinweise"] = [*plan.get("hinweise", []), f"Untertitel brauchen den Text dazu. Einmal ausführen: monk mitschreiben {p.wurzel}"]
+    elif plan["auftrag"].get("untertitel"):
+        from .wissen import untertitel
+        if not untertitel(plan, clips):
+            plan["hinweise"] = [*plan.get("hinweise", []), "An den gewählten Stellen spricht niemand, deshalb gibt es keine Untertitel."]
     from . import pruefen, rendern, timeline
     from .effekte import filterkette
     from .plan import pruefe, setze_aufloesung

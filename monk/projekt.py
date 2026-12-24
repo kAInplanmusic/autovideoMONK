@@ -93,7 +93,7 @@ class Projekt:
         return self._dateien(VIDEO)
 
     def musik(self):
-        return self._dateien(MUSIK)
+        return [f for f in self._dateien(MUSIK) if not f.name.startswith("KI_Sprecher")]     # gesprochener Text ist keine Musik
 
     def bilder(self):
         return self._dateien(BILD)
