@@ -318,7 +318,7 @@ _WORTE = {"farbe": {**{f: rf"{f}(?:e[nrsm]?)?" for f in FARBEN if f not in ("lil
                           "quadratisch": r"quadratische?[nrsm]?", "mit ton": r"mit\s+(?:original)?ton", "ohne ton": r"ohne\s+(?:original)?ton|stumme?[nrsm]?", "4k": r"(?:in\s+)?4k", "hdr": r"(?:in\s+)?hdr",
                           "dunkel": r"dunkel|dunkle[nrsm]?", "hell": r"helle?[nrsm]?", "ruhig": r"ruhige?[nrsm]?", "wild": r"wilde?[nrsm]?|verwackelte?[nrsm]?", "foto": r"fotos?|standbilder"}}
 _LEER = set("""clip clips video videos aufnahme aufnahmen material szene szenen bilder bild bildern stellen stelle film filme dateien sachen zeug alles nur von vom aus im in am an dem den der die das mit und oder bitte alle allen
-was wo ich mir zeig zeige zeigen such suche finde gefilmt gedreht aufgenommen geschossen entstanden gemacht habe hab haben wurde wurden sind ist war waren es noch auch halt mal zu sehen verwende verwenden nimm nehmen farben""".split())
+was wo ich wir mir uns zeig zeige zeigen such suche finde gefilmt gefilmte gefilmten gefilmtes gedreht gedrehte gedrehten gedrehtes zusammen zusammenschneiden aufgenommen geschossen entstanden gemacht habe hab haben wurde wurden sind ist war waren es noch auch halt mal zu sehen verwende verwenden nimm nehmen farben""".split())
 
 
 def _tag(t, m, j, heute):
@@ -532,19 +532,74 @@ def begruende(clips, nur, ohne):
     return aus
 
 
+def auswahl_dazu(au, felder):
+    """Neue Auswahlwünsche mit den bisherigen im Auftrag verbinden. Der neue gilt: "ohne Sonntag" hebt "nur vom Sonntag" auf und umgekehrt."""
+    felder, alt = dict(felder), lambda k: au.get(k) or []
+    nur, ohne = felder.get("nur"), felder.get("ohne")
+    weg = [*(ohne or []), *([{"art": "eigenschaft", "wert": "foto"}] if felder.get("fotos") is False else [])]
+    if ohne:                # "keine verwackelten Clips" kommt dazu, "nur vom Samstag" ersetzt
+        felder["ohne"] = [x for x in alt("ohne") if x not in ohne] + ohne
+    if nur is None and any(x in weg for x in alt("nur")):
+        felder["nur"] = [x for x in alt("nur") if x not in weg]
+    if ohne is None and nur and any(x in nur for x in alt("ohne")):
+        felder["ohne"] = [x for x in alt("ohne") if x not in nur]
+    return felder
+
+
 def satz(nur, ohne):
     return ", ".join(([("nur " + ", ".join(map(in_worten, nur)))] if nur else []) + (["nicht " + " und nicht ".join(map(in_worten, ohne))] if ohne else []))
 
 
-def wuensche(t, heute=None):
-    """Einschränkungen im Auftrag: (nur, ohne, Rest). Nur klare Wendungen zählen, "ein rotes Auto" bleibt ein Bildwunsch."""
+_FEST = r"(?:\d{1,2}\.|[^,.;!?\n])+?"
+
+
+def _umgestellt(t, heute=None):
+    """"alles außer Sonntag", "aus Stuttgart nichts", "die vom Sonntag raus" -> "ohne ...", aber nur, wenn wirklich eine Auswahl gemeint ist"""
+    def wenn(m):
+        f, rest = deute(m[1], heute, streng=True)
+        return f" ohne {m[1]}" if f and not rest else m[0]
+    t = re.sub(rf"\b(?:(?:nimm|zeig|verwende|benutze?)\s+)?(?:bitte\s+)?(?:alles|alle(?:\s+{_NOMEN})?)\s+(?:(?:nehmen|verwenden|benutzen|bitte|rein)\s*)*,?\s*(?:außer|ausser|bis\s+auf)\s+({_FEST})(?=[,.;!?\n]|\s*$)", wenn, t, flags=re.I)
+    t = re.sub(rf"\b((?:aus|vom|von|am|im)\s+{_FEST})\s+(?:bitte\s+)?nichts\b", wenn, t, flags=re.I)
+    t = re.sub(rf"\b((?:alles|alle|nur)\b[^,.;!?\n]*?\baus\s+[^,.;!?\n]+?)\s+(?:außer|ausser)\s+(?:aus\s+)?(?=(\w[^,.;!?\n]*))", lambda m: f"{m[1]} , ohne aus " if deute("aus " + m[2], heute, streng=True)[0] else m[0], t, flags=re.I)
+    t = re.sub(rf"\bnur\s+(?:die\s+)?({_NOMEN})\s+(mit\s+[^,.;!?\n]+?)\s+((?:vom|von|aus)\s+{_FEST})(?=[,.;!?\n]|\s*$)", lambda m: f"nur {m[1]} {m[3]} {m[2]}" if (f := deute(m[3], heute, streng=True))[0] and not f[1] else m[0], t, flags=re.I)
+    return re.sub(rf"(?:\b(?:schmeiß|wirf|nimm|lass|hau|lösch)\w*\s+)?(?:bitte\s+)?\b(?:alles|alle|die)(?:\s+{_NOMEN})?\s+((?:vom|von|aus|am|im)\s+{_FEST})\s+(?:(?:bitte|wieder)\s+)*(?:raus|weg)\w*\b", wenn, t, flags=re.I)
+
+
+def fotowunsch(t):
+    """(True: Fotos dazu, False: ohne Fotos, "nur": Diashow, None: kein Wort davon, Rest)"""
+    bei = r"(?:(?:sollen|können|dürfen|bitte|auch|noch|wieder|doch|mit|alle)\s+)*"
+    for wert, muster in (("nur", r"\b(?:eine?\s+)?(?:diashow|fotoshow|slideshow)\b(?:\s+(?:aus|mit|von)\s+(?:(?:den|meinen|allen|unseren)\s+)*(?:fotos|bildern))?"),
+                         (False, rf"\b(?:ohne|keine|nicht)\s+(?:mit\s+)?(?:die\s+|den\s+)?fotos\b(?:\s+mehr)?(?!\s+(?:an|auf|von|vom|in|über)\b)|\b(?:die\s+)?fotos\s+{bei}(?:raus|weg)\b"),
+                         (True, rf"(?:\b(?:dafür|und|aber|bitte|nimm)\s+)*(?:\b(?:die|meine|auch|noch)\s+)*\b(?:fotos|standbilder)\s+{bei}(?:rein|dazu|dabei|ein|einbauen|nehmen|verwenden|benutzen)\b"
+                                r"|\bbau\w*\s+(?:(?:bitte|auch|noch|die|meine)\s+)*(?:fotos|bilder)\s+(?:mit\s+)?ein\b"
+                                r"|\b(?:mit|auch|und|samt|plus|inklusive|nimm|zeig\w*)\s+(?:(?:auch|die|den|meine[nm]?|alle[nm]?|noch)\s+)*(?:fotos|standbilder[n]?)\b(?:\s+(?:mit\s+)?(?:ein|rein|dazu|einbauen|verwenden|zeigen))?(?!\s+(?:an|auf|von|vom|in|über)\b)")):
+        if m := re.search(muster, t, re.I):
+            vorn = re.sub(r"\bnur\s*$", "", t[:m.start()], flags=re.I) if wert else t[:m.start()]
+            return "nur" if vorn != t[:m.start()] else wert, vorn + " , " + t[m.end():]
+    return None, t
+
+
+def wuensche(t, heute=None, ersatz=None):
+    """Einschränkungen im Auftrag: (nur, ohne, Rest). Nur klare Wendungen zählen, "ein rotes Auto" bleibt ein Bildwunsch.
+
+    ersatz: Funktion, die für jede Fundstelle einen Platzhalter liefert, damit sie beim Zerlegen des Satzes ganz bleibt"""
     nur, ohne = [], []
+    t = _umgestellt(t, heute)
     ende = rf"(?=[,.;!?\n]|\s+(?:aber|dann|danach|sondern|hochkant(?!e)|querformat|mit\s+(?!ton)|am\s+(?:anfang|ende|schluss)|zum\s+schluss|\d+\s*(?:sek|min)|ohne|kein\w*|und\s+(?:am\s+(?:anfang|ende)|dann|mit|zum|ohne|kein))\b|\s*$)"
 
     def region(m, kopf=None):
-        kopf, x = (kopf or m[1]).lower(), m[2]
+        kopf, x, dahinter = (kopf or m[1]).lower(), m[2], ""
         nein = kopf.startswith(("kein", "ohne", "nicht"))
+        if nein and re.match(r"(?:(?:mehr|bloß)\s+)*nur\b", x, re.I):       # "nicht nur vom Samstag" ist kein Ausschluss
+            return m[0]
+        x = re.sub(r"\b(aus|in|bei)(\s+[^,.;]+?\s+)(und|oder)\s+(?!(?:aus|in|bei|vom|von|am|mit|die|der|das|den|dem|dann)\b)(?=\w)", r"\1\2\3 \1 ", x, flags=re.I)
         f, rest = deute(x, heute, streng=True)
+        if rest:        # "nur vom Samstag und das Auto am Anfang": Nach dem "und" kommt schon etwas anderes
+            for u in reversed(list(re.finditer(r"\s+und\s+", x, re.I))):
+                g, uebrig = deute(x[:u.start()], heute, streng=True)
+                if g and not uebrig and all(y["art"] in ("zeit", "tageszeit", "ort") for y in g) and not deute(x[u.end():], heute, streng=True)[0]:
+                    f, rest, dahinter, x = g, "", x[u.end():], x[:u.start()]
+                    break
         nomen = re.search(rf"(?:\b|-){_NOMEN}\b|zeitlupen", x, re.I)
         # Ruhig, warm, hochkant, Ton oder Zeitlupe sind sonst Wünsche an Schnitt und Look, nicht an die Auswahl
         weich = [y for y in f if y["art"] in ("farbe", "eigenschaft")]
@@ -552,10 +607,17 @@ def wuensche(t, heute=None):
         if not f or schnitt and not nomen or weich and kopf not in ("nur", "ausschließlich", "bloß", "lediglich") and not kopf.startswith(("kein", "ohne")) \
                 or nein and re.match(r"\s*(?:original)?ton\b", x, re.I) or rest and (weich or nein or not nomen and kopf != "clips"):
             return m[0]
+        if ersatz and rest:
+            return m[0]
         (ohne if nein else nur).extend(f)
-        return f" , {rest} , " if rest else " , "
+        if ersatz:
+            return f" , {ersatz(('ohne ' if nein else 'nur ') + x)} , {dahinter}"
+        return f" , {rest} , {dahinter}" if rest or dahinter else " , "
+    def schluss(m):         # "ein Reel vom Samstag": Das Reel sagt auch das Format
+        x = region(m, "clips")
+        return "reel " + x if x != m[0] and "reel" in m[1].lower() else x
     t = re.sub(rf"\b(nur|ausschließlich|bloß|lediglich|alles|alle|keine?[nrsm]?|ohne|nichts|nicht)\s+(?:die\s+|noch\s+)?((?:\d{{1,2}}\.|[^,.;!?\n])+?){ende}", region, t, flags=re.I)
-    t = re.sub(rf"((?:\b(?:mit|aus|von)\s+)?(?:\b(?:den|die|meinen|allen)\s+)?\b(?:clips|videos?|film|reel|aufnahmen|material|szenen))\s+((?:vom|von|aus|am|im)\s+(?:\d{{1,2}}\.|[^,.;!?\n])+?){ende}", lambda m: region(m, "clips"), t, flags=re.I)
+    t = re.sub(rf"((?:\b(?:mit|aus|von)\s+)?(?:\b(?:den|die|meinen|allen)\s+)?\b(?:clips|videos?|film|reel|aufnahmen|material|szenen))\s+((?:vom|von|aus|am|im)\s+(?:\d{{1,2}}\.|[^,.;!?\n])+?){ende}", schluss, t, flags=re.I)
     eins = lambda l: [x for i, x in enumerate(l) if x not in l[:i]]
     return eins(nur), eins(ohne), t
 

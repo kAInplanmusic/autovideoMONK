@@ -10,6 +10,7 @@ Geprüft gegen dessen Quellcode vom 24.12.2026. Was er kann und wofür monk es n
 Alles hier läuft nur, wenn der Nutzer es ausdrücklich startet: Bilder und Ton verlassen dabei den Rechner.
 """
 import base64
+import http.client
 import json
 import os
 import re
@@ -97,7 +98,7 @@ def _ruf(pfad, daten=None, typ="application/json", zeit=90, versuche=3, kopf=Non
                     warten = float(f.headers.get("Retry-After") or 2 * n)
                 except ValueError:
                     warten = 2 * n
-        except (urllib.error.URLError, TimeoutError, OSError) as f:
+        except (OSError, http.client.HTTPException) as f:         # auch: abgebrochene Antwort, falsche Portnummer, Leerzeichen in der Adresse
             grund = getattr(f, "reason", f)
             fehler = RouterFehler(f"KI-Server nicht erreichbar ({basis() if url is None else url}): {grund}", code="netz")
         if warten is None or warten > MAX_WARTEN or n == versuche:
@@ -213,7 +214,7 @@ def suche_server():
             with _netz.open(u[:-3] + "/api/ping", timeout=2) as r:
                 if json.loads(r.read(2000)).get("status") == "ok":
                     return u
-        except (OSError, ValueError, AttributeError):
+        except (OSError, ValueError, AttributeError, http.client.HTTPException):
             continue
     return None
 

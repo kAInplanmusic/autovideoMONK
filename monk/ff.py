@@ -1,4 +1,5 @@
 """Dünne Hülle um ffmpeg/ffprobe."""
+import copy
 import functools
 import glob
 import json
@@ -117,8 +118,26 @@ def _zahl(bruch):
         return 0.0
 
 
+_gemessen = {}
+
+
 def sonde(pfad):
-    """Eckdaten einer Mediendatei. None, wenn sie nicht lesbar ist."""
+    """Eckdaten einer Mediendatei. None, wenn sie nicht lesbar ist. Unveränderte Dateien werden nur einmal vermessen, bei 500 Clips spart das jedes Mal eine halbe Minute."""
+    try:
+        s = os.stat(pfad)
+    except OSError:
+        return _vermesse(pfad)
+    k = (str(pfad), s.st_size, s.st_mtime_ns, s.st_ino)
+    if k not in _gemessen:
+        if (e := _vermesse(pfad)) is None:
+            return None
+        if len(_gemessen) > 5000:
+            _gemessen.clear()
+        _gemessen[k] = e
+    return copy.deepcopy(_gemessen[k])
+
+
+def _vermesse(pfad):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(pfad)],
                        capture_output=True, text=True)
     if r.returncode:

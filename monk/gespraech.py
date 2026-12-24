@@ -629,10 +629,14 @@ class Gespraech:
         return gd.kontext(self.au, self.au["dauer_s"] or 60, fmt, self.art, " ".join(self.wunsch))
 
     def _sucher(self):
+        """Sucht nur dort, wo das Video sich bedienen darf: Bei "nur vom Samstag" hilft ein Obstbild vom Montag nicht."""
+        from .bibliothek import erlaubt
         from .plan import Auswahl
-        if not hasattr(self, "_aw"):
-            self._aw = Auswahl(self.s.clips, self.s.augen)
-        return self._aw
+        k = json.dumps([self.au.get("nur"), self.au.get("ohne")], sort_keys=True)
+        if getattr(self, "_aw", (None,))[0] != k:
+            clips = [c for c, f in zip(self.s.clips, erlaubt(self.s.clips, self.au.get("nur"), self.au.get("ohne"))) if any(f)]
+            self._aw = k, Auswahl(clips or self.s.clips, self.s.augen)
+        return self._aw[1]
 
     def _im_material(self, text):
         from .sehen import SCHWELLE
@@ -661,7 +665,9 @@ class Gespraech:
         """Neuer Suchbegriff, None für weglassen, mit \0 davor: trotzdem versuchen"""
         w = [t for t in self._themen()[:3]] + ["Trotzdem versuchen", "Weglassen"]
         self_hin = "" if self.s.augen else " (ohne Bildmodell sehe ich nur Dateinamen)"
-        t = self.frage(f"{zitat(suche)} finde ich im Material nicht sicher{self_hin}. Was soll ich stattdessen nehmen?", w, standard="Weglassen", frei=True)
+        from .bibliothek import satz
+        wo = f"in der Auswahl „{satz(self.au.get('nur') or [], self.au.get('ohne') or [])}“" if self.au.get("nur") or self.au.get("ohne") else "im Material"
+        t = self.frage(f"{zitat(suche)} finde ich {wo} nicht sicher{self_hin}. Was soll ich stattdessen nehmen?", w, standard="Weglassen", frei=True)
         if t in (None, "Weglassen"):
             return None
         if t == "Trotzdem versuchen" or re.fullmatch(r"\W*(?:trotzdem|versuchs?|probier\w*|doch|versuch es)(?:\s+(?:trotzdem|es|mal|versuchen))*\W*", t, re.I):
@@ -671,6 +677,10 @@ class Gespraech:
 
     def _motiv(self, t):
         """Bildinhalt aus einer Antwort. "wie im Kino" ist keiner, das wird als Wunsch fürs ganze Video genommen."""
+        e = vs.aenderung(t, self._lieder())
+        if vs.verstanden(e) and not (e["offen"] or e["weg"] or e["tausche"] or e["platz"] or e["behalten"] or e["effekt"] or e["szene_wo"] or e["neu"]) and self._andere_antwort(t):
+            self.sage(f"{zitat(t)} merke ich mir fürs ganze Video.")
+            return None
         a = at.regeln(t)
         if a["szenen"]:
             return a["szenen"][0]["suche"]
@@ -874,7 +884,10 @@ class Gespraech:
             a["musik"] = None
             self._f_musik()
             f.pop("musik")
-        a.update(f)
+        from .bibliothek import auswahl_dazu
+        a.update(auswahl_dazu(a, f))
+        for k, db in zip((e["pegel"] or ())[::2], (e["pegel"] or ())[1::2]):
+            a[k] = max(-24, min(12, a[k] + db))
         if f.get("ohne_musik"):
             a.update(musik=None, originalton=True, fest=sorted({*a["fest"], "musik"}))
         self.wunsch.append(t)
@@ -894,6 +907,8 @@ class Gespraech:
         if a.get("nur") or a.get("ohne"):
             from .bibliothek import satz
             z.append("  Auswahl: " + satz(a.get("nur") or [], a.get("ohne") or []))
+        if a.get("fotos") and not any(x["wert"] == "foto" for x in a.get("nur") or []):
+            z.append("  Auch deine Fotos")
         look = [x for x in ((f"Stil {a['stil']}" if a["stil"] else ""), (f"Regie {a['regie'].capitalize()}" if a["regie"] else ""),
                             "ruhig" if a["tempo"] < .9 else "schnell" if a["tempo"] > 1.15 else "", BLENDE.get(a["uebergang"], a["uebergang"]) if a["uebergang"] != "schnitt" or "uebergang" in a["fest"] else "",
                             "" if a["stil"] else ", ".join(farbe(f[0]) for f in a["filter"]), "mit Originalton" if a["originalton"] and not a["ohne_musik"] else "") if x]
@@ -910,6 +925,9 @@ class Gespraech:
                 z.append(f"  {n}: {a[k]}")
         if a["musik"] or a["ohne_musik"]:
             z.append("  Musik: " + ("keine, nur Originalton" if a["ohne_musik"] else "alle Songs" if a["musik"] == "alle" else a["musik"].replace(" + ", ", dann ")))
+        ton = [f"{n} {'lauter' if a[k] > 0 else 'leiser'}" for k, n in (("musik_db", "Musik"), ("originalton_db", "Originalton")) if a.get(k)] + ["mit Untertiteln"] * bool(a.get("untertitel"))
+        if ton:
+            z.append("  Ton: " + ", ".join(ton))
         if a["unklar"]:
             z.append("  Nicht umgesetzt: " + ", ".join(a["unklar"]))
         return "\n".join(z)
@@ -1266,8 +1284,10 @@ Erfahrung mit diesem Menschen: {erfahrung}"""
         alt = json.loads(json.dumps(self.au))
         self._setze(d.get("setze"))
         neu, self.au = self.au, alt
-        erlaubt = ("dauer_s", "format", "aufloesung", "ausgabe", "musik", "ohne_musik", "originalton", "titel", "abspann")
+        erlaubt = ("dauer_s", "format", "aufloesung", "ausgabe", "musik", "ohne_musik", "originalton", "titel", "abspann", "untertitel", "musik_db", "originalton_db", "fotos")
         felder = {k: neu[k] for k in erlaubt if neu[k] != alt[k]}
+        if felder.get("untertitel"):
+            felder["originalton"] = True
         teile = [text] if text else []
         if not text:
             for k, x in (("tempo", "alles"), ("tempo_anfang", "Anfang"), ("tempo_ende", "Ende")):

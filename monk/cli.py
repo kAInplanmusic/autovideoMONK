@@ -516,7 +516,7 @@ def _neubau(a, p, plan, augen, war):
 
 def aendere(a):
     import copy
-    from . import effekte as ef, fassung, laenge, material, plan as pl, regel, verstehen as vs
+    from . import bibliothek as bib, effekte as ef, fassung, laenge, material, plan as pl, regel, verstehen as vs
     from .auftrag import LEER
     from .projekt import Projekt, schreibe_json
     p = Projekt(a.ordner)
@@ -572,8 +572,8 @@ def aendere(a):
             raise MonkFehler("Kürzer als 2 Sekunden geht nicht. Sag zum Beispiel: 10 Sekunden lang.")
         felder["dauer_s"] = float(neu)
     if e["pegel"]:
-        k, db = e["pegel"]
-        felder[k] = max(-24, min(12, au[k] + db))
+        for k, db in zip(e["pegel"][::2], e["pegel"][1::2]):
+            felder[k] = max(-24, min(12, felder.get(k, au[k]) + db))
     if getattr(a, "sprecher", None):
         felder["sprecher"] = None if a.sprecher.lower() == "aus" else _sprecher(p, a.sprecher)
     if felder.get("musik"):
@@ -581,8 +581,7 @@ def aendere(a):
     if felder.get("ohne_musik") is False and not au["ohne_musik"] and not felder.get("musik"):
         felder.pop("ohne_musik")
     a.musik_neu = felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"]
-    if felder.get("ohne") and e["felder"].get("ohne"):              # "keine verwackelten Clips" kommt dazu, "nur vom Samstag" ersetzt
-        felder["ohne"] = [x for x in au.get("ohne") or [] if x not in felder["ohne"]] + felder["ohne"]
+    felder.update(bib.auswahl_dazu(au, {k: v for k, v in e["felder"].items() if k in ("nur", "ohne", "fotos")}))
     auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos"))
     bauen = a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2 or felder.get("format") and felder["format"] != plan["format"]
     if "originalton" in felder:
@@ -594,8 +593,8 @@ def aendere(a):
             e[k] = v or ""
         elif k in LEER:
             au[k] = v
-    if bauen and not felder.get("dauer_s"):
-        au["dauer_s"] = sekunden                    # gesehen ist gesehen: Die Länge bleibt, auch wenn sie nie genannt war
+    if bauen and not felder.get("dauer_s") and not (au["dauer_s"] and au["dauer_s"] >= sekunden + .5):
+        au["dauer_s"] = sekunden                    # gesehen ist gesehen: Die Länge bleibt, auch wenn sie nie genannt war. War nur der Song zu kurz, gilt der Wunsch weiter
     # --- Kleinigkeiten, die kein neues Bild brauchen
     nur = {k for k, v in e.items() if k not in ("offen", "rat", "klar", "felder") and v not in (None, [], {}, False)} | {k for k in felder if felder[k] != alt["auftrag"].get(k)}
     for n in e["behalten"]:
@@ -788,7 +787,7 @@ def _suche_ueberall(a, text, augen):
             continue
         try:
             clips, _ = material.einlesen(Projekt(o), augen, lambda *x: None, nur_gesichtet=True)
-        except MonkFehler:
+        except (MonkFehler, OSError):       # etwa ein schreibgeschützter Stick: die anderen Projekte zählen trotzdem
             continue
         liste, *_, sicher = _treffer(a, text, augen, clips, f"{o}: ") if clips else ([], False)
         n += len(liste)
