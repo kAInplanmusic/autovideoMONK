@@ -31,7 +31,7 @@ filter effekt effekte look stil style optik farben farbe übergängen schluss en
 ja also hätt so ne nen n brauch brauche bräuchte was du halt einfach irgendwie irgendwas irgendetwas sowas bisschen titel instagram doku dokumentation dokumentarfilm reportage kurzfilm imagefilm werbevideo trailer tutorial vlog aftermovie
 film filme wir uns dir mich dich euch ganz wär wäre könnte könnten können kannst kann könntest glaub glaube denke okay ok na ach äh ähm hm naja tja quasi eigentlich vielleicht danke gemacht würde würd wirds wird's
 gut super voll total halbwegs einigermaßen drin drauf rein sonst nichts nicht kein keine nochmal bild vom pro jede jeder jedes hält halten haben hat habe hab bin bist sag sagen fertig abspann egal gerade sofort gleich immer davor
-aber machen macht gehen geschnitten hallo hi hey servus moin monk allen beste besten bestes außer ausser nimm nehmen nehme draus drunter drüber einblenden eingeblendet lauter leiser laute ausgabe gemütlich zusammen zusammenschneiden dass zwar gemischt gefilmt gedreht aufgenommen wurde wurden höchstens maximal mindestens hart sonst
+aber wieder machen macht gehen geschnitten hallo hi hey servus moin monk allen beste besten bestes außer ausser nimm nehmen nehme draus drunter drüber einblenden eingeblendet lauter leiser laute ausgabe gemütlich zusammen zusammenschneiden dass zwar gemischt gefilmt gedreht aufgenommen wurde wurden höchstens maximal mindestens hart sonst
 hauptsache unbedingt vor allem möglichst passend passt dafür dabei mehr weniger lied song songs lieder wünsche brauchst zeigst weiß weißt nein nee nö quatsch moment durchs ins flott flotter flotte reicht genügt langt""".split())
 
 
@@ -99,7 +99,7 @@ def schrift_an_stelle(t):
     return (x, None, rest) if m[1].lower() == "anfang" else (None, x, rest)
 
 
-_FORMAT = (("9:16", 3, r"hochkant|hochformat|9:16|9 zu 16"), ("1:1", 3, r"quadratisch(?:es|em)?(?=\s+(?:video|format|bild|clip))|quadratisch(?!e)|quadratformat|im quadrat|1:1(?!\d)"), ("16:9", 3, r"querformat|breitbild|16:9|16 zu 9|\bquer\b(?=\s*(?:$|[,.;!?]|und|bitte|statt|video|format|lieber))"),
+_FORMAT = (("9:16", 3, r"hochkant|hochformat|9:16|9 zu 16"), ("1:1", 3, r"quadratisch(?:es|em)?(?=\s+(?:video|format|bild|clip))|quadratisch(?!e)|quadratformat|im quadrat|1:1(?!\d)"), ("16:9", 3, r"querformat|breitbild|16:9|16 zu 9|\bquer\b(?=\s*(?:$|[,.;!?]|und|bitte|statt|video|format|lieber|machen|sein|drehen|haben|wäre))"),
            ("9:16", 2, r"\breels?\b|tiktok|\bshorts?\b|\b(?:insta(?:gram)?|whatsapp|meine|für die)[ -]+(?:story|status)\b|\bstory\b(?!\s+(?:von|über|der|des|vom|hinter|zu))|\bfürs? (?:das )?handy\b"),
            ("16:9", 1, r"youtube|\bf(?:ür|ürs|ürn)\s+(?:den\s+|das\s+)?(?:fernseher|tv|beamer|fernsehen)\b"), ("9:16", 1, r"\binstagram\b"))
 

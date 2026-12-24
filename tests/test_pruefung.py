@@ -56,6 +56,7 @@ def anders(a, leer):
     ("20 Sekunden, direkt mit dem Auto starten", {"dauer_s": 20, "szenen": [{"wo": "anfang", "suche": "Auto"}]}),
     ("stumm, 20 Sekunden", {"dauer_s": 20, "unklar": ["stumm"]}),
     ("Hallo monk, aus allen Clips das Beste, eine Minute", {"dauer_s": 60}),
+    ("ein Reel vom Samstag, 12 Sekunden", {"format": "9:16", "nur": [SA], "dauer_s": 12}),
     # Fotos
     ("ohne die Aufnahmen vom Sonntag, dafür die Fotos mit rein", {"ohne": [SO], "fotos": True}),
     ("die Fotos sollen auch rein", {"fotos": True}),
@@ -100,6 +101,7 @@ def test_auftrag_sagt_was_gemeint_war(satz, soll):
     ("nur vom Samstag Titel Hallo", {"felder": {"nur": [SA]}, "titel": "Hallo"}),
     ("mach es hochkant und nimm nur die Clips aus Stuttgart", {"felder": {"nur": [S], "format": "9:16"}}),
     ("kann man das nicht hochkant machen", {"felder": {"format": "9:16"}}),
+    ("kann man das nicht quer machen", {"felder": {"format": "16:9"}}),
     ("kannst du das nicht etwas schneller machen", {"tempo": 1.2}),
     ("ohne Musik und nur mit Fotos", {"felder": {"ohne_musik": True, "fotos": True, "nur": [FOTO]}}),
     ("nur die vom Samstag, nicht die Fotos", {"felder": {"nur": [SA], "fotos": False}}),
@@ -325,3 +327,26 @@ def test_viele_clips_werden_nicht_jedes_mal_neu_vermessen(reise, monkeypatch):
     a = ff.sonde(reise / "auto.mp4")
     a["dauer"] = 1
     assert ff.sonde(reise / "auto.mp4")["dauer"] > 5 and subprocess
+
+
+def test_wunsch_ausserhalb_der_auswahl_wird_nachgefragt(reise):
+    """"nur vom Samstag, am Ende Obst", das Obst ist aber vom Sonntag: monk meldete "Alle deine Wünsche sind drin" """
+    from monk.gespraech import Sichtung
+    g, _ = gespraech(reise)
+    g.s = Sichtung(g.p, True)
+    g.s.warte(lambda *a: None)
+    assert g._im_material("Obst")
+    g.au["nur"] = [SA]
+    assert not g._im_material("Obst") and g._im_material("Auto")
+
+
+def test_andere_wuensche_als_antwort_auf_die_bildfrage(reise):
+    g, _ = gespraech(reise)
+    assert g._motiv("Musik leiser und Titel weg") is None and g.au["musik_db"] == -6 and g.au["szenen"] == []
+
+
+def test_wieder_wie_am_anfang_loescht_kein_bild(reise):
+    g, _ = gespraech(reise)
+    g._uebernimm("20 Sekunden, am Anfang das Auto")
+    vorher = dict(g.au)
+    assert not g._andere_antwort("alles wieder wie am Anfang") and g.au == vorher

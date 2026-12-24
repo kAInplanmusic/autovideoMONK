@@ -613,8 +613,11 @@ def wuensche(t, heute=None, ersatz=None):
         if ersatz:
             return f" , {ersatz(('ohne ' if nein else 'nur ') + x)} , {dahinter}"
         return f" , {rest} , {dahinter}" if rest or dahinter else " , "
+    def schluss(m):         # "ein Reel vom Samstag": Das Reel sagt auch das Format
+        x = region(m, "clips")
+        return "reel " + x if x != m[0] and "reel" in m[1].lower() else x
     t = re.sub(rf"\b(nur|ausschließlich|bloß|lediglich|alles|alle|keine?[nrsm]?|ohne|nichts|nicht)\s+(?:die\s+|noch\s+)?((?:\d{{1,2}}\.|[^,.;!?\n])+?){ende}", region, t, flags=re.I)
-    t = re.sub(rf"((?:\b(?:mit|aus|von)\s+)?(?:\b(?:den|die|meinen|allen)\s+)?\b(?:clips|videos?|film|reel|aufnahmen|material|szenen))\s+((?:vom|von|aus|am|im)\s+(?:\d{{1,2}}\.|[^,.;!?\n])+?){ende}", lambda m: region(m, "clips"), t, flags=re.I)
+    t = re.sub(rf"((?:\b(?:mit|aus|von)\s+)?(?:\b(?:den|die|meinen|allen)\s+)?\b(?:clips|videos?|film|reel|aufnahmen|material|szenen))\s+((?:vom|von|aus|am|im)\s+(?:\d{{1,2}}\.|[^,.;!?\n])+?){ende}", schluss, t, flags=re.I)
     eins = lambda l: [x for i, x in enumerate(l) if x not in l[:i]]
     return eins(nur), eins(ohne), t
 
