@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-venv
+      - run: for i in 1 2 3; do timeout 240 sh -c 'sudo apt-get update && sudo apt-get install -y ffmpeg python3-venv' && exit 0; sleep 5; done; exit 1      # der Paketserver hängt manchmal
       - run: ./install.sh
       - run: .venv/bin/pip install -q pytest
       - run: cd tests && ../.venv/bin/python -m pytest -q ${{ matrix.teil }} || [ $? -eq 5 ]      # 5: keine Tests in diesem Teil

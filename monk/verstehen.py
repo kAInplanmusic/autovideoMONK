@@ -625,7 +625,8 @@ def _szenenlaenge(k):
     mehr = re.search(r"\blänger\b|\bzu kurz\b|\bverlänger\w*|\bstrecke?n?\b|\bmehr zeit\b", k)
     weniger = re.search(r"\bkürzer\b|\bzu lang\w*\b(?!sam)|\bkürzen\b|\bkürze?\b|\bverkürze?n?\b|\bnicht (?:so|ganz so) lang\w*\b|\bzieht sich\b", k)
     if not (mehr or weniger):
-        return ("auf", z[0][2]) if len(z) == 1 and re.search(r"\b(?:lang|dauer\w*|auf|soll|nur|mach|zeig\w*|stehen)\b", k) else ("mal", .5) if re.search(r"\bhalb so lang", k) else ("mal", 2) if re.search(r"\b(?:doppelt|zweimal) so lang", k) else None
+        allein = len(z) == 1 and not re.sub(r"\b(?:bitte|nur|genau|etwa|ca)\b|\W", "", k[:z[0][0]] + k[z[0][1]:])
+        return ("auf", z[0][2]) if allein or len(z) == 1 and re.search(r"\b(?:lang|dauer\w*|auf|soll|nur|mach|zeig\w*|stehen)\b", k) else ("mal", .5) if re.search(r"\bhalb so lang", k) else ("mal", 2) if re.search(r"\b(?:doppelt|zweimal) so lang", k) else None
     if re.search(r"\bnicht\s+(?:\w+\s+)?(?:länger|kürzer|kürzen|verlängern)\b", k):
         return False
     if z:
@@ -703,7 +704,7 @@ def _klausel(s, e, lieder):
                 return False
             e["uebergang"] = (ziel[0], "schnitt" if hart else ue[0])
             return True
-        if len(nrs) == 1 and (m := re.search(r"\b(?:(an den anfang|ganz nach vorne?|als erste[sr]?|ganz am anfang)|(ans ende|an den schluss|an das ende|ganz nach hinten|als letzte[sr]?))\b", k)) and not nein:
+        if len(nrs) == 1 and (m := re.search(r"\b(?:(an den anfang|ganz nach vorne?|als erste[sr]?|am anfang|zuerst)|(ans ende|an den schluss|an das ende|ganz nach hinten|als letzte[sr]?|am (?:ende|schluss)|zum schluss|zuletzt))\b", k)) and not nein and not re.search(r"schneid|abgeschnitten|kürz|ruckel|wackel", k):
             e["schieben"].append((nrs[0], "anfang" if m[1] else "ende", None))
             return True
         if len(nrs) == 2 and (m := re.search(rf"{NR}\s+(?:(?:bitte|lieber|soll|sollte|muss|kommt|gehört|noch|direkt|gleich)\s+)*(vor|nach|hinter)\s+(?:die\s+)?{NR}\s*(?:schieb\w*|verschieb\w*|setzen|stellen|packen|kommen|legen|ziehen|zeigen|haben)?\W*$", k)) and not nein:
@@ -753,6 +754,13 @@ def _klausel(s, e, lieder):
             e["tausche"] += [(n, motiv) for n in nrs]
             return True
         return False
+    # --- "Szene 3 raus, aber die Länge soll gleich bleiben"
+    if e["raus"] and re.search(r"\b(?:länge|dauer|video|gleich lang|genauso lang|so lang)\b", k) and re.search(r"\b(?:gleich|genauso|bleib\w*|behalt\w*|nicht kürzer)\b", k):
+        e["weg"], e["raus"] = e["weg"] + e["raus"], []
+        return True
+    if (m := re.search(r"\b(?:alle|jede|die)\s+(?:einzelne[n]?\s+)?(?:szenen?|bilder|einstellungen?|clips?)\b.*\b(länger|kürzer)\b", k)) and not re.search(r"\bnicht\b|\d", k):
+        e["tempo"] = _tempo(k, m[1] == "kürzer")        # gemeint ist der Rhythmus, nicht die Länge des Videos
+        return True
     # --- "Szene 3 raus, dafür die Drehbank"
     if re.match(r"(?:dafür|stattdessen)\b", k) and (e["weg"] or e["raus"]) and (motiv := _motiv(re.sub(r"^\w+", "", s.strip()))):
         e["tausche"].append(((e["raus"] or e["weg"]).pop(), motiv))

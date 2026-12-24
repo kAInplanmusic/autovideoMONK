@@ -166,3 +166,11 @@ def test_alte_letzte_szene_landet_vorn_auf_dem_schlag_und_saetze_bleiben_getrenn
     assert auf_schlag(plan, m)
     e = vs.aenderung("letzte Szene an den Anfang, Szene 3 vor Szene 2 und Szene 4 raus")
     assert e["schieben"] == [(-1, "anfang", None), (3, "vor", 2)] and e["raus"] == [4] and not e["offen"]
+
+
+def test_alltagssaetze_zu_laenge_und_platz():
+    a = vs.aenderung
+    assert a("Szene 3 raus aber die Länge soll gleich bleiben")["weg"] == [3] and not a("Szene 3 raus, die Länge soll gleich bleiben")["raus"]
+    assert a("alle Szenen etwas kürzer")["tempo"] == 1.2 and a("jede Szene länger")["tempo"] == .65 and a("jede Szene länger")["laenge"] is None
+    assert a("Szene 5 3 Sek")["laengen"] == [(5, "auf", 3.)]
+    assert a("ich hätte gern Szene 2 am Anfang")["schieben"] == [(2, "anfang", None)]
