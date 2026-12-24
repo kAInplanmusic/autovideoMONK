@@ -136,7 +136,7 @@ def test_eine_unklare_bitte_wird_genau_einmal_nachgefragt(ordner):
                              ("Was soll anders", "mach es knuspriger, Szene 2 raus"),
                              ("Das habe ich nicht verstanden: „mach es knuspriger“. Meinst du „.*“ oder „.*“", "wie ein keks"),
                              ("Fassung 2: Szene 2 ausgetauscht", "musik leiser"),
-                             ("Lautstärke der Musik kann ich nicht.*Meinst du „mit Originalton“ oder „ohne Musik“", ""),
+                             ("Lautstärke kann ich nicht.*Meinst du „mit Originalton“ oder „ohne Musik“", ""),
                              ("bleibt, wie es ist.*Was soll anders", "szene 2 schneller"),
                              ("gilt fürs ganze Video.*Meinst du", "zwei"),
                              ("Fassung 3: insgesamt schneller", "nicht schneller"), ("nicht verstanden", "egal"),
