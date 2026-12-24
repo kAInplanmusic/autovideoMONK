@@ -366,3 +366,26 @@ def test_ohne_vorschau_keine_nummern(ordner, monkeypatch):
     p["groesse"] = [320, 180]
     (ordner / "p.json").write_text(json.dumps(p))
     assert cli.main(["render", str(ordner), "--plan", str(ordner / "p.json")]) == 0
+
+
+def test_install_erneuert_den_modellpfad_nach_umzug(tmp_path):
+    from pathlib import Path
+    skript = (Path(__file__).parent.parent / "install.sh").read_text(encoding="utf-8")
+    teil = "set -euo pipefail\n" + skript[skript.index("einst="):skript.index('if [ "$(stat')]
+    e = tmp_path / ".config" / "autovideomonk" / "einstellungen.env"
+    lauf = lambda: subprocess.run(["bash", "-c", teil], env={**os.environ, "HOME": str(tmp_path)}, check=True)
+    lauf()                                  # ohne Einstellungsdatei kein Abbruch
+    e.parent.mkdir(parents=True)
+    for pfad, bleibt in ((tmp_path / "weg" / "modell", False), (tmp_path, True), ("/fremd/eigenes", True)):
+        e.write_text(f"MONK_LLM_MODEL=auto\nMONK_MODELL={pfad}\n")
+        lauf()
+        assert ("MONK_MODELL" in e.read_text()) is bleibt and "MONK_LLM_MODEL=auto" in e.read_text()
+
+
+def test_zeitlupe_aus_zu_wenigen_bildern_mischt_zwischenbilder(tmp_path):
+    ff("-f", "lavfi", "-i", "nullsrc=s=320x180:r=30:d=6,geq=lum='16+T*36':cb=128:cr=128", "-c:v", "libx264", "-crf", 6, "-pix_fmt", "yuv420p", tmp_path / "a.mp4")
+    bau(tmp_path, [(100, dict(ab_s=2.0, effekt="zeitlupe")), (50, dict(ab_s=2.0))])
+    assert cli.main(["render", str(tmp_path), "--plan", str(tmp_path / "p.json")]) in (0, 3)
+    h = bilder(video(tmp_path)).mean((1, 2, 3))
+    skala = (h[125] - h[100]) / 1.0
+    assert len(h) == 150 and (h[95] - h[100]) / skala == pytest.approx(1.9, abs=.12) and abs(h[0] - h[100]) / skala < .08

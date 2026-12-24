@@ -35,6 +35,11 @@ rm -f "$probe" "$probe.l"
 
 # Liegt das Programm auf einer anderen Platte als der Benutzerordner, kommt auch das Bildmodell (750 MB) dorthin
 einst="$HOME/.config/autovideomonk/einstellungen.env"
+# Nach einem Umzug der Platte zeigt der alte Eintrag ins Leere. Nur anfassen, was dieses Skript selbst geschrieben hat (.../modell).
+alt="$(sed -n 's/^MONK_MODELL=//p' "$einst" 2>/dev/null | tail -n 1 || true)"
+if [ -n "$alt" ] && [ ! -d "$alt" ] && [ "${alt##*/}" = modell ]; then
+  sed -i '/^MONK_MODELL=.*\/modell$/d' "$einst"
+fi
 if [ "$(stat -c %d .)" != "$(stat -c %d "$HOME")" ] && [ ! -d "$HOME/.cache/autovideomonk/siglip2" ] && ! grep -qs '^MONK_MODELL=' "$einst"; then
   mkdir -p "$(dirname "$einst")"
   echo "MONK_MODELL=$PWD/modell" >> "$einst"
