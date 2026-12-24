@@ -170,10 +170,21 @@ def test_klare_fehler(tmp_path, capsys):
     assert cli.main(["render", str(tmp_path)]) == 2
 
 
+def test_szene_entfernen_kuerzt_das_video(ordner, capsys):
+    cli.main(["mach", str(ordner), "12 Sekunden", "--vorschau"])
+    a = plan_von(ordner)
+    assert cli.main(["aendere", str(ordner), "Szene 2 raus", "--vorschau"]) == 0
+    b = plan_von(ordner)
+    assert [s["quelle"] for s in b["plaetze"]] == [s["quelle"] for i, s in enumerate(a["plaetze"]) if i != 1] and b["bilder"] < a["bilder"]
+    assert "Szene 2 entfernt. Das Video ist jetzt" in capsys.readouterr().out
+    assert cli.main(["aendere", str(ordner), "hochkant", "--vorschau"]) == 0
+    assert [(s["von"], s["bis"]) for s in plan_von(ordner)["plaetze"]] == [(s["von"], s["bis"]) for s in b["plaetze"]]
+
+
 def test_aendern(ordner, capsys):
     cli.main(["mach", str(ordner), "12 Sekunden", "--vorschau"])
     a = plan_von(ordner)
-    assert cli.main(["aendere", str(ordner), "Szene 2 raus, statt Szene 1 gelb", "--vorschau"]) == 0
+    assert cli.main(["aendere", str(ordner), "Szene 2 austauschen, statt Szene 1 gelb", "--vorschau"]) == 0
     b = plan_von(ordner)
     assert b["version"] == 2 and len(b["plaetze"]) == len(a["plaetze"])
     assert "gelb" in b["plaetze"][0]["quelle"]
