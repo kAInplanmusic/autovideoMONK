@@ -271,3 +271,16 @@ def test_fehlende_nummer_wird_gesagt(tmp_path):
     clips, _ = material.einlesen(Projekt(tmp_path), melde=lambda *x: None)
     aw = pl.Auswahl(clips, None)
     assert aw.sicherheit("quer1") == 1 and aw.sicherheit("quer") == 1 and aw.sicherheit("quer9") == 0
+
+
+def test_doktor_sagt_was_wirklich_geht(monkeypatch, capsys):
+    from monk import cli, ff, router
+    monkeypatch.setenv("MONK_LLM_URL", "http://127.0.0.1:9/v1")
+    cli.main(["doktor"])
+    t = capsys.readouterr().out
+    assert "Version von FFmpeg" in t and "Grafikchip" in t and "Freier Platz" in t and "antwortet nicht" in t
+    monkeypatch.setattr(router, "modelle", lambda *a, **k: [("x", False)] * 3)
+    monkeypatch.setattr(ff, "fassung", lambda: "ffmpeg version 4.2.7-0ubuntu0.1 Copyright")
+    assert cli.main(["doktor"]) == 1
+    t = capsys.readouterr().out
+    assert "3 Modelle bereit" in t and "mindestens 4.4" in t

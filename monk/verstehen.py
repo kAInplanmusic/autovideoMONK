@@ -434,14 +434,31 @@ TEILPEGEL = (r"\b(?:die\s+)?(?:musik|der\s+song|das\s+lied|originalton)\s+(?:(?:
              r"|\b(?:ohne|keine?n?)\s+(?:musik|ton|originalton)\s+(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)(?=\s*(?:$|[,.;!?\n]))")
 
 
+STUMM = -60
+
+
 def frage_heisst_bitte(t):
     """"Kann man das nicht hochkant machen?" ist ein Wunsch, keine Verneinung"""
     return re.sub(r"((?:^|[,.;!?]\s*)(?:und\s+)?(?:kann|könn)\w*\b[^,.;!?]*?)\bnicht\s+(?!(?:ganz\s+)?(?:so|zu)\b)", r"\1", t, flags=re.I)
 
 
 def pegel(text):
-    """Alle Lautstärkewünsche: (("musik_db", -6, "originalton_db", 3), Rest)"""
+    """Alle Lautstärkewünsche: (("musik_db", -6, "originalton_db@ende", 3), Rest). Mit @anfang oder @ende gilt es nur dort."""
     aus = []
+
+    def stelle(m):
+        k = m[0].lower()
+        stumm = re.search(r"\b(?:aus|weg|raus|stopp|ohne|keine?n?)\b", k)
+        w = re.search(r"\bleiser|\blauter|\bleise\b|\blaut\b", k)
+        if re.search(r"\bnicht\s+(?!(?:ganz\s+)?(?:so|zu)\b)", k) or not (stumm or w):
+            return m[0]             # "am Ende nicht leiser": lieber fragen
+        hoch = w and (w[0] in ("lauter", "laut")) != bool(re.search(r"\b(?:zu|so)\s+(?:laut|leise)\b", k))
+        db = STUMM if stumm else (1 if hoch else -1) * (3 if re.search(r"bisschen|etwas|leicht", k) else 10 if re.search(r"viel|deutlich|ganz", k) else 6)
+        wo = "anfang" if re.search(r"\b(?:anfang|beginn)\b", k) else "ende"
+        for x in ("musik_db",) if re.search(r"musik|song|lied", k) else ("originalton_db",) if "originalton" in k else ("musik_db", "originalton_db"):
+            aus.extend((f"{x}@{wo}", db))
+        return " , "
+    text = re.sub(TEILPEGEL, stelle, text, flags=re.I)
 
     def nimm(m):
         wie, bei = (m["wie"] or m["adj"]).lower(), (m["bei"] or m["adj"] or "").lower()
@@ -849,350 +866,9 @@ def _aus_dem_bild(s, frei, nrs, e):
 
 
 def _klausel(s, e, lieder):
-    """Ein Teilsatz. Trägt Verstandenes in e ein und liefert True, sonst False oder (Grund, A, B)."""
-    import copy
-    from . import auftrag, effekte as ef, formate
-    k = s.lower().strip()
-    frei = re.sub(rf"(?:\b(?:bei|in|für|an|von)\s+(?:der\s+)?)?{NR}", " ", s, flags=re.I)
-    nrs = [] if re.search(r"\bjede[nrsm]?\s+szene\s+\d+\s*(?:s|sek\w*|min\w*)\b", k) else _nummern(s)         # "jede Szene 3 Sekunden"
-    if re.match(r"(?:warum|wieso|weshalb|wie (?:lang|viele?|hoch)|ist (?:das|es|der|die)|hat (?:das|es)|sind)\b", k):
-        return False
-    if r := schriftwunsch(frei if nrs else s) or (schlussblende(s) if not nrs or nrs == [-1] and re.search(_BLENDET, k) else None):
-        if isinstance(r, tuple):
-            return r
-        e["schon"].append(r)
-        return True
-    if not nrs and (g := auftrag.ausgabe(s)[0]):
-        e["felder"]["ausgabe"] = g
-        return True
-    # --- Seitenverhältnis und Bildrate: vor der Länge, damit "30 Sekunden in 4:5" beides ändert
-    if not nrs and (z := auftrag.zwei_formate(s)):
-        return "Ein Video hat immer nur ein Format. Das andere geht danach als eigene Fassung.", *(f"Format {f}" for f in z[1][:2])
-    r = formate.bildrate(s)
-    v = formate.verhaeltnis(r.rest)
-    if nrs and (v.fmt or r.fps) and not re.search(r"[^\W\d_]{4,}", re.sub(NR, "", v.rest, flags=re.I)):
-        return "Format und Bildrate gelten immer fürs ganze Video.", f"Format {v.fmt}" if v.fmt else f"mit {r.fps} fps", f"{nrs[0]} austauschen"
-    if not nrs and not re.fullmatch(r"\W*(?:titel|abspann)\W*", v.rest, re.I):
-        if v.fremd or r.fremd:
-            return formate.rat(v, r, s)
-        if v.fmt or r.fps:
-            gilt = {x: y for x, y in (("format", v.fmt), ("fps", r.fps)) if y}
-            rest = " ".join(re.sub(rf"^(?:\W|\b(?:{_NEBENBEI})\b)+|\W+$", "", v.rest, flags=re.I).split())
-            if len(rest) > 2 and _klausel(rest, e, lieder) is not True and _fremd(rest, r"video|film|clip|ganze?s?|instagram|insta|facebook|wäre|besser|schöner|können|probier\w*|teste?n?|änder\w*|wechs\w*|umwandeln|umstellen|ausgeben|exportier\w*|version|fassung|variante|statt|größe|zu|von|auf"):
-                satz = f"Format {v.fmt}" if v.fmt else f"mit {r.fps} fps"
-                return f"{'Das Format' if v.fmt else 'Die Bildrate'} geht, aber „{lesbar(rest)}“ verstehe ich dabei nicht.", satz, "eine Szene austauschen"
-            e["felder"].update(gilt)
-            return True
-    # --- welches Material überhaupt vorkommen darf
-    if not nrs:
-        from . import bibliothek as bib
-        if x := bib.falsches_datum(s):
-            return f"Den {x} gibt es nicht.", *NEUTRAL
-        if re.search(r"\bwieder\b.*\bwie\s+(?:\w+\s+)?(?:anfang|vorher|davor|zuerst|zuvor|vorhin)\b|\bwie\s+(?:am\s+anfang|vorher|vorhin|zuvor)\b.*\bwar", k):
-            return "Für eine frühere Fassung sag „zurück“, sobald ich frage, was anders werden soll.", *NEUTRAL
-        if re.search(r"\bauswahl\s+(?:weg|aufheben|raus|zurücksetzen)|\bwieder\s+(?:alles|alle|das ganze|das gesamte)(?:\s+(?:material|clips|videos|aufnahmen|tage|szenen))?(?:\s+(?:nehmen|benutzen|verwenden|erlauben))?$|\balles\s+material\b|\balle\s+clips\s+(?:nehmen|benutzen|verwenden|erlauben)", k):
-            e["felder"].update(nur=[], ohne=[])
-            return True
-        if (m := re.search(r"\bnicht\s+(?:mehr\s+)?(?:bloß\s+)?nur\s+(.+)", s, re.I)) and (f := bib.deute(m[1], streng=True))[0] and not f[1]:
-            e["felder"]["nur"] = []
-            return True
-        if re.fullmatch(r"(?:(?:bitte|auch|noch|mit|die|den|meine[nm]?|nimm|bau|wieder)\s+)*(?:fotos|bilder vom handy)(?:\s+(?:auch|mit|dazu|rein|ein|einbauen|nehmen|verwenden|bitte))*", k):
-            e["felder"]["fotos"] = True
-            return True
-        art, rest = bib.fotowunsch(s)
-        if art is not None and not _fremd(rest, r"dafür|wieder|nehmen"):
-            e["felder"].update({"fotos": bool(art)}, **({"nur": [{"art": "eigenschaft", "wert": "foto"}]} if art == "nur" else {}))
-            return True
-        nur, ohne, rest = bib.wuensche(re.sub(r"\b(nur|keine?[nrsm]?)\s+(?:noch\s+)?", r"\1 ", re.sub(r"\s+(?:mehr|bitte|nehmen|benutzen|verwenden)\s*$", "", s, flags=re.I), flags=re.I))
-        if (nur or ohne) and not re.sub(rf"\b(?:{_NEBENBEI})\b|[\s,.]", "", rest, flags=re.I):
-            e["felder"].update({x: y for x, y in (("nur", nur), ("ohne", ohne)) if y})
-            if any(x == {"art": "eigenschaft", "wert": "foto"} for x in nur):
-                e["felder"]["fotos"] = True
-            return True
-    # --- mit Szenennummer
-    if nrs:
-        if re.search(r"\bjede[nrsm]? szene", k):
-            if len(nrs) > 1 and min(nrs) > 1:           # "jede zweite und dritte Szene"
-                return "Das ist mir zu viel auf einmal.", *(f"{_jede_text(n, n)} {'raus' if re.search(_RAUS, k) else 'austauschen'}" for n in nrs[:2])
-            return None, f"{nenne(nrs)} austauschen", f"{nenne(nrs)} raus"          # "jede letzte Szene"
-        if re.search(r"\btausch|\bvertausch", k) and len(nrs) == 2 and not re.search(r"austausch|ersetz|\baus$|gegen etwas|durch", k):
-            e["platz"].append(tuple(nrs))
-            return True
-        if m := re.search(rf"\b(?:statt|anstelle(?:\s+von)?|anstatt)\s+(?:der\s+)?{NR}\s*(.*)", s, re.I) or re.search(rf"{NR}\s*(?:bitte\s+|lieber\s+)?(?:durch|gegen)\s+(.*)", s, re.I) \
-                or re.search(rf"\b(?:tausch\w*|ersetz\w*)\s+{NR}\s+(?:durch|gegen|mit)\s+(.*)", s, re.I):
-            motiv = _motiv(m[2])
-            if motiv is None and m[2].strip():
-                e["weg"] += nrs
-                return True
-            if motiv:
-                e["tausche"] += [(n, motiv) for n in nrs]
-                return True
-            return False
-        nein = re.search(r"\b(?:nicht|kein\w*|nie|ohne)\b", k)
-        ort = re.search(r"\b(ab|bis|nach|vor|zwischen|von)\s+szene", k)
-        if not ort and not ef.im_text(ef.SZENENEFFEKT, frei)[0] and (l := _szenenlaenge(k)) is not None:
-            if l is False:
-                return False
-            e["laengen"] += [(n, *l) for n in nrs]
-            return True
-        fest = r"(?:raus\w*|weg\w*|entfern\w*|lösch\w*|austausch\w*|tausch\w*|ersetz\w*|änder\w*|anfass\w*|anrühr\w*|anders|schlecht\w*|doof|verkehrt|übel|langweilig)"
-        if re.search(rf"\bnicht\s+(?:mehr\s+|wieder\s+|so\s+|an)?{fest}\b", k) or re.search(r"\bbleib\w*\b|\bbehalt\w*\b|\blass\w*\s+(?:so|drin|sie|die|wie)\b|\b(?:drin|so)\s*lass\w*", k) and not nein and not re.search(r"\braus|\bweg\b", k):
-            e["behalten"] += nrs
-            return True
-        ue, _ = ef.im_text(ef.UEBERGANG, frei)
-        hart = re.search(r"hart\w* (?:schnitt|übergang)|(?:keine?n?|ohne) (?:übergang|blende|überblend)|\b(?:übergang|überblendung|blende)\b.*\b(?:weg|raus)\b", k)
-        if ue or hart:
-            ziel = [nrs[-1]] if ort and ort[1] == "zwischen" else [n + 1 for n in nrs] if ort and ort[1] == "nach" else nrs
-            if nein and not hart or len(ziel) > 1:
-                return False
-            e["uebergang"] = (ziel[0], "schnitt" if hart else ue[0])
-            return True
-        if re.search(rf"{_BLENDET}|{_AUF}", k):
-            return "Einzelne Szenen kann ich nicht ausblenden. Nur ganz am Ende wird das Bild immer schwarz.", f"{nenne(nrs)} raus", f"{nenne(nrs)} austauschen"
-        if re.search(_RAUS, k) and not re.search(_ANDERS, k) or re.search(_UNNOETIG, k) or re.search(r"\b(?:ohne|kein\w*)\b", k):
-            if r := _aus_dem_bild(s, frei, nrs, e):
-                return r
-        if len(nrs) == 1 and (m := re.search(r"\b(?:(an den anfang|ganz nach vorne?|als erste[sr]?|am anfang|zuerst)|(ans ende|an den schluss|an das ende|ganz nach hinten|als letzte[sr]?|am (?:ende|schluss)|zum schluss|zuletzt))\b", k)) and not nein and not re.search(r"schneid|abgeschnitten|kürz|ruckel|wackel|\b(?:anfang|ende|schluss) (?:von|der|in) (?:der )?szene", k):
-            e["schieben"].append((nrs[0], "anfang" if m[1] else "ende", None))
-            return True
-        if len(nrs) == 2 and (m := re.search(rf"{NR}\s+(?:(?:bitte|lieber|soll|sollte|muss|kommt|gehört|noch|direkt|gleich)\s+)*(vor|nach|hinter)\s+(?:die\s+)?{NR}\s*(?:schieb\w*|verschieb\w*|setzen|stellen|packen|kommen|legen|ziehen|zeigen|haben)?\W*$", k)) and not nein:
-            e["schieben"].append((nrs[0], "vor" if m[2] == "vor" else "nach", nrs[1]))
-            return True
-        if ort:
-            return False
-        if re.search(_UNNOETIG, k) and not re.search(_ANDERS, k):
-            e["raus"] += nrs
-            return True
-        if re.search(r"(?:gefällt|passt|mag|gut|schön|stimmt|will|brauch\w*|muss|möchte)\b[^,]*\bnicht\b|\bnicht\s+(?:so\s+)?(?:gut|schön|toll|passend|mein ding|sein|gebraucht|nötig)", k):
-            e["weg"] += nrs
-            return True
-        eff, rest = ef.im_text(ef.SZENENEFFEKT, frei)
-        if eff:
-            e["effekt"] += [(n, None if nein or re.search(r"\b(?:weg|raus|aus)\b", rest.lower()) else eff[0]) for n in nrs]
-            return True
-        if re.search(r"\b(?:normal\w*|ohne effekt)\b", k) and not re.search(_WEG, k):
-            e["effekt"] += [(n, None) for n in nrs]
-            return True
-        if g := _gegenteil(k):
-            e["filter"] += [(n, g, .4) for n in nrs]
-            return True
-        if (f := ef.im_text(ef.FILTER, frei)[0]) and (nein or re.search(r"\b(?:weg|raus|wieder|weniger)\b", k)) or re.search(r"wieder (?:in )?farb|\bin farbe\b", k):
-            e["filter_weg"] += [(n, x) for n in nrs for x in f or ["schwarzweiss"]]
-            return True
-        if nein:
-            return False
-        if re.search(_WEG, k):
-            e["raus" if re.search(_RAUS, k) and not re.search(_ANDERS, k) else "weg"] += nrs
-            return True
-        if f:
-            e["filter"] += [(n, x, .5) for n in nrs for x in f]
-            return True
-        a = auftrag.regeln(frei)
-        if a["stil"]:
-            return "Einen Stil gebe ich nur dem ganzen Video.", f"im Stil {a['stil']}", f"{nenne(nrs)} austauschen"
-        if re.search(r"schneller|langsamer|ruhiger|flotter|länger|kürzer|zu (?:schnell|langsam|lang|kurz|ruhig|hektisch)|dunkel|\bhell\b|nach vorn|nach hinten|\ban den\b|\bans\b|verschieb|leiser|lauter", k):
-            return False
-        if re.search(_LOBWORT, k) and not _motiv(re.sub(_LOBWORT, " ", frei, flags=re.I)):
-            e["behalten"] += nrs
-            return True
-        if re.search(r"\bzu \w+\s*$", k):
-            return False
-        if re.search(r"szene [\d+~]+ (?:ist|sind|war|steht|stehen|sieht man|gibt es)\b", k) and not re.search(r"lieber|soll", k):
-            return False            # "in Szene 4 ist ein Auto" beschreibt nur
-        motiv = _motiv(re.sub(r"^\W*(?:bitte|soll\w*|zeig\w*|lieber|kommt|kommen|nimm|will|möchte|ich)\b", " ", frei.replace(":", " "), flags=re.I))
-        if motiv and re.search(r"\b(?:soll\w*|lieber|stattdessen|zeig\w*|nimm|nehm\w*|rein|möchte|will|besser|kommt|bei|hätte|in szene)\b|szene [\d+~]+\s*:", k):
-            e["tausche"] += [(n, motiv) for n in nrs]
-            return True
-        return False
-    if re.search(r"\bchronologisch\w*|\bder reihe nach\b|\bnach (?:der )?(?:aufnahme)?zeit (?:ordnen|sortieren|sortiert|geordnet)\b", k) and not nrs:
-        if re.search(r"\bnicht\b", k):
-            return False
-        e["felder"]["chronologisch"] = True
-        return True
-    # --- "Szene 3 raus, aber die Länge soll gleich bleiben"
-    if e["raus"] and re.search(r"\b(?:länge|dauer|video|gleich lang|genauso lang|so lang)\b", k) and re.search(r"\b(?:gleich|genauso|bleib\w*|behalt\w*|nicht kürzer)\b", k):
-        e["weg"], e["raus"] = e["weg"] + e["raus"], []
-        return True
-    if (m := re.search(r"\b(?:alle|jede|die)\s+(?:einzelne[n]?\s+)?(?:szenen?|bilder|einstellungen?|clips?)\b.*\b(länger|kürzer)\b", k)) and not re.search(r"\bnicht\b|\d", k):
-        e["tempo"] = _tempo(k, m[1] == "kürzer")        # gemeint ist der Rhythmus, nicht die Länge des Videos
-        return True
-    # --- "Szene 3 raus, dafür die Drehbank"
-    if re.match(r"(?:dafür|stattdessen)\b", k) and (e["weg"] or e["raus"]) and (motiv := _motiv(re.sub(r"^\w+", "", s.strip()))):
-        e["tausche"].append(((e["raus"] or e["weg"]).pop(), motiv))
-        return True
-    if re.search(r"\b(?:alles|komplett|ganz|nochmal|noch mal)\s+(?:\w+\s+)?neu\b(?!\w)|\b(?:ganz|lauter)\s+andere\s+(?:bilder|szenen|stellen)|\bneu\s+(?:würfeln|mischen|auswählen)", k) and not re.search(r"\bnicht\b|musik|titel", k):
-        e["neu"] = True
-        return True
-    # --- Titel und Abspann
-    x, y, _ = auftrag.text_an_stelle(ordnungspunkte(s))
-    x, y = (x, y) if x or y else auftrag.schrift_an_stelle(ordnungspunkte(s))[:2]
-    if x or y:
-        e["titel"], e["abspann"] = (z and z.replace("\u2024", ".") for z in (x or e["titel"], y or e["abspann"]))
-        return True
-    if re.search(r"\b(?:titel|überschrift|schriftzug|schrift|abspann)\b", k) and not re.search(r"untertitel", k):
-        feld = "abspann" if "abspann" in k else "titel"
-        if re.search(rf"\b(?:ohne|keine?n?)\s+(?:den\s+)?{feld}|\b{feld}\b.*\b(?:weg\w*|raus\w*|entfern\w*|lösch\w*|aus|nicht)\b|\b(?:weg|raus)\b.*\b{feld}\b|schrift (?:weg|raus)", k):
-            if re.search(r"\bheißen\b", k) or re.search(r"\bnicht\s+(?:weg|raus|entfern|lösch)", k) or re.search(r"\bnicht\s+(?:so|zu|gut|schön|lesbar)", k):
-                return False
-            e[feld] = ""
-            return _auch(re.sub(rf"\b(?:(?:ohne|keine?n?|den|der|und|bitte)\s+)*(?:{feld}|schrift)\b(?:\s+(?:weg|raus|aus)\w*)?", " ", s, flags=re.I), e, lieder)
-        x, rest = auftrag.beschriftung(ordnungspunkte(s), feld)
-        if x and x not in re.findall(r"[\"„“”»«]([^\"“”„«»]+)", s) and (name := auftrag.ohne_groesse(x)):
-            name = name.replace("\u2024", ".")
-            return f"{SCHRIFT_FEST} Oder soll „{lesbar(x)}“ so dastehen?", f"{feld.capitalize()} „{name}“", f"{feld.capitalize()} „{lesbar(x)}“"
-        if x:
-            e[feld] = x.replace("\u2024", ".")
-            return _auch(rest.replace("\u2024", "."), e, lieder)
-        return False
-    if m := re.search(r"\b(?:nenn\w*\s+(?:es|das|das video)|(?:es|das video|der film)\s+soll)\s+(.+?)(?:\s+heißen)?$", s.strip(), re.I):
-        if re.search(r"^\s*nenn|heißen\s*$", s.strip(), re.I):
-            e["titel"] = m[1].strip(" \"'„“”")
-            return True
-    # --- Musik und Ton
-    if re.search(r"\buntertiteln?\b", k):
-        an, rest = untertitel(s)
-        if an is None and not re.search(r"\bnicht\b", k):         # "Untertitel hochkant": der Rest muss selbst ein Wunsch sein
-            an = _klausel(re.sub(r"^[\W]+|\W+$", "", rest), copy.deepcopy(LEER), lieder) is True or None
-        if an is None:
-            return False
-        e["felder"].update({"untertitel": True, "originalton": True} if an else {"untertitel": False})
-        return _auch(rest, e, lieder)
-    if re.search(TEILPEGEL, s, re.I):
-        aus = re.search(r"\b(?:aus|weg|raus|stopp|ohne|kein\w*)\b", k)
-        return "Die Lautstärke gilt fürs ganze Video, nicht für eine Stelle.", "Musik leiser", "ohne Musik" if aus else "Musik lauter"
-    db, rest = pegel(s)
-    if db:
-        e["pegel"] = db
-        return _auch(rest, e, lieder)
-    if m := re.search(r"\b(?:leiser|lauter)\b|(?:zu|so) (?:laut|leise)\b", k):
-        was = "originalton_db" if re.search(r"\b(?:originalton|o-ton|sprache|stimmen?|ton der|geräusche)\b", k) else "musik_db" if re.search(r"\bmusik|\blied|\bsong", k) else None
-        if was is None or re.search(r"\bnicht\b", k):
-            return False
-        e["pegel"] = (was, (1 if m[0] in ("lauter", "zu leise", "so leise") else -1) * (3 if re.search(r"bisschen|etwas|leicht", k) else 10 if re.search(r"viel|deutlich|ganz", k) else 6))
-        return True
-    if re.search(r"\blautstärke\b", k):
-        return False
-    if re.search(r"\b(?:ohne|kein\w*)\s+(?:den\s+)?(?:originalton|o-ton|ton der videos)|\b(?:originalton|o-ton)\s+(?:weg|raus|aus)\b", k):
-        e["felder"]["originalton"] = False
-        return True
-    name, ohne, rest = musik(s, lieder)
-    if name:
-        e["felder"].update(musik=name, ohne_musik=False)
-        return True
-    if ohne is not None:
-        e["felder"]["ohne_musik"] = ohne
-        return True
-    if re.search(r"\boriginalton\b|\bo-ton\b|\bmit (?:dem )?ton\b|\bton (?:der|von den|aus den) (?:videos|clips|aufnahmen)\b", k):
-        if re.search(r"\bnicht\b", k):
-            return False
-        e["felder"]["originalton"] = True
-        return True
-    # --- Länge
-    d = dauer(s)
-    if d.unklar:
-        return False
-    if d.je_szene:
-        e["tempo"] = ("je", d.je_szene)
-        return True
-    if d.relativ or d.wert:
-        if re.search(rf"{_ANF}|{_END}", k):
-            return False
-        e["laenge"] = ("um", d.relativ) if d.relativ else ("auf", d.wert)
-        laenge = e["laenge"]
-        _auch(d.text, e, lieder)
-        e["laenge"] = laenge            # "auf 12 Sekunden kürzen": die Zahl gilt
-        return True
-    if m := re.search(r"\b(halb|doppelt|dreimal)\s+so\s+(lang|kurz)", k):
-        e["laenge"] = ("mal", {"halb": .5, "doppelt": 2.0 if m[2] == "lang" else .5, "dreimal": 3.0}[m[1]])
-        return True
-    kurz, lang = re.search(r"\b(?:kürzer|kürzen|kürze?|verkürz\w*|knapper|zu lang|kurzer|nicht so lang)\b", k), re.search(r"\b(?:länger|verlänger\w*|zu kurz|nicht so kurz)\b", k)
-    if (kurz or lang) and not re.search(rf"{_ANF}|{_END}|szenen|schnitte|einstellungen|\bnicht (?:kürzer|länger|kürzen)", k):
-        if _fremd(s, r"kürz\w*|läng\w*|verlänger\w*|verkürz\w*|knapper|lang|kurz\w*|zu"):
-            return False            # "die Autos sollen länger zu sehen sein" meint nicht das ganze Video
-        w = 1 if re.search(r"\b(?:bisschen|etwas|leicht|tick)\b", k) else 3 if re.search(r"\b(?:viel|deutlich|wesentlich)\b", k) else 2
-        e["laenge"] = ("mal", {1: .87, 2: .75, 3: .5}[w] if kurz else {1: 1.15, 2: 1.35, 3: 2.0}[w])
-        return True
-    if kurz or lang:
-        return False
-    # --- Format und Auflösung
-    f, h, rest = auftrag.format_und_groesse(s)
-    if f:
-        e["felder"]["format"] = f
-    if h:
-        e["felder"]["aufloesung"] = h
-    if f or h:
-        return _auch(rest, e, lieder)
-    # --- Farben: weniger, wieder weg, nicht so ...
-    stelle = 1 if re.search(_ANF, k) else -1 if re.search(_END, k) else None
-    if g := _gegenteil(k):
-        e["filter"].append((stelle, g, .2 if "nicht zu" in k else .3 if re.search(r"bisschen|etwas|leicht", k) else .4))
-        return True
-    nein = re.search(r"\b(?:nicht|kein\w*|ohne|weniger)\b|\bwieder\s+(?:weg|raus|normal)|\b(?:weg|raus)\b", k)
-    if re.search(r"\b(?:alle\s+)?(?:filter|effekte|farbfilter)\s+(?:weg|raus|aus)\b|\b(?:ohne|keine)\s+(?:filter|effekte|farbfilter)\b|farben? (?:wieder )?(?:normal|natürlich)|\bnatürliche farben", k):
-        e["filter_weg"].append((None, "alle"))
-        return True
-    if re.search(r"\bwieder (?:in |mit )?farbe?(?:ig)?\b|\bnicht (?:mehr )?schwarzweiß|\bfarbig\b", k):
-        e["filter_weg"].append((None, "schwarzweiss"))
-        return True
-    if re.search(r"hart(?:e|en|er)? (?:schnitt|übergäng)|(?:keine|ohne) (?:weiche[nr]? )?(?:übergäng|blend|überblend)|(?:übergänge|überblendungen|blenden) (?:weg|raus|aus)\b", k):
-        e["uebergang"] = (None, "schnitt")
-        return True
-    if nein:
-        t2 = re.sub(r"\b(?:nicht|kein\w*|ohne|weniger|wieder|weg|raus|mehr|so|das|den|die|bitte)\b", " ", s, flags=re.I)
-        allein = [n for n, (worte, *_) in ef.FILTER.items() if t2.strip(" .,!?").lower() in (n, *worte)]        # "ohne Korn": hier ist nicht das Getreide gemeint
-        for x in ef.im_text(ef.FILTER, s)[0] or allein[:1]:
-            e["filter_weg"].append((None, x if "weniger" not in k else "-" + x))
-        if stil := auftrag.regeln(t2)["stil"]:
-            e["filter_weg"].append((None, "stil:" + stil))
-        if e["filter_weg"]:
-            return True
-    if stelle and not nein:         # "am Anfang heller"
-        f, rest = ef.im_text(ef.FILTER, re.sub(rf"(?:\b(?:am|zu|zum|im|der|den|das|die)\s+)*(?:{_ANF}|{_END})", " ", s, flags=re.I))
-        if f and not _motiv(rest):
-            e["filter"] += [(stelle, x, .3 if re.search(r"bisschen|etwas|leicht", k) else .5) for x in f]
-            return True
-    # --- Tempo
-    wo = "anfang_tempo" if re.search(_ANF, k) else "ende_tempo" if re.search(_END, k) else "tempo"
-    if re.search(r"\bnicht\s+(?:noch\s+|mehr\s+)?(?:schneller|langsamer|ruhiger|flotter|dynamischer)", k):
-        return False
-    runter = re.search(_RUNTER, k)
-    if runter or re.search(_HOCH, k):
-        if _fremd(s, r"schnell\w*|langsam\w*|ruhig\w*|flott\w*|dynamisch\w*|zackig\w*|knackig\w*|gemütlich\w*|entspannt\w*|sanft\w*|hektisch\w*|hektik|wild\w*|lahm\w*|träge|langweilig\w*|zieht|sich|tempo|power|action|schwung|geschnitten|"
-                     r"schnitt\w*|szenen|einstellung\w*|zu|insgesamt|läng\w*|kürz\w*|anfang\w*|einstieg|intro|beginn|start|ende|schluss|finale|outro|musik|rhythmus|teil|drittel|hälfte|wirkt"):
-            return False            # "die Autos sollen schneller fahren"
-        e[wo] = _tempo(k, not runter)
-        return True
-    if nein:
-        return False
-    # --- Stil, Filter, Übergänge, Effekte
-    eff, rest = ef.im_text(ef.SZENENEFFEKT, s)
-    if eff:
-        if wo == "tempo":
-            return False
-        if not _motiv(re.sub(rf"{_ANF}|{_END}", " ", rest, flags=re.I)):
-            e["effekt"].append((1 if wo == "anfang_tempo" else -1, eff[0]))
-            return True
-    a = auftrag.regeln(s)
-    if a["stil"] or a["regie"] or a["filter"] or a["uebergang"] != "schnitt" or a["farbangleich"]:
-        if a["regie"] and not a["stil"]:
-            return "Eine Regie-Handschrift ändert den ganzen Schnitt, das geht nur in einem neuen Video.", "alles ruhiger", "im Kino-Look"
-        e["stil"] = a["stil"] or e["stil"]
-        e["filter"] += [] if a["stil"] else [(None, *x) for x in a["filter"]]
-        e["angleichen"] = a["farbangleich"] or e.get("angleichen", False)
-        if a["uebergang"] != "schnitt" and not a["stil"]:
-            e["uebergang"] = (None, a["uebergang"])
-        return True
-    # --- "am Ende lieber die Flaschen"
-    fest = [x for x in a["szenen"] if x["wo"] in ("anfang", "ende")]
-    if fest and a["schon"]:
-        return "Ausblenden mache ich am Ende immer. Aus einem Bild kann ich nichts ausblenden.", f"am Ende {fest[-1]['suche']}", "Ende ruhiger"
-    if fest and not a["unklar"]:
-        for x in fest:
-            e["szene_wo"].append((x["wo"], x["suche"]))
-            if x.get("effekt"):
-                e["effekt"].append((1 if x["wo"] == "anfang" else -1, x["effekt"]))
-        return True
-    return False
+    """Ein Teilsatz. Die Regeln dazu stehen in klauseln.py."""
+    from .klauseln import verstehe
+    return verstehe(s, e, lieder)
 
 
 _NEBENBEI = r"bitte|und|jetzt|lieber|nimm|nehmen?|zeig\w*|mach\w*|das|es|doch|mal|auch|video|nochmal|verwende\w*|benutze?n?"
@@ -1304,6 +980,7 @@ def aenderung(text, lieder=(), anzahl=None):
         t = t.replace(z[0], halte([z[0]]), 1)
     if x := bibliothek.falsches_datum(t):
         t = t.replace(x, halte([x]), 1)
+    t = re.sub(TEILPEGEL, lambda m: re.sub(r"\s+und\s+(?:dann|danach|später)\s.*", "", m[0], flags=re.I), t, flags=re.I)        # "am Anfang leiser und dann lauter": danach ist es ohnehin wieder normal
     t = bild_und_ton(t)
     t = re.sub(r"(\bszene\s+\S+\s+(?:ist|sind|steht|stehen|sieht man|gibt es)\s+[^,;.!?\n]+),\s*(?=(?:der|die|das|den)\s+(?:(?:muss|müssen|soll|sollen|kann|können|bitte|will ich|möchte ich)\s+)+(?:raus|weg|nicht)\b)", r"\1 ", t, flags=re.I)
     ur, paar = {}, set()        # paar: Nummern, die nur aus "jede zweite" kommen

@@ -900,8 +900,7 @@ class Gespraech:
             f.pop("musik")
         from .bibliothek import auswahl_dazu
         a.update(auswahl_dazu(a, f))
-        for k, db in zip((e["pegel"] or ())[::2], (e["pegel"] or ())[1::2]):
-            a[k] = max(-24, min(12, a[k] + db))
+        a.update(at.stelle_ein(a, e["pegel"]))
         if f.get("ohne_musik"):
             a.update(musik=None, originalton=True, fest=sorted({*a["fest"], "musik"}))
         self.wunsch.append(t)
@@ -939,7 +938,7 @@ class Gespraech:
                 z.append(f"  {n}: {a[k]}")
         if a["musik"] or a["ohne_musik"]:
             z.append("  Musik: " + ("keine, nur Originalton" if a["ohne_musik"] else "alle Songs" if a["musik"] == "alle" else a["musik"].replace(" + ", ", dann ")))
-        ton = [f"{n} {'lauter' if a[k] > 0 else 'leiser'}" for k, n in (("musik_db", "Musik"), ("originalton_db", "Originalton")) if a.get(k)] + ["mit Untertiteln"] * bool(a.get("untertitel"))
+        ton = at.ton_text(a) + ["mit Untertiteln"] * bool(a.get("untertitel"))
         if ton:
             z.append("  Ton: " + ", ".join(ton))
         if a["unklar"]:

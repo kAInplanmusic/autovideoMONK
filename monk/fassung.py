@@ -209,6 +209,9 @@ def _auftrag_aenderungen(alt, neu):
         x = b.get(k, 0) - a.get(k, 0)
         if x:
             t.append(f"{n} {'lauter' if x > 0 else 'leiser'}")
+    if (a.get("teilpegel") or {}) != (b.get("teilpegel") or {}):
+        from .auftrag import ton_text
+        t += ton_text({"teilpegel": {k: v for k, v in b["teilpegel"].items() if v != (a.get("teilpegel") or {}).get(k)}}) or ["Lautstärke wieder überall gleich"]
     if (a.get("nur") or []) != (b.get("nur") or []) or (a.get("ohne") or []) != (b.get("ohne") or []):
         from .bibliothek import satz
         t.append(f"Auswahl: {satz(b.get('nur') or [], b.get('ohne') or [])}" if b.get("nur") or b.get("ohne") else "wieder alles Material")

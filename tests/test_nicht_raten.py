@@ -205,7 +205,7 @@ def test_ausblenden_macht_monk_immer(text):
 
 
 @pytest.mark.parametrize("text", ["am Ende abrupt", "hartes Ende", "abruptes Ende", "am Ende nicht ausblenden", "ohne Ausblenden", "ohne Ausblendung am Ende", "am Ende harter Schnitt", "am Ende plötzlich Schluss", "am Ende weiß ausblenden",
-                                  "am Ende länger ausblenden", "am Ende langsam ausblenden", "am Ende Musik aus", "am Ende Musik weg", "am Ende ohne Musik", "am Ende Musik leiser", "am Anfang ohne Musik", "am Anfang einblenden", "am Anfang aufblenden",
+                                  "am Ende länger ausblenden", "am Ende langsam ausblenden", "am Anfang einblenden", "am Anfang aufblenden",
                                   "aus Schwarz einblenden", "am Anfang schwarz"])
 def test_was_am_ende_nicht_geht_wird_gesagt(text):
     assert rat(text)[0]

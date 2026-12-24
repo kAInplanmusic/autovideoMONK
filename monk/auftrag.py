@@ -14,7 +14,7 @@ LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.
         "originalton": False, "uebergang": "schnitt", "chronologisch": False, "musik": None,
         "stil": None, "filter": [], "effekte": [], "schnittart": None, "tonschnitt": None, "farbangleich": False, "stimme_klar": False,
         "balken": None, "wackeln_ok": False, "ein_take": False, "hook": False, "stille": False, "regie": None,
-        "musik_db": 0, "originalton_db": 0, "sprecher": None, "untertitel": False,
+        "musik_db": 0, "originalton_db": 0, "teilpegel": {}, "sprecher": None, "untertitel": False,
         "aufloesung": None, "fps": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; fps: Bilder je Sekunde, None = passend zum Material; musik: Name, mehrere mit " + " oder "alle"
         "nur": [], "ohne": [], "fotos": False, "takes": False,       # nur, ohne: Listen von {"art", "wert"}, siehe bibliothek.deute; takes: gleiche Aufnahmen dürfen nebeneinander
         "fest": [], "unklar": [], "schon": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind; schon: Hinweise auf das, was monk ohnehin tut
@@ -393,13 +393,13 @@ def regeln(text, lieder=()):
     if m := re.search(r"\b(?:ganz\s+)?stumm\b|\bton\s+(?:ganz\s+)?aus\b", t, re.I):
         a["unklar"].append(m[0].strip())
         t = t[:m.start()] + " , " + t[m.end():]
-    if m := re.search(vs.TEILPEGEL, t, re.I):
+    db, t = vs.pegel(t)
+    if m := re.search(vs.TEILPEGEL, t, re.I):       # "am Ende nicht leiser"
         a["unklar"].append(m[0].strip())
         t = t[:m.start()] + " , " + t[m.end():]
-    db, t = vs.pegel(t)
+    a.update(stelle_ein(a, db))
     for k, x in zip(db[::2], db[1::2]):
-        a[k] = x
-        if k == "originalton_db":
+        if k.startswith("originalton_db") and x != vs.STUMM:
             a["originalton"] = True
             a["fest"].append("originalton")
     if m := re.search(r"\b(?:damit\s+)?man\s+(?:(?:soll|muss|will|möchte|noch|gut|auch)\s+)*(?:(?:die|den|das|uns|unsere)\s+)*(?:stimmen?|sprache|leute|gesprochene|uns)\s+(?:(?:noch|gut|auch)\s+)*(?:hör\w*|versteh\w*)(?:\s+(?:kann|können))?", t, re.I):
@@ -615,7 +615,30 @@ def frage_llm(text, material, musik):
         {"role": "user", "content": f"Material: {json.dumps(material, ensure_ascii=False)[:6000]}\nMusik: {musik}\nAuftrag: {text}"}]))
 
 
-HANDFEST = ("untertitel", "musik_db", "originalton_db", "dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
+HANDFEST = ("untertitel", "musik_db", "originalton_db", "teilpegel", "dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
+
+
+def stelle_ein(a, paare):
+    """Lautstärkewünsche aus vs.pegel auf den Auftrag a: liefert nur die geänderten Felder"""
+    neu, teil = {}, dict(a.get("teilpegel") or {})
+    for k, db in zip((paare or ())[::2], (paare or ())[1::2]):
+        if "@" not in k:
+            neu[k] = max(-24, min(12, neu.get(k, a.get(k) or 0) + db))
+            continue
+        jetzt = teil.get(k, 0)
+        teil[k] = vs.STUMM if db == vs.STUMM else max(-24, min(12, (0 if jetzt == vs.STUMM else jetzt) + db))
+        neu["teilpegel"] = {x: y for x, y in teil.items() if y}
+    return neu
+
+
+def ton_text(a):
+    """['Musik leiser', 'Originalton am Ende aus']"""
+    was = {"musik_db": "Musik", "originalton_db": "Originalton"}
+    aus = [f"{n} {'lauter' if a[k] > 0 else 'leiser'}" for k, n in was.items() if a.get(k)]
+    for k, db in (a.get("teilpegel") or {}).items():
+        k, wo = k.split("@")
+        aus.append(f"{was[k]} am {wo.capitalize()} {'aus' if db == vs.STUMM else 'lauter' if db > 0 else 'leiser'}")
+    return aus
 
 
 def ergaenze(a, text, lieder=()):

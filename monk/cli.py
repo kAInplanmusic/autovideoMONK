@@ -276,7 +276,7 @@ def mach(a):
         else:
             hinweise.append(("Ohne Musik gewünscht" if stumm else "Keine Musik im Ordner") + ", und die Clips haben keinen Ton: Das Video bleibt stumm.")
     notizen = _erfahrung(p, clips, m, au, a, text)
-    print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], False) and (k[:6] != "tempo_" or v != 1)}, ensure_ascii=False))
+    print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], {}, False) and (k[:6] != "tempo_" or v != 1)}, ensure_ascii=False))
     plan = pl.baue(clips, m, au, augen, regel.lade(), slots=getattr(a, "slots", None), slots_fps=getattr(a, "slots_fps", None))
     plan["text"] = text
     plan["erfahrung"] = notizen
@@ -527,7 +527,7 @@ def _neubau(a, p, plan, augen, war):
 def aendere(a):
     import copy
     from . import bibliothek as bib, effekte as ef, fassung, laenge, material, plan as pl, regel, verstehen as vs
-    from .auftrag import LEER
+    from .auftrag import LEER, stelle_ein
     from .projekt import Projekt, schreibe_json
     p = Projekt(a.ordner)
     plan = p.plan_laden(a.version)
@@ -586,8 +586,7 @@ def aendere(a):
             raise MonkFehler("Kürzer als 2 Sekunden geht nicht. Sag zum Beispiel: 10 Sekunden lang.")
         felder["dauer_s"] = float(neu)
     if e["pegel"]:
-        for k, db in zip(e["pegel"][::2], e["pegel"][1::2]):
-            felder[k] = max(-24, min(12, felder.get(k, au[k]) + db))
+        felder.update(stelle_ein({**au, **felder}, e["pegel"]))
     if getattr(a, "sprecher", None):
         felder["sprecher"] = None if a.sprecher.lower() == "aus" else _sprecher(p, a.sprecher)
     if felder.get("musik"):
@@ -965,7 +964,7 @@ def zeige_regel(a):
 
 def doktor(a):
     from . import gestaltung as gs
-    from .ff import filter_da, lauf
+    from .ff import fassung as ff_fassung, filter_da, hardware, lauf
     from .sehen import Augen
     gut = True
 
@@ -977,8 +976,13 @@ def doktor(a):
     ff = shutil.which("ffmpeg") and shutil.which("ffprobe")
     z("ffmpeg und ffprobe", bool(ff), "" if ff else "sudo apt install ffmpeg")
     if ff:
+        v = re.search(r"\d+(?:\.\d+)+", ff_fassung() or "")
+        alt = v and tuple(map(int, v[0].split(".")[:2])) < (4, 4)
+        z("Version von FFmpeg", not alt, (v[0] if v else "unbekannt, vermutlich eigener Bau") + (", nötig ist mindestens 4.4" if alt else ""))
         enc = lauf(["ffmpeg", "-hide_banner", "-encoders"], text=True).stdout
         z("H.264-Kodierer (libx264)", "libx264" in enc)
+        chip = hardware()
+        z("Grafikchip rechnet mit", bool(chip), chip["art"] if chip else "keiner gefunden, der Prozessor macht es allein", muss=False)
         z("HDR-Handyvideos (zscale)", filter_da("zscale"), "" if filter_da("zscale") else "HDR-Farben wirken sonst blass", muss=False)
     for m in ("numpy", "cv2", "librosa", "scenedetect", "onnxruntime", "sentencepiece", "opentimelineio", "PIL"):
         try:
@@ -989,8 +993,18 @@ def doktor(a):
     s = gs.schriften()
     z("Schrift für Titel", bool(s), s[0] if s else "eingebauter Notbehelf. Besser: sudo apt install fonts-dejavu-core", muss=False)
     z("Bildmodell", Augen.vorhanden(), "" if Augen.vorhanden() else "wird beim ersten Lauf geladen (750 MB)", muss=False)
+    frei = shutil.disk_usage(Path.cwd()).free / 1e9
+    z("Freier Platz hier", frei >= 10, f"{frei:.0f} GB" + ("" if frei >= 10 else ". Für 4K und viele Clips ist das knapp, monk aufraeumen ORDNER schafft Platz"), muss=False)
     u = os.environ.get("MONK_LLM_URL")
-    z("Sprachmodell für Aufträge", bool(u), u or "nicht gesetzt, eingebaute Regeln werden genutzt", muss=False)
+    if u:
+        from . import router
+        try:
+            n = len(router.modelle())
+            z("Sprachmodell für Aufträge", n > 0, f"{u}, {n} Modelle bereit" if n else f"{u} antwortet, hat aber gerade kein Modell bereit", muss=False)
+        except (MonkFehler, OSError, ValueError, AttributeError) as f:
+            z("Sprachmodell für Aufträge", False, f"{u} antwortet nicht, eingebaute Regeln werden genutzt. {f}", muss=False)
+    else:
+        z("Sprachmodell für Aufträge", False, "nicht gesetzt, eingebaute Regeln werden genutzt", muss=False)
     from .projekt import einstellungsdatei
     e = einstellungsdatei()
     if e.is_file() and e.stat().st_mode & 0o077:        # darin kann ein Schlüssel stehen

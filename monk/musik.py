@@ -1,7 +1,11 @@
 """Musik: Schläge, Takteins, Lautstärkeverlauf."""
+import contextlib
+import fcntl
 import hashlib
 import json
+import os
 import warnings
+from pathlib import Path
 
 import numpy as np
 
@@ -12,7 +16,13 @@ from .projekt import fest, schreibe_json
 SR = 22050
 
 
-def lade(pfad, sr=SR, kanaele=1):
+def lade(pfad, sr=SR, kanaele=1, ab=None, anzahl=None):
+    """Ton als Zahlen. Mit ab und anzahl nur dieser Ausschnitt: Eine Stunde Musik belegt sonst über ein Gigabyte."""
+    if ab is not None:
+        roh = ffmpeg("-i", pfad, "-map", f"0:a:{tonspur(pfad)}", "-af", f"aformat=flt:{sr}:{'mono' if kanaele == 1 else 'stereo'},atrim=start_sample={ab}:end_sample={ab + max(1, anzahl)}",
+                     "-ac", kanaele, "-ar", sr, "-f", "f32le", "-", roh=True)
+        x = np.frombuffer(roh, np.float32)
+        return x if kanaele == 1 else x.reshape(-1, kanaele)
     roh = ffmpeg("-i", pfad, "-map", f"0:a:{tonspur(pfad)}", "-ac", kanaele, "-ar", sr, "-f", "f32le", "-", roh=True)
     x = np.frombuffer(roh, np.float32)
     if len(x) < sr * kanaele:
@@ -29,6 +39,35 @@ def _aus_ablage(f):
         return None
 
 
+@contextlib.contextmanager
+def _allein():
+    """librosa übersetzt beim ersten Mal Teile von sich und legt sie ab. Tun das zwei Läufe zugleich, ist die Ablage kaputt und jeder
+    weitere Lauf stürzt ab. Deshalb eine eigene Ablage, und immer nur einer rechnet."""
+    ort = Path(os.environ.setdefault("NUMBA_CACHE_DIR", str(Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "autovideomonk" / "numba")))
+    try:
+        ort.mkdir(parents=True, exist_ok=True)
+        f = open(ort / ".sperre", "a")
+    except OSError:                 # nichts zu schreiben, dann legt auch librosa nichts ab
+        yield
+        return
+    with f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def _mel(y, hop, *arten, n=2048, block=8192):
+    """Mel-Spektren in Stücken gerechnet: gleich wie librosa am ganzen Lied, braucht aber bei einer Stunde nicht über 2 GB."""
+    import librosa
+    y = np.pad(y, n // 2)
+    filter_ = [librosa.filters.mel(sr=SR, n_fft=n, **a) for a in arten]
+    teile = [[] for _ in arten]
+    for i in range(0, 1 + (len(y) - n) // hop, block):
+        z = np.abs(librosa.stft(y[i * hop:(i + block - 1) * hop + n], n_fft=n, hop_length=hop, center=False)) ** 2
+        for t, f in zip(teile, filter_):
+            t.append(f @ z)
+    return [np.concatenate(t, axis=1) for t in teile]
+
+
 def analysiere(pfad, ablage=None, rand=False):
     """rand=True: auch Beginn und Ende des hörbaren Teils. Das fehlt in Analysen aus älteren Versionen."""
     st = pfad.stat()
@@ -40,16 +79,16 @@ def analysiere(pfad, ablage=None, rand=False):
         e = _aus_ablage(f)
         if e and (not rand or "hoerbar" in e):
             return e
-    import librosa
     y = lade(pfad)
     dauer = len(y) / SR
     hop = 256
-    with warnings.catch_warnings():
+    with _allein(), warnings.catch_warnings():
+        import librosa
         warnings.simplefilter("ignore")
-        an = librosa.onset.onset_strength(y=y, sr=SR, hop_length=hop, aggregate=np.median)
+        breit, bass = _mel(y, hop, {}, {"fmax": 160, "n_mels": 12})
+        an = librosa.onset.onset_strength(S=librosa.power_to_db(breit), sr=SR, hop_length=hop, aggregate=np.median)
         tempo, schlaege = librosa.beat.beat_track(onset_envelope=an, sr=SR, hop_length=hop, trim=False)
-        tief = librosa.onset.onset_strength(S=librosa.power_to_db(
-            librosa.feature.melspectrogram(y=y, sr=SR, hop_length=hop, fmax=160, n_mels=12)), sr=SR, hop_length=hop)
+        tief = librosa.onset.onset_strength(S=librosa.power_to_db(bass), sr=SR, hop_length=hop)
         laut = librosa.feature.rms(y=y, frame_length=2048, hop_length=hop)[0]
     zeit = librosa.frames_to_time(schlaege, sr=SR, hop_length=hop)
     bpm = float(np.atleast_1d(tempo)[0])

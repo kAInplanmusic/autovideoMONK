@@ -155,9 +155,7 @@ def ton(projekt, clips, plan, ziel):
     mix, spur = np.zeros((n, 2), np.float32), np.zeros((n, 2), np.float32)
     duck = np.ones(n, np.float32)
     if plan["musik"].get("datei"):
-        x = lade(projekt.wurzel / plan["musik"]["datei"], SR, 2)
-        a = round(plan["musik"]["ab_s"] * SR)
-        x = x[a:a + n]
+        x = lade(projekt.wurzel / plan["musik"]["datei"], SR, 2, round(plan["musik"]["ab_s"] * SR), n)
         mix[:len(x)] = x * 10 ** (plan["auftrag"].get("musik_db", 0) / 20)
         del x
     for s in plan["plaetze"]:
@@ -187,11 +185,13 @@ def ton(projekt, clips, plan, ziel):
         if pegel > 10 ** (-55 / 20):  # Stille nicht hochziehen
             spur[a:a + len(x)] += x * min(8.0, 10 ** (-19 / 20) / pegel) * 10 ** (plan["auftrag"].get("originalton_db", 0) / 20)
             _rampe(duck, a, b, 10 ** (-9 / 20), int(.25 * SR))
+    _stelle_ein(mix, plan, "musik_db")
+    _stelle_ein(spur, plan, "originalton_db")
     if plan["auftrag"].get("sprecher"):      # Stimme vorn, alles andere tritt zurück
         q = (projekt.wurzel / plan["auftrag"]["sprecher"]).resolve()
         if not q.is_file() or not q.is_relative_to(projekt.wurzel.resolve()):
             raise MonkFehler(f"Die Sprecherdatei fehlt: {plan['auftrag']['sprecher']}")
-        x, a = lade(q, SR, 2)[:max(0, n - SR // 2)], SR // 2
+        x, a = lade(q, SR, 2, 0, max(0, n - SR // 2)), SR // 2
         pegel = float(np.sqrt(np.mean(x[np.abs(x).max(1) > .01] ** 2))) if len(x) and np.abs(x).max() > .01 else 0
         if pegel:
             _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
@@ -225,6 +225,24 @@ def ton(projekt, clips, plan, ziel):
         gain += max(-3, min(3, ziel_lufs - ist))
     roh.unlink()
     return ziel
+
+
+def _stelle_ein(spur, plan, was):
+    """Lauter, leiser oder aus nur am Anfang oder Ende: ein Fünftel des Videos, höchstens 10 Sekunden, mit weicher Flanke."""
+    n = len(spur)
+    lang = min(round(n * .2), 10 * SR)
+    fade = max(1, min(SR, lang // 2))
+    for wo in ("anfang", "ende"):
+        db = (plan["auftrag"].get("teilpegel") or {}).get(f"{was}@{wo}")
+        if not db or not lang:
+            continue
+        w = 0.0 if db <= -60 else 10 ** (db / 20)
+        h = np.full(lang, w, np.float32)
+        h[-fade:] = np.linspace(w, 1, fade, dtype=np.float32)
+        if wo == "anfang":
+            spur[:lang] *= h[:, None]
+        else:
+            spur[-lang:] *= h[::-1, None]
 
 
 def ziel_lautheit(plan):

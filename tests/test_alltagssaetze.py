@@ -131,3 +131,10 @@ NOTEN = [
 def test_begruendung_einer_note(satz, noten, richtung):
     n, _, r = gd.deute(satz)
     assert n == noten and r == richtung
+
+
+def test_regeln_verdecken_keine_hilfen():
+    from monk import klauseln
+    namen = [f.__name__ for f, _ in klauseln.REGELN]
+    assert len(set(namen)) == len(namen) and not [n for n in namen if hasattr(vs, n)]
+    assert all(f.__doc__ for f, _ in klauseln.REGELN)

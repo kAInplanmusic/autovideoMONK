@@ -49,7 +49,7 @@ def anders(a, leer):
     ("nur Clips mit Auto vom Samstag", {"nur": [SA], "szenen": [{"wo": "ueberall", "suche": "Auto"}]}),
     ("nur vom Samstag und das Auto am Anfang", {"nur": [SA], "szenen": [{"wo": "anfang", "suche": "Auto"}]}),
     ("zeig alles was wir gestern gemacht haben und mach Musik drunter", {"nur": [{"art": "zeit", "wert": (dt.date.today() - dt.timedelta(1)).isoformat()}]}),
-    ("die Musik soll zum Schluss lauter werden", {"unklar": ["die Musik soll zum Schluss lauter werden"]}),
+    ("die Musik soll zum Schluss lauter werden", {"teilpegel": {"musik_db@ende": 6}}),
     ("kannst du das nicht hochkant machen", {"format": "9:16"}),
     ("nur ein Titel, keine Musik", {"ohne_musik": True, "originalton": True}),
     ("Video soll 20 sek gehen und in hochkant sein und das Auto soll zuerst kommen", {"dauer_s": 20, "format": "9:16", "szenen": [{"wo": "anfang", "suche": "Auto"}]}),
@@ -117,7 +117,7 @@ def test_aenderung_sagt_was_gemeint_war(satz, soll):
     assert anders(vs.aenderung(satz, LIEDER), vs.LEER) == soll
 
 
-@pytest.mark.parametrize("satz", ["alles wieder wie am Anfang", "die Musik bitte nicht leiser", "die Musik soll am Ende leiser werden"])
+@pytest.mark.parametrize("satz", ["alles wieder wie am Anfang", "die Musik bitte nicht leiser", "die Musik soll am Ende nicht leiser werden"])
 def test_im_zweifel_fragen(satz):
     e = vs.aenderung(satz, LIEDER)
     assert e["offen"] and not vs.verstanden(e)
