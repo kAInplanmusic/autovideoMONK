@@ -1,6 +1,6 @@
 # To-do aus der Prüfung vom 24. Dezember 2026
 
-Geprüft: Idee, alte Reste, Umsetzung, Aufbau, Fehler, Lücken und Ausbau. Stand des Programms: `c7e572e`.
+Geprüft: Idee, alte Reste, Umsetzung, Aufbau, Fehler, Lücken und Ausbau. Stand des Programms: `c7e572e`. Alle 936 Tests liefen dabei durch (Python 3.13, FFmpeg 6.1). Die Fehler unten deckt also noch kein Test ab.
 
 **Kurz gesagt:** Die Idee trägt und der Kern läuft. Am dringendsten ist Etappe A: Dort geht Arbeit verloren, oder monk tut still etwas anderes, als gesagt wurde. Danach lohnt das Aufteilen der vier großen Dateien, sonst wird jede Änderung am Sprachverstehen riskanter.
 
@@ -81,10 +81,11 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [ ] **E2. Eine Testreihe für Alltagssätze.** Aus A6 bis A16 eine Tabelle „Satz, erwartetes Ergebnis“ machen und laufend ergänzen. Aufwand klein.
 - [ ] **E3. Automatische Codeprüfung** (`ruff`) in die GitHub-Prüfung aufnehmen. Dort fehlen auch Läufe mit Python 3.13 und für Zweige, die mit `claude/` beginnen.
 - [ ] **E4. Gemeinsame Testhilfen** in eine `conftest.py`. Heute holen sich elf Testdateien ihre Bausteine aus `test_monk.py`.
-- [ ] **E5. Feste Versionen der Zusatzpakete.** Es gibt nur Mindestversionen. Ein neues Paket kann eine frische Installation brechen, ohne dass sich hier etwas ändert.
-- [ ] **E6. Lizenz festlegen.** Es gibt keine. Solange das Repo privat ist, eilt es nicht, vor einer Veröffentlichung ist es Pflicht. Die README setzt mit `git clone` schon jetzt voraus, dass jemand Zugriff hat.
-- [ ] **E7. Versionsnummer und Änderungsliste.** Es steht seit Beginn 0.1.0 da.
-- [ ] **E8. Doku nachziehen.** In `AGENTS.md` fehlen neun Dateien (`gestaltung`, `handwerk`, `katalog`, `laenge`, `projekt`, `regel`, `timeline`, `titel`, `urteil`). Nicht beschrieben sind `--ohne-nummern`, `--ohne-erfahrung`, `--ohne-bildmodell`, `--plan` und die meisten `MONK_...`-Einstellungen.
+- [ ] **E5. Tests schneller machen.** Mit drei Läufen gleichzeitig (`pytest-xdist`, `pytest -n 3`) brauchten alle Tests 24 Minuten statt der genannten Stunde, obwohl nebenher noch anderes rechnete. Allein `test_ausgabe_nach_wunsch` dauert fast fünf Minuten und ließe sich aufteilen.
+- [ ] **E6. Feste Versionen der Zusatzpakete.** Es gibt nur Mindestversionen. Ein neues Paket kann eine frische Installation brechen, ohne dass sich hier etwas ändert.
+- [ ] **E7. Lizenz festlegen.** Es gibt keine. Solange das Repo privat ist, eilt es nicht, vor einer Veröffentlichung ist es Pflicht. Die README setzt mit `git clone` schon jetzt voraus, dass jemand Zugriff hat.
+- [ ] **E8. Versionsnummer und Änderungsliste.** Es steht seit Beginn 0.1.0 da.
+- [ ] **E9. Doku nachziehen.** In `AGENTS.md` fehlen neun Dateien (`gestaltung`, `handwerk`, `katalog`, `laenge`, `projekt`, `regel`, `timeline`, `titel`, `urteil`). Nicht beschrieben sind `--ohne-nummern`, `--ohne-erfahrung`, `--ohne-bildmodell`, `--plan` und die meisten `MONK_...`-Einstellungen.
 
 ## Schon im Wegplan offen
 
