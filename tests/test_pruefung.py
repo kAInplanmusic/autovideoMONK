@@ -194,3 +194,134 @@ def test_kuerzen_behaelt_nicht_nur_die_wunschbilder(reise):
     """Lang und wieder kurz: Wiederholte Wunschbilder verdrängten alles andere"""
     p = folge(reise, "10 Sekunden, am Anfang das Auto, am Ende der Hund", "alle Songs", "36 Sekunden", "10 Sekunden lang")
     assert {"flasche", "obst"} & quellen(p[-1])
+
+
+# --- Gespräch, Oberfläche und KI-Server ------------------------------------------------------------
+def gespraech(o):
+    from monk.gespraech import Gespraech
+    from monk.projekt import Projekt
+    zeilen = []
+    g = Gespraech(str(o), True, gefuehrt=True, aus=lambda t="": zeilen.append(t))
+    g.p = Projekt(o)
+    return g, zeilen
+
+
+def test_leiser_vor_der_vorschau_geht_nicht_verloren(reise):
+    """Bei "Passt das?" sagte monk "Jetzt richtig?", ohne sich die Lautstärke zu merken"""
+    g, _ = gespraech(reise)
+    assert g._andere_antwort("Musik leiser") and g.au["musik_db"] == -6
+    assert g._andere_antwort("nur vom Samstag") and g._andere_antwort("ohne die vom Samstag") and (g.au["nur"], g.au["ohne"]) == ([], [SA])
+
+
+def test_zusammenfassung_nennt_ton_fotos_und_untertitel(reise):
+    g, _ = gespraech(reise)
+    g._uebernimm("20 Sekunden, Musik leiser, mit Untertiteln, auch die Fotos")
+    t = g.zusammenfassung()
+    assert "Musik leiser" in t and "Untertitel" in t and "Fotos" in t
+
+
+def test_sprachmodell_darf_lautstaerke_und_untertitel_nach_der_vorschau_setzen(reise, monkeypatch):
+    g, _ = gespraech(reise)
+    gebaut = []
+    monkeypatch.setattr(g, "_aendere", lambda text, felder=None: gebaut.append(felder))
+    assert g._setze_und_baue({"setze": {"musik_db": -6, "untertitel": True}}, "")
+    assert gebaut[0]["musik_db"] == -6 and gebaut[0]["untertitel"] is True
+
+
+def test_gespraech_in_der_oberflaeche_haengt_nicht_nach_absturz(tmp_path):
+    """Stirbt der Prozess genau zwischen Frage und vorgemerkter Handlung, war das Projekt bis zum Neustart gesperrt"""
+    import io
+
+    from monk.app import Faden
+
+    class Tot:
+        stdout, stdin = io.BytesIO(b'{"typ": "frage", "phase": "verbessern", "knoepfe": [], "leer": null}\n'), io.BytesIO()
+
+        def wait(self):
+            return 1
+    f = Faden("x", tmp_path, tmp_path, True)
+    f.prozess = Tot()
+    f.prozess.stdin.close()
+    f.vorhaben = {"tu": "aendern", "text": "hochkant"}
+    f._lies(f.prozess)
+    assert not f.laeuft() and f.verlauf[-1][1]["typ"] == "ende"
+
+
+def test_ki_server_antwortet_unsinn(monkeypatch):
+    """Falsche Portnummer: Es meldet sich etwas, das kein Webserver ist"""
+    import socket
+    import threading
+
+    from monk import MonkFehler, router
+    s = socket.create_server(("127.0.0.1", 0))
+
+    def antworte():
+        v, _ = s.accept()
+        v.recv(4096)
+        v.sendall(b"SSH-2.0-OpenSSH_9.6\r\n")
+        v.close()
+    threading.Thread(target=antworte, daemon=True).start()
+    monkeypatch.setenv("MONK_LLM_URL", f"http://127.0.0.1:{s.getsockname()[1]}/v1")
+    with pytest.raises(MonkFehler):
+        router.modelle()
+    with pytest.raises(MonkFehler):
+        router.modelle("http://local host:1/v1", "")
+    s.close()
+
+
+def test_beschreiben_uebersteht_unbrauchbare_antwort(reise, monkeypatch):
+    from monk import MonkFehler, wissen
+    from monk.projekt import Projekt
+    from test_bibliothek import einlesen
+    clips, p = einlesen(reise)[0], Projekt(reise)
+    monkeypatch.setattr(wissen, "JE_ANFRAGE", 2)
+    antworten = [ValueError("Antwort ohne JSON"), {"clips": [{"nr": 1, "beschreibung": "ein Hund"}]}]
+
+    def frage(*a, **k):
+        x = antworten.pop(0)
+        if isinstance(x, Exception):
+            raise x
+        return x
+    monkeypatch.setattr(wissen.router, "frage_json", frage)
+    assert wissen.beschreibe(p, clips, lambda *a: None) == 1
+    antworten[:] = [ValueError("x"), ValueError("x")]
+    with pytest.raises(MonkFehler):
+        wissen.beschreibe(p, clips, lambda *a: None, neu=True)
+
+
+def test_zwischenclip_auf_voller_platte_meldet_sich(reise, monkeypatch):
+    """Bricht FFmpeg ab, endete monk still mit Erfolg und ließ eine kaputte Datei liegen"""
+    import subprocess
+
+    from monk import MonkFehler, wissen
+    from monk.projekt import Projekt
+    from test_bibliothek import einlesen
+    clips, echt = einlesen(reise)[0], subprocess.Popen
+    monkeypatch.setattr(subprocess, "Popen", lambda b, **k: echt(["false"], **k) if "rawvideo" in b and "-i" in b and b[b.index("-i") + 1] == "-" else echt(b, **k))
+    with pytest.raises(MonkFehler):
+        wissen.zwischen(Projekt(reise), (clips[0], 1), (clips[1], 1), 1, lambda *a: None)
+    assert not list(reise.glob("Zwischen*"))
+
+
+def test_suche_ueberall_ueberspringt_gesperrte_projekte(reise, monkeypatch, capsys):
+    from monk import cli, material
+    from test_bibliothek import einlesen
+    einlesen(reise)
+
+    def zu(*a, **k):
+        raise PermissionError(13, "Keine Schreibrechte")
+    monkeypatch.setattr(material, "einlesen", zu)
+    assert cli.main(["bibliothek", "auto", "--ohne-bildmodell"]) == 0 and "Nirgends" in capsys.readouterr().out
+
+
+def test_viele_clips_werden_nicht_jedes_mal_neu_vermessen(reise, monkeypatch):
+    """ffprobe braucht 50 ms je Datei, bei 500 Clips sind das 25 Sekunden für jede kleine Änderung"""
+    import subprocess
+
+    from monk import ff
+    from test_bibliothek import einlesen
+    einlesen(reise)
+    monkeypatch.setattr(ff.subprocess, "run", lambda *a, **k: pytest.fail("noch einmal gemessen"))
+    a = ff.sonde(reise / "auto.mp4")
+    a["dauer"] = 1
+    assert ff.sonde(reise / "auto.mp4")["dauer"] > 5 and subprocess

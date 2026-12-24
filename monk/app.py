@@ -453,7 +453,10 @@ class Faden:
                     self.wartet, self.frisch = d["phase"], False
                     if self.vorhaben and d["phase"] == "verbessern":
                         v, self.vorhaben = self.vorhaben, None
-                        self._sende(v)
+                        try:
+                            self._sende(v)
+                        except Nein:        # der Prozess ist gerade gestorben, gleich endet auch diese Schleife
+                            pass
                         continue
                 self._merke(d)
         prozess.wait()

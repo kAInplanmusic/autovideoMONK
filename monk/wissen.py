@@ -51,7 +51,7 @@ def beschreibe(projekt, clips, melde=print, neu=False):
     """Lässt ein Bildmodell jeden Clip in einem Satz beschreiben. Liefert die Zahl neuer Beschreibungen."""
     d = _lies(projekt, "beschreibung.json")
     offen = [c for c in clips if neu or _schluessel(c.pfad) not in d]
-    fertig = 0
+    fertig = unbrauchbar = 0
     for i in range(0, len(offen), JE_ANFRAGE):
         gruppe = offen[i:i + JE_ANFRAGE]
         melde(f"beschreibe Clip {i + 1} bis {i + len(gruppe)} von {len(offen)}")
@@ -60,7 +60,12 @@ def beschreibe(projekt, clips, melde=print, neu=False):
             b = io.BytesIO()
             _streifen(c, nr).save(b, "JPEG", quality=82)
             teile.append(router.bildteil(b.getvalue()))
-        a = router.frage_json([{"role": "system", "content": BESCHREIBE}, {"role": "user", "content": [{"type": "text", "text": f"{len(gruppe)} Clips"}, *teile]}], zeit=180, modell=None)
+        try:
+            a = router.frage_json([{"role": "system", "content": BESCHREIBE}, {"role": "user", "content": [{"type": "text", "text": f"{len(gruppe)} Clips"}, *teile]}], zeit=180, modell=None)
+        except ValueError:          # Klartext statt JSON: Die anderen Clips bekommen trotzdem ihre Chance
+            unbrauchbar += 1
+            melde("  Die Antwort war unbrauchbar, weiter mit den nächsten.")
+            continue
         for x in a.get("clips") if isinstance(a.get("clips"), list) else []:
             nr = x.get("nr") if isinstance(x, dict) else None
             if isinstance(nr, int) and not isinstance(nr, bool) and 1 <= nr <= len(gruppe) and isinstance(x.get("beschreibung"), str):
@@ -69,6 +74,8 @@ def beschreibe(projekt, clips, melde=print, neu=False):
                                                        "stichworte": [str(s).strip()[:40] for s in st if str(s).strip()][:12]}
                 fertig += 1
         schreibe_json(_datei(projekt, "beschreibung.json"), d)        # nach jeder Gruppe: ein leeres Kontingent kostet nichts Fertiges
+    if unbrauchbar and not fertig:
+        raise MonkFehler("Das Bildmodell hat nichts Brauchbares geantwortet. Versuch es später noch einmal oder leg mit MONK_LLM_MODEL ein anderes Modell fest.")
     return fertig
 
 
@@ -209,9 +216,12 @@ def zwischen(projekt, a, b, sekunden, melde=print):
     ziel = _frei(projekt.wurzel, "Zwischen", ".mp4")
     p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{br}x{ho}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "14",
                           "-g", "30", "-pix_fmt", "yuv420p", str(ziel)], stdin=subprocess.PIPE)
-    for f in zw.bilder(x, y, max(2, round(sekunden * 30))):
-        p.stdin.write(np.ascontiguousarray(f).tobytes())
-    p.stdin.close()
+    try:
+        for f in zw.bilder(x, y, max(2, round(sekunden * 30))):
+            p.stdin.write(np.ascontiguousarray(f).tobytes())
+        p.stdin.close()
+    except BrokenPipeError:         # FFmpeg ist weg, etwa weil der Datenträger voll ist
+        pass
     if p.wait():
         ziel.unlink(missing_ok=True)
         raise MonkFehler("Der Zwischenclip ließ sich nicht schreiben.")

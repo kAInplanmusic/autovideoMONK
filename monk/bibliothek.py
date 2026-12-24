@@ -532,6 +532,20 @@ def begruende(clips, nur, ohne):
     return aus
 
 
+def auswahl_dazu(au, felder):
+    """Neue Auswahlwünsche mit den bisherigen im Auftrag verbinden. Der neue gilt: "ohne Sonntag" hebt "nur vom Sonntag" auf und umgekehrt."""
+    felder, alt = dict(felder), lambda k: au.get(k) or []
+    nur, ohne = felder.get("nur"), felder.get("ohne")
+    weg = [*(ohne or []), *([{"art": "eigenschaft", "wert": "foto"}] if felder.get("fotos") is False else [])]
+    if ohne:                # "keine verwackelten Clips" kommt dazu, "nur vom Samstag" ersetzt
+        felder["ohne"] = [x for x in alt("ohne") if x not in ohne] + ohne
+    if nur is None and any(x in weg for x in alt("nur")):
+        felder["nur"] = [x for x in alt("nur") if x not in weg]
+    if ohne is None and nur and any(x in nur for x in alt("ohne")):
+        felder["ohne"] = [x for x in alt("ohne") if x not in nur]
+    return felder
+
+
 def satz(nur, ohne):
     return ", ".join(([("nur " + ", ".join(map(in_worten, nur)))] if nur else []) + (["nicht " + " und nicht ".join(map(in_worten, ohne))] if ohne else []))
 

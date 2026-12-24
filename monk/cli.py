@@ -512,7 +512,7 @@ def _neubau(a, p, plan, augen, war):
 
 def aendere(a):
     import copy
-    from . import effekte as ef, fassung, material, plan as pl, regel, verstehen as vs
+    from . import bibliothek as bib, effekte as ef, fassung, material, plan as pl, regel, verstehen as vs
     from .auftrag import LEER
     from .projekt import Projekt, schreibe_json
     p = Projekt(a.ordner)
@@ -569,14 +569,7 @@ def aendere(a):
     if felder.get("ohne_musik") is False and not au["ohne_musik"] and not felder.get("musik"):
         felder.pop("ohne_musik")
     a.musik_neu = felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"]
-    if felder.get("ohne") and e["felder"].get("ohne"):              # "keine verwackelten Clips" kommt dazu, "nur vom Samstag" ersetzt
-        felder["ohne"] = [x for x in au.get("ohne") or [] if x not in felder["ohne"]] + felder["ohne"]
-    # Der neue Wunsch gilt: "ohne Sonntag" hebt "nur vom Sonntag" auf und umgekehrt
-    weg = [*(e["felder"].get("ohne") or []), *([{"art": "eigenschaft", "wert": "foto"}] if felder.get("fotos") is False else [])]
-    if weg and "nur" not in e["felder"] and any(x in weg for x in au.get("nur") or []):
-        felder["nur"] = [x for x in au["nur"] if x not in weg]
-    if e["felder"].get("nur") and "ohne" not in e["felder"] and any(x in e["felder"]["nur"] for x in au.get("ohne") or []):
-        felder["ohne"] = [x for x in au["ohne"] if x not in e["felder"]["nur"]]
+    felder.update(bib.auswahl_dazu(au, {k: v for k, v in e["felder"].items() if k in ("nur", "ohne", "fotos")}))
     auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos"))
     bauen = a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .5 or felder.get("format") and felder["format"] != plan["format"]
     if "originalton" in felder:
@@ -773,7 +766,7 @@ def _suche_ueberall(a, text, augen):
             continue
         try:
             clips, _ = material.einlesen(Projekt(o), augen, lambda *x: None, nur_gesichtet=True)
-        except MonkFehler:
+        except (MonkFehler, OSError):       # etwa ein schreibgeschützter Stick: die anderen Projekte zählen trotzdem
             continue
         liste, *_, sicher = _treffer(a, text, augen, clips, f"{o}: ") if clips else ([], False)
         n += len(liste)
