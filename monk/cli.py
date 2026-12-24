@@ -571,6 +571,12 @@ def aendere(a):
     a.musik_neu = felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"]
     if felder.get("ohne") and e["felder"].get("ohne"):              # "keine verwackelten Clips" kommt dazu, "nur vom Samstag" ersetzt
         felder["ohne"] = [x for x in au.get("ohne") or [] if x not in felder["ohne"]] + felder["ohne"]
+    # Der neue Wunsch gilt: "ohne Sonntag" hebt "nur vom Sonntag" auf und umgekehrt
+    weg = [*(e["felder"].get("ohne") or []), *([{"art": "eigenschaft", "wert": "foto"}] if felder.get("fotos") is False else [])]
+    if weg and "nur" not in e["felder"] and any(x in weg for x in au.get("nur") or []):
+        felder["nur"] = [x for x in au["nur"] if x not in weg]
+    if e["felder"].get("nur") and "ohne" not in e["felder"] and any(x in e["felder"]["nur"] for x in au.get("ohne") or []):
+        felder["ohne"] = [x for x in au["ohne"] if x not in e["felder"]["nur"]]
     auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos"))
     bauen = a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .5 or felder.get("format") and felder["format"] != plan["format"]
     if "originalton" in felder:
@@ -582,8 +588,8 @@ def aendere(a):
             e[k] = v or ""
         elif k in LEER:
             au[k] = v
-    if bauen and not felder.get("dauer_s"):
-        au["dauer_s"] = sekunden                    # gesehen ist gesehen: Die Länge bleibt, auch wenn sie nie genannt war
+    if bauen and not felder.get("dauer_s") and not (au["dauer_s"] and au["dauer_s"] >= sekunden + .5):
+        au["dauer_s"] = sekunden                    # gesehen ist gesehen: Die Länge bleibt, auch wenn sie nie genannt war. War nur der Song zu kurz, gilt der Wunsch weiter
     # --- Kleinigkeiten, die kein neues Bild brauchen
     nur = {k for k, v in e.items() if k not in ("offen", "rat", "klar", "felder") and v not in (None, [], {}, False)} | {k for k in felder if felder[k] != alt["auftrag"].get(k)}
     for n in e["behalten"]:

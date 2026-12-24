@@ -53,7 +53,7 @@ def _behalte(alt, n):
     stufe, gesehen = [], set()
     for i, s in enumerate(alt):
         w = s.get("suche")
-        stufe.append(4 if i in (0, len(alt) - 1) else 3 if _wichtig(s) else 2 if w and w not in gesehen else 1 if w else 0)
+        stufe.append(4 if i in (0, len(alt) - 1) else 3 if _wichtig(s) else 2 if w and w not in gesehen else 0)      # Wiederholungen eines Wunschbilds sind nicht wichtiger als der Rest
         gesehen.add(w)
     weg = []
     while len(alt) - len(weg) > n:

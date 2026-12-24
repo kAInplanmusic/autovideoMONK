@@ -119,3 +119,78 @@ def test_aenderung_sagt_was_gemeint_war(satz, soll):
 def test_im_zweifel_fragen(satz):
     e = vs.aenderung(satz, LIEDER)
     assert e["offen"] and not vs.verstanden(e)
+
+
+# --- Mehrere Änderungen hintereinander: Geprüft wird der Plan, gerendert wird nicht -----------------
+@pytest.fixture
+def reise(tmp_path, monkeypatch):
+    """Zwei Clips vom Samstag, zwei vom Sonntag, ein Foto, ein kurzer und ein langer Song"""
+    from PIL import Image
+    from test_bibliothek import clip
+    from test_monk import klick
+
+    from monk import MonkFehler, cli
+    from monk.plan import pruefe
+
+    def fertig(p, clips, plan, vorschau, *a, **k):
+        if f := pruefe(plan, clips):
+            raise MonkFehler(str(f))
+        p.plan_speichern(plan)
+        return 0
+    monkeypatch.setattr(cli, "_fertig", fertig)
+    monkeypatch.setenv("MONK_EINSTELLUNGEN", str(tmp_path / "cfg" / "e.env"))
+    o = tmp_path / "Reise"
+    o.mkdir()
+    for n, farbe, zeit in (("auto", "red", "2026-12-19T10:00:00Z"), ("flasche", "blue", "2026-12-19T12:00:00Z"), ("obst", "green", "2026-12-20T10:00:00Z"), ("hund", "yellow", "2026-12-20T12:00:00Z")):
+        clip(o / f"{n}.mp4", farbe, [f"creation_time={zeit}"], s=9)
+    Image.effect_noise((640, 360), 60).convert("RGB").save(o / "bild.jpg")
+    klick(o / "a_kurz.wav", dauer=14)
+    klick(o / "b_lang.wav", dauer=40)
+    return o
+
+
+def folge(o, *saetze):
+    from monk import cli
+    from monk.projekt import Projekt
+    aus = []
+    for i, s in enumerate(saetze):
+        a = cli.parser().parse_args(["aendere" if i else "mach", str(o), s, "--vorschau", "--ohne-bildmodell"] + ([] if i else ["--musik", "a_kurz"]))
+        assert a.f(a) == 0, s
+        aus.append(Projekt(o).plan_laden())
+    return aus
+
+
+def quellen(plan):
+    return {s["quelle"].split(".")[0] for s in plan["plaetze"]}
+
+
+def test_wuensche_ueberleben_weitere_aenderungen(reise):
+    p = folge(reise, "8 Sekunden, am Anfang das Auto, Titel Reise, wärmer", "hochkant", "nur vom Samstag", "Musik leiser", "12 Sekunden", "wieder quer", "wieder alles")
+    assert [x["format"] for x in p] == ["16:9"] + ["9:16"] * 4 + ["16:9"] * 2
+    assert all(quellen(x) <= {"auto", "flasche"} for x in p[2:6])
+    for x in p:
+        a = x["auftrag"]
+        assert a["titel"] == "Reise" and a["filter"] == [["warm", .5]] and x["plaetze"][0]["quelle"] == "auto.mp4"
+    assert p[-1]["bilder"] / p[-1]["fps"] == 12 and p[-1]["auftrag"]["musik_db"] == -6 and p[-1]["auftrag"]["nur"] == []
+
+
+def test_neuer_auswahlwunsch_hebt_den_alten_gegenteiligen_auf(reise):
+    p = folge(reise, "8 Sekunden, nur vom Samstag", "nur vom Sonntag", "ohne die vom Sonntag", "nur vom Sonntag", "nicht nur vom Sonntag")
+    assert [quellen(x) <= {"auto", "flasche"} for x in p[:4]] == [True, False, True, False]
+    assert quellen(p[3]) <= {"obst", "hund"} and p[4]["auftrag"]["nur"] == [] == p[4]["auftrag"]["ohne"]
+
+
+def test_nur_fotos_und_wieder_ohne(reise):
+    p = folge(reise, "8 Sekunden", "nur Fotos", "ohne Fotos")
+    assert quellen(p[1]) == {"bild"} and "bild" not in quellen(p[2]) and p[2]["auftrag"]["nur"] == []
+
+
+def test_laengenwunsch_bleibt_wenn_nur_der_song_zu_kurz_war(reise):
+    p = folge(reise, "20 Sekunden", "hochkant", "andere Musik")
+    assert [round(x["bilder"] / x["fps"]) for x in p] == [14, 14, 20]
+
+
+def test_kuerzen_behaelt_nicht_nur_die_wunschbilder(reise):
+    """Lang und wieder kurz: Wiederholte Wunschbilder verdrängten alles andere"""
+    p = folge(reise, "10 Sekunden, am Anfang das Auto, am Ende der Hund", "alle Songs", "36 Sekunden", "10 Sekunden lang")
+    assert {"flasche", "obst"} & quellen(p[-1])
