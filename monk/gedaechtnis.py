@@ -17,7 +17,7 @@ from pathlib import Path
 
 from . import MonkFehler
 from .formate import LAGE, naechste
-from .projekt import lies_json
+from .projekt import fest, lies_json
 
 OPTIONEN = {
     "tempo": {"ruhig": .7, "normal": 1.0, "zügig": 1.3, "schnell": 1.6},
@@ -67,6 +67,7 @@ def _schreibe(pfad_, text):
     """Eigene Zwischendatei je Prozess, dann umbenennen."""
     tmp = pfad_.with_name(f"{pfad_.name}.{os.getpid()}.tmp")
     tmp.write_text(text, encoding="utf-8")
+    fest(tmp)
     tmp.replace(pfad_)
 
 

@@ -40,7 +40,7 @@ BOGEN_NUMMER, BOGEN_TEXT = 40, 22
 BOGEN_GRUND, BOGEN_SCHRIFT = "#17191d", "#ffffff"
 
 # Statuswörter, immer am Zeilenanfang
-OK, HINWEIS, ACHTUNG, FEHLER, FEHLT = "ok", "Hinweis", "Achtung", "Fehler", "fehlt"
+OK, HINWEIS, FEHLER, FEHLT = "ok", "Hinweis", "Fehler", "fehlt"
 
 # Vorhandene Schriften, der Reihe nach. Es wird keine Datei mitgeliefert.
 SCHRIFTEN = ("Inter-Bold.otf", "Inter-Bold.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf", "NotoSans-Bold.ttf", "NotoSansCJK-Bold.ttc")

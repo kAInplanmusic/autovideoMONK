@@ -7,7 +7,7 @@ import re
 
 from . import MonkFehler, router
 from .ff import ffmpeg
-from .material import _schluessel
+from .material import _schluessel, kennungen
 from .projekt import lies_json, schreibe_json
 
 JE_ANFRAGE = 6          # Clips je Anfrage: spart Kontingent, die Bilder bleiben groß genug
@@ -31,6 +31,11 @@ def _lies(projekt, name):
         return {}
 
 
+def eintrag(projekt, d, pfad):
+    """Was unter dieser Datei gemerkt ist, auch aus einer älteren Version. None: nichts"""
+    return next((d[k] for k in kennungen(projekt, pfad) if k in d), None) if d else None
+
+
 def _streifen(clip, nr):
     """Vier Bilder eines Clips nebeneinander, mit Nummer"""
     from PIL import Image, ImageDraw
@@ -50,7 +55,7 @@ def _streifen(clip, nr):
 def beschreibe(projekt, clips, melde=print, neu=False):
     """Lässt ein Bildmodell jeden Clip in einem Satz beschreiben. Liefert die Zahl neuer Beschreibungen."""
     d = _lies(projekt, "beschreibung.json")
-    offen = [c for c in clips if neu or _schluessel(c.pfad) not in d]
+    offen = [c for c in clips if neu or eintrag(projekt, d, c.pfad) is None]
     fertig = unbrauchbar = 0
     for i in range(0, len(offen), JE_ANFRAGE):
         gruppe = offen[i:i + JE_ANFRAGE]
@@ -82,7 +87,7 @@ def beschreibe(projekt, clips, melde=print, neu=False):
 def schreibe_mit(projekt, clips, melde=print, sprache="de", neu=False):
     """Sprache zu Text für alle Clips mit Ton. Liefert die Zahl der Clips, in denen gesprochen wird."""
     d = _lies(projekt, "gesprochen.json")
-    offen = [c for c in clips if c.info["ton"] and (neu or _schluessel(c.pfad) not in d)]
+    offen = [c for c in clips if c.info["ton"] and (neu or eintrag(projekt, d, c.pfad) is None)]
     for i, c in enumerate(offen, 1):
         melde(f"höre {c.name} an ({i} von {len(offen)})")
         stellen, ab = [], 0.0
@@ -97,15 +102,14 @@ def schreibe_mit(projekt, clips, melde=print, sprache="de", neu=False):
             ab += STUECK_S
         d[_schluessel(c.pfad)] = {"datei": c.name, "stellen": stellen}
         schreibe_json(_datei(projekt, "gesprochen.json"), d)
-    return sum(bool(d.get(_schluessel(c.pfad), {}).get("stellen")) for c in clips)
+    return sum(bool((eintrag(projekt, d, c.pfad) or {}).get("stellen")) for c in clips)
 
 
 def lade(projekt, clips):
     """Hängt das Wissen an die Clips: worte = [(von, bis, Text)], gesprochen = [{von, bis, text}]"""
     b, g = _lies(projekt, "beschreibung.json"), _lies(projekt, "gesprochen.json")
     for c in clips:
-        k = _schluessel(c.pfad) if b or g else None
-        x, s = b.get(k) or {}, (g.get(k) or {}).get("stellen") or []
+        x, s = eintrag(projekt, b, c.pfad) or {}, (eintrag(projekt, g, c.pfad) or {}).get("stellen") or []
         c.gesprochen = [z for z in s if isinstance(z, dict) and {"von", "bis", "text"} <= z.keys()]
         c.worte = ([(0.0, c.info["dauer"], " ".join([str(x.get("text", "")), *map(str, x.get("stichworte") or [])]))] if x else []) + [(z["von"], z["bis"], z["text"]) for z in c.gesprochen]
 
@@ -148,13 +152,17 @@ def untertitel(plan, clips):
 
 
 def srt(zeilen):
-    z = lambda s: f"{int(s // 3600):02}:{int(s // 60 % 60):02}:{int(s % 60):02},{int(round(s % 1 * 1000)) % 1000:03}"
+    def z(s):
+        t = max(0, round(s * 1000))         # erst runden, dann zerlegen, sonst wird aus 59,9996 die Sekunde 60
+        return f"{t // 3600000:02}:{t // 60000 % 60:02}:{t // 1000 % 60:02},{t % 1000:03}"
     return "".join(f"{i}\n{z(a)} --> {z(b)}\n{t}\n\n" for i, (a, b, t) in enumerate(zeilen, 1))
 
 
 def ass(zeilen, b, h):
     """Eingebrannte Untertitel: weiß mit dunklem Rand, über den Knöpfen von Reels und TikTok"""
-    z = lambda s: f"{int(s // 3600)}:{int(s // 60 % 60):02}:{s % 60:05.2f}"
+    def z(s):
+        t = max(0, round(s * 100))
+        return f"{t // 360000}:{t // 6000 % 60:02}:{t // 100 % 60:02}.{t % 100:02}"
     kurz, hoch = min(b, h), h > b * 1.5       # nur dort liegen Knöpfe im Bild
     sauber = lambda t: re.sub(r"[{}\\]", "", t).replace("\n", r"\N")
     return (f"[Script Info]\nScriptType: v4.00+\nPlayResX: {b}\nPlayResY: {h}\nWrapStyle: 2\n\n[V4+ Styles]\n"

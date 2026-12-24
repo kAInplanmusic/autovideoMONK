@@ -1239,7 +1239,7 @@ class Gespraech:
                 return d
             except Exception as f:
                 self.pannen += 1
-                if self.pannen >= 3 or getattr(f, "code", None) in (401, 403, 404):
+                if self.pannen >= 3 or getattr(f, "status", None) in (401, 403, 404):
                     self.sage(f"Das Sprachmodell antwortet gerade nicht ({type(f).__name__}). Ich frage selbst weiter.", "Mit „Sprachmodell“ versuche ich es später noch einmal.")
                     self.frei, self.pannen = False, 0
                     return None

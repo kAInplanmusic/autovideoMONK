@@ -7,7 +7,6 @@ import functools
 import hashlib
 import json
 import lzma
-import os
 import re
 import subprocess
 from pathlib import Path
@@ -15,7 +14,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .projekt import fest, ist_video, schreibe_json
+from . import MonkFehler, ff
+
+from . import eckdaten
+from .projekt import einstellungsdatei, fest, ist_video, schreibe_json
 
 FARBEN = ("rot", "orange", "gelb", "grün", "blau", "lila", "braun", "schwarz", "weiß", "grau")
 TAGE = ("montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag")
@@ -652,6 +654,10 @@ def wuensche(t, heute=None, ersatz=None):
 def suche(clips, augen, text, n=8, heute=None):
     """(Treffer, Filter, Bildinhalt, sicher?). Treffer: Datei, Zeit im Clip und was dort bekannt ist."""
     from . import plan as pl, sehen
+    if not re.search(r"\w", text):
+        raise MonkFehler("Was soll ich suchen? Zum Beispiel: rote Autos vom Samstag")
+    if x := falsches_datum(text):
+        raise MonkFehler(f"Den {x} gibt es nicht.")
     da = lambda x: any(liegt_in(c.merkmale["wo"], x) for c in clips)
     ohne = []
 
@@ -691,8 +697,7 @@ def beschreibe(clip, j=None):
 
 # --- Alle Projekte ------------------------------------------------------------------------------
 def _liste():
-    e = os.environ.get("MONK_EINSTELLUNGEN")
-    return (Path(e).parent if e else Path.home() / ".config" / "autovideomonk") / "projekte.json"
+    return einstellungsdatei().parent / "projekte.json"
 
 
 def projekte():
@@ -722,8 +727,17 @@ WANDELN = "bitte im Programm des Kameraherstellers oder in DaVinci Resolve als M
 
 
 def _abdruck(pfad):
-    s = pfad.stat()
-    return hashlib.sha1(f"{pfad.name}|{s.st_size}|{s.st_mtime_ns // 2_000_000_000}".encode()).hexdigest()[:20]
+    return eckdaten.abdruck(pfad)[:20]
+
+
+def _foto_ziel(projekt, pfad, fps):
+    """Wohin der Clip aus einem Foto gehört. Ein früher gerechneter bleibt unter seinem Namen, alte Fassungen verweisen darauf."""
+    ort = lambda k: projekt.pfad("cache", "fotos", f"{k}_{fps}.mp4")
+    if projekt.doppelt is None:
+        projekt.doppelt = eckdaten.doppelte([*projekt.videos(), *projekt.bilder()])
+    alt = ort(hashlib.sha1(eckdaten.frueher(pfad).encode()).hexdigest()[:20])
+    neu = ort(_abdruck(pfad))
+    return alt if not neu.exists() and alt.exists() and eckdaten.frueher(pfad) not in projekt.doppelt else neu
 
 
 def grund(pfad, info):
@@ -737,8 +751,10 @@ def grund(pfad, info):
         return f"{name} kann FFmpeg hier nicht lesen, {WANDELN}"
     if e in (".insv", ".360"):
         return "Rohdatei einer 360-Grad-Kamera, bitte erst in der App des Herstellers als normales Video ausgeben"
+    if str(pfad) in ff.haengend:
+        return "Die Datei antwortet nicht. Liegt sie auf einem Netzlaufwerk oder einem defekten Stick?"
     if info is None:
-        r = subprocess.run(["ffprobe", "-v", "error", str(pfad)], capture_output=True, text=True, errors="replace").stderr
+        r = ff.lauf(["ffprobe", "-v", "error", str(pfad)], text=True, errors="replace").stderr
         if "moov atom not found" in r and ist_video(pfad):
             return "Die Aufnahme ist abgeschnitten, das Inhaltsverzeichnis am Ende fehlt (Akku leer, Karte zu früh gezogen oder nicht fertig kopiert). Bitte noch einmal kopieren"
         return "Das ist kein Video oder die Datei ist beschädigt"
@@ -840,8 +856,8 @@ def _foto_lesen(pfad):
 
 def foto_clip(projekt, pfad, fps):
     """Macht aus einem Foto einmalig einen ruhigen Clip mit leichter Fahrt. (Videodatei, Angaben aus dem Foto)"""
-    k = _abdruck(pfad)
-    ziel = projekt.pfad("cache", "fotos", f"{k}_{fps}.mp4")
+    ziel = _foto_ziel(projekt, pfad, fps)
+    k = ziel.stem.split("_")[0]
     angaben = ziel.with_suffix(".json")
     if ziel.exists() and ziel.stat().st_size and angaben.exists():
         try:
@@ -880,7 +896,7 @@ def fotos(projekt, fps, melde=print):
     aus, probleme = [], []
     for p in projekt.bilder():
         try:
-            if not projekt.pfad("cache", "fotos", f"{_abdruck(p)}_{fps}.mp4").exists():
+            if not _foto_ziel(projekt, p, fps).exists():
                 melde(f"Bereite Foto {projekt.rel(p)} vor ...")
             aus.append((p, *foto_clip(projekt, p, fps)))
         except ImportError:

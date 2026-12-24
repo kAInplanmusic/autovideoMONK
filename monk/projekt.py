@@ -27,6 +27,10 @@ def ist_video(pfad):
                             or k[:3] == b"FLV" or k[:4] == b"\x1f\x07\x00\x3f" or k[0] == 0x47 and k[188:189] == b"G" and k[376:377] == b"G" or k[4] == 0x47 and k[196:197] == b"G" and k[388:389] == b"G")
 
 
+def einstellungsdatei():
+    return Path(os.environ.get("MONK_EINSTELLUNGEN", Path.home() / ".config" / "autovideomonk" / "einstellungen.env"))
+
+
 def gehoert_monk(eigen, pfad):
     """Liegt pfad wirklich in monks eigenem Ordner, ohne Umweg über eine Verknüpfung oder ".."? Nur dann darf er gelöscht werden."""
     try:
@@ -37,22 +41,27 @@ def gehoert_monk(eigen, pfad):
 
 
 @contextlib.contextmanager
-def sperre(ordner):
-    """Zwei Läufe im selben Ordner würden sich die Fassungen überschreiben. Die Sperre endet auch bei Absturz von selbst."""
+def sperre(ordner, lesen=False):
+    """Zwei Läufe im selben Ordner würden sich die Fassungen überschreiben. Die Sperre endet auch bei Absturz von selbst.
+
+    Liefert False, wenn gerade ein anderer Lauf arbeitet und mit lesen=True nur nachgesehen werden soll."""
     eigen = Path(ordner).expanduser() / EIGEN if ordner else None
     if eigen is None or not eigen.parent.is_dir() or not os.access(eigen.parent, os.W_OK):
-        yield
+        yield True
         return
     eigen.mkdir(exist_ok=True)
     with open(eigen / ".sperre", "a") as f:
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
+            if lesen:
+                yield False
+                return
             raise MonkFehler("In diesem Ordner arbeitet monk gerade schon. Bitte warten, bis der andere Lauf fertig ist.")
         for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz"), *eigen.glob("cache/fotos/tmp_*")]:
             if gehoert_monk(eigen, rest):
                 rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe
-        yield
+        yield True
 
 
 def lies_text(pfad):
@@ -90,6 +99,7 @@ class Projekt:
             raise MonkFehler(f"Ordner nicht gefunden: {self.wurzel}")
         self.eigen = self.wurzel / EIGEN
         self.cache = self.eigen / "cache"
+        self.doppelt = None         # Kennungen, die auf mehrere Dateien passen, siehe eckdaten.doppelte
         self.unlesbar = []          # Dateinamen in alter Kodierung, mit denen kein Werkzeug sicher umgehen kann
 
     def pfad(self, *teile):

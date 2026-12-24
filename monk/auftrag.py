@@ -6,9 +6,9 @@ Ollama, DeepSeek), übernimmt das Modell. Beim Auftrag gehen nur Text und Stichw
 import json
 import os
 import re
-from pathlib import Path
 
 from . import bibliothek as bib, effekte as ef, formate as fo, verstehen as vs
+from .projekt import einstellungsdatei
 
 LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.0, "tempo_anfang": 1.0, "tempo_ende": 1.0, "titel": None, "abspann": None,
         "originalton": False, "uebergang": "schnitt", "chronologisch": False, "musik": None,
@@ -36,10 +36,6 @@ hauptsache unbedingt vor allem möglichst passend passt dafür dabei mehr wenige
 
 
 WOERTLICH = r"[\"„“”»«]([^\"“”„«»]+)[\"“”„«»]|(?<!\w)['‚‘]([^'‚‘’\n]+)['‘’](?!\w)"
-
-
-def _sekunden(text):
-    return vs.dauer(vs.glatt(text)).wert
 
 
 def _kern(s):
@@ -599,7 +595,7 @@ def pruefe(d):
 
 def lade_einstellungen():
     """~/.config/autovideomonk/einstellungen.env: Zeilen wie MONK_LLM_URL=... Umgebungsvariablen haben Vorrang."""
-    p = Path(os.environ.get("MONK_EINSTELLUNGEN", Path.home() / ".config" / "autovideomonk" / "einstellungen.env"))
+    p = einstellungsdatei()
     if p.exists():
         for z in p.read_text(encoding="utf-8").splitlines():
             m = re.match(r"\s*(MONK_\w+)\s*=\s*(.*?)\s*$", z)

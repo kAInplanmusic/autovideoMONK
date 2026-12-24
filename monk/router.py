@@ -21,6 +21,7 @@ import urllib.request
 import uuid
 
 from . import MonkFehler
+from .projekt import einstellungsdatei
 
 MAX_WARTEN = 30         # länger wird nicht auf ein freies Kontingent gewartet
 MAX_TON = 24_000_000    # Router nimmt höchstens 25 MB je Tondatei
@@ -256,16 +257,15 @@ def pruefe():
 
 def gespeichert(name):
     """Wert aus der Einstellungsdatei, auch wenn im Terminal etwas anderes gesetzt ist"""
-    from pathlib import Path
-    p = Path(os.environ.get("MONK_EINSTELLUNGEN", Path.home() / ".config" / "autovideomonk" / "einstellungen.env"))
+    p = einstellungsdatei()
     m = re.search(rf"^[ \t]*{name}[ \t]*=[ \t]*(.*?)[ \t\r]*$", p.read_text(encoding="utf-8"), re.M) if p.exists() else None
     return m[1].strip("\"'") if m else ""
 
 
 def speichere(**werte):
     """Trägt Einstellungen ein, andere Zeilen bleiben stehen. Die Datei ist nur für den Nutzer lesbar."""
-    from pathlib import Path
-    p = Path(os.environ.get("MONK_EINSTELLUNGEN", Path.home() / ".config" / "autovideomonk" / "einstellungen.env"))
+    p = einstellungsdatei()
+    p = p.resolve() if p.exists() else p           # eine Verknüpfung bleibt eine
     p.parent.mkdir(parents=True, exist_ok=True)
     for k, v in werte.items():
         if re.search(r"[\r\n\0]", v):
@@ -274,6 +274,8 @@ def speichere(**werte):
     neu = p.with_name(f"{p.name}.{os.getpid()}")
     with os.fdopen(os.open(neu, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
         f.write("\n".join(alt + [f"{k}={v}" for k, v in werte.items()]) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(neu, p)
     os.environ.update(werte)
     return p

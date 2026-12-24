@@ -19,7 +19,7 @@ Antworte NUR mit JSON: {"gesamt": "ein bis zwei deutsche Sätze", "schlecht": [{
 
 def frage(plan, bogen):
     if not os.environ.get("MONK_LLM_URL"):
-        raise MonkFehler("Dafür muss ein Server mit Bildmodell eingerichtet sein (MONK_LLM_URL, siehe README).")
+        raise MonkFehler("Dafür brauche ich einen KI-Server, der Bilder versteht. Einrichten mit: monk ki --einrichten")
     bild = base64.b64encode(Path(bogen).read_bytes()).decode()
     szenen = [{"nr": s["nr"], "gesucht": s["suche"]} for s in plan["plaetze"] if s["suche"]]
     try:

@@ -12,10 +12,10 @@ from zlib import error as ZlibFehler
 import cv2
 import numpy as np
 
-from . import MonkFehler, bibliothek as bib
+from . import MonkFehler, bibliothek as bib, eckdaten
 from .ff import Restzeit, ffmpeg, sonde
 from .projekt import fest
-from .sehen import ETIKETTEN, Augen
+from .sehen import ETIKETTEN
 
 STAND = 6          # erhöhen, wenn sich die Sichtung ändert: alter Cache wird dann verworfen
 RASTER_FPS = 25
@@ -45,9 +45,12 @@ class Clip:
 
 
 def _schluessel(p):
-    """Ohne Ordner: die Sichtung gilt weiter, wenn die Platte woanders eingehängt oder der Ordner umbenannt wird. FAT zählt in 2 Sekunden."""
-    s = p.stat()
-    return hashlib.sha1(f"{STAND}|{p.name}|{s.st_size}|{s.st_mtime_ns // 2_000_000_000}".encode()).hexdigest()[:20]
+    """Kennung einer Datei, siehe eckdaten.abdruck"""
+    return hashlib.sha1(f"{STAND}|{eckdaten.abdruck(p)}".encode()).hexdigest()[:20]
+
+
+def _schluessel_frueher(p):
+    return hashlib.sha1(f"{STAND}|{eckdaten.frueher(p)}".encode()).hexdigest()[:20]
 
 
 def _schluessel_alt(p):
@@ -55,12 +58,24 @@ def _schluessel_alt(p):
     return hashlib.sha1(f"{STAND}|{p}|{s.st_size}|{s.st_mtime_ns}".encode()).hexdigest()[:20]
 
 
+def kennungen(projekt, p):
+    """Die heutige Kennung zuerst, dann die von früher, wenn sie nur auf diese eine Datei passt."""
+    if projekt.doppelt is None:
+        projekt.doppelt = eckdaten.doppelte([*projekt.videos(), *projekt.bilder()])
+    return _schluessel(p), *([] if eckdaten.frueher(p) in projekt.doppelt else [_schluessel_frueher(p)])
+
+
+def gesichtet(projekt, p, schritte=(.5, 1.0, 2.0)):
+    """Vorhandene Sichtungsdatei zu einem Video oder None. Legt nichts an."""
+    ort = projekt.eigen / "cache" / "sicht"
+    return next((d for k in (*kennungen(projekt, p), _schluessel_alt(p)) for x in schritte if (d := ort / f"{k}_{x}.npz").exists()), None)
+
+
 def _ablage(projekt, p, schritt):
     """(Datei, Schrittweite). Was schon gesichtet ist, bleibt gültig, auch wenn heute eine andere Schrittweite gewählt würde."""
     ziel = lambda x: projekt.pfad("cache", "sicht", f"{_schluessel(p)}_{x}.npz")
     for x in dict.fromkeys((min(schritt, 1.0), 1.0, 2.0)):
-        alt = projekt.pfad("cache", "sicht", f"{_schluessel_alt(p)}_{x}.npz")
-        if not ziel(x).exists() and alt.exists():
+        if not ziel(x).exists() and (alt := gesichtet(projekt, p, [x])):
             alt.replace(ziel(x))        # aus einer älteren Version übernehmen
         if ziel(x).exists():
             return ziel(x), x
@@ -303,6 +318,8 @@ def einlesen(projekt, augen=None, melde=print, fotos=None, nur_gesichtet=False):
     fotos: Fotos als kurze Clips dazunehmen. None: nur wenn es keine Videos gibt oder die letzte Fassung welche benutzt.
     nur_gesichtet: neue Dateien auslassen, für die schnelle Suche über viele Projekte."""
     dateien = projekt.videos()
+    projekt.doppelt = eckdaten.doppelte([*dateien, *projekt.bilder()])
+    eckdaten.lade(projekt, dateien)
     infos, probleme = [], [f"{n}: Dateiname in alter Kodierung, übersprungen. Bitte die Datei einmal umbenennen." for n in projekt.unlesbar]
     for p in dateien:
         if p.suffix.lower() == ".lrv":
@@ -322,6 +339,8 @@ def einlesen(projekt, augen=None, melde=print, fotos=None, nur_gesichtet=False):
             probleme.append(f"{projekt.rel(p)}: {warum}, übersprungen")
         else:
             infos.append((p, i))
+    if not nur_gesichtet:
+        eckdaten.sichere(projekt, dateien)
     if fotos or fotos is None and projekt.bilder() and (not infos or _fotos_gewuenscht(projekt)):
         infos += _mit_fotos(projekt, infos, probleme, melde)
     if not infos:

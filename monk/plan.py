@@ -2,6 +2,7 @@
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 
@@ -133,8 +134,25 @@ class Auswahl:
         def passt(name):
             teile = re.findall(r"[^\W\d_]+", name.lower())
             return any(x in teile if len(x) < 4 else any(x[:max(4, len(x) - 2)] in y for y in teile) for x in w)
-        treffer = np.array([passt(c.name.rsplit(".", 1)[0]) for c in self.clips], float)
+        namen = [c.name.rsplit(".", 1)[0] for c in self.clips]
+        genau = self._genau(text, namen)
+        treffer = np.array(genau if any(genau) else [passt(n) for n in namen], float)
         return treffer[self.ci]
+
+    @staticmethod
+    def _genau(text, namen):
+        """Mit Nummer ist genau diese Datei gemeint: "quer1" ist nicht quer2.mp4, "GoPro 3" nicht GoPro 4."""
+        worte = lambda t: re.findall(r"[^\W_]+", t.lower())
+        t = worte(text)
+        zahl = {x for x in t if re.search(r"\d", x) and re.search(r"[^\W\d_]{2}|^[a-z]\d{3}", x)}
+        ganz = lambda n: len(n) > 1 and re.search(r"\d", "".join(n)) and any(t[i:i + len(n)] == n for i in range(len(t)))
+        return [bool(zahl & set(worte(n)) or ganz(worte(Path(n).name))) for n in namen]
+
+    def _fehlt(self, text):
+        """"quer9", wenn es nur quer1 und quer2 gibt: Nach dem Namen ist klar, dass genau diese Datei fehlt."""
+        namen = [c.name.rsplit(".", 1)[0] for c in self.clips]
+        m = re.fullmatch(r"\W*(?:(?:der|die|das|den|dem|datei|clip|video)\s+)*([^\W\d_]{2,})(\d+)(?:\.\w{2,4})?\W*", text, re.I)
+        return bool(m) and not any(self._genau(text, namen)) and any(re.search(rf"(?:^|[\W\d_]){m[1]}\d+", n, re.I) for n in namen)
 
     def _wort(self, text):
         """Anteil der gesuchten Wörter, die in Beschreibung oder Gesprochenem dieser Stelle vorkommen"""
@@ -168,6 +186,8 @@ class Auswahl:
         text, ja = self._wann_wo(text)
         if not text:
             return 1.0
+        if self._fehlt(text):
+            return 0.0
         if self._name(text).any() or self._wort(text).max() >= .99:
             return 1.0
         return float(np.sort(self._sim(text))[-3:].mean()) if self.augen is not None else 0.0

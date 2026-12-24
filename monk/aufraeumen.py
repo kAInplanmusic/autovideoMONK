@@ -15,7 +15,7 @@ from .projekt import EIGEN, Projekt, gehoert_monk, lies_json, nummer
 STUNDE, TAG = 3600, 86400
 H = "[0-9a-f]"
 SZENEN = [("cache/szenen", rf"{H}{{24}}\.mkv"), ("cache/bau", r"[\w.]+\.(?:txt|wav|f32|cube|ass|png)"), ("cache/spiel", rf"{H}{{24}}(?:(?:_\d+\.\d+)?\.(?:mp4|m4a|jpg))?")]
-SICHTUNG = [("cache/sicht", rf"{H}{{20}}_[\d.]+\.npz"), ("cache", rf"musik_{H}{{16}}\.json|laengen\.json")]
+SICHTUNG = [("cache/sicht", rf"{H}{{20}}_[\d.]+\.npz"), ("cache", rf"musik_{H}{{16}}\.json|laengen\.json|eckdaten\.json")]
 RESTE = [("cache", r"\w+\.json\.tmp"), ("plaene", r"plan_v\d+\.json\.tmp"), ("musik", rf"tmp_folge_{H}+\.flac|folge_{H}+\.(?:f32|json\.tmp)")]
 WISSEN = ("beschreibung.json", "gesprochen.json")       # kostet Anfragen an den KI-Server
 
@@ -64,8 +64,8 @@ def _fotos(p):
     except MonkFehler:
         return []
     if bekannt:
-        from .material import _schluessel
-        fest = {f.stem for f in alle if f.suffix == ".mp4" and _schluessel(f) in bekannt}
+        from .material import _schluessel, _schluessel_frueher
+        fest = {f.stem for f in alle if f.suffix == ".mp4" and {_schluessel(f), _schluessel_frueher(f)} & bekannt}
         alle = [f for f in alle if f.stem not in fest]
     return alle
 

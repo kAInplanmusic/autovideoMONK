@@ -95,10 +95,10 @@ def beschreibe(a):
     p, clips = _projekt(a.ordner)
     n = wissen.beschreibe(p, clips, lambda t: print(t, flush=True), a.neu)
     wissen.lade(p, clips)
+    d = wissen._lies(p, "beschreibung.json")
     for c in clips:
-        t = next((w[2] for w in c.worte), None)
-        if t:
-            print(f"{c.name}: {wissen._lies(p, 'beschreibung.json')[wissen._schluessel(c.pfad)]['text']}")
+        if x := wissen.eintrag(p, d, c.pfad):
+            print(f"{c.name}: {x['text']}")
     print(f"{n} Clips neu beschrieben. Suche und Schnitt nutzen das ab jetzt, ohne Netz.")
     return 0
 

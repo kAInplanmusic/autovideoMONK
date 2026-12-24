@@ -465,8 +465,8 @@ def test_stummes_ffmpeg_wird_nicht_als_kann_nichts_gemerkt(monkeypatch):
     from types import SimpleNamespace
 
     from monk import ff as f
-    echt, stumm = f.subprocess.run, [True]
-    monkeypatch.setattr(f.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="", stderr="", returncode=-9) if stumm else echt(*a, **k))
+    echt, stumm = f.lauf, [True]
+    monkeypatch.setattr(f, "lauf", lambda *a, **k: SimpleNamespace(stdout="", stderr="", returncode=-9) if stumm else echt(*a, **k))
     f.entpacker.cache_clear()
     with pytest.raises(MonkFehler, match="FFmpeg antwortet nicht"):
         f.entpacker()

@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 import time
+import traceback
 import unicodedata
 from pathlib import Path
 
@@ -743,13 +744,26 @@ def blick(a):
     return _urteil(p, clips, plan, augen, a.vorschau) or 0
 
 
+def _lies_material(a, p, augen):
+    """Alles einlesen. Arbeitet gerade ein anderer Lauf, dann nur, was schon gesichtet ist."""
+    from . import material
+    if not getattr(a, "nebenher", False):
+        return material.einlesen(p, augen, melde)
+    melde("monk arbeitet in diesem Ordner gerade. Ich zeige, was schon gesichtet ist.")
+    try:
+        return material.einlesen(p, augen, melde, nur_gesichtet=True)
+    except MonkFehler:
+        raise MonkFehler("monk arbeitet in diesem Ordner gerade und hat noch nichts fertig gesichtet. Bitte gleich noch einmal versuchen.")
+
+
 def zeig(a):
     from . import bibliothek as bib, material, pruefen
     from .projekt import Projekt
     p, augen = Projekt(a.ordner), _augen_von(a)
-    clips, probleme = material.einlesen(p, augen, melde)
+    clips, probleme = _lies_material(a, p, augen)
     tags = material.etiketten(clips, augen)
-    material.speichere_uebersicht(p, clips, tags)
+    if not getattr(a, "nebenher", False):
+        material.speichere_uebersicht(p, clips, tags)
     for c in clips:
         print(f"{c.name}: {c.info['dauer']:.0f} s, {len(c.szenen)} Szene(n), {c.info['breite']}x{c.info['hoehe']}, "
               f"{c.info['fps']:.3g} Bilder/s{' (als Zeitlupe gefilmt)' if material.als_zeitlupe(c.info) else ''}, "
@@ -757,7 +771,7 @@ def zeig(a):
     print("Musik: " + (", ".join(f.name for f in p.musik()) or "keine"))
     for x in probleme:
         print("Hinweis: " + x)
-    for b in pruefen.material_bogen(p, clips):
+    for b in [] if getattr(a, "nebenher", False) else pruefen.material_bogen(p, clips):
         print(f"Kontaktbogen: {b}")
     return 0
 
@@ -775,11 +789,13 @@ def _treffer(a, text, augen, clips, vorn=""):
 
 
 def suche(a):
-    from . import bibliothek as bib, material
+    from . import bibliothek as bib
     from .projekt import Projekt
-    p, augen = Projekt(a.ordner), _augen_von(a)
-    clips, _ = material.einlesen(p, augen, melde)
     text = " ".join(a.text)
+    if not re.search(r"\w", text):
+        raise MonkFehler("Was soll ich suchen? Zum Beispiel: monk suche ORDNER \"rote Autos vom Samstag\"")
+    p, augen = Projekt(a.ordner), _augen_von(a)
+    clips = _lies_material(a, p, augen)[0]
     if a.alle:
         return _suche_ueberall(a, text, augen)
     liste, nur, ohne, inhalt, sicher = _treffer(a, text, augen, clips)
@@ -948,9 +964,8 @@ def zeige_regel(a):
 
 
 def doktor(a):
-    import subprocess
     from . import gestaltung as gs
-    from .ff import filter_da
+    from .ff import filter_da, lauf
     from .sehen import Augen
     gut = True
 
@@ -962,7 +977,7 @@ def doktor(a):
     ff = shutil.which("ffmpeg") and shutil.which("ffprobe")
     z("ffmpeg und ffprobe", bool(ff), "" if ff else "sudo apt install ffmpeg")
     if ff:
-        enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
+        enc = lauf(["ffmpeg", "-hide_banner", "-encoders"], text=True).stdout
         z("H.264-Kodierer (libx264)", "libx264" in enc)
         z("HDR-Handyvideos (zscale)", filter_da("zscale"), "" if filter_da("zscale") else "HDR-Farben wirken sonst blass", muss=False)
     for m in ("numpy", "cv2", "librosa", "scenedetect", "onnxruntime", "sentencepiece", "opentimelineio", "PIL"):
@@ -976,7 +991,8 @@ def doktor(a):
     z("Bildmodell", Augen.vorhanden(), "" if Augen.vorhanden() else "wird beim ersten Lauf geladen (750 MB)", muss=False)
     u = os.environ.get("MONK_LLM_URL")
     z("Sprachmodell für Aufträge", bool(u), u or "nicht gesetzt, eingebaute Regeln werden genutzt", muss=False)
-    e = Path(os.environ.get("MONK_EINSTELLUNGEN", Path.home() / ".config" / "autovideomonk" / "einstellungen.env"))
+    from .projekt import einstellungsdatei
+    e = einstellungsdatei()
     if e.is_file() and e.stat().st_mode & 0o077:        # darin kann ein Schlüssel stehen
         try:
             e.chmod(0o600)
@@ -1184,7 +1200,8 @@ def main(argv=None):
     lade_einstellungen()
     try:
         from .projekt import sperre
-        with sperre(getattr(a, "ordner", None)):
+        with sperre(getattr(a, "ordner", None), lesen=a.f in (suche, zeig)) as frei:
+            a.nebenher = not frei
             return a.f(a)
     except BrokenPipeError:
         return 0
@@ -1200,6 +1217,25 @@ def main(argv=None):
     except KeyboardInterrupt:
         print("Abgebrochen.", file=sys.stderr)
         return 130
+    except Exception:
+        if os.environ.get("MONK_DEBUG"):
+            raise
+        print(f"Fehler: Damit habe ich nicht gerechnet.{_protokoll(argv)}", file=sys.stderr)
+        return 2
+
+
+def _protokoll(argv):
+    """Unerwartete Fehler für die Fehlersuche ablegen. Die Datei bleibt auf dem Rechner und klein."""
+    from .projekt import einstellungsdatei
+    p = einstellungsdatei().parent / "fehler.log"
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        alt = p.read_text(encoding="utf-8", errors="replace")[-100_000:] if p.exists() else ""
+        with open(os.open(p, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+            f.write(f"{alt}--- {time.strftime('%Y-%m-%d %H:%M:%S')}, monk {__version__}, Befehl {argv[0] if argv else ''}\n{traceback.format_exc()}\n")
+        return f" Genaueres steht in {p}"
+    except OSError:
+        return " Mehr dazu zeigt: MONK_DEBUG=1 monk ..."
 
 
 if __name__ == "__main__":

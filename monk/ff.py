@@ -1,4 +1,5 @@
 """Dünne Hülle um ffmpeg/ffprobe."""
+import contextlib
 import copy
 import functools
 import glob
@@ -7,10 +8,58 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 
 from . import MonkFehler
+
+GEDULD = 120        # Sekunden, in denen ein Programm weder rechnet noch liest. Danach hängt es, etwa an einem Netzlaufwerk
+
+
+class Haengt(MonkFehler):
+    pass
+
+
+def _regung(nr):
+    """Rechenzeit und gelesene Bytes. Ändert sich beides nicht, wartet das Programm auf etwas, das nicht kommt. None: hier nicht messbar."""
+    try:
+        t = Path(f"/proc/{nr}/stat").read_text().rpartition(")")[2].split()
+        return t[11], t[12], Path(f"/proc/{nr}/io").read_text().split("\n")[0]
+    except (OSError, IndexError):
+        return None
+
+
+class _Aufsicht:
+    """Sagt, ob ein Programm hängt. Langsam ist erlaubt, Stillstand nicht."""
+
+    def __init__(self, p):
+        self.p, self.stand, self.seit = p, _regung(p.pid), time.monotonic()
+
+    def haengt(self):
+        neu, jetzt = _regung(self.p.pid), time.monotonic()
+        if neu is None or neu != self.stand:
+            self.stand, self.seit = neu, jetzt
+        return jetzt - self.seit > GEDULD
+
+
+def lauf(befehl, **k):
+    """Wie subprocess.run mit eingesammelter Ausgabe, wartet aber nicht ewig auf ein hängendes Laufwerk."""
+    p = subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **k)
+    wacht = _Aufsicht(p)
+    try:
+        while True:
+            try:
+                aus, fehler = p.communicate(timeout=min(2, GEDULD))
+                return subprocess.CompletedProcess(befehl, p.returncode, aus, fehler)
+            except subprocess.TimeoutExpired:
+                if wacht.haengt():
+                    raise Haengt("Eine Datei antwortet nicht. Liegt sie auf einem Netzlaufwerk oder einem defekten Stick?")
+    except BaseException:
+        p.kill()
+        with contextlib.suppress(subprocess.TimeoutExpired):       # hängt das Laufwerk ganz, lässt sich nicht einmal beenden
+            p.communicate(timeout=5)
+        raise
 
 
 def ffmpeg(*args, ein=None, roh=False):
@@ -18,7 +67,7 @@ def ffmpeg(*args, ein=None, roh=False):
     if not shutil.which("ffmpeg"):
         raise MonkFehler("ffmpeg fehlt. Installieren mit: sudo apt install ffmpeg")
     befehl = ["ffmpeg", "-hide_banner", "-nostdin", "-y"] + ([] if not roh else ["-v", "error"]) + [str(a) for a in args]
-    r = subprocess.run(befehl, capture_output=True, cwd=ein)
+    r = lauf(befehl, cwd=ein)
     if r.returncode:
         raise MonkFehler("ffmpeg-Fehler:\n" + r.stderr.decode("utf-8", "replace")[-900:])
     return r.stdout if roh else r.stderr.decode("utf-8", "replace")
@@ -29,6 +78,15 @@ def ffmpeg_mit_stand(stand, *args, ein=None):
     befehl = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-nostats", "-progress", "pipe:1"] + [str(a) for a in args]
     with tempfile.TemporaryFile() as fehler:        # Datei statt Röhre: viele Meldungen können nichts blockieren
         with subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=fehler, cwd=ein, text=True) as r:
+            fertig, haengt, wacht = threading.Event(), [], _Aufsicht(r)
+
+            def pass_auf():
+                while not fertig.wait(min(2, GEDULD)):
+                    if wacht.haengt():
+                        haengt.append(True)
+                        r.kill()
+                        return
+            threading.Thread(target=pass_auf, daemon=True).start()
             try:
                 for z in r.stdout:
                     if z.startswith("frame=") and z[6:].strip().isdigit():
@@ -36,6 +94,10 @@ def ffmpeg_mit_stand(stand, *args, ein=None):
             except BaseException:
                 r.kill()
                 raise
+            finally:
+                fertig.set()
+        if haengt:
+            raise Haengt("Eine Datei antwortet nicht. Liegt sie auf einem Netzlaufwerk oder einem defekten Stick?")
         if r.returncode:
             fehler.seek(0)
             raise MonkFehler("ffmpeg-Fehler:\n" + fehler.read().decode("utf-8", "replace")[-900:])
@@ -65,36 +127,42 @@ class Restzeit:
 
 @functools.lru_cache(maxsize=None)
 def filter_da(name):
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True)
+    r = lauf(["ffmpeg", "-hide_banner", "-filters"], text=True)
     return any(z.split()[1:2] == [name] for z in r.stdout.splitlines())
 
 
 @functools.lru_cache(maxsize=None)
 def option_da(filter, option):
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-h", f"filter={filter}"], capture_output=True, text=True)
+    r = lauf(["ffmpeg", "-hide_banner", "-h", f"filter={filter}"], text=True)
     return any(z.split()[:1] == [option] for z in r.stdout.splitlines())
 
 
 @functools.lru_cache(maxsize=None)
 def xfades():
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-h", "filter=xfade"], capture_output=True, text=True)
+    r = lauf(["ffmpeg", "-hide_banner", "-h", "filter=xfade"], text=True)
     return frozenset(z.split()[0] for z in r.stdout.splitlines() if len(z.split()) > 1 and z.startswith("     "))
 
 
 @functools.lru_cache(maxsize=None)
 def kodierer(name):
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True)
+    r = lauf(["ffmpeg", "-hide_banner", "-encoders"], text=True)
     return any(z.split()[1:2] == [name] for z in r.stdout.splitlines())
 
 
 @functools.lru_cache(maxsize=None)
 def entpacker():
     """Namen aller Codecs, die dieses FFmpeg lesen kann"""
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-codecs"], capture_output=True, text=True)
+    r = lauf(["ffmpeg", "-hide_banner", "-codecs"], text=True)
     namen = frozenset(z.split()[1] for z in r.stdout.splitlines() if len(z.split()) > 2 and len(z.split()[0]) == 6 and z.split()[0][0] == "D")
     if not namen:       # als Fehler gemeldet, nicht gemerkt: Der nächste Versuch fragt neu
         raise MonkFehler("FFmpeg antwortet nicht. Bitte noch einmal versuchen, sonst hilft: monk doktor")
     return namen
+
+
+@functools.lru_cache(maxsize=None)
+def fassung():
+    """Erste Zeile von ffmpeg -version. Eine neue Fassung liest vielleicht mehr Dateien."""
+    return lauf(["ffmpeg", "-version"], text=True).stdout.split("\n")[0]
 
 
 def lesbar(spur):
@@ -109,7 +177,7 @@ def _tonspur(spuren):
 
 def tonspur(pfad):
     """Nummer der ersten Tonspur, die sich entpacken lässt. Neue iPhones legen den Raumklang (APAC) davor."""
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(pfad)], capture_output=True, text=True)
+    r = lauf(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(pfad)], text=True)
     return _tonspur(json.loads(r.stdout or "{}").get("streams", [])) or 0
 
 
@@ -122,6 +190,7 @@ def _zahl(bruch):
 
 
 _gemessen = {}
+haengend = set()        # Dateien, auf die FFmpeg vergeblich gewartet hat
 
 
 def sonde(pfad):
@@ -141,8 +210,11 @@ def sonde(pfad):
 
 
 def _vermesse(pfad):
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(pfad)],
-                       capture_output=True, text=True)
+    try:
+        r = lauf(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(pfad)], text=True)
+    except Haengt:
+        haengend.add(str(pfad))
+        return None
     if r.returncode:
         return None
     d = json.loads(r.stdout or "{}")
@@ -207,8 +279,7 @@ def hardware():
     if not geraete:
         return None
     merk = Path(os.environ.get("MONK_HARDWARE_MERK", Path.home() / ".cache" / "autovideomonk" / "hardware.json"))
-    r = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True)
-    stand = [r.stdout.split("\n")[0], *geraete]
+    stand = [fassung(), *geraete]
     try:
         d = json.loads(merk.read_text(encoding="utf-8"))
         if d["stand"] == stand:

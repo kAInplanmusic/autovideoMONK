@@ -28,6 +28,8 @@ from queue import Queue
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from . import MonkFehler
+from .bibliothek import falsches_datum
+from .router import speichere
 from .projekt import BILD, EIGEN, MUSIK, VIDEO, Projekt, fest, nummer, schreibe_json
 
 TYP = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".mkv": "video/x-matroska", ".avi": "video/x-msvideo", ".webm": "video/webm", ".mts": "video/mp2t", ".m2ts": "video/mp2t",
@@ -196,15 +198,6 @@ def fassung_stand(name, p, nr):
 
 
 # --- Abspielfassungen und Standbilder ---------------------------------------------------
-def _tonspur(pfad):
-    """Erste Tonspur, die FFmpeg wirklich kennt: neuere iPhones legen Raumklang daneben, den hier nichts lesen kann."""
-    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index,codec_name", "-of", "json", str(pfad)], capture_output=True, text=True)
-    try:
-        return next((s["index"] for s in json.loads(r.stdout or "{}").get("streams", []) if s.get("codec_name") not in (None, "none", "unknown", "apac")), None)
-    except ValueError:
-        return None
-
-
 class Rechner:
     """Rechnet Abspielfassungen, eine nach der anderen und mit niedrigem Vorrang."""
 
@@ -252,8 +245,8 @@ class Rechner:
         if not i:
             raise MonkFehler("unlesbar")
         z.parent.mkdir(parents=True, exist_ok=True)
-        ton, tmp = _tonspur(d), z.with_name("tmp_" + z.name)
-        a = ["-map", f"0:{ton}", "-c:a", "aac", "-b:a", "160k", "-ac", 2, "-ar", 48000] if ton is not None else ["-an"]
+        tmp = z.with_name("tmp_" + z.name)
+        a = ["-map", f"0:a:{i['tonspur']}", "-c:a", "aac", "-b:a", "160k", "-ac", 2, "-ar", 48000] if i["ton"] else ["-an"]
         v = ["-vn"]
         if z.suffix == ".mp4":
             f = ["zscale=t=linear:npl=203", "format=gbrpf32le", "zscale=p=bt709", "tonemap=mobius:param=0.7:desat=0:peak=4.93", "zscale=t=bt709:m=bt709:r=tv"] if i.get("hdr") and filter_da("zscale") and filter_da("tonemap") else []
@@ -329,13 +322,8 @@ class Sucher:
     @staticmethod
     def _angeschaut(p, videos):
         """{Video: Sichtungsdatei}. Legt nichts an."""
-        from .material import _schluessel, _schluessel_alt
-        aus = {}
-        for v in videos:
-            alle = (p.eigen / "cache" / "sicht" / f"{k(v)}_{x}.npz" for k in (_schluessel, _schluessel_alt) for x in (.5, 1.0, 2.0))
-            if d := next((d for d in alle if d.exists()), None):
-                aus[v] = d
-        return aus
+        from .material import gesichtet
+        return {v: d for v in videos if (d := gesichtet(p, v))}
 
     def _modell(self, dateien):
         """Augen nur, wenn das Modell schon da ist und alles damit gesichtet wurde: Hier wird weder geladen noch nachgerechnet."""
@@ -663,33 +651,13 @@ def kind(ordner, *wie):
 
 
 # --- Zugang ---------------------------------------------------------------------------
-def einstellungsdatei():
-    return Path(os.environ.get("MONK_EINSTELLUNGEN", Path.home() / ".config" / "autovideomonk" / "einstellungen.env"))
-
-
-def merke_einstellung(**werte):
-    """Trägt Werte ein, der Rest der Datei bleibt. Nur für den Besitzer lesbar, von Anfang an."""
-    p = einstellungsdatei()
-    p = p.resolve() if p.exists() else p
-    p.parent.mkdir(parents=True, exist_ok=True)
-    zeilen = [z for z in (p.read_text(encoding="utf-8").splitlines() if p.exists() else []) if not re.match(rf"\s*(?:{'|'.join(werte)})\s*=", z)]
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.unlink(missing_ok=True)
-    with open(os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w", encoding="utf-8") as f:
-        f.write("\n".join(zeilen + [f"{k}={v}" for k, v in werte.items()]) + "\n")
-        f.flush()
-        os.fsync(f.fileno())
-    tmp.replace(p)
-    os.environ.update(werte)
-
-
 class Zugang:
     def __init__(self, neu=False):
         code, geheim = os.environ.get("MONK_APP_CODE", ""), os.environ.get("MONK_APP_GEHEIM", "")
         self.neu = neu or len(re.sub(r"\D", "", code)) < 8 or len(geheim) < 32
         if self.neu:
             code, geheim = f"{secrets.randbelow(10 ** 12):012}", secrets.token_hex(32)
-            merke_einstellung(MONK_APP_CODE=code, MONK_APP_GEHEIM=geheim)
+            speichere(MONK_APP_CODE=code, MONK_APP_GEHEIM=geheim)
         self.code = re.sub(r"\D", "", code)
         self._schluessel = (geheim + self.code).encode()
         self.fehl, self.schloss = {}, threading.Lock()
@@ -982,8 +950,18 @@ class Bedienung(BaseHTTPRequestHandler):
         sicher = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
         return {"Set_Cookie": f"monk={wert}; Path=/; Max-Age={dauer}; HttpOnly; SameSite=Strict{sicher}"}
 
+    def _wer(self):
+        """Wer sich anmeldet. Hinter `tailscale serve` kommt alles von diesem Rechner, die echte Adresse steht dann hinten in der Kopfzeile."""
+        ich = self.client_address[0]
+        try:
+            if ipaddress.ip_address(ich).is_loopback:
+                return str(ipaddress.ip_address((self.headers.get("X-Forwarded-For") or ich).split(",")[-1].strip()))
+        except ValueError:
+            pass
+        return ich
+
     def p_anmelden(self):
-        self._json({"ok": True}, **self._keks(self.app.zugang.anmelden(self._koerper().get("code", ""), self.client_address[0]), ANGEMELDET))
+        self._json({"ok": True}, **self._keks(self.app.zugang.anmelden(self._koerper().get("code", ""), self._wer()), ANGEMELDET))
 
     def p_abmelden(self):
         self._koerper()
@@ -1075,6 +1053,8 @@ class Bedienung(BaseHTTPRequestHandler):
         t = _text(d, "text", 200)
         if not t:
             raise Nein(400, "Was soll ich suchen?")
+        if x := falsches_datum(t):
+            raise Nein(400, f"Den {x} gibt es nicht.")
         p = self._projekt(d.get("p"))
         self._json(self.app.sucher.suche(p, self.app.faden(d.get("p")), t))
 

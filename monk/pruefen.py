@@ -2,7 +2,6 @@
 import json
 import os
 import re
-import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -10,7 +9,7 @@ from PIL import Image, ImageDraw
 
 from . import gestaltung as g
 from .effekte import UEBERGANG
-from .ff import ffmpeg, sonde
+from .ff import ffmpeg, lauf, sonde
 from .rendern import lautheit, ziel_lautheit
 
 
@@ -88,8 +87,8 @@ def pruefe_video(projekt, plan, video, m):
 
 def _werte_aus(projekt, plan, video, m, bild, klang, form, bilder):
     fps, soll = plan["fps"], plan["bilder"]
-    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets,start_time",
-                        "-of", "json", str(video)], capture_output=True, text=True)
+    r = lauf(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets,start_time",
+                        "-of", "json", str(video)], text=True)
     s = json.loads(r.stdout)["streams"][0]
     ist = int(s["nb_read_packets"])
     punkte = [("Bildzahl", ist == soll, f"{ist} von {soll}")]
@@ -99,8 +98,7 @@ def _werte_aus(projekt, plan, video, m, bild, klang, form, bilder):
     k = max(b, h) / max(gb, gh) if klein else 1
     punkte.append(("Bildgröße", not i["gestaucht"] and max(abs(b - gb * k), abs(h - gh * k)) <= klein * 1.01, f"{b}x{h}"))
     if klang:
-        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", str(video)],
-                           capture_output=True, text=True)
+        r = lauf(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", str(video)], text=True)
         lang = r.stdout.strip().strip(",")          # MKV nennt nur die Gesamtdauer
         ab = abs((float(lang) if lang not in ("", "N/A") else sonde(video)["dauer"]) - soll / fps) * 1000
         punkte.append(("Tonlänge gleich Bildlänge", ab < 45, f"{ab:.0f} ms Unterschied"))

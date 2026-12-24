@@ -318,15 +318,13 @@ def test_suche_ueberall_ueberspringt_gesperrte_projekte(reise, monkeypatch, caps
 
 def test_viele_clips_werden_nicht_jedes_mal_neu_vermessen(reise, monkeypatch):
     """ffprobe braucht 50 ms je Datei, bei 500 Clips sind das 25 Sekunden für jede kleine Änderung"""
-    import subprocess
-
     from monk import ff
     from test_bibliothek import einlesen
     einlesen(reise)
-    monkeypatch.setattr(ff.subprocess, "run", lambda *a, **k: pytest.fail("noch einmal gemessen"))
+    monkeypatch.setattr(ff, "lauf", lambda *a, **k: pytest.fail("noch einmal gemessen"))
     a = ff.sonde(reise / "auto.mp4")
     a["dauer"] = 1
-    assert ff.sonde(reise / "auto.mp4")["dauer"] > 5 and subprocess
+    assert ff.sonde(reise / "auto.mp4")["dauer"] > 5
 
 
 def test_wunsch_ausserhalb_der_auswahl_wird_nachgefragt(reise):

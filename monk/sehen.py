@@ -3,6 +3,7 @@
 Lädt beim ersten Mal rund 750 MB nach ~/.cache/autovideomonk. Danach läuft alles offline.
 """
 import os
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -42,8 +43,12 @@ class Augen:
             return
         from huggingface_hub import hf_hub_download
         melde("Lade Bildmodell (einmalig, rund 750 MB) ...")
-        for f in DATEIEN.values():
-            hf_hub_download(REPO, f, revision=STAND, local_dir=cls.ordner())
+        import logging
+        logging.getLogger("huggingface_hub").setLevel(logging.ERROR)        # sonst englische Hinweise auf ein Konto, das niemand braucht
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            for f in DATEIEN.values():
+                hf_hub_download(REPO, f, revision=STAND, local_dir=cls.ordner())
 
     def _sitzung(self, was):
         import onnxruntime as ort

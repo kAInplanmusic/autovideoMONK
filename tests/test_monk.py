@@ -370,7 +370,7 @@ def test_tempo_wirkt_bei_jeder_musik():
 def test_zweiter_lauf_im_selben_ordner_wird_abgewiesen(ordner, capsys):
     from monk.projekt import sperre
     with sperre(ordner):
-        assert cli.main(["zeig", str(ordner)]) == 2
+        assert cli.main(["aendere", str(ordner), "kürzer"]) == 2
     assert "gerade schon" in capsys.readouterr().err
 
 
