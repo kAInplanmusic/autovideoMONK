@@ -941,6 +941,9 @@ class Gespraech:
         look += [f"{n} {'ruhig' if a[k] < 1 else 'schnell'}" for k, n in (("tempo_anfang", "Anfang"), ("tempo_ende", "Ende")) if a[k] != 1]
         if look:
             z.append("  Stil: " + ", ".join(look))
+        for wo, name in (("anfang", "Anfang"), ("ende", "Ende")):
+            if f := [farbe(n) for w, n, _ in a["stellen"] if w == wo]:
+                z.append(f"  Nur am {name}: " + ", ".join(f))
         if a["effekte"]:
             from .fassung import EFFEKT
             z.append("  Effekt: " + ", ".join(EFFEKT[x["name"]] for x in a["effekte"]))

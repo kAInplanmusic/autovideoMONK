@@ -57,7 +57,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **B11.** `monk blick` verweist für `MONK_LLM_URL` auf die README, dort steht der Name nicht. *Nachgestellt*, `monk/urteil.py:22`. Besser auf `monk ki --einrichten` verweisen. **Erledigt.**
 - [x] **B12. Viele Clips machen jeden Befehl langsam.** *Nachgestellt* mit 500 kurzen Clips, alles schon gesichtet: Eine Suche dauert 30 Sekunden, davon 27 nur dafür, jede Datei erneut mit `ffprobe` zu vermessen. Stelle: `monk/ff.py:140`. Die Eckdaten gehören zum Zwischenspeicher (steht auch im Wegplan, ist hier aber der größte Hebel). Sonst lief es mit 500 Clips gut: höchstens 385 MB Arbeitsspeicher. Der Rechner war beim Messen durch Tests ausgelastet, allein wird es schneller sein. Aufwand klein. **Erledigt:** Die Eckdaten liegen im Zwischenspeicher. Mit 500 kleinen Clips nachgemessen: 2,3 statt 30 Sekunden je Suche, wenn alles schon gesichtet ist.
 - [x] **B13. Ein Dateiname im Wunsch trifft die falsche Datei.** Ohne Bildmodell nahm „am Anfang quer1“ ohne Hinweis `quer2.mp4`. Beim Umbau der Formate aufgefallen, noch nicht untersucht. **Erledigt:** Ein genauer Dateiname trifft jetzt genau diese Datei.
-- [ ] **B14. Ein Test scheitert manchmal.** `test_app.py::test_handlung_verdraengt_offene_frage` meldete in einem Lauf „h264 kann dieses FFmpeg nicht lesen“, in vier weiteren lief er durch. Eine mögliche Ursache ist abgesichert (eine leere Antwort von FFmpeg wird nicht mehr gemerkt), bewiesen ist sie nicht.
+- [x] **B14. Ein Test scheitert manchmal.** `test_app.py::test_handlung_verdraengt_offene_frage` meldete in einem Lauf „h264 kann dieses FFmpeg nicht lesen“, in vier weiteren lief er durch. Eine mögliche Ursache ist abgesichert (eine leere Antwort von FFmpeg wird nicht mehr gemerkt), bewiesen ist sie nicht. **Behoben:** Brach FFmpeg mitten in der Liste seiner Formate ab, merkte sich monk die halbe Liste. Jetzt zählt nur eine vollständige Antwort, und es wird einmal nachgefragt. Der Test stellt genau das nach. Dass es damals daran lag, ist sehr wahrscheinlich, aber nicht beweisbar.
 
 ## C. Aufbau und alte Reste
 
@@ -79,7 +79,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **D3. Handyseite: Format und Ziel wählen.** Beim Rendern gibt es nur Qualität und 4K. Der Knopf heißt „Videos und Musik hochladen“, obwohl Fotos auch gehen. **Erledigt:** Das Format ist unter „Rendern“ wählbar, der Knopf nennt jetzt auch Fotos.
 - [x] **D4. Weitere Formate:** 4:5 für den Instagram-Feed, 21:9, feste Bildrate wie 60 Bilder je Sekunde. **Erledigt:** 4:5, 21:9, 4:3 und 24, 25, 30, 50 oder 60 Bilder je Sekunde, im Satz und als `--format` und `--fps`.
 - [x] **D5. Logo und eigene Schrift** einblenden, Größe und Platz der Titel ändern. **Erledigt:** „mit Logo unten links“, „Titel größer“, „Titel unten“, `--schrift DATEI`.
-- [ ] **D6. Lautstärke und Farbe nur für eine Stelle** ändern („am Ende leiser“, „am Anfang heller“). **Teilweise erledigt:** Lautstärke geht („Musik am Ende leiser“). Farbe geht für die erste und die letzte Szene („am Anfang heller“) und je Szene. Im allerersten Auftrag lehnt monk das noch ab, weil es die Szenen erst danach gibt.
+- [x] **D6. Lautstärke und Farbe nur für eine Stelle** ändern („am Ende leiser“, „am Anfang heller“). **Erledigt**, auch schon im ersten Auftrag. „Am Ende schwarzweiß“ färbt dort nicht mehr still das ganze Video.
 - [x] **D7. `monk doktor` erweitern:** freier Platz, Grafikchip, KI-Server wirklich erreichbar, Version von FFmpeg. **Erledigt.**
 - [x] **D8. Speicherbedarf bei langer Musik.** Der Ton wird ganz in den Arbeitsspeicher geladen. *Gelesen*, `monk/rendern.py:151`. **Erledigt:** monk lädt nur noch den Ausschnitt, den das Video braucht. Bei mehreren gemischten Songs lädt es weiter ganze Lieder.
 - [ ] **D9. Mac und Windows.** Sperren, Prozesse und Installation setzen Linux voraus. Entweder so lassen und deutlich sagen oder Docker anbieten.
@@ -115,8 +115,6 @@ Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung
 ## Vorschlag für die Reihenfolge
 
 1. Wegplan: Export mit Zeitlupe, Ton und Titeln.
-2. Rest von D6.
-3. C1 Rest, bevor viel Neues ins Sprachverstehen kommt. C10 nebenbei.
-4. B14: Ursache des wackligen Tests finden.
+2. C1 Rest, bevor viel Neues ins Sprachverstehen kommt. C10 nebenbei.
 
 **Das musst du entscheiden:** C5 (wer gewinnt beim Tempo), C8 (`labor/` behalten?), C9 (alte Zweige löschen), D9 (Mac und Windows), E7 (Lizenz).

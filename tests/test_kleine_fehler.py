@@ -318,3 +318,21 @@ def test_unverstandene_saetze_werden_gesammelt(ordner, capsys, monkeypatch, tmp_
     assert f.stat().st_mode & 0o077 == 0 and not list(f.parent.glob(f"{f.name}.*"))         # keine Zwischendatei bleibt liegen
     capsys.readouterr()
     assert cli.main(["saetze", "--loeschen"]) == 0 and "2 Sätze" in capsys.readouterr().out and not f.exists()
+
+
+@pytest.mark.parametrize("frage", [lambda f: "h264" in f.entpacker(), lambda f: f.kodierer("libx264"), lambda f: f.filter_da("scale"), lambda f: "fade" in f.xfades(), lambda f: f.option_da("scale", "w")])
+def test_abgebrochene_auskunft_wird_nicht_gemerkt(frage, tmp_path, monkeypatch):
+    """B14: Bricht FFmpeg unter Last mitten in der Liste ab, hieß es danach "h264 kann dieses FFmpeg nicht lesen", bis monk neu startete."""
+    from monk import ff
+    alle = (ff.entpacker, ff.kodierer, ff.filter_da, ff.xfades, ff.option_da)
+    [x.cache_clear() for x in alle]
+    try:
+        with monkeypatch.context() as m:
+            (tmp_path / "ffmpeg").write_text("#!/bin/sh\necho ' DEV.LS av1 AV1'\nkill -9 $$\n")
+            (tmp_path / "ffmpeg").chmod(0o755)
+            m.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+            with pytest.raises(MonkFehler, match="noch einmal"):
+                frage(ff)
+        assert frage(ff)
+    finally:
+        [x.cache_clear() for x in alle]

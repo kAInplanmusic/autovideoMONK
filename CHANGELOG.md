@@ -11,6 +11,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - „Musik am Ende leiser“, „am Anfang ohne Musik“
 - „Kein Obst mehr“, „ohne Stuttgart“: monk findet die Szenen selbst und tauscht nur sie
 - Logo einblenden („mit Logo unten links“), eigene Schrift (`--schrift`), Titel größer, kleiner, oben, in die Mitte, unten
+- „Am Anfang heller“ und „am Ende schwarzweiß“ gelten schon im ersten Auftrag, und nur für diese Szene
 - `monk saetze` zeigt, was monk nicht verstanden hat. Die Liste bleibt auf dem Rechner
 - Handyseite: Dateien, Fassungen und Projekte löschen, umbenennen, Uploads abbrechen, Fotos ansehen, Format wählen
 - `monk doktor` prüft FFmpeg, Grafikchip, freien Platz und den KI-Server

@@ -46,6 +46,7 @@ class _Immer(TypedDict):
     schrift: str | None             # Schriftdatei im Projektordner
     logo: str | None                # Bilddatei im Projektordner
     logo_ecke: str                  # "oben rechts"
+    stellen: list[list]             # ["anfang" oder "ende", Filter, Stärke]: nur für diese Szene. Nach dem ersten Bau leer, dann steht es bei der Szene
     stil: str | None                # effekte.STIL
     regie: str | None               # effekte.REGIE
     filter: list[Filter]

@@ -15,7 +15,7 @@ LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.
         "stil": None, "filter": [], "effekte": [], "schnittart": None, "tonschnitt": None, "farbangleich": False, "stimme_klar": False,
         "balken": None, "wackeln_ok": False, "ein_take": False, "hook": False, "stille": False, "regie": None,
         "musik_db": 0, "originalton_db": 0, "teilpegel": {}, "sprecher": None, "untertitel": False,
-        "logo": None, "logo_ecke": "oben rechts", "schrift": None, "titel_groesse": 1.0, "titel_lage": "oben",         # logo, schrift: Dateien im Projektordner, logo "?" heißt: such eine
+        "logo": None, "logo_ecke": "oben rechts", "schrift": None, "titel_groesse": 1.0, "titel_lage": "oben", "stellen": [],         # logo, schrift: Dateien im Projektordner, logo "?" heißt: such eine
         "aufloesung": None, "fps": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; fps: Bilder je Sekunde, None = passend zum Material; musik: Name, mehrere mit " + " oder "alle"
         "nur": [], "ohne": [], "fotos": False, "takes": False,       # nur, ohne: Listen von {"art", "wert"}, siehe bibliothek.deute; takes: gleiche Aufnahmen dürfen nebeneinander
         "fest": [], "unklar": [], "schon": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind; schon: Hinweise auf das, was monk ohnehin tut
@@ -421,6 +421,7 @@ def regeln(text, lieder=()):
         t = re.sub(rf"(?:\b(?:nur|alles|clips|videos?|aufnahmen|bilder|material|vom|von|am|ab|bis|zum|den|dem|seit)\s+)*{re.escape(x)}", " , ", t, flags=re.I)
     t = re.sub(r"(?:\b(?:die|der|den|bitte)\s+)*\bszenen?\s+\d+\b[^,.;!?\n]*?\b(?:raus\w*|weg\w*|\w*tausch\w*|ersetz\w*|lösch\w*|entfern\w*|länger|kürzer|heller|dunkler)\b",        # das geht erst, wenn es Szenen gibt
                lambda m: a["unklar"].append(m[0].strip()) or " , ", t, flags=re.I)
+    a["stellen"], t = look_an_stelle(t)
     rate = fo.bildrate(t)           # vor Länge und Bildwünschen, sonst wird aus "60 fps" ein Bild und aus "4:5 - 30 Sekunden" ein Bereich
     form = fo.verhaeltnis(rate.rest)
     a["fps"], t = rate.fps, form.rest
@@ -657,7 +658,27 @@ def frage_llm(text, material, musik):
         {"role": "user", "content": f"Material: {json.dumps(material, ensure_ascii=False)[:6000]}\nMusik: {musik}\nAuftrag: {text}"}]))
 
 
-HANDFEST = ("untertitel", "musik_db", "originalton_db", "teilpegel", "dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "logo", "logo_ecke", "titel_groesse", "titel_lage", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
+HANDFEST = ("untertitel", "musik_db", "originalton_db", "teilpegel", "dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "logo", "logo_ecke", "titel_groesse", "titel_lage", "stellen", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
+
+
+_LOOKWORT = r"\s+(?:(?:etwas|bisschen|viel|deutlich|bitte|ganz|in)\s+)*(?:heller|dunkler|wärmer|kälter|kühler|bunter|blasser|schwarz-?\s?wei(?:ß|ss)|sepia)\s*$"
+
+
+def look_an_stelle(t):
+    """'am Anfang heller', 'am Ende die Maschine in schwarzweiß' -> ([["anfang", "belichtung", .5]], Rest). Gilt nur für die erste oder letzte Szene."""
+    aus, stuecke = [], re.split(r"(\s*[,.;!?\n]\s*|\s+(?:und|dann)\s+(?=(?:am|zum|zu)\s))", t)
+    for i in range(0, len(stuecke), 2):
+        s = stuecke[i]
+        anf, end = re.search(vs._ANF, s, re.I), re.search(vs._END, s, re.I)
+        if bool(anf) == bool(end) or re.search(r"\b(?:nicht|kein\w*|ohne|weniger|wieder|weg|raus|alles)\b", s, re.I):
+            continue
+        f, rest = ef.im_text(ef.FILTER, re.sub(rf"(?:\b(?:am|zu|zum|im|der|den|das|die)\s+)*(?:{vs._ANF}|{vs._END})", " ", s, flags=re.I))
+        motiv = vs._motiv(rest)
+        if not f or motiv and not re.search(_LOOKWORT, s, re.I):          # "am Ende das Haus im Korn" ist ein Bild
+            continue
+        aus += [["anfang" if anf else "ende", x, .3 if re.search(r"\b(?:bisschen|etwas|leicht)\b", s, re.I) else .5] for x in f]
+        stuecke[i] = re.sub(_LOOKWORT, "", s, flags=re.I) if motiv else " "
+    return aus, "".join(stuecke) if aus else t
 
 
 def stelle_schild(a, w):
@@ -703,6 +724,8 @@ def ergaenze(a, text, lieder=()):
     for k in HANDFEST:
         if a[k] == LEER[k] and r[k] != LEER[k]:
             a[k] = r[k]
+    if r["stellen"]:            # "am Ende schwarzweiß" meint nicht das ganze Video
+        a["filter"] = [f for f in a["filter"] if f[0] in {x[0] for x in r["filter"]} or f[0] not in {x[1] for x in r["stellen"]}]
     if r["format"] and fo.verhaeltnis(text)[:2] != (None, None):         # "4:5 für Instagram": die Zahl gilt, nicht das Wort
         a["format"] = r["format"]
     a["fps"] = r["fps"] or a["fps"]

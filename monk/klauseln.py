@@ -669,4 +669,5 @@ def stil_und_motiv(x):
             e["szene_wo"].append((x["wo"], x["suche"]))
             if x.get("effekt"):
                 e["effekt"].append((1 if x["wo"] == "anfang" else -1, x["effekt"]))
+        e["filter"] += [(1 if wo == "anfang" else -1, n, v) for wo, n, v in a["stellen"]]       # "am Ende die Maschine in schwarzweiß"
         return True

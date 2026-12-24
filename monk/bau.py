@@ -316,6 +316,10 @@ def mach(a):
     plan["hinweise"] = probleme + hinweise + plan["hinweise"]
     if f and not m["takt_sicher"]:
         plan["hinweise"].append("Kein klarer Takt in der Musik, schneide auf ein festes Raster.")
+    for wo, n, v in au["stellen"]:
+        s = plan["plaetze"][0 if wo == "anfang" else -1]
+        s["filter"] = filter_dazu(s.get("filter"), n, v)
+    au["stellen"] = []
     if hasattr(a, "uebernimm"):         # Neubau nach einer Änderung: gute Szenen behalten
         a.uebernimm(plan, clips, m, augen)
     if p.bilder() and not any(c.info.get("foto") for c in clips):

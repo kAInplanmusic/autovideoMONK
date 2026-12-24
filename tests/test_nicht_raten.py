@@ -399,3 +399,32 @@ def test_kein_falscher_grund_bei_ganzen_szenen(text):
 @pytest.mark.parametrize("text", ["Szene 1%0 raus", "Szene 2%2 raus"])
 def test_getippte_prozentzeichen_sind_kein_muster(text):
     assert not vs.aenderung(text, (), 8)["jede"] and vs.aenderung(text, (), 8)["raus"] in ([], [int(text[6])])
+
+
+# --- D6: Farbe nur an einer Stelle, schon im ersten Auftrag ---------------------------------------------
+@pytest.mark.parametrize("text,stellen,szenen", [
+    ("am Anfang heller", [["anfang", "belichtung", .5]], []), ("am Ende etwas dunkler", [["ende", "dunkler", .3]], []),
+    ("am Ende schwarzweiß", [["ende", "schwarzweiss", .5]], []), ("am Anfang mit Korn", [["anfang", "korn", .5]], []),
+    ("am Anfang heller und am Ende dunkler", [["anfang", "belichtung", .5], ["ende", "dunkler", .5]], []),
+    ("am Anfang die Werkstatt in schwarzweiß", [["anfang", "schwarzweiss", .5]], [("anfang", "Werkstatt")]),
+    ("am Anfang der dunkle Wald", [], [("anfang", "dunkle Wald")]),
+])
+def test_farbe_an_einer_stelle_im_ersten_auftrag(text, stellen, szenen):
+    a = kern("30 Sekunden, " + text)
+    assert a.pop("stellen", []) == stellen and a == dict(dauer_s=30, szenen=szenen)
+
+
+def test_farbe_an_einer_stelle_faerbt_nur_diese_szene(ordner):
+    assert cli.main(["mach", str(ordner), "8 Sekunden, am Anfang heller, am Ende schwarzweiß", "--nur-plan"]) == 0
+    p = plan_von(ordner)
+    assert [s.get("filter") for s in p["plaetze"]] == [[["belichtung", .5]], *[None] * (len(p["plaetze"]) - 2), [["schwarzweiss", .5]]]
+    assert p["auftrag"]["filter"] == [] == p["auftrag"]["stellen"]
+    # überlebt den Neubau, und "am Ende die blaue Fläche in schwarzweiß" gilt auch als Änderung nur dort
+    cli.main(["aendere", str(ordner), "hochkant", "--vorschau"])
+    assert plan_von(ordner)["plaetze"][0]["filter"] == [["belichtung", .5]]
+    assert aend("am Ende die blaue Tür in schwarzweiß", 9) == dict(szene_wo=[("ende", "blaue Tür")], filter=[(-1, "schwarzweiss", .5)])
+
+
+def test_sprachmodell_faerbt_nicht_das_ganze_video():
+    a = auftrag.ergaenze({**auftrag.LEER, "filter": [["schwarzweiss", .5], ["korn", .3]]}, "30 Sekunden mit Korn, am Ende schwarzweiß")
+    assert a["filter"] == [["korn", .3]] and a["stellen"] == [["ende", "schwarzweiss", .5]]

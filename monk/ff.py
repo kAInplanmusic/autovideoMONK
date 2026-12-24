@@ -125,10 +125,19 @@ class Restzeit:
             self.melde(f"  {was}, {self.text()}")
 
 
+def _auskunft(*frage):
+    """Was dieses FFmpeg kann, Zeile für Zeile. Bricht es mitten in der Liste ab, wird noch einmal gefragt. Halbe Antworten gelten nie: Die Aufrufer merken sich das Ergebnis."""
+    for _ in range(2):
+        r = lauf(["ffmpeg", "-hide_banner", *frage], text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.splitlines()
+    raise MonkFehler("FFmpeg antwortet nicht. Bitte noch einmal versuchen, sonst hilft: monk doktor")
+
+
 @functools.lru_cache(maxsize=None)
 def filter_da(name):
-    r = lauf(["ffmpeg", "-hide_banner", "-filters"], text=True)
-    return any(z.split()[1:2] == [name] for z in r.stdout.splitlines())
+    zeilen = _auskunft("-filters")
+    return any(z.split()[1:2] == [name] for z in zeilen)
 
 
 def hdr_filter(info):
@@ -141,30 +150,27 @@ def hdr_filter(info):
 
 @functools.lru_cache(maxsize=None)
 def option_da(filter, option):
-    r = lauf(["ffmpeg", "-hide_banner", "-h", f"filter={filter}"], text=True)
-    return any(z.split()[:1] == [option] for z in r.stdout.splitlines())
+    zeilen = _auskunft("-h", f"filter={filter}")
+    return any(z.split()[:1] == [option] for z in zeilen)
 
 
 @functools.lru_cache(maxsize=None)
 def xfades():
-    r = lauf(["ffmpeg", "-hide_banner", "-h", "filter=xfade"], text=True)
-    return frozenset(z.split()[0] for z in r.stdout.splitlines() if len(z.split()) > 1 and z.startswith("     "))
+    zeilen = _auskunft("-h", "filter=xfade")
+    return frozenset(z.split()[0] for z in zeilen if len(z.split()) > 1 and z.startswith("     "))
 
 
 @functools.lru_cache(maxsize=None)
 def kodierer(name):
-    r = lauf(["ffmpeg", "-hide_banner", "-encoders"], text=True)
-    return any(z.split()[1:2] == [name] for z in r.stdout.splitlines())
+    zeilen = _auskunft("-encoders")
+    return any(z.split()[1:2] == [name] for z in zeilen)
 
 
 @functools.lru_cache(maxsize=None)
 def entpacker():
     """Namen aller Codecs, die dieses FFmpeg lesen kann"""
-    r = lauf(["ffmpeg", "-hide_banner", "-codecs"], text=True)
-    namen = frozenset(z.split()[1] for z in r.stdout.splitlines() if len(z.split()) > 2 and len(z.split()[0]) == 6 and z.split()[0][0] == "D")
-    if not namen:       # als Fehler gemeldet, nicht gemerkt: Der nächste Versuch fragt neu
-        raise MonkFehler("FFmpeg antwortet nicht. Bitte noch einmal versuchen, sonst hilft: monk doktor")
-    return namen
+    zeilen = _auskunft("-codecs")
+    return frozenset(z.split()[1] for z in zeilen if len(z.split()) > 2 and len(z.split()[0]) == 6 and z.split()[0][0] == "D")
 
 
 @functools.lru_cache(maxsize=None)
