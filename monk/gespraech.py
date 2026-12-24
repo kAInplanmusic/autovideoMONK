@@ -528,6 +528,7 @@ class Gespraech:
             self.au["unklar"] = [x for x in self.au["unklar"] if x in neu["unklar"] or not absage(x)]
         self.au["fest"] = sorted({*self.au["fest"], *fest})
         self.wunsch.append(text)
+        at.merke_unverstanden(neu["unklar"])
         for x in neu["unklar"]:
             self.sage((absage(x) or f"{zitat(x)} kann ich so nicht umsetzen, den Rest nehme ich") + ".")
         return klar or json.dumps(self.au, sort_keys=True) != vorher
@@ -1083,6 +1084,7 @@ class Gespraech:
         """Eine Änderung. Unklares wird genau einmal nachgefragt, erst danach wird gebaut."""
         e = vs.aenderung(text, self._lieder(), len(self.plan["plaetze"]))
         teile = list(e["klar"])
+        at.merke_unverstanden(e["offen"])
         for s in e["offen"]:
             t = self._unklar(s, e["rat"][s])
             if t:

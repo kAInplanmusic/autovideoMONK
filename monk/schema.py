@@ -1,0 +1,118 @@
+"""Was im Auftrag und im Schnittplan steht. Beide sind einfache Wörterbücher (JSON), hier sind ihre Felder beschrieben.
+
+Zeiten in Sekunden stehen in Feldern mit _s, alles andere auf der Zeitleiste zählt Bilder (Plan.fps je Sekunde).
+Wer ein Feld dazutut, beschreibt es hier: Die Tests lesen jeden Plan mit abweichung() und scheitern an Unbekanntem.
+"""
+from typing import TypedDict
+
+Filter = list          # [Name, Stärke 0 bis 1], Namen siehe effekte.FILTER
+
+
+class Merkmal(TypedDict):
+    """Auswahl nach Zeit, Ort, Farbe oder Eigenschaft, siehe bibliothek.deute"""
+    art: str            # zeit, tageszeit, ort, farbe, eigenschaft
+    wert: str           # "Stuttgart", "wochentag:samstag", "2026-12-01..2026-12-24", "mit ton"
+
+
+class Wunsch(TypedDict, total=False):
+    """Ein Bildwunsch im Auftrag"""
+    wo: str             # anfang, mitte, ende, ueberall
+    suche: str          # "Drehbank"
+    effekt: str
+    geprueft: bool      # nur im Gespräch: liegt sicher im Material
+
+
+class _Immer(TypedDict):
+    dauer_s: float | None
+    format: str | None              # "16:9", siehe formate.MASSE. None: passend zum Material
+    fps: int | None                 # None: passend zum Material
+    aufloesung: int | None          # 1080 oder 2160
+    ausgabe: str | None             # Qualität des fertigen Videos, siehe auftrag.AUSGABE
+    szenen: list[Wunsch]
+    meiden: list[str]               # Motive, die nicht vorkommen sollen
+    nur: list[Merkmal]
+    ohne: list[Merkmal]
+    fotos: bool                     # auch Fotos als kurze Clips
+    takes: bool                     # gleiche Aufnahmen dürfen nebeneinander
+    chronologisch: bool
+    wackeln_ok: bool
+    tempo: float                    # 0.3 sehr ruhig, 1 normal, 2.5 sehr schnell
+    tempo_anfang: float             # Faktor nur für diesen Teil
+    tempo_ende: float
+    titel: str | None
+    abspann: str | None
+    stil: str | None                # effekte.STIL
+    regie: str | None               # effekte.REGIE
+    filter: list[Filter]
+    farbangleich: bool
+    balken: float | None            # Seitenverhältnis der schwarzen Balken, 2.39
+    uebergang: str                  # effekte.UEBERGANG oder "schnitt"
+    effekte: list[dict]             # {"wo", "name"}: Szeneneffekte ohne Bildwunsch
+    schnittart: str | None          # match, smash, jump, parallel, bewegung
+    tonschnitt: str | None          # J- und L-Cut
+    ein_take: bool
+    hook: bool                      # das stärkste Bild zuerst
+    stille: bool                    # kurze Stille vor dem Höhepunkt
+    musik: str | None               # Dateiname, mehrere mit " + ", oder "alle"
+    ohne_musik: bool
+    originalton: bool
+    stimme_klar: bool
+    untertitel: bool
+    sprecher: str | None            # Datei mit gesprochenem Text
+    musik_db: float
+    originalton_db: float
+    teilpegel: dict[str, float]     # "musik_db@ende": -6, nur für den Anfang oder das Ende
+    fest: list[str]                 # ausdrücklich gewünscht, auch wenn es der Standard ist
+    unklar: list[str]               # Worte, die nicht umgesetzt sind
+    schon: list[str]                # Hinweise auf das, was monk ohnehin tut
+
+
+class Auftrag(_Immer, total=False):
+    """Was der Nutzer will. Die Vorgaben stehen in auftrag.LEER, die folgenden Felder kommen erst beim Bauen dazu"""
+    musik_ab: float | None          # fester Einstieg in die Musik in Sekunden
+    lut: str                        # Datei mit Farbtabelle im Projektordner
+
+
+class Platz(TypedDict, total=False):
+    """Eine Szene auf der Zeitleiste"""
+    nr: int
+    von: int                        # erstes Bild
+    bis: int                        # erstes Bild danach, gleich "von" der nächsten Szene
+    stufe: str                      # Musik an dieser Stelle: ruhig, mittel, laut
+    quelle: str                     # Datei, vom Projektordner aus
+    ab_s: float                     # Beginn in der Datei
+    suche: str | None               # der Wunsch dahinter
+    grund: str                      # warum diese Stelle, für Menschen
+    uebergang: str                  # Übergang in diese Szene hinein
+    effekt: str | None              # effekte.SZENENEFFEKT
+    filter: list[Filter]            # nur für diese Szene, dazu kommen die des Auftrags
+    originalton: bool
+    ausschnitt: float               # Lage des Bildausschnitts, 0 links oder oben, .5 Mitte, 1 rechts oder unten
+    korrektur: list[float]          # Farbangleich: Helligkeit, Rot, Grün, Blau
+    fest: bool                      # von Hand gewählt oder festgehalten, monk tauscht sie nicht von selbst
+
+
+class Plan(TypedDict, total=False):
+    """plan_v001.json. Eine neue Fassung ist eine neue Datei, alte werden nie geändert (Ausnahme: „fest“ und die Ausgabe)."""
+    schema: str                     # "autovideomonk/1"
+    version: int
+    text: str                       # der Satz des Nutzers
+    auftrag: Auftrag
+    format: str
+    fps: int
+    groesse: list[int]              # Breite, Höhe
+    bilder: int                     # Länge in Bildern
+    musik: dict                     # datei, folge (mehrere Songs), ab_s, bpm, takt_sicher
+    plaetze: list[Platz]
+    stille: list[int] | None        # [von, bis] in Bildern: kurz ohne Musik vor dem Höhepunkt
+    gesperrt: list[dict]            # {"quelle", "ab_s", "dauer_s"}: schon abgelehnte Stellen
+    umbau: list[str]                # was sich an Reihenfolge und Längen geändert hat, für den Bericht
+    hinweise: list[str]
+    erfahrung: dict                 # was das Gedächtnis dazu beigetragen hat, siehe gedaechtnis.py
+
+
+def abweichung(plan):
+    """Felder, die hier nicht beschrieben sind. Leer heißt: alles bekannt."""
+    aus = [f"Plan: {k}" for k in plan.keys() - Plan.__annotations__.keys()]
+    aus += [f"Auftrag: {k}" for k in (plan.get("auftrag") or {}).keys() - Auftrag.__annotations__.keys()]
+    return sorted({*aus, *(f"Szene: {k}" for s in plan.get("plaetze") or [] for k in s.keys() - Platz.__annotations__.keys())})

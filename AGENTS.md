@@ -18,6 +18,7 @@
 | `auftrag.py`, `verstehen.py`, `klauseln.py` | Sprache verstehen. In `klauseln.py` steht je Änderungswunsch eine kleine Regel |
 | `fassung.py`, `laenge.py` | Was sich von Fassung zu Fassung ändert, einzelne Szenen verschieben, kürzen, ersetzen |
 | `material.py`, `sehen.py`, `bibliothek.py`, `wissen.py` | Sichten, Bildinhalt, Zeit, Ort, Farbe, Beschreibungen |
+| `schema.py` | Alle Felder von Auftrag und Schnittplan mit Erklärung. Neue Felder gehören hier hinein |
 | `projekt.py`, `eckdaten.py` | Ordner, Sperre, sicheres Schreiben, Fingerabdruck der Dateien |
 | `musik.py`, `plan.py`, `effekte.py`, `formate.py` | Takt, Szenenwahl, Looks, Bildformat und Bildrate |
 | `gestaltung.py`, `titel.py` | Feste Werte für alles Sichtbare, Titel und Abspann |

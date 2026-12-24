@@ -18,6 +18,37 @@ LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.
         "aufloesung": None, "fps": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; fps: Bilder je Sekunde, None = passend zum Material; musik: Name, mehrere mit " + " oder "alle"
         "nur": [], "ohne": [], "fotos": False, "takes": False,       # nur, ohne: Listen von {"art", "wert"}, siehe bibliothek.deute; takes: gleiche Aufnahmen dürfen nebeneinander
         "fest": [], "unklar": [], "schon": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind; schon: Hinweise auf das, was monk ohnehin tut
+
+
+def _saetze_datei():
+    return einstellungsdatei().with_name("unverstanden.txt")
+
+
+def merke_unverstanden(saetze):
+    """Was monk nicht versteht, in eine Liste auf diesem Rechner schreiben. Daraus werden neue Regeln und Tests. Geht nie ins Netz."""
+    f = _saetze_datei()
+    try:
+        alt = f.read_text(encoding="utf-8", errors="replace").splitlines() if f.exists() else []
+        neu = [x for x in dict.fromkeys(" ".join(s.split())[:200] for s in saetze) if x and x not in alt]
+        if neu:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            tmp = f.with_name(f"{f.name}.{os.getpid()}")
+            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as d:
+                d.write("\n".join([*alt, *neu][-500:]) + "\n")
+            os.replace(tmp, f)
+    except OSError:
+        pass            # die Liste ist nur eine Hilfe, sie darf nie stören
+
+
+def unverstanden():
+    f = _saetze_datei()
+    return f.read_text(encoding="utf-8", errors="replace").splitlines() if f.exists() else []
+
+
+def vergiss_unverstanden():
+    _saetze_datei().unlink(missing_ok=True)
+
+
 WO = ("anfang", "mitte", "ende", "ueberall")
 FUELL = set("""mach mache mir bitte ein eine einen einer eines das der die den dem des daraus aus und dann danach mit von vom zum zur für über
 video videos clip clips film musikvideo filmchen lang langes langer länge sekunden sekunde minuten minute sek min kurzes kurz kurzen schönes schön cooles cool

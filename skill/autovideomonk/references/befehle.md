@@ -37,6 +37,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 | `monk mitschreiben ORDNER` | Sprache zu Text (KI-Server) |
 | `monk shotlist ORDNER "..."` | welche Bilder noch fehlen |
 | `monk sichern KARTE ZIEL`, `monk archiv ORDNER ZIEL` | geprüft kopieren |
+| `monk saetze` | was monk nicht verstanden hat, nur auf diesem Rechner, `--loeschen` leert die Liste |
 | `monk messbild ORDNER --szene 5` | Farben und Helligkeit messen |
 
 ## Aufräumen

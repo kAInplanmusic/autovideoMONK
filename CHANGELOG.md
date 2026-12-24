@@ -10,6 +10,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - Formate 4:5, 21:9 und 4:3, dazu 24, 25, 30, 50 und 60 Bilder je Sekunde
 - „Musik am Ende leiser“, „am Anfang ohne Musik“
 - „Kein Obst mehr“, „ohne Stuttgart“: monk findet die Szenen selbst und tauscht nur sie
+- `monk saetze` zeigt, was monk nicht verstanden hat. Die Liste bleibt auf dem Rechner
 - Handyseite: Dateien, Fassungen und Projekte löschen, umbenennen, Uploads abbrechen, Fotos ansehen, Format wählen
 - `monk doktor` prüft FFmpeg, Grafikchip, freien Platz und den KI-Server
 

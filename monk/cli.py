@@ -85,6 +85,19 @@ def gedaechtnis(a):
     return 0
 
 
+def saetze(a):
+    from . import auftrag
+    liste = auftrag.unverstanden()
+    if a.loeschen:
+        auftrag.vergiss_unverstanden()
+        print(f"{len(liste)} Sätze gelöscht." if liste else "Die Liste ist schon leer.")
+        return 0
+    print("\n".join(liste) or "Bisher habe ich alles verstanden.")
+    if liste:
+        print("\nDie Liste liegt nur auf diesem Rechner. Leeren: monk saetze --loeschen")
+    return 0
+
+
 def blick(a):
     from . import material
     from .projekt import Projekt
@@ -531,6 +544,8 @@ def parser():
     x.add_argument("--loesche", type=int, metavar="NR", help="eine Bewertung, Korrektur oder ein Vorbild löschen")
     x.add_argument("--annehmen", type=int, metavar="NR", help="Regelvorschlag annehmen")
     x.add_argument("--vergiss-regel", type=int, metavar="NR", help="Regel löschen")
+    x = neu("saetze", saetze, "Zeigen, welche Sätze monk nicht verstanden hat")
+    x.add_argument("--loeschen", action="store_true", help="Liste leeren")
     x = neu("katalog", katalog, "Nachschlagen: Begriffe, Filter, Effekte, Stile und was davon ausführbar ist")
     x.add_argument("begriff", nargs="*")
     x = neu("lerne", lerne, "Im Schnittprogramm korrigierte Timeline auswerten")

@@ -298,3 +298,23 @@ def test_clip_mit_nummer_wird_gefunden():
     g = lambda t: [n for n, ja in zip(namen, Auswahl._genau(t, namen)) if ja]
     namen = ["clip_7", "clip_77", "sub/clip 177", "Video77", "Auto 77", "77"]
     assert g("77") == ["clip_77", "Video77"] and g("clip_7") == ["clip_7"] and g("5") == []
+
+
+def test_jedes_feld_ist_beschrieben():
+    from monk import auftrag, schema
+    assert set(auftrag.LEER) == schema.Auftrag.__required_keys__
+    assert schema.abweichung({"auftrag": {"quatsch": 1}, "plaetze": [{"nr": 1, "neu": 2}], "x": 3}) == ["Auftrag: quatsch", "Plan: x", "Szene: neu"]
+
+
+def test_unverstandene_saetze_werden_gesammelt(ordner, capsys, monkeypatch, tmp_path):
+    from monk import auftrag, cli
+    monkeypatch.setenv("MONK_EINSTELLUNGEN", str(tmp_path / "e" / "einstellungen.env"))
+    assert cli.main(["saetze"]) == 0 and "alles verstanden" in capsys.readouterr().out
+    cli.main(["mach", str(ordner), "8 Sekunden, Szene 2 raus", "--nur-plan"])
+    for _ in range(2):
+        assert cli.main(["aendere", str(ordner), "mach es knuspriger", "--vorschau"]) == 2
+    assert auftrag.unverstanden() == ["Szene 2 raus", "mach es knuspriger"]
+    f = tmp_path / "e" / "unverstanden.txt"
+    assert f.stat().st_mode & 0o077 == 0 and not list(f.parent.glob(f"{f.name}.*"))         # keine Zwischendatei bleibt liegen
+    capsys.readouterr()
+    assert cli.main(["saetze", "--loeschen"]) == 0 and "2 Sätze" in capsys.readouterr().out and not f.exists()

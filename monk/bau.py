@@ -229,6 +229,8 @@ def mach(a):
     tags = material.etiketten(clips, augen)
     material.speichere_uebersicht(p, clips, tags)
     au, wer = (fertig[0], "aus dem Gespräch") if fertig else auftrag.verstehe(text, tags, [f.name for f in p.musik()], melde)
+    if not fertig:
+        auftrag.merke_unverstanden(au["unklar"])
     if a.dauer:
         au["dauer_s"] = a.dauer
     if a.format:
@@ -527,8 +529,9 @@ class _Aenderung:
 
     def rueckmeldung(self):
         """Sagt, was monk nicht verstanden hat. False, wenn es nichts zu tun gibt."""
-        from . import verstehen as vs
+        from . import auftrag, verstehen as vs
         a, e = self.a, self.e
+        auftrag.merke_unverstanden(e["offen"])
         for s in e["offen"]:
             grund, x, y = e["rat"][s]
             print(f"Das habe ich nicht verstanden und nicht geändert: „{vs.lesbar(s)}“." if not grund else grund, f"Meinst du „{x}“ oder „{y}“?")

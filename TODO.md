@@ -63,7 +63,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 
 - [ ] **C1. Vier Dateien sind zu groß.** `gespraech.py` (1351 Zeilen), `app.py` (1244), `cli.py` (1176), `verstehen.py` (1045). Am schwersten wiegen drei Funktionen: `verstehen._klausel` mit rund 290 Zeilen und 95 Verzweigungen, `cli.aendere` mit 68 und `auftrag.regeln` mit 44. Vorschlag für `_klausel`: eine Liste kleiner Regeln, jede mit Namen, Muster und eigenem Test. Dann sieht man, welche Regel gegriffen hat. Aufwand groß, aber der größte Gewinn für alle Punkte A6 bis A15. **Teilweise erledigt:** Das Sprachverstehen für Änderungen besteht jetzt aus über 40 kleinen Regeln in `klauseln.py`, `MONK_DEBUG=1` zeigt, welche gegriffen hat. Verglichen mit vorher an 6746 Sätzen: anders sind nur die gewollten zu Musik und Ton am Anfang oder Ende. Aus `cli.py` und `app.py` sind `bau.py` und `ablage.py` herausgelöst. Offen sind `auftrag.regeln` und `gespraech.py`.
 - [x] **C2. Fachlogik aus `cli.py` herausholen.** Das Gespräch holt sich interne Teile aus `cli` (`gespraech.py:857`), und die Handyseite tauscht dort eine Funktion im laufenden Betrieb aus (`app.py:640`). Besser: ein Modul mit „neu bauen“, „ändern“ und „fertig rechnen“, das alle drei Oberflächen benutzen. Aufwand mittel. **Erledigt:** Neu ist `monk/bau.py`. Befehle, Gespräch und Handyseite rufen genau dieselben Funktionen auf. `aendere` besteht jetzt aus zwölf benannten Schritten.
-- [ ] **C3. Schnittplan und Auftrag festschreiben.** Beides sind lose Wörterbücher, die Felder stehen nirgends beschrieben. Vorschlag: `dataclass` oder `TypedDict` und eine kurze Beschreibung. Aufwand mittel.
+- [x] **C3. Schnittplan und Auftrag festschreiben.** Beides sind lose Wörterbücher, die Felder stehen nirgends beschrieben. Vorschlag: `dataclass` oder `TypedDict` und eine kurze Beschreibung. Aufwand mittel. **Erledigt:** `monk/schema.py` beschreibt jedes Feld. Die Tests prüfen jeden gelesenen Plan dagegen.
 - [x] **C4. Doppeltes zusammenlegen:** Pfad der Einstellungen (mindestens 4 Stellen), Einstellungen schreiben (2), Tonspur wählen (2), HDR umrechnen (2), Fehlertexte bei voller Platte (3), Fingerabdruck einer Datei (2), Frage „Hat diese Szene Originalton?“ (7). **Erledigt:** Jede dieser Fragen wird nur noch an einer Stelle beantwortet.
 - [ ] **C5. Zwei Lernsysteme nebeneinander.** `regel.py` lernt aus korrigierten Timelines, `gedaechtnis.py` aus Noten. Beide verändern das Tempo. Zusammenführen oder klar festlegen, wer gewinnt.
 - [x] **C6. Unbenutztes entfernen:** `auftrag._sekunden`, `gestaltung.form_von`, `gestaltung.ACHTUNG`, der doppelte Import in `material.py:18`. **Erledigt.**
@@ -101,7 +101,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung würde ich dort vorziehen:
 
 1. ~~„Kein Obst mehr“ nach der Vorschau, „Ohne Stuttgart“ und „keine Gesichter mehr“.~~ **Erledigt.** Ist das Motiv in keiner Szene sicher zu sehen, sagt monk das und fragt nach der Nummer.
-2. Unverstandene Sätze sammeln, denn das füttert E2 von selbst.
+2. ~~Unverstandene Sätze sammeln, denn das füttert E2 von selbst.~~ **Erledigt:** `monk saetze`, die Liste bleibt auf dem Rechner.
 3. Export mit Zeitlupe, Originalton, Übergängen und Titeln. Heute kommen nur Bildspur und Musik im Schnittprogramm an.
 
 ## Was gut ist und so bleiben soll
@@ -114,9 +114,9 @@ Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung
 
 ## Vorschlag für die Reihenfolge
 
-1. Wegplan: unverstandene Sätze sammeln, Export mit Zeitlupe, Ton und Titeln.
+1. Wegplan: Export mit Zeitlupe, Ton und Titeln.
 2. D5 (Logo, Schrift), Rest von D6.
-3. C1 Rest und C3, bevor viel Neues ins Sprachverstehen kommt. C10 nebenbei.
+3. C1 Rest, bevor viel Neues ins Sprachverstehen kommt. C10 nebenbei.
 4. B14: Ursache des wackligen Tests finden.
 
 **Das musst du entscheiden:** C5 (wer gewinnt beim Tempo), C8 (`labor/` behalten?), C9 (alte Zweige löschen), D9 (Mac und Windows), E7 (Lizenz).

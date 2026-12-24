@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import numpy as np
 
+from monk import schema
 from monk.projekt import Projekt
 
 FARBEN = {"rot": "0xC02020", "gruen": "0x20A020", "blau": "0x2030C0", "gelb": "0xC0B020"}
@@ -36,7 +37,9 @@ def bilder(video, b=16, h=9):
 
 
 def plan_von(o):
-    return Projekt(o).plan_laden()
+    p = Projekt(o).plan_laden()
+    assert not schema.abweichung(p), schema.abweichung(p)
+    return p
 
 
 def _llm(antwort, status=200):

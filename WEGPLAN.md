@@ -73,10 +73,10 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 - [ ] `monk looks`: alle Looks als Streifen auf deinem Material, Wahl nach Augenschein
 - [x] „Musik leiser“, „Originalton lauter“
 - [ ] „Warum diese Szene?“
-- [ ] Unverstandene Sätze lokal sammeln und daraus Tests machen
+- [x] Unverstandene Sätze lokal sammeln (`monk saetze`). Daraus Tests machen, sobald welche da sind
 - [ ] Volle Größe behält die Nummer der Vorschau
 - [x] Wählen, was beim fertigen Video zählt: Qualität, ausgewogen, klein, schnell
-- [ ] Eckdaten der Clips zwischenspeichern (spart Zeit bei hunderten Clips)
+- [x] Eckdaten der Clips zwischenspeichern (spart Zeit bei hunderten Clips)
 - [ ] Vom Handy schon verlangsamt gespeicherte Clips erkennen
 
 ## Etappe 5: Messen und verfeinern
