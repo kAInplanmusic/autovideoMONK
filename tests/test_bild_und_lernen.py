@@ -7,7 +7,7 @@ import sys
 import numpy as np
 import pytest
 from PIL import Image
-from test_monk import bilder, ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import bilder, ff, plan_von
 
 from monk import cli, effekte as ef, gedaechtnis as gd, gestaltung as g, titel
 

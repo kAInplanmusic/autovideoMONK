@@ -50,7 +50,7 @@ FILTER = {
     "farbsaum": (["chromatic aberration", "chromatische aberration", "farbsaum", "rgb-versatz"], lambda v: f"rgbashift=rh={-round(_k(v, 1, 11))}:bh={round(_k(v, 1, 11))}"),
     "objektiv": (["lens distortion", "linsenverzerrung", "tonnenverzerrung"], lambda v: f"lenscorrection=k1={_k(v, 0, -.32)}:k2=0:i=bilinear"),
     "entflackern": (["deflicker", "entflackern", "flackern entfernen"], lambda v: f"deflicker=size={round(_k(v, 3, 15))}:mode=pm"),
-    "dunst_weg": (["dehaze", "dunst entfernen", "nebel entfernen"], lambda v: f"colorlevels=" + ":".join(f"{c}imin={_k(v, 0, .14)}" for c in "rgb") + f",unsharp=13:13:{_k(v, .1, .8)}:5:5:0,vibrance=intensity={_k(v, 0, .35)}"),
+    "dunst_weg": (["dehaze", "dunst entfernen", "nebel entfernen"], lambda v: "colorlevels=" + ":".join(f"{c}imin={_k(v, 0, .14)}" for c in "rgb") + f",unsharp=13:13:{_k(v, .1, .8)}:5:5:0,vibrance=intensity={_k(v, 0, .35)}"),
     "duoton": (["duotone", "duotone/gradient map", "gradient map", "duoton", "verlaufsumsetzung"], lambda v: "hue=s=0,format=gbrp,curves=r='0/0.1 0.5/0.75 1/1':g='0/0.05 0.5/0.25 1/0.87':b='0/0.35 0.5/0.45 1/0.55',format=yuv420p"),
     # Filmmaterial und Kameras, angenähert mit eigenen Kurven
     "film_portraet": (["porträtkurve", "warmes negativ"], _film((.045, .27, .545, .785, .97), (.04, .26, .515, .76, .965), (.05, .25, .475, .715, .93), .92)),

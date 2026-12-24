@@ -9,9 +9,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
-from test_monk import bilder, ff, klick, plan_von, sauber  # noqa: F401
+from hilfen import bilder, ff, klick, plan_von
 
-from monk import MonkFehler, auftrag, bibliothek as bib, cli, ff as mff, material, musik, plan as pl, rendern
+from monk import auftrag, bibliothek as bib, cli, ff as mff, material, musik, plan as pl, rendern
 from monk.ff import sonde
 from monk.projekt import Projekt
 
@@ -481,9 +481,8 @@ def test_auswahl_nach_der_vorschau_aendern():
 def test_neue_auswahl_wirft_nur_unpassendes_raus():
     """Früher setzte der Neubau alle alten Szenen wieder ein, "nur vom Sonntag" blieb wirkungslos."""
     import datetime as dt
-    from types import SimpleNamespace as N
     import numpy as np
-    from monk import fassung, material
+    from monk import material
     from monk.auftrag import LEER
 
     def clip(name, tag):

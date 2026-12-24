@@ -6,7 +6,7 @@ import subprocess
 
 import numpy as np
 import pytest
-from test_monk import FARBEN, bilder, ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import bilder, ff, klick, plan_von
 
 from monk import MonkFehler, cli, effekte as ef, material, musik, plan as pl, rendern
 from monk.ff import Restzeit, sonde

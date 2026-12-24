@@ -56,7 +56,7 @@ def lies(pfad):
 def verhalten(w, cuts, ab):
     """Was wurde in jeder Pause wirklich gemacht? None = stehen gelassen."""
     for i, b, a, k in pausen(w, ab):
-        m, fb, fa = (a+b)/2*FPS, b*FPS, a*FPS
+        fb, fa = b*FPS, a*FPS
         # Schnitt = benachbarte Clips, deren Luecke in dieser Pause liegt
         s = next(((x[1], y[0]) for x, y in zip(cuts, cuts[1:]) if x[1] < y[0] and x[1] >= fb-3 and y[0] <= fa+3), None)
         yield i, k, None if s is None else (s[0]-fb, fa-s[1])

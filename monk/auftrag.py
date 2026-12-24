@@ -377,7 +377,7 @@ def regeln(text, lieder=()):
     if x := bib.falsches_datum(t):
         a["unklar"].append(x)
         t = re.sub(rf"(?:\b(?:nur|alles|clips|videos?|aufnahmen|bilder|material|vom|von|am|ab|bis|zum|den|dem|seit)\s+)*{re.escape(x)}", " , ", t, flags=re.I)
-    t = re.sub(rf"(?:\b(?:die|der|den|bitte)\s+)*\bszenen?\s+\d+\b[^,.;!?\n]*?\b(?:raus\w*|weg\w*|\w*tausch\w*|ersetz\w*|lösch\w*|entfern\w*|länger|kürzer|heller|dunkler)\b",        # das geht erst, wenn es Szenen gibt
+    t = re.sub(r"(?:\b(?:die|der|den|bitte)\s+)*\bszenen?\s+\d+\b[^,.;!?\n]*?\b(?:raus\w*|weg\w*|\w*tausch\w*|ersetz\w*|lösch\w*|entfern\w*|länger|kürzer|heller|dunkler)\b",        # das geht erst, wenn es Szenen gibt
                lambda m: a["unklar"].append(m[0].strip()) or " , ", t, flags=re.I)
     rate = fo.bildrate(t)           # vor Länge und Bildwünschen, sonst wird aus "60 fps" ein Bild und aus "4:5 - 30 Sekunden" ein Bereich
     form = fo.verhaeltnis(rate.rest)

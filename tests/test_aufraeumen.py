@@ -5,7 +5,7 @@ import sys
 import time
 
 import pytest
-from test_monk import ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import plan_von
 
 from monk import MonkFehler, app as ap, cli
 from monk.projekt import Projekt, sperre

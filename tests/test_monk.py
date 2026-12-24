@@ -1,62 +1,14 @@
 """Läuft ohne Bildmodell und ohne Netz, mit künstlich erzeugtem Material."""
 import json
 import subprocess
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import numpy as np
 import pytest
 
-from monk import MonkFehler, auftrag, cli, material, musik, plan as pl, regel, rendern, timeline
+from hilfen import FARBEN, _llm, bilder, ff, klick, plan_von
+
+from monk import auftrag, cli, material, musik, plan as pl, regel, rendern, timeline
 from monk.projekt import Projekt
-
-FARBEN = {"rot": "0xC02020", "gruen": "0x20A020", "blau": "0x2030C0", "gelb": "0xC0B020"}
-
-
-def ff(*a):
-    subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, a)], check=True)
-
-
-def klick(pfad, bpm=120, dauer=30):
-    sr = 22050
-    x = np.zeros(int(dauer * sr), np.float32)
-    for k, t in enumerate(np.arange(.25, dauer - .1, 60 / bpm)):
-        n = np.arange(int(.05 * sr)) / sr
-        s = np.exp(-n * 60) * (np.sin(2 * np.pi * (70 if k % 4 == 0 else 900) * n)) * (1 if k % 4 == 0 else .5)
-        x[int(t * sr):int(t * sr) + len(s)] += s.astype(np.float32)
-    ff_in = pfad.with_suffix(".raw")
-    x.tofile(ff_in)
-    ff("-f", "f32le", "-ar", sr, "-ac", 1, "-i", ff_in, pfad)
-    ff_in.unlink()
-
-
-@pytest.fixture(autouse=True)
-def sauber(monkeypatch, tmp_path):
-    monkeypatch.setenv("MONK_OHNE_BILDMODELL", "1")
-    monkeypatch.setenv("MONK_REGEL", str(tmp_path / "regel" / "regel.json"))
-    monkeypatch.setenv("MONK_EINSTELLUNGEN", str(tmp_path / "gibtsnicht.env"))
-    monkeypatch.setenv("MONK_GEDAECHTNIS", str(tmp_path / "regel" / "gedaechtnis.json"))
-    monkeypatch.delenv("MONK_LLM_URL", raising=False)
-
-
-@pytest.fixture
-def ordner(tmp_path):
-    o = tmp_path / "Mein Dreh ä'ö"          # Leerzeichen, Umlaute, Apostroph
-    (o / "Clips").mkdir(parents=True)
-    for i, (n, f) in enumerate(FARBEN.items()):
-        fps = [25, 30, "30000/1001", 60][i]
-        ff("-f", "lavfi", "-i", f"color={f}:s=320x180:r={fps}:d=14,noise=alls=12:allf=t", "-c:v", "libx264", "-preset", "ultrafast", o / "Clips" / f"{n} {i}.mp4")
-    klick(o / "lied.wav")
-    return o
-
-
-def bilder(video, b=16, h=9):
-    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"scale={b}:{h}:flags=area", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
-    return np.frombuffer(r, np.uint8).reshape(-1, h, b, 3)
-
-
-def plan_von(o):
-    return Projekt(o).plan_laden()
 
 
 def farbe(rgb):
@@ -199,7 +151,7 @@ def test_aendern(ordner, capsys):
 
 def test_geaenderter_plan_wird_geprueft(ordner):
     cli.main(["mach", str(ordner), "8 Sekunden", "--nur-plan"])
-    p, pr = plan_von(ordner), Projekt(ordner)
+    p = plan_von(ordner)
     p["plaetze"][1]["von"] += 3
     f = ordner / "von_hand.json"
     f.write_text(json.dumps(p))
@@ -251,23 +203,6 @@ def test_auftrag_verstehen(text, soll):
     a = auftrag.regeln(text)
     a["szenen"] = [(s["wo"], s["suche"]) for s in a["szenen"]]
     assert {k: a[k] for k in soll} == soll
-
-
-def _llm(antwort, status=200):
-    class H(BaseHTTPRequestHandler):
-        anfragen = []
-
-        def do_POST(self):
-            H.anfragen.append((self.path, self.headers.get("Authorization"), json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
-            self.send_response(status)
-            self.end_headers()
-            self.wfile.write(json.dumps({"choices": [{"message": {"content": antwort}}]}).encode())
-
-        def log_message(self, *a):
-            pass
-    s = HTTPServer(("127.0.0.1", 0), H)
-    threading.Thread(target=s.serve_forever, daemon=True).start()
-    return s, H
 
 
 def test_sprachmodell(monkeypatch):

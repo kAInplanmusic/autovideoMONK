@@ -5,7 +5,6 @@ Auftrag: was vor dem ersten Video gesagt wird. Änderung: was nach der Vorschau 
 import datetime as dt
 
 import pytest
-from test_monk import sauber  # noqa: F401
 
 from monk import auftrag, bibliothek as bib, gedaechtnis as gd, verstehen as vs
 
@@ -79,7 +78,7 @@ def test_aenderung(satz, soll):
     e = vs.aenderung(satz, [], 9)
     e["filter"] = [(n, f) for n, f, _ in e["filter"]]
     assert {k: e[k] for k in soll} == soll
-    for grund, x, y in e["rat"].values():           # Vorschläge müssen selbst verständlich sein
+    for _grund, x, y in e["rat"].values():           # Vorschläge müssen selbst verständlich sein
         for v in (x, y):
             assert v in vs.NEUTRAL or not vs.aenderung(v, [], 9)["offen"], v
 

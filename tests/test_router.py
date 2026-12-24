@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 import pytest
 from PIL import Image
-from test_monk import ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import ff, plan_von
 
 from monk import MonkFehler, auftrag, cli, router, wissen, zwischen
 from monk.cli import deute_aenderung

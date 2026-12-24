@@ -1,7 +1,7 @@
 """Lernt das Gedächtnis wirklich? Geprüft mit simulierten Nutzern, deren Geschmack es nicht kennt."""
 import numpy as np
 import pytest
-from test_monk import ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import ff, klick, plan_von
 
 from monk import cli, gedaechtnis as gd
 

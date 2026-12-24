@@ -8,25 +8,33 @@ version = "0.1.0"
 description = "Ordner mit Videos und Musik + ein Satz = fertiges Video. Läuft lokal."
 readme = "README.md"
 requires-python = ">=3.10"
+# Nach oben begrenzt: Ein großer Versionssprung eines Pakets soll keine frische Installation brechen. Erst mit den Tests anheben.
 dependencies = [
-  "numpy>=1.26",
-  "scenedetect>=0.6.4",
-  "opencv-python>=4.9",
-  "av>=12",
-  "pillow-heif>=0.18",
-  "librosa>=0.10.2",
-  "onnxruntime>=1.18",
-  "sentencepiece>=0.2",
-  "huggingface_hub>=0.24",
-  "pillow>=10.1",
-  "opentimelineio>=0.17",
-  "OpenTimelineIO-Plugins>=0.17",
+  "numpy>=1.26,<3",
+  "scenedetect>=0.6.4,<0.8",
+  "opencv-python>=4.9,<6",
+  "av>=12,<20",
+  "pillow-heif>=0.18,<2",
+  "librosa>=0.10.2,<2",
+  "onnxruntime>=1.18,<2",
+  "sentencepiece>=0.2,<0.3",
+  "huggingface_hub>=0.24,<3",
+  "pillow>=10.1,<14",
+  "opentimelineio>=0.17,<0.19",
+  "OpenTimelineIO-Plugins>=0.17,<0.19",
 ]
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["pytest>=8", "pytest-xdist>=3.5", "ruff>=0.6"]
 [project.scripts]
 monk = "monk.cli:main"
 [tool.setuptools]
 packages = ["monk"]
 [tool.setuptools.package-data]
 monk = ["katalog.txt", "app.html", "orte.tsv.xz", "ORTE_QUELLE.txt"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+[tool.ruff]
+target-version = "py310"
+[tool.ruff.lint]
+select = ["E9", "F", "B006", "B007"]

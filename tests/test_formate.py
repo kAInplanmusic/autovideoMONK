@@ -1,7 +1,6 @@
 """Bildformate und Bildrate: im Satz, als Schalter, nach der Vorschau, beim Rendern, in der Oberfläche."""
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -11,7 +10,7 @@ import pytest
 from monk import auftrag, cli, fassung, gedaechtnis as gd, gestaltung as g, plan as pl, pruefen, titel, verstehen as vs, wissen
 from monk.ff import sonde
 from monk.projekt import Projekt
-from tests.test_monk import bilder, ff, klick, ordner, plan_von, sauber  # noqa: F401  Fixtures
+from hilfen import bilder, ff, klick, plan_von
 
 NEU = {"4:5": (1080, 1350), "21:9": (1920, 822), "4:3": (1440, 1080)}
 
@@ -146,7 +145,7 @@ def test_masse_sind_gerade_und_stimmen():
 def test_titel_passt_in_jedes_format(fmt, text):
     b, h = pl.masse(fmt)
     p = {"bilder": 300, "fps": 25, "groesse": [b, h], "auftrag": {"titel": text, "abspann": "Danke", "stil": None}}
-    for rolle, bild, x, y, *_ in titel.schilder(p, b, h):
+    for _rolle, bild, x, y, *_ in titel.schilder(p, b, h):
         x0, y0, x1, y1 = bild.getbbox()
         assert 0 <= x + x0 and x + x1 <= b and 0 <= y + y0 and y + y1 <= h
         frei = g.FREI_HOCH if fmt == "9:16" else g.FREI_SONST       # nur Reels haben Knöpfe über dem Bild
@@ -175,7 +174,6 @@ def test_gedaechtnis_kennt_alle_formate():
 
 
 def test_untertitel_bleiben_im_bild(tmp_path):
-    from monk.projekt import Projekt
     t = "Wir haben wochenlang gemeinsam mit unserem Nachbarn am großen Holzrahmen gearbeitet"
     from types import SimpleNamespace as N
     for fmt in pl.MASSE:

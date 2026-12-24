@@ -459,7 +459,7 @@ def musik(text, lieder=()):
     m = re.search(rf"\b(?:ohne|keine?n?)\s+(?:(?:jegliche|irgendeine|irgendwelche|eine)\s+)?(?:hintergrund)?{_LIED}\b|\b(?:die\s+)?musik\s+(?:bitte\s+|ganz\s+|soll\s+|kann\s+|muss\s+)?(?:weg|raus|aus)\b(?!\s+dem)|\bmusik\s+brauch\w*(?:\s+\w+)?\s+nicht|\bnur\s+(?:mit\s+)?(?:(?:den|dem)\s+)?(?:originalton|o-ton)\b", t, re.I)
     if m:
         return None, True, t[:m.start()] + (" originalton " if re.search(r"o-ton|originalton", m[0], re.I) else " , ") + t[m.end():]
-    m = re.search(rf"\b(?:mit\s+)?alle[nr]?\s+(?:(?:meine[nr]?|die|den|der)\s+)?(?:songs?|lieder[n]?|musikstücke[n]?|tracks?|musikdateien)\b(?:\s+(?:hintereinander|nacheinander|der reihe nach))?|\b(?:die\s+)?ganze\s+musik\b", t, re.I)
+    m = re.search(r"\b(?:mit\s+)?alle[nr]?\s+(?:(?:meine[nr]?|die|den|der)\s+)?(?:songs?|lieder[n]?|musikstücke[n]?|tracks?|musikdateien)\b(?:\s+(?:hintereinander|nacheinander|der reihe nach))?|\b(?:die\s+)?ganze\s+musik\b", t, re.I)
     if m and not verneint(t, m.start()):
         return "alle", False, t[:m.start()] + " , " + t[m.end():]
     m = re.search(rf"\bandere[nrs]?\s+{_LIED}\b|\b(?:nächste[nrs]?|neue[nrs]?)\s+(?:song|lied|musik)\b|\b{_LIED}\s+(?:wechseln|austauschen|tauschen|ändern|gefällt\s+mir\s+nicht|passt\s+nicht)\b", t, re.I)
@@ -482,7 +482,7 @@ def musik(text, lieder=()):
         or re.search(rf"\b(?:mit|nimm|nehme?|spiel|zu)\s+(?:(?:als\s+)?musik|(?:dem|den|das)\s+(?:song|lied|track)|musik\s+von|(?:song|lied))\s+(?:von\s+)?([^,;.!?\n]+?){_SCHNITT}", t, re.I) \
         or re.search(rf"(?:^|[,;.!?\n]|\bund\b)\s*(?:(?:die|bitte)\s+)*musik\s+von\s+([^,;.!?\n]+?){_SCHNITT}", t, re.I) \
         or re.search(rf"\b(?:den|der|das)\s+(?:song|lied)\s+von\s+([^,;.!?\n]+?){_SCHNITT}", t, re.I) \
-        or re.search(rf"\b(?:die\s+)?(?:musik|der\s+song|das\s+lied)\s+soll\s+([^,;.!?\n]+?)\s+sein\b", t, re.I)
+        or re.search(r"\b(?:die\s+)?(?:musik|der\s+song|das\s+lied)\s+soll\s+([^,;.!?\n]+?)\s+sein\b", t, re.I)
     if m:
         n = _liedname(m[1])
         if len(n) >= 2 and not re.match(r"(?:im|in|aus|von|am|an|auf|zu|und|die|das|der|unter|leiser|lauter|passend|dazu|leise|laut|hinterlegt|\w+en\s+(?:die|der|das|ich|wir))\b", n, re.I):
@@ -549,7 +549,7 @@ SCHRIFTWUNSCH = re.compile(rf"(?:\b(?:mit|die|den|der|das|dem|in|eine[rnm]?|mach
                            rf"|{_SCHRIFTDING}(?:\s+{_ZWISCHEN}){{0,7}}\s+{_GESTALT}"
                            rf"|\b(?:andere\s+|neue\s+)?schrift(?:art|größe|grösse|farbe)\b(?:\s+[\w-]+){{0,3}}?"
                            rf"){_SCHLUSSWORT}{_SATZENDE}", re.I)
-_FREMDSPRACHE = re.compile(rf"\b(?:mit\s+)?(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\w*\s+untertiteln?\b|\buntertiteln?\s+(?:bitte\s+)?(?:auf|in)\s+(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\b", re.I)
+_FREMDSPRACHE = re.compile(r"\b(?:mit\s+)?(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\w*\s+untertiteln?\b|\buntertiteln?\s+(?:bitte\s+)?(?:auf|in)\s+(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\b", re.I)
 
 
 SCHRIFT_FEST = "Größe, Farbe und Platz der Schrift kann ich nicht einstellen, das wähle ich passend zum Bild."
@@ -1260,7 +1260,7 @@ def _alle_paar(s, e, lieder, anzahl):
     """'Szene 2%2 raus' (jede zweite). Mit anzahl für alle Szenen bis zum Ende eingetragen, sonst nur gemerkt. Rückgabe wie bei _klausel."""
     import copy
     m = re.search(JEDE, s, re.I)
-    von, schritt, k = int(m[1]), int(m[2]), s.lower()
+    von, schritt = int(m[1]), int(m[2])
     name = _jede_text(von, schritt)
     tausch, raus = f"{name} austauschen", f"{name} raus"
     if re.search(rf"{JEDE}|{NR}", s[:m.start()] + " " + s[m.end():], re.I):

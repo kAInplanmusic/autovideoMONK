@@ -3,7 +3,7 @@ import json
 import re
 
 import pytest
-from test_monk import _llm, ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import plan_von
 
 from monk import cli, gedaechtnis as gd
 from monk.cli import deute_aenderung

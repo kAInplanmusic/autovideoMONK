@@ -1,14 +1,11 @@
 """Fehler aus der großen Durchsicht: erst nachgestellt, dann behoben."""
 import json
 import os
-import shutil
-import threading
 import time
 import types
 
 import pytest
-from test_app import haupt, web  # noqa: F401
-from test_monk import ff, ordner, sauber  # noqa: F401
+from hilfen import ff
 
 from monk import MonkFehler, bibliothek as bib, cli, eckdaten, ff as f, gedaechtnis as gd, material, plan as pl, router, urteil, wissen
 from monk.projekt import Projekt, sperre

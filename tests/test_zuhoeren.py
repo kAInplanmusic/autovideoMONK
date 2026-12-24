@@ -4,7 +4,7 @@ import re
 
 import pytest
 from test_gespraech import folge, ohne_bildschirm, spiele as _spiele  # noqa: F401
-from test_monk import ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import ff, klick, plan_von
 
 from monk import MonkFehler, cli, gedaechtnis as gd
 from monk.projekt import Projekt

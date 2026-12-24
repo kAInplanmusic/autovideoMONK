@@ -3,7 +3,7 @@ import json
 import os
 
 import pytest
-from test_monk import klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import plan_von
 from test_zuhoeren import START, bilder_von, nur_plan, ohne_bildschirm, spiele  # noqa: F401
 
 from monk import auftrag, cli, verstehen as vs

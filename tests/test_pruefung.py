@@ -129,7 +129,7 @@ def reise(tmp_path, monkeypatch):
     """Zwei Clips vom Samstag, zwei vom Sonntag, ein Foto, ein kurzer und ein langer Song"""
     from PIL import Image
     from test_bibliothek import clip
-    from test_monk import klick
+    from hilfen import klick
 
     from monk import MonkFehler, cli
     from monk.plan import pruefe

@@ -4,74 +4,15 @@ import json
 import os
 import re
 import stat
-import threading
 import time
 from urllib.parse import urlencode
 
 import pytest
-from test_monk import ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import ff, plan_von
+
 
 from monk import app as ap, cli
 from monk.gespraech import Direkt, Gespraech
-
-
-class Browser:
-    def __init__(self, port):
-        self.port, self.keks, self.wirt = port, None, f"127.0.0.1:{port}"
-
-    def __call__(self, art, weg, d=None, roh=None, **kopf):
-        v = http.client.HTTPConnection("127.0.0.1", self.port, timeout=90)
-        k = {"Host": self.wirt, **({"Cookie": "monk=" + self.keks} if self.keks else {}), **({"Origin": f"http://{self.wirt}"} if art in ("POST", "PUT") else {})}
-        if d is not None:
-            roh, k["Content-Type"] = json.dumps(d).encode(), "application/json"
-        k = {a: b for a, b in {**k, **{a.replace("_", "-"): b for a, b in kopf.items()}}.items() if b is not None}
-        v.putrequest(art, weg, skip_host=True, skip_accept_encoding=True)
-        for a, b in {**k, **({"Content-Length": len(roh)} if roh is not None else {})}.items():
-            v.putheader(a, b)
-        v.endheaders(roh)
-        r = v.getresponse()
-        inhalt = r.read() if "event-stream" not in (r.getheader("Content-Type") or "") else b""
-        v.close()
-        return r.status, dict(r.getheaders()), inhalt
-
-    def json(self, *a, **k):
-        s, _, b = self(*a, **k)
-        return s, json.loads(b)
-
-    def anmelden(self, code):
-        s, k, b = self("POST", "/api/anmelden", {"code": code})
-        if s == 200:
-            self.keks = re.match(r"monk=([^;]+)", k["Set-Cookie"])[1]
-        return s, k, json.loads(b)
-
-
-@pytest.fixture
-def haupt(tmp_path, monkeypatch):
-    for k in ("MONK_APP_CODE", "MONK_APP_GEHEIM"):
-        monkeypatch.setenv(k, "")           # merkt sich monkeypatch, damit der Test nichts zurücklässt
-        monkeypatch.delenv(k)
-    h = tmp_path / "projekte"
-    h.mkdir()
-    return h
-
-
-@pytest.fixture
-def web(haupt):
-    a = ap.App(haupt, ap.Zugang(), ohne_modell=True)
-    s = ap.server(a, "127.0.0.1", 0)
-    threading.Thread(target=s.serve_forever, daemon=True).start()
-    b = Browser(s.server_address[1])
-    b.app = a
-    yield b
-    s.shutdown()
-    a.ende()
-    s.server_close()
-
-
-@pytest.fixture
-def drin(web):
-    assert web.anmelden(web.app.zugang.code)[0] == 200
-    return web
 
 
 def test_ohne_anmeldung_geht_nichts(web):

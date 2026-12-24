@@ -46,7 +46,7 @@ def _alle(p, liste):
 
 def _reste(p):
     """Die Handyseite rechnet und empfängt ohne Sperre. Was gerade erst angefasst wurde, kann noch in Arbeit sein."""
-    aus = _alle(p, RESTE) + [f for f in _finde(p, "cache/spiel", rf"tmp_[\w.]+") if _alter(f) > STUNDE]
+    aus = _alle(p, RESTE) + [f for f in _finde(p, "cache/spiel", r"tmp_[\w.]+") if _alter(f) > STUNDE]
     uploads = _finde(p, "hochladen", rf"{H}{{24}}\.(?:teil|json|json\.tmp)")
     frisch = {f.name[:24] for f in uploads if _alter(f) <= 14 * TAG}         # so lange lässt sich ein Upload fortsetzen
     return aus + [f for f in uploads if f.name[:24] not in frisch]

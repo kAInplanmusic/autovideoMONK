@@ -588,7 +588,7 @@ def _umgestellt(t, heute=None):
         return f" ohne {m[1]}" if f and not rest else m[0]
     t = re.sub(rf"\b(?:(?:nimm|zeig|verwende|benutze?)\s+)?(?:bitte\s+)?(?:alles|alle(?:\s+{_NOMEN})?)\s+(?:(?:nehmen|verwenden|benutzen|bitte|rein)\s*)*,?\s*(?:außer|ausser|bis\s+auf)\s+({_FEST})(?=[,.;!?\n]|\s*$)", wenn, t, flags=re.I)
     t = re.sub(rf"\b((?:aus|vom|von|am|im)\s+{_FEST})\s+(?:bitte\s+)?nichts\b", wenn, t, flags=re.I)
-    t = re.sub(rf"\b((?:alles|alle|nur)\b[^,.;!?\n]*?\baus\s+[^,.;!?\n]+?)\s+(?:außer|ausser)\s+(?:aus\s+)?(?=(\w[^,.;!?\n]*))", lambda m: f"{m[1]} , ohne aus " if deute("aus " + m[2], heute, streng=True)[0] else m[0], t, flags=re.I)
+    t = re.sub(r"\b((?:alles|alle|nur)\b[^,.;!?\n]*?\baus\s+[^,.;!?\n]+?)\s+(?:außer|ausser)\s+(?:aus\s+)?(?=(\w[^,.;!?\n]*))", lambda m: f"{m[1]} , ohne aus " if deute("aus " + m[2], heute, streng=True)[0] else m[0], t, flags=re.I)
     t = re.sub(rf"\bnur\s+(?:die\s+)?({_NOMEN})\s+(mit\s+[^,.;!?\n]+?)\s+((?:vom|von|aus)\s+{_FEST})(?=[,.;!?\n]|\s*$)", lambda m: f"nur {m[1]} {m[3]} {m[2]}" if (f := deute(m[3], heute, streng=True))[0] and not f[1] else m[0], t, flags=re.I)
     return re.sub(rf"(?:\b(?:schmeiß|wirf|nimm|lass|hau|lösch)\w*\s+)?(?:bitte\s+)?\b(?:alles|alle|die)(?:\s+{_NOMEN})?\s+((?:vom|von|aus|am|im)\s+{_FEST})\s+(?:(?:bitte|wieder)\s+)*(?:raus|weg)\w*\b", wenn, t, flags=re.I)
 
@@ -613,7 +613,7 @@ def wuensche(t, heute=None, ersatz=None):
     ersatz: Funktion, die für jede Fundstelle einen Platzhalter liefert, damit sie beim Zerlegen des Satzes ganz bleibt"""
     nur, ohne = [], []
     t = _umgestellt(t, heute)
-    ende = rf"(?=[,.;!?\n]|\s+(?:aber|dann|danach|sondern|hochkant(?!e)|querformat|mit\s+(?!ton)|am\s+(?:anfang|ende|schluss)|zum\s+schluss|\d+\s*(?:sek|min)|ohne|kein\w*|und\s+(?:am\s+(?:anfang|ende)|dann|mit|zum|ohne|kein))\b|\s*$)"
+    ende = r"(?=[,.;!?\n]|\s+(?:aber|dann|danach|sondern|hochkant(?!e)|querformat|mit\s+(?!ton)|am\s+(?:anfang|ende|schluss)|zum\s+schluss|\d+\s*(?:sek|min)|ohne|kein\w*|und\s+(?:am\s+(?:anfang|ende)|dann|mit|zum|ohne|kein))\b|\s*$)"
 
     def region(m, kopf=None):
         kopf, x, dahinter = (kopf or m[1]).lower(), m[2], ""
