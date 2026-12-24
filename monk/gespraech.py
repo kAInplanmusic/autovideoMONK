@@ -502,6 +502,8 @@ class Gespraech:
         neu = at.regeln(text, self._lieder())
         vorher = json.dumps(self.au, sort_keys=True)
         klar = any(v != at.LEER[k] for k, v in neu.items() if k != "unklar")
+        for x in neu.pop("schon"):
+            self.sage(x)
         fest = neu.pop("fest")
         for s in neu.pop("szenen"):
             # "am Ende lieber die Flaschen" ersetzt das bisherige Ende
@@ -682,7 +684,8 @@ class Gespraech:
         """Bildinhalt aus einer Antwort. "wie im Kino" ist keiner, das wird als Wunsch fürs ganze Video genommen."""
         e = vs.aenderung(t, self._lieder())
         if vs.verstanden(e) and not (e["offen"] or e["weg"] or e["tausche"] or e["platz"] or e["behalten"] or e["effekt"] or e["szene_wo"] or e["neu"]) and self._andere_antwort(t):
-            self.sage(f"{zitat(t)} merke ich mir fürs ganze Video.")
+            if not e["schon"]:
+                self.sage(f"{zitat(t)} merke ich mir fürs ganze Video.")
             return None
         a = at.regeln(t)
         if a["szenen"]:
@@ -736,7 +739,9 @@ class Gespraech:
             return False
         themen = self._themen()[:5]
         t = self.frage(frage, themen, frei=True)
-        if t:
+        if t and wo == "ende" and vs.wahl(t, themen, False)[0] is None and (r := vs.schlussblende("am Ende " + t)):       # "ausblenden", "schwarz"
+            self.sage(r if isinstance(r, str) else r[0], "Das letzte Bild suche ich aus.")
+        elif t:
             mehr = vs.mehrere(t, themen) if wo == "mitte" else None
             teile = mehr or ([x.strip() for x in re.split(r",|\bdann\b|\bdanach\b", t) if len(x.strip()) >= 3] if wo == "mitte" else [t])
             da = False
@@ -855,8 +860,14 @@ class Gespraech:
     def _andere_antwort(self, t):
         """Korrektur vor dem Bauen: erst als Änderung lesen ("Titel weg", "kürzer"), sonst als Wunsch."""
         e, a = vs.aenderung(t, self._lieder()), self.au
+        if (e["jede"] or e["raus"] or e["laengen"] or e["schieben"]) and not e["offen"]:
+            self.sage("Einzelne Szenen kann ich erst ändern, wenn du die Vorschau gesehen hast.")
+            t = ", ".join(x for x in e["klar"] if not any(vs.aenderung(x)[k] for k in ("jede", "raus", "laengen", "schieben")))
+            return self._andere_antwort(t) if t else True
         if e["offen"] or e["weg"] or e["tausche"] or e["platz"] or e["effekt"] or any(n for n, *_ in e["filter"] + e["filter_weg"]) or e["uebergang"] and e["uebergang"][0] or not vs.verstanden(e) or e["szene_wo"]:
             return self._uebernimm(t)
+        for x in e["schon"]:
+            self.sage(x)
         from .cli import _filter_dazu, _filter_weg
         if e["laenge"]:
             art, x = e["laenge"]
@@ -1071,7 +1082,7 @@ class Gespraech:
 
     def _aendere(self, text, felder=None, setze=None):
         """Eine Änderung. Unklares wird genau einmal nachgefragt, erst danach wird gebaut."""
-        e = vs.aenderung(text, self._lieder())
+        e = vs.aenderung(text, self._lieder(), len(self.plan["plaetze"]))
         teile = list(e["klar"])
         for s in e["offen"]:
             t = self._unklar(s, e["rat"][s])

@@ -100,7 +100,7 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
         cv = clips[vor["quelle"]]
         vor_ab = vor["ab_s"] + (vor["bis"] - vor["von"]) / fps * ef.bedarf(vor.get("effekt"), cv.info["fps"], fps)
         vs = {x: vor.get(x) for x in ("korrektur", "filter")} | {"ausschnitt": vor.get("ausschnitt", .5), "effekt": None}
-        teile += [cv.name, cv.pfad.stat().st_size, vor_ab, k, art, json.dumps(vs, sort_keys=True)]
+        teile += [cv.name, cv.pfad.stat().st_size, cv.pfad.stat().st_mtime_ns // 2_000_000_000, vor_ab, k, art, json.dumps(vs, sort_keys=True)]
     ziel = projekt.pfad("cache", "szenen", hashlib.sha1("|".join(map(str, teile)).encode()).hexdigest()[:24] + ".mkv")
     if nur_name or ziel.exists() and ziel.stat().st_size:
         return ziel

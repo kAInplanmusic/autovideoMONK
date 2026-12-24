@@ -27,6 +27,15 @@ def ist_video(pfad):
                             or k[:3] == b"FLV" or k[:4] == b"\x1f\x07\x00\x3f" or k[0] == 0x47 and k[188:189] == b"G" and k[376:377] == b"G" or k[4] == 0x47 and k[196:197] == b"G" and k[388:389] == b"G")
 
 
+def gehoert_monk(eigen, pfad):
+    """Liegt pfad wirklich in monks eigenem Ordner, ohne Umweg über eine Verknüpfung oder ".."? Nur dann darf er gelöscht werden."""
+    try:
+        ort = eigen.parent.resolve() / eigen.name
+        return pfad.name != ".." and pfad.parent.resolve() == ort / pfad.parent.relative_to(eigen)
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
 @contextlib.contextmanager
 def sperre(ordner):
     """Zwei Läufe im selben Ordner würden sich die Fassungen überschreiben. Die Sperre endet auch bei Absturz von selbst."""
@@ -35,13 +44,14 @@ def sperre(ordner):
         yield
         return
     eigen.mkdir(exist_ok=True)
-    with open(eigen / ".sperre", "w") as f:
+    with open(eigen / ".sperre", "a") as f:
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise MonkFehler("In diesem Ordner arbeitet monk gerade schon. Bitte warten, bis der andere Lauf fertig ist.")
         for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz"), *eigen.glob("cache/fotos/tmp_*")]:
-            rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe
+            if gehoert_monk(eigen, rest):
+                rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe
         yield
 
 
@@ -142,8 +152,16 @@ class Projekt:
         return lies_json(p, "Schnittplan")
 
     def naechste_nummer(self):
-        alle = self.plaene()
-        return nummer(alle[-1]) + 1 if alle else 1
+        """Nummern gelöschter Fassungen kommen nie wieder, sonst passen Noten im Gedächtnis zum falschen Video."""
+        try:
+            weg = lies_json(self.eigen / "geloescht.json", "Liste")["hoechste"]
+        except (MonkFehler, KeyError):
+            weg = 0
+        return max([nummer(x) for x in self.plaene()] + [weg if type(weg) is int else 0]) + 1
+
+    def merke_geloescht(self, nr):
+        """Vor dem Löschen des Plans aufrufen"""
+        schreibe_json(self.pfad("geloescht.json"), {"hoechste": max(nr, self.naechste_nummer() - 1)})
 
     def plan_speichern(self, plan):
         plan["version"] = self.naechste_nummer()

@@ -423,7 +423,11 @@ _PEGEL = re.compile(r"(?:\b(?:die|den|das|der|mit|und|aber|mach\w*|kann|kannst|k
 
 
 TEILPEGEL = (r"\b(?:die\s+)?(?:musik|der\s+song|das\s+lied|originalton)\s+(?:(?:soll\w*|bitte|ist|kann|muss|wird)\s+)*(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\b[^,.;!?\n]*?\b(?:leiser|lauter|leise|laut)\b"
-             r"(?:\s+werden)?(?:\s+und\s+(?:dann|danach|später)\s+(?:wieder\s+)?(?:leiser|lauter|leise|laut)\b)?")
+             r"(?:\s+werden)?(?:\s+und\s+(?:dann|danach|später)\s+(?:wieder\s+)?(?:leiser|lauter|leise|laut)\b)?"
+             r"|\b(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\s+(?:(?:bitte|die|der|das|den|soll|etwas|bisschen|viel)\s+)*(?:musik|song|lied|originalton|ton)\s+(?:(?:soll|bitte|etwas|ein|bisschen|viel|deutlich)\s+)*(?:leiser|lauter|leise|laut|aus|weg|raus|stopp)\b(?:\s+(?:werden|sein|machen))?"
+             r"|\b(?:musik|song|lied|originalton|ton)\s+(?:bitte\s+|soll\s+)?(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\s+(?:bitte\s+)?(?:aus|weg|raus|stopp)\b"
+             r"|\b(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\s+(?:bitte\s+)?(?:ohne|keine?n?)\s+(?:musik|ton|originalton)\b"
+             r"|\b(?:ohne|keine?n?)\s+(?:musik|ton|originalton)\s+(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)(?=\s*(?:$|[,.;!?\n]))")
 
 
 def frage_heisst_bitte(t):
@@ -483,6 +487,101 @@ def musik(text, lieder=()):
     return None, None, t
 
 
+# --- Schluss und Schrift: was monk immer tut und was es nicht kann ---------------------------
+SCHLUSS = "Das mache ich immer: Am Ende wird das Bild schwarz und der Ton leise."
+_BLENDET = r"\b(?:aus|ab)(?:zu)?(?:blend|fad)\w*|\b(?:aus|ab)ge(?:blend|fad)et\w*|\bfade[ -]?out\w*|\baus(?:zu)?kling\w*|\bausgeklungen|\bausklang"
+_SCHWARZ = r"\b(?:ins?|im|zu|zum|nach|auf|über)\s+schwarze?[nms]?\b|\bschwarze[rnsm]?\s+(?:bild\w*|ende|schluss|abschluss)\b|\bschwarz\b|\bschwarzblenden?\b|\bdunkel\s+werden\b"
+_HART = r"\babrupt\w*|\bhart\w*|\bplötzlich\w*|\bschlagartig\w*"
+_AUF = r"\b(?:ein|auf)(?:zu)?(?:blend|fad)\w*|\b(?:ein|auf)ge(?:blend|fad)et\w*|\bfade[ -]?in\w*"
+_DABEI = set("es das die der den dem des ein eine einen einer eines soll sollen sollte wird werden würde lassen lass lasst mach mache machen alles ganz ganze ganzes ganzen bild bilder bildschirm video videos film films ton musik lied song originalton und mit dann "
+             "so schön ruhig sanft weich leise leiser leicht noch auch mal bitte einfach doch lieber man kann könnte könntest kannst du ich wir will möchte hätte gern gerne wäre gut ist sein komplett ins in im zu zum nach auf über am an gehen geht enden endet kommt kommen "
+             "schnitt schluss ende abschluss finale outro anfang beginn start aus vom von wieder erst bis hin langsam langsamer länger kürzer schneller lang schnell nicht kein keine keinen ohne".split())
+
+
+def bild_und_ton(t):
+    """'Bild und Ton am Ende ausblenden' ist ein einziger Wunsch"""
+    return re.sub(rf"\b(bild|video|ton|musik)\s+und\s+(?:(?:das|der|die|den)\s+)?(bild|ton|musik)\b(?=[^,.;!?\n]*(?:{_BLENDET}))", r"\1 \2", t, flags=re.I)
+
+
+def schlussblende(s):
+    """'am Ende ausblenden', 'am Ende abrupt', 'am Anfang einblenden': ein Satz, der das schon Eingebaute meint (Text), ein Wunsch, der nicht geht (Grund, A, B), sonst None. 'Am Ende schwarze Autos' ist ein Bild."""
+    k = re.sub(r"\b(?:szene ~1|(?:die|der|das)?\s*letzte[nsr]?\s+(?:szene|bild))\b", " am ende ", s.lower()) if re.search(_BLENDET, s, re.I) else s.lower()
+    ende, anfang = re.search(_END, k), re.search(_ANF, k)
+    if ende:
+        k = re.sub(r"\b(?:langsam|allmählich|immer|nach und nach) (?:leiser|dunkler)\b", "ausblenden", k)
+    blende, schwarz, hart, auf = re.search(_BLENDET, k), re.search(_SCHWARZ, k), re.search(_HART, k), re.search(_AUF, k)
+    weiss = re.search(r"\b(?:ins?\s+|nach\s+)?weiße?[ns]?\b|\bweißblende\b", k)
+    if not (blende or auf and (anfang or schwarz) or ende and (schwarz or hart or weiss and weiss[0].endswith("blende")) or anfang and schwarz):
+        return None
+    rest = k
+    for m in (_BLENDET, _SCHWARZ, _HART, _AUF, r"\bweißblende\b|\bweiße?[ns]?\b"):
+        rest = re.sub(m, " ", rest)
+    if [w for w in re.findall(r"\w+", re.sub(r"\d+(?:[.,]\d+)?|\bsekunden?\b", " ", rest)) if w not in _DABEI and zahl(w, True) is None]:
+        return None
+    if (auf or anfang) and not (ende and (schwarz or blende)):
+        return "Einblenden am Anfang kann ich nicht. Das Video fängt sofort an, nur am Ende wird es schwarz.", "Anfang ruhiger", "Szene 1 länger"
+    if hart and not blende and re.search(rf"\b{_NEG}\b", k):          # "am Ende nicht so abrupt"
+        return SCHLUSS
+    if hart or re.search(rf"\b{_NEG}\b", k):
+        return "Ein hartes Ende gibt es bei mir nicht: Am Schluss wird das Bild immer schwarz und der Ton leise.", "Ende schneller", "die letzte Szene kürzer"
+    if weiss:
+        return "Am Ende kann ich nur nach Schwarz ausblenden, nicht nach Weiß. Das mache ich immer.", "am Ende ausblenden", "Ende ruhiger"
+    if re.search(r"\d|\bsekunden?\b|\b(?:langsam\w*|länger|kürzer|schneller?|lang)\b", k):
+        return "Am Ende blende ich immer kurz aus. Wie lange das dauert, kann ich nicht einstellen.", "am Ende ausblenden", "die letzte Szene länger"
+    return SCHLUSS
+
+
+_SCHRIFTORT = r"(?:am\s+(?:anfang|ende|schluss|beginn)|zu\s+beginn|zum\s+schluss)"
+_SCHRIFTDING = r"\b(?:untertiteln?|titels?|überschrift|schriftzug|abspanns?|schrift|text)\b"
+_FARBE = r"(?:hell|dunkel)?(?:weiß|schwarz|rot|gelb|blau|grün|orange|pink|rosa|lila|violett|grau|braun|golden|türkis)(?:e[nrsm]?)?"
+_GESTALT = (rf"(?:{_FARBE}|(?:andere[nrsm]?|neue[nrsm]?)\s+(?:farbe|größe|stelle|position|schrift\w*)|(?:zu\s+)?(?:klein|groß|gross)(?:e[nrsm]?)?|klein(?:er|ere[nrsm]?)|größ(?:er|ere[nrsm]?)|riesig\w*|winzig\w*|fett\w*|dick\w*|dünn\w*|kursiv\w*|bunt\w*|farbig\w*|"
+            r"(?:(?:nach|weiter|ganz|mehr)\s+)*(?:oben|unten|links|rechts|höher|tiefer)|(?:in\s+(?:der|die)\s+)?mitte|mittig|zentriert|lesbar\w*|leserlich\w*|länger|kürzer|zu\s+(?:lang|kurz)|später|früher)\b")
+_ZWISCHEN = rf"(?:{_SCHRIFTORT}|bitte|soll\w*|muss|müssen|kann|können|könnte\w*|sind|ist|wäre\w*|mir|noch|etwas|ein|bisschen|viel|deutlich|ganz|sehr|lieber|besser|weiter|nicht|so|in|nach|mach\w*|mal|doch|auch|du)"
+_SCHLUSSWORT = r"(?:\s+(?:machen|sein|werden|haben|schreiben|setzen|zeigen|stehen|lassen|anzeigen|bitte|ändern|gemacht|geht))*"
+_SATZENDE = rf"(?=\s*(?:$|[,.;!?\n]|\d|(?:und|mit|ohne|hochkant|querformat|{_SCHRIFTORT})\b))"
+SCHRIFTWUNSCH = re.compile(rf"(?:\b(?:mit|die|den|der|das|dem|in|eine[rnm]?|mach\w*|etwas|ein|bisschen|viel|sehr|bitte)\s+)*(?:"
+                           rf"\b{_GESTALT}\s+{_SCHRIFTDING}(?:\s+{_SCHRIFTORT})?"
+                           rf"|{_SCHRIFTDING}(?:\s+{_ZWISCHEN}){{0,7}}\s+{_GESTALT}"
+                           rf"|\b(?:andere\s+|neue\s+)?schrift(?:art|größe|grösse|farbe)\b(?:\s+[\w-]+){{0,3}}?"
+                           rf"){_SCHLUSSWORT}{_SATZENDE}", re.I)
+_FREMDSPRACHE = re.compile(rf"\b(?:mit\s+)?(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\w*\s+untertiteln?\b|\buntertiteln?\s+(?:bitte\s+)?(?:auf|in)\s+(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\b", re.I)
+
+
+def schriftwunsch(s):
+    """'Untertitel gelb', 'Text am Anfang kleiner' -> (Grund, A, B), sonst None. 'Titel Blaue Stunde' ist ein Titel, 'gelbe Schrift an der Wand' ein Bild."""
+    from . import auftrag
+    leer = lambda m: not auftrag._kern(s[:m.start()] + " " + s[m.end():])
+    if (m := _FREMDSPRACHE.search(s)) and leer(m):
+        return "Ich kann nicht übersetzen. Untertitel gibt es nur in der Sprache, die gesprochen wird.", "mit Untertiteln", "ohne Untertitel"
+    if not (m := SCHRIFTWUNSCH.search(s)) or not leer(m):
+        return None
+    if re.search(r"untertitel", m[0], re.I):
+        return "Größe, Farbe und Platz der Untertitel kann ich nicht einstellen.", "mit Untertiteln", "ohne Untertitel"
+    grund = "Größe, Farbe und Platz der Schrift kann ich nicht einstellen, das wähle ich passend zum Bild."
+    if re.search(r"abspann", m[0], re.I):
+        return grund, "ohne Abspann", "Titel weg"
+    if f := re.fullmatch(rf"titel\s+({_FARBE})", s.strip(), re.I):
+        return grund + " Oder soll der Titel so heißen?", f"Titel „{f[1]}“", "Titel weg"
+    return grund, "ein anderer Titel", "Titel weg"
+
+
+_AN = r"an|ein|einschalten|einblenden|anzeigen|anschalten|zeigen|rein|dazu|drunter|drauf|drin|aktivieren|hinzufügen|einfügen|sprache|gesprochene\w*|originalton|ton|wieder|haben|machen"
+
+
+def untertitel(s):
+    """(True, False oder None, übriger Text). None: Es geht um Untertitel, aber ob an oder aus, ist nicht klar."""
+    m = re.search(r"(?:\b(?:mit|den|die|und|bitte)\s+)*\buntertiteln?\b", s, re.I)
+    rest, k = s[:m.start()] + " , " + s[m.end():], s.lower()
+    if re.search(r"\bnicht\s+(?:weg|raus|aus|entfern|lösch)", k):
+        return None, rest
+    weg = r"\b(?:ohne|keine?r?|weg\w*|raus\w*|aus|ausblend\w*|ausschalt\w*|abschalt\w*|entfern\w*|lösch\w*)\b|\bnicht\s+(?:mehr|nötig|anzeigen|einblenden|zeigen|haben)\b|\b(?:brauch\w*|will|möchte|mag)\b.*\bnicht\b"
+    if re.search(weg, k):
+        return False, " , ".join(re.split(weg, rest, flags=re.I))
+    from . import auftrag
+    ohne = re.sub(rf"\b(?:{_AN})\b", " ", rest, flags=re.I)
+    return True if re.search(r"\bmit\b", m[0], re.I) or not auftrag._kern(re.sub(r"[,.;:!?]", " ", ohne)) else None, rest
+
+
 # --- Änderungen nach der Vorschau --------------------------------------------------------
 NR = r"szene (~?\d+(?:\+~?\d+)*)"          # ~1 = letzte, ~2 = vorletzte
 
@@ -492,7 +591,54 @@ def _nummern(s):
     return [-int(n[1:]) if n[0] == "~" else int(n) for m in re.finditer(NR, s, re.I) for n in m[1].split("+")]
 
 
-def _szenen_einheitlich(t):
+JEDE = r"szene (\d+)%(\d+)(?:/(~?\d+(?:\+~?\d+)*))?"          # jede zweite: 2%2, alle ungeraden: 1%2, jede zweite außer Szene 4: 2%2/4
+_LISTE = r"~?\d+(?:(?:\+|\s*,\s*(?:und\s+)?|\s+und\s+)~?\d+(?![\w%+.]|\s*(?:sek|min)))*"
+_AUSSER = (r"\s*,?\s*(?:\b(?:aber|und|nur)\s+)*(?:\b(?:außer|ausser|bis\s+auf|nur\s+nicht|aber\s+nicht)\s+(?:die\s+|der\s+)?(?:szene\s+)?(?P<a>" + _LISTE + r")(?![\w%+])(?!\s*(?:sek|min))"
+           r"|\bszene\s+(?P<b>~?\d+(?:\+~?\d+)*)\s+(?:aber\s+|bitte\s+)?nicht(?=\s*(?:$|[,.;!?\n])))")
+
+
+def _jede_text(von, schritt):
+    """2, 2 -> 'jede zweite Szene'"""
+    if von != schritt:
+        return "alle ungeraden Szenen"
+    wort = next((w for w, n in ORDNUNG.items() if n == schritt and w not in ("siebent",)), None)
+    return f"jede {wort}e Szene" if wort else f"jede {schritt}. Szene"
+
+
+def _jede_einheitlich(t, ur):
+    """'jede zweite Szene', 'jeden 3. Clip', 'alle geraden Szenen' -> 'Szene 2%2'. Wie viele das sind, weiß erst der Schnittplan. ur merkt sich den Wortlaut."""
+    t = re.sub(r"(\d)%(?=\d)", r"\1 % ", t)          # die Schreibweise 2%2 gehört uns
+    bild = r"(?:szenen?|bild|clip|einstellung|aufnahme)"
+    n = rf"(?:{_ORD}|\d+(?:\.|-?te[nrs]?)?)"
+    tun = r"(?:raus\w*|weg\w*|austausch\w*|tausch\w*|ersetz\w*|lösch\w*|entfern\w*)"
+
+    def zahl_(w):
+        k = int(re.match(r"\d+", w)[0]) if w[0].isdigit() else ordnungszahl(w)
+        return k if k and k > 1 else None
+
+    def um(m, von=None, schritt=None):
+        schritt = schritt or zahl_(m[1])
+        if not schritt:
+            return m[0]
+        ur.setdefault(f"{von or schritt}%{schritt}", m[0])
+        return f"Szene \x02{von or schritt}%{schritt}"        # das Zeichen schützt vor den Regeln für einzelne Nummern
+    t = re.sub(rf"\bjede[nrsm]?\s+({n})\s+{bild}\b", um, t, flags=re.I)
+    t = re.sub(rf"\bjede[nrsm]?\s+({n})(?=\s+(?:bitte\s+|kann\s+|soll\s+)*{tun}\b)", um, t, flags=re.I)
+    return re.sub(r"\b(?:alle|die|jede)\s+(un)?gerade[n]?\s+(?:szenen?|bilder|clips|nummern)\b", lambda m: um(m, 1 if m[1] else 2, 2), t, flags=re.I)
+
+
+def _nimm_aus(t):
+    """'Szene 2 bis 6 raus außer 4', 'jede zweite Szene raus, aber Szene 4 nicht': Was ausgenommen ist, darf nicht mit weg."""
+    def um(m):
+        ohne = "+".join(re.findall(r"~?\d+", m["a"] or m["b"]))
+        if "%" in m["liste"]:
+            return f"{m['liste']}/{ohne}{m['tun']}"
+        alle, weg = m["liste"].split()[1].split("+"), ohne.split("+")
+        return f"Szene {'+'.join(x for x in alle if x not in weg)}{m['tun']}" if set(weg) < set(alle) else m[0]
+    return re.sub(rf"(?P<liste>\bszene (?:\d+%\d+|~?\d+(?:\+~?\d+)+))(?![\d%+/])(?P<tun>(?:(?!szene)[^,;.!?\n])*?){_AUSSER}", um, t, flags=re.I)
+
+
+def _szenen_einheitlich(t, ur=None):
     """'die Szenen drei bis fünf', 'die vierte Szene', '3-6 raus' -> 'szene 3+4+5 ...'"""
     z = r"(?:\d+|" + "|".join(sorted((w for w in [*map(str, _EINER), *_ZEHNER.values(), "eins", "zehn", "elf", "zwölf", "dreizehn", "vierzehn", "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn"]
                                       + [f"{e}und{w}" for w in _ZEHNER.values() for e in _EINER if e] if w and w != "ein"), key=len, reverse=True)) + r")(?![\wäöüß])"
@@ -509,6 +655,7 @@ def _szenen_einheitlich(t):
                 aus.append(n)
         return "Szene " + "+".join(map(zeichen, aus))
     bild = r"(?:szenen?|bild(?:er)?|clips?|einstellung(?:en)?|aufnahmen?)"
+    t = _jede_einheitlich(t, {} if ur is None else ur)
     t = re.sub(rf"\b(szenen?|nummern?|nr\.?|clips?)\s+(?:nummern?\s+|nr\.?\s*)?(?={z})", "Szene ", t, flags=re.I)
     t = re.sub(rf"\b(?:die|den|der)\s+(erst|letzt)en\s+(beiden|{z})(?:\s+{bild})?(?![\wäöüß])(?!\s*(?:sek|min))", lambda m: "Szene " + "+".join(
         zeichen(k) for k in ((lambda n: range(1, n + 1) if m[1].lower() == "erst" else range(-n, 0))(2 if m[2].lower() == "beiden" else vz(m[2])))), t, flags=re.I)
@@ -525,18 +672,29 @@ def _szenen_einheitlich(t):
     t = re.sub(rf"\bszene\s+({z}(?:\s*(?:,|\bund\b|&|\+|\bbis\b|-|–)\s*{z})*)(?!\s*(?:sek|min))", lambda m: liste(m[1], vz), t, flags=re.I)
     t = re.sub(rf"(^|[,.;!]\s*|\b(?:und|aber|die|der|das|nimm|nehme?|mach|schmeiß|wirf|hau|tausche?|lösche?)\s+)({z}(?:\s*(?:,|\bund\b|\bbis\b|-|–)\s*(?:die\s+)?{z})*)(?=\s+(?:kann\s+|soll\s+|muss\s+|bitte\s+)*(?:raus|weg|austausch\w*|rausnehmen|lösch\w*|entfern\w*)\b)",
                lambda m: re.sub(r"\b(?:die|der|das)\s+$", "", m[1], flags=re.I) + liste(m[2], vz), t, flags=re.I)
-    return t
+    def usw(m):             # "Szene 2, 4, 6 und so weiter"
+        n = [int(x) for x in m[1].split("+")]
+        s = n[1] - n[0]
+        if s < 2 or n[0] not in (s, s - 1) or s > 2 and n[0] != s or n != list(range(n[0], n[-1] + 1, s)):
+            return m[0]
+        ur.setdefault(f"{n[0]}%{s}", _jede_text(n[0], s))
+        return f"Szene {n[0]}%{s}"
+    ur = {} if ur is None else ur
+    t = re.sub(r"\bszene (\d+(?:\+\d+)+)\s*,?\s*(?:usw\b\.?|etc\b\.?|und\s+so\s+weiter\b)", usw, t, flags=re.I)
+    return _nimm_aus(t.replace("\x02", ""))
 
 
 _WEG = r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders|doof\w*|blöd\w*|schlecht\w*|hässlich\w*|doppelt\w*|unscharf\w*|verwackelt\w*|langweilig\w*|nervt|stört|schneid\w* raus|verschwinden)\b"
 _RAUS = r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich\w*|verschwinden)\b"        # entfernen, das Video wird kürzer
+_UNNOETIG = r"\b(?:brauch\w*|will|möchte|muss)\b[^,]*\bnicht\b(?! mehr so)|\bnicht\s+(?:gebraucht|nötig)|\b(?:unnötig|überflüssig)\b"
 _ANDERS = r"\b(?:austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders)\b"
 _LOBWORT = r"\b(?:behalt\w*|bleib\w*|lass\w*|gefällt|gut|super|toll|passt|schön|stark|klasse|perfekt|mag|geil|drin|liebe)\b"
 _HOCH = r"schneller|flotter|dynamischer|zackiger|knackiger|kürzere|mehr (?:tempo|schnitte|power|action|schwung)|zu (?:langsam|lahm|ruhig|träge)|lahm\b|langweilig|zieht sich|nicht so (?:langsam|lahm|ruhig|träge)"
 _RUNTER = r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele schnitte)|nicht (?:ganz )?(?:so|zu) (?:schnell|hektisch|wild)|hektisch"
 _ANF, _END = r"\b(?:anfang\w*|beginn|einstieg|intro|start)\b", r"\b(?:ende|schluss|finale|outro)\b"
 LEER = {"weg": [], "raus": [], "laengen": [], "schieben": [], "tausche": [], "platz": [], "behalten": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "pegel": None,
-        "uebergang": None, "effekt": [], "szene_wo": [], "laenge": None, "neu": False, "felder": {}, "offen": [], "rat": {}, "klar": []}
+        "uebergang": None, "effekt": [], "szene_wo": [], "laenge": None, "neu": False, "felder": {}, "jede": [], "schon": [], "offen": [], "rat": {}, "klar": []}
+# jede: Sätze wie "jede zweite Szene raus", solange die Szenenzahl nicht bekannt ist. schon: Hinweise auf das, was monk ohnehin tut
 NEUTRAL = ("eine Szene austauschen", "alles ruhiger")
 
 
@@ -583,9 +741,11 @@ def _rat(s):
         return None, "mit Untertiteln", "ohne Untertitel"
     if re.search(r"titel|schrift|\btext\b", k):
         gestalt = re.search(r"klein|groß|größ|gross|farbe|oben|unten|länger|kürzer|später|früher|schriftart|bunt|dick|dünn", k)
-        return "Größe und Platz der Schrift wähle ich passend zum Bild." if gestalt else None, "ein anderer Titel", "Titel weg"
+        return "Größe, Farbe und Platz der Schrift kann ich nicht einstellen, das wähle ich passend zum Bild." if gestalt else None, "ein anderer Titel", "Titel weg"
     if re.search(r"abspann", k):
         return None, "ohne Abspann", "Titel weg"
+    if re.search(_BLENDET, k):
+        return "Ausblenden kann ich nur am Ende des Videos. Das mache ich immer.", "Ende ruhiger", NEUTRAL[0]
     if re.search(r"hdr|\b8k\b", k):
         return "HDR und 8K kann ich nicht ausgeben.", "in 4K", "in Full HD"
     if re.search(r"hochkant|quer|format", k):
@@ -611,6 +771,8 @@ def _rat(s):
         return None, "kürzer", "länger"
     if re.search(r"tempo|schnell|langsam|hektisch|ruhig", k):
         return None, "alles schneller", "alles ruhiger"
+    if re.search(_RAUS, k) and not re.search(rf"\b(?:{_SZENENWORT}|damit|alles?)\b", k) and _motiv(re.sub(_RAUS, " ", s, flags=re.I)):
+        return "Aus einem Bild kann ich nichts entfernen, ich kann nur ganze Szenen ändern.", *NEUTRAL
     return None, *NEUTRAL
 
 
@@ -638,14 +800,60 @@ def _szenenlaenge(k):
     return "mal", f if mehr else 1 / f
 
 
+_SZENENWORT = r"(?:clips?|szenen?|bild(?:er)?|aufnahmen?|einstellung(?:en)?|stellen?|videos?|dinge?|sachen?)"
+_TUWORT = (r"(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich\w*|verschwinden|schneid\w*|nimm|nehm\w*|mach\w*|hau\w*|schmeiß\w*|wirf|werf\w*|tu|tun|kann\w*|könn\w*|soll\w*|muss|müss\w*|will|möcht\w*|brauch\w*|lass\w*|retuschier\w*|radier\w*|nicht|kein\w*|ohne|"
+           r"sehen|unbedingt|komplett|getrost|ruhig|sofort|mehr|doof\w*|blöd\w*|schlecht\w*|hässlich\w*|langweilig\w*|unscharf\w*|verwackelt\w*|doppelt\w*|unnötig|überflüssig|nötig|gebraucht|gefällt|passt|gut|schön|werden|gehört|dort|drin|drauf|sie|dieser?|~?\d+)")
+
+
+def _aus_dem_bild(s, frei, nrs, e):
+    """'das Auto in Szene 4 weg': Aus einem Bild kann monk nichts entfernen. Liefert (Grund, A, B), True oder None, wenn die ganze Szene gemeint ist."""
+    from . import auftrag, effekte as ef
+    m = re.search(NR, s, re.I)
+    davor, danach, sz = s[:m.start()], re.sub(NR, " ", s[m.end():], flags=re.I), nenne(nrs)
+    if any(ef.im_text(tab, frei)[0] for tab in (ef.SZENENEFFEKT, ef.FILTER, ef.UEBERGANG)) or re.search(r"\b(?:ab|bis|nach|vor|zwischen)\s+$", davor, re.I):
+        return None
+    drin = re.search(r"\b(?:in|aus|bei|von|auf|für)\s+(?:der\s+|dieser\s+)?$", davor, re.I)
+    if drin:
+        text = davor[:drin.start()] + " " + danach
+        if re.match(rf"\W*(?:{_TUWORT}\s+|(?:bitte|mal|den|die|das|dem|der|ganzen?|ganzes?|diese[nsr]?)\s+)*{_SZENENWORT}\b(?=\s*(?:$|(?:mit|wo|von|vom|{_TUWORT})\b))", text, re.I):
+            return None             # "den Clip mit dem Auto in Szene 4 raus"
+    elif x := re.search(r"\b(?:ohne|kein\w*)\b(.*)", danach, re.I) or re.match(r"\s*:(.*)", danach) or re.match(r"\s*((?:den|das|die|der|dem|diese\w*|ein\w*|alle|mein\w*)\s+(?!(?:mit|wo|von|vom|in|auf|an|aus)\b).*)", danach, re.I) \
+            or re.search(r"\b((?:den|das|ein|einen|diesen|dieses|meinen?)\s+[^,]+)$", davor, re.I):
+        text = x[1]
+    else:
+        return None                 # "Szene 4 mit dem Auto raus"
+    text = re.sub(rf"\b{_TUWORT}(?!\w)", " ", text, flags=re.I)
+    if re.search(r"\b(?:nummern?|szenennummern?)\b", text, re.I):
+        return "Die Nummern stehen nur in der Vorschau, im fertigen Video sind sie weg.", f"{sz} austauschen", f"{sz} raus"
+    if re.search(r"\b(?:anfang|ende|schluss|hälfte|sekunden?|stück|rest|teil)\b", text, re.I) and not auftrag._kern(re.sub(r"\b(?:hälfte|stück|rest|teil|erste[nsr]?|letzte[nsr]?|vordere[nsr]?|hintere[nsr]?|von)\b", " ", text, flags=re.I)):
+        return "Ein Stück aus einer Szene herausschneiden kann ich nicht, sie aber kürzer machen.", f"{sz} kürzer", f"{sz} austauschen"
+    kern = auftrag._kern(text)
+    if re.search(r"\b(?:originalton|o-ton|ton|stimmen?|geräusche?|sprache|gerede|musik|lied|song)\b", text, re.I):
+        return "Den Ton kann ich nur im ganzen Video ausschalten, nicht in einer einzelnen Szene.", *(("ohne Musik", "Musik leiser") if re.search(r"musik|lied|song", text, re.I) else ("ohne Originalton", "Originalton leiser"))
+    if m := re.search(r"\b(untertitel|titel|abspann|überschrift|schriftzug|schrift|text)\w*\b", text, re.I):
+        return "Schrift kann ich nicht nur in einer einzelnen Szene entfernen.", {"untertitel": "ohne Untertitel", "abspann": "ohne Abspann"}.get(m[1].lower(), "Titel weg"), f"{sz} austauschen"
+    if not kern and re.search(r"\beffekte?\b", text, re.I):
+        e["effekt"] += [(n, None) for n in nrs]
+        return True
+    if re.fullmatch(r"farbfilter", kern, re.I) or not kern and re.search(r"\b(?:filter|look|farben?)\b", text, re.I):
+        return f"Welcher Filter soll dort weg? Sag zum Beispiel: {sz} ohne Schwarzweiß.", "ohne Filter", f"{sz} austauschen"
+    return ("Aus einem Bild kann ich nichts entfernen, ich kann nur die ganze Szene ändern.", f"{sz} austauschen", f"{sz} raus") if kern else None
+
+
 def _klausel(s, e, lieder):
     """Ein Teilsatz. Trägt Verstandenes in e ein und liefert True, sonst False oder (Grund, A, B)."""
+    import copy
     from . import auftrag, effekte as ef, formate
     k = s.lower().strip()
     frei = re.sub(rf"(?:\b(?:bei|in|für|an|von)\s+(?:der\s+)?)?{NR}", " ", s, flags=re.I)
-    nrs = _nummern(s)
+    nrs = [] if re.search(r"\bjede[nrsm]?\s+szene\s+\d+\s*(?:s|sek\w*|min\w*)\b", k) else _nummern(s)         # "jede Szene 3 Sekunden"
     if re.match(r"(?:warum|wieso|weshalb|wie (?:lang|viele?|hoch)|ist (?:das|es|der|die)|hat (?:das|es)|sind)\b", k):
         return False
+    if r := schriftwunsch(frei if nrs else s) or (schlussblende(s) if not nrs or nrs == [-1] and re.search(_BLENDET, k) else None):
+        if isinstance(r, tuple):
+            return r
+        e["schon"].append(r)
+        return True
     if not nrs and (g := auftrag.ausgabe(s)[0]):
         e["felder"]["ausgabe"] = g
         return True
@@ -691,6 +899,10 @@ def _klausel(s, e, lieder):
             return True
     # --- mit Szenennummer
     if nrs:
+        if re.search(r"\bjede[nrsm]? szene", k):
+            if len(nrs) > 1 and min(nrs) > 1:           # "jede zweite und dritte Szene"
+                return "Das ist mir zu viel auf einmal.", *(f"{_jede_text(n, n)} {'raus' if re.search(_RAUS, k) else 'austauschen'}" for n in nrs[:2])
+            return None, f"{nenne(nrs)} austauschen", f"{nenne(nrs)} raus"          # "jede letzte Szene"
         if re.search(r"\btausch|\bvertausch", k) and len(nrs) == 2 and not re.search(r"austausch|ersetz|\baus$|gegen etwas|durch", k):
             e["platz"].append(tuple(nrs))
             return True
@@ -716,14 +928,19 @@ def _klausel(s, e, lieder):
             e["behalten"] += nrs
             return True
         ue, _ = ef.im_text(ef.UEBERGANG, frei)
-        hart = re.search(r"hart\w* (?:schnitt|übergang)|(?:keine?n?|ohne) (?:übergang|blende|überblend)", k)
+        hart = re.search(r"hart\w* (?:schnitt|übergang)|(?:keine?n?|ohne) (?:übergang|blende|überblend)|\b(?:übergang|überblendung|blende)\b.*\b(?:weg|raus)\b", k)
         if ue or hart:
             ziel = [nrs[-1]] if ort and ort[1] == "zwischen" else [n + 1 for n in nrs] if ort and ort[1] == "nach" else nrs
             if nein and not hart or len(ziel) > 1:
                 return False
             e["uebergang"] = (ziel[0], "schnitt" if hart else ue[0])
             return True
-        if len(nrs) == 1 and (m := re.search(r"\b(?:(an den anfang|ganz nach vorne?|als erste[sr]?|am anfang|zuerst)|(ans ende|an den schluss|an das ende|ganz nach hinten|als letzte[sr]?|am (?:ende|schluss)|zum schluss|zuletzt))\b", k)) and not nein and not re.search(r"schneid|abgeschnitten|kürz|ruckel|wackel", k):
+        if re.search(rf"{_BLENDET}|{_AUF}", k):
+            return "Einzelne Szenen kann ich nicht ausblenden. Nur ganz am Ende wird das Bild immer schwarz.", f"{nenne(nrs)} raus", f"{nenne(nrs)} austauschen"
+        if re.search(_RAUS, k) and not re.search(_ANDERS, k) or re.search(_UNNOETIG, k) or re.search(r"\b(?:ohne|kein\w*)\b", k):
+            if r := _aus_dem_bild(s, frei, nrs, e):
+                return r
+        if len(nrs) == 1 and (m := re.search(r"\b(?:(an den anfang|ganz nach vorne?|als erste[sr]?|am anfang|zuerst)|(ans ende|an den schluss|an das ende|ganz nach hinten|als letzte[sr]?|am (?:ende|schluss)|zum schluss|zuletzt))\b", k)) and not nein and not re.search(r"schneid|abgeschnitten|kürz|ruckel|wackel|\b(?:anfang|ende|schluss) (?:von|der|in) (?:der )?szene", k):
             e["schieben"].append((nrs[0], "anfang" if m[1] else "ende", None))
             return True
         if len(nrs) == 2 and (m := re.search(rf"{NR}\s+(?:(?:bitte|lieber|soll|sollte|muss|kommt|gehört|noch|direkt|gleich)\s+)*(vor|nach|hinter)\s+(?:die\s+)?{NR}\s*(?:schieb\w*|verschieb\w*|setzen|stellen|packen|kommen|legen|ziehen|zeigen|haben)?\W*$", k)) and not nein:
@@ -731,7 +948,7 @@ def _klausel(s, e, lieder):
             return True
         if ort:
             return False
-        if re.search(r"\b(?:brauch\w*|will|möchte|muss)\b[^,]*\bnicht\b(?! mehr so)|\bnicht\s+(?:gebraucht|nötig)|\b(?:unnötig|überflüssig)\b", k) and not re.search(_ANDERS, k):
+        if re.search(_UNNOETIG, k) and not re.search(_ANDERS, k):
             e["raus"] += nrs
             return True
         if re.search(r"(?:gefällt|passt|mag|gut|schön|stimmt|will|brauch\w*|muss|möchte)\b[^,]*\bnicht\b|\bnicht\s+(?:so\s+)?(?:gut|schön|toll|passend|mein ding|sein|gebraucht|nötig)", k):
@@ -768,6 +985,8 @@ def _klausel(s, e, lieder):
             return True
         if re.search(r"\bzu \w+\s*$", k):
             return False
+        if re.search(r"szene [\d+~]+ (?:ist|sind|war|steht|stehen|sieht man|gibt es)\b", k) and not re.search(r"lieber|soll", k):
+            return False            # "in Szene 4 ist ein Auto" beschreibt nur
         motiv = _motiv(re.sub(r"^\W*(?:bitte|soll\w*|zeig\w*|lieber|kommt|kommen|nimm|will|möchte|ich)\b", " ", frei.replace(":", " "), flags=re.I))
         if motiv and re.search(r"\b(?:soll\w*|lieber|stattdessen|zeig\w*|nimm|nehm\w*|rein|möchte|will|besser|kommt|bei|hätte|in szene)\b|szene [\d+~]+\s*:", k):
             e["tausche"] += [(n, motiv) for n in nrs]
@@ -815,12 +1034,16 @@ def _klausel(s, e, lieder):
             return True
     # --- Musik und Ton
     if re.search(r"\buntertiteln?\b", k):
-        e["felder"]["untertitel"] = not re.search(r"\b(?:ohne|kein\w*|weg|raus|aus)\b", k)
-        if e["felder"]["untertitel"]:
-            e["felder"]["originalton"] = True
-        return True
+        an, rest = untertitel(s)
+        if an is None and not re.search(r"\bnicht\b", k):         # "Untertitel hochkant": der Rest muss selbst ein Wunsch sein
+            an = _klausel(re.sub(r"^[\W]+|\W+$", "", rest), copy.deepcopy(LEER), lieder) is True or None
+        if an is None:
+            return False
+        e["felder"].update({"untertitel": True, "originalton": True} if an else {"untertitel": False})
+        return _auch(rest, e, lieder)
     if re.search(TEILPEGEL, s, re.I):
-        return "Die Lautstärke gilt fürs ganze Video, nicht für eine Stelle.", "Musik leiser", "Musik lauter"
+        aus = re.search(r"\b(?:aus|weg|raus|stopp|ohne|kein\w*)\b", k)
+        return "Die Lautstärke gilt fürs ganze Video, nicht für eine Stelle.", "Musik leiser", "ohne Musik" if aus else "Musik lauter"
     db, rest = pegel(s)
     if db:
         e["pegel"] = db
@@ -939,6 +1162,8 @@ def _klausel(s, e, lieder):
         return True
     # --- "am Ende lieber die Flaschen"
     fest = [x for x in a["szenen"] if x["wo"] in ("anfang", "ende")]
+    if fest and a["schon"]:
+        return "Ausblenden mache ich am Ende immer. Aus einem Bild kann ich nichts ausblenden.", f"am Ende {fest[-1]['suche']}", "Ende ruhiger"
     if fest and not a["unklar"]:
         for x in fest:
             e["szene_wo"].append((x["wo"], x["suche"]))
@@ -957,8 +1182,8 @@ def _auch(rest, e, lieder):
     rest = re.sub(rf"^(?:\W|\b(?:{_NEBENBEI})\b)+|\W+$", "", rest, flags=re.I)
     if len(rest) > 2:
         neu = copy.deepcopy({**LEER, "felder": {}, "klar": e["klar"]})
-        if _klausel(rest, neu, lieder) is True and all(k in ("felder", "pegel", "laenge", "titel", "abspann", "tempo", "stil", "klar") for k, v in neu.items() if v not in (None, [], {}, False)):
-            e["felder"] = {**neu["felder"], **e["felder"]}
+        if _klausel(rest, neu, lieder) is True and all(k in ("felder", "pegel", "laenge", "titel", "abspann", "tempo", "stil", "schon", "klar") for k, v in neu.items() if v not in (None, [], {}, False)):
+            e["felder"], e["schon"] = {**neu["felder"], **e["felder"]}, e["schon"] + neu["schon"]
             e["pegel"] = (e["pegel"] or ()) + (neu["pegel"] or ()) or None
             e.update({k: neu[k] for k in ("laenge", "titel", "abspann", "tempo", "stil") if neu[k] is not None})
     return True
@@ -998,6 +1223,8 @@ def _trenne(t):
 
     def davor(m):
         wort = re.search(r"([\w~+]+)\s*$", t[:m.start()])
+        if re.match(JEDE, t[m.end() - 6:], re.I) and re.search(r"\b(?:ab|bis|von|nach|vor|zwischen) szene [~\d+]+$", t[:m.start()], re.I):
+            return m[0]             # "ab Szene 3 jede zweite raus" bleibt beisammen
         return m[0] if not wort or wort[1].lower() in _BINDE and not re.match(r"\s*(?:an)?statt", m[0], re.I) or not re.search(befehl, t[:m.start()], re.I) else ", " + m[0].lstrip()
     t = re.sub(r"\s+(?:(?:an)?statt\s+)?Szene (?=[~\d])", davor, t)
     return re.sub(r"\b(raus|weg|austauschen|löschen|entfernen)\s+(?!(?:und|nehmen|machen|bitte|lassen|werfen|schneiden|tun|haben|damit|aber|oder|mit|sofort|danke|gehen|das|die|der|den|sein|ist)\b)(?=\w)",
@@ -1007,8 +1234,37 @@ def _trenne(t):
 _LOBSATZ = set("ich finds finde find das es ist is sonst schon alles mir gefällt voll echt richtig ganz sehr so war gut super toll schön klasse geil mega top passt soweit eigentlich insgesamt wirklich prima ok okay fast".split())
 
 
-def aenderung(text, lieder=()):
-    """Änderungswunsch -> feste Felder. e['offen'] sind unverstandene Teile, e['rat'] dazu (Grund, A, B), e['klar'] die verstandenen Sätze."""
+def _alle_paar(s, e, lieder, anzahl):
+    """'Szene 2%2 raus' (jede zweite). Mit anzahl für alle Szenen bis zum Ende eingetragen, sonst nur gemerkt. Rückgabe wie bei _klausel."""
+    import copy
+    m = re.search(JEDE, s, re.I)
+    von, schritt, k = int(m[1]), int(m[2]), s.lower()
+    name = _jede_text(von, schritt)
+    tausch, raus = f"{name} austauschen", f"{name} raus"
+    if re.search(rf"{JEDE}|{NR}", s[:m.start()] + " " + s[m.end():], re.I):
+        return "Das ist mir zu viel auf einmal. Nenn mir am besten die Nummern der Szenen.", tausch, raus
+    s = re.sub(r"\b(?:ver)?tausch\w*", "austauschen", s, flags=re.I)
+    mit = lambda nrs: re.sub(JEDE, "Szene " + "+".join(map(str, nrs)), s, flags=re.I)
+    probe, drei = copy.deepcopy(LEER), [von, von + schritt, von + 2 * schritt]       # drei Nummern nur zum Verstehen, sie werden nicht übernommen
+    ok = _klausel(mit(drei), probe, lieder)
+    if probe["behalten"]:
+        rest = "alle ungeraden Szenen" if von == schritt == 2 else "jede zweite Szene" if von != schritt else None
+        return ("Sollen die anderen Szenen dafür weg?", f"{rest} raus", raus) if rest else ("Welche Szenen sollen weg? Nenn mir am besten die Nummern.", raus, tausch)
+    if ok is not True:
+        return tuple(x and x.replace(nenne(drei), name) for x in ok) if ok else (None, tausch, raus)
+    if anzahl is None:
+        return True
+    ohne = {int(x) if x[0] != "~" else anzahl + 1 - int(x[1:]) for x in (m[3] or "").split("+") if x}
+    nrs = [n for n in range(von, anzahl + 1, schritt) if n not in ohne]
+    if not nrs:
+        return f"Dieses Video hat nur {anzahl} Szenen.", "die letzte Szene austauschen", "Szene 1 austauschen" if anzahl > 1 else NEUTRAL[1]
+    return _klausel(mit(nrs), e, lieder)
+
+
+def aenderung(text, lieder=(), anzahl=None):
+    """Änderungswunsch -> feste Felder. e['offen'] sind unverstandene Teile, e['rat'] dazu (Grund, A, B), e['klar'] die verstandenen Sätze.
+
+    anzahl: Szenen im Video. Ohne sie stehen Sätze wie "jede zweite Szene raus" nur in e['jede'], Nummern werden nicht erfunden."""
     import copy
     e = copy.deepcopy(LEER)
     from . import auftrag
@@ -1022,8 +1278,13 @@ def aenderung(text, lieder=()):
         from . import bibliothek as bib         # "nur vom 19. Dezember", "nur Samstag und Sonntag" bleiben am Stück
         t = re.sub(rf"(?:\b(?:{_NEBENBEI})\s+)+(?=,\s*\x01)", "", bib.wuensche(t, ersatz=lambda x: halte([x]))[2], flags=re.I)
         t = ", ".join(x for x in t.split(",") if not re.fullmatch(rf"(?:\W|\b(?:{_NEBENBEI})\b)*", x, re.I)) if "\x01" in t else t
-    t = ordnungspunkte(_trenne(_szenen_einheitlich(t)))
+    t = bild_und_ton(t)
+    t = re.sub(r"(\bszene\s+\S+\s+(?:ist|sind|steht|stehen|sieht man|gibt es)\s+[^,;.!?\n]+),\s*(?=(?:der|die|das|den)\s+(?:(?:muss|müssen|soll|sollen|kann|können|bitte|will ich|möchte ich)\s+)+(?:raus|weg|nicht)\b)", r"\1 ", t, flags=re.I)
+    ur, paar = {}, set()        # paar: Nummern, die nur aus "jede zweite" kommen
+    t = ordnungspunkte(_trenne(_szenen_einheitlich(t, ur)))
     zurueck = lambda s: re.sub(r"\x01(\d+)\x01", lambda m: halter[int(m[1])], s).replace("\u2024", ".")
+    wortlaut = lambda s: re.sub(JEDE, lambda m: ur.get(f"{m[1]}%{m[2]}") + (f" außer {nenne(_nummern('Szene ' + m[3]))}" if m[3] else ""), re.sub(r"(\bjede[nrsm]? )szene (~?)1\b(?!\+)", lambda m: f"{m[1]}{'letzte' if m[2] else 'erste'} Szene", s, flags=re.I), flags=re.I)
+    deute = lambda s, e: _alle_paar(s, e, lieder, anzahl) if re.search(JEDE, s, re.I) else _klausel(s, e, lieder)
     # "und" und Komma trennen nur vorläufig: Gehört das Stück zum Motiv davor, wird es wieder angehängt
     stuecke = re.split(r"(\s*(?:[;!?\n]|,(?!\d)|\.(?!\d)|\b(?:aber|sondern|außerdem|dann|dazu noch)\b)\s*|\s+und\s+)", t, flags=re.I)
     for i in range(0, len(stuecke), 2):
@@ -1031,20 +1292,23 @@ def aenderung(text, lieder=()):
         if not s or ist(s, "ja", "fertig") or all(w in FLOSKEL for w in _woerter(s)) or all(w in _LOBSATZ for w in _woerter(s)) or re.fullmatch(r"(?:nein|nee|nö|sonst (?:passt|gut|super|alles gut|ist alles gut|passt alles))", s, re.I):
             continue
         if re.fullmatch(NR, s, re.I) and i + 2 < len(stuecke) and stuecke[i + 1].strip().lower() == "und" and re.search(r"\b(?:raus|weg|austauschen)\b", stuecke[i + 2], re.I):
-            s += " austauschen"         # "Szene 3 und Titel weg"
+            s += " raus" if re.search(JEDE, stuecke[i + 2], re.I) and re.search(_RAUS, stuecke[i + 2], re.I) else " austauschen"         # "Szene 3 und Titel weg"
         neu = copy.deepcopy(LEER)
         neu["weg"], neu["raus"] = list(e["weg"]), list(e["raus"])
-        ok = _klausel(s, neu, lieder)
+        ok = deute(s, neu)
         if ok is not True and trenner == "und" and e["klar"] and (letzte := e.pop("_letzte", None)):
             satz = letzte[1] + " und " + s
             neu = copy.deepcopy(LEER)
-            if _klausel(satz, neu, lieder) is True and (neu["tausche"] or neu["titel"] or neu["abspann"] or neu["szene_wo"]):
+            if deute(satz, neu) is True and (neu["tausche"] or neu["titel"] or neu["abspann"] or neu["szene_wo"]):
                 e, s, ok = letzte[0], satz, True
                 neu["weg"], neu["raus"] = e["weg"] + neu["weg"], e["raus"] + neu["raus"]
             else:
                 neu["weg"], neu["raus"] = list(e["weg"]), list(e["raus"])
         if ok is True:
             davor = copy.deepcopy({k: v for k, v in e.items() if k != "_letzte"})
+            if re.search(JEDE, s, re.I):
+                neu["jede"] = [wortlaut(s)] if anzahl is None else []
+                paar |= {*neu["weg"], *neu["raus"]} - {*e["weg"], *e["raus"]}
             e["weg"], e["raus"] = neu["weg"], neu["raus"]
             for f, v in neu.items():
                 if f in ("weg", "raus", "offen", "rat", "klar"):
@@ -1057,11 +1321,15 @@ def aenderung(text, lieder=()):
                     e[f] = e[f] + v
                 elif v is not None and v is not False:
                     e[f] = v
-            e["klar"].append(s)
+            e["klar"].append(wortlaut(s))
             e["_letzte"] = (davor, s)
         else:
+            rat, s = ok if isinstance(ok, tuple) else _rat(s), wortlaut(s)
             e["offen"].append(s)
-            e["rat"][s] = ok if isinstance(ok, tuple) else _rat(s)
+            e["rat"][s] = rat
             e.pop("_letzte", None)
     e.pop("_letzte", None)
+    fest = paar & {n if n > 0 or anzahl is None else n + 1 + anzahl for n in e["behalten"]}
+    if fest:            # "jede zweite Szene raus, aber Szene 4 behalten"
+        e["weg"], e["raus"] = ([n for n in x if n not in fest] for x in (e["weg"], e["raus"]))
     return e

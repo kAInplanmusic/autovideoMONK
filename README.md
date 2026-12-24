@@ -92,8 +92,12 @@ Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinat
 | Letzten Stand in voller Größe | `monk render ORDNER` |
 | Sehen, was im Material steckt | `monk zeig ORDNER` |
 | Eine Stelle finden | `monk suche ORDNER "Funken beim Schweißen"` |
+| Platz schaffen | `monk aufraeumen ORDNER` |
+| Alte Fassungen löschen | `monk aufraeumen ORDNER --behalte 3` oder `--fassung 2 4` |
 
 Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`.
+
+`monk aufraeumen` zeigt erst, was wegkann, und löscht nach deinem Ja. Deine Originale, Erzeugtes (`KI_...`), Beschreibungen und Mitschriften bleiben immer. Mit `--alles` geht auch weg, was monk sich über dein Material gemerkt hat. Dann sieht es alles neu an, das dauert.
 
 **Was der Wunsch versteht:** Länge ("60 Sekunden", "1:30"), Format ("hochkant", "Reel", "16:9", "4:5", "21:9"), Bilder je Sekunde ("mit 60 fps"), Reihenfolge ("am Anfang", "dann", "am Ende"), Ausschlüsse ("keine Gesichter"), Tempo ("ruhig", "schnelle Schnitte"), Übergänge ("weiche Übergänge"), Ton ("mit Originalton"), "chronologisch", Titel und Abspann in Anführungszeichen. Alles geht auch als fester Schalter: `monk mach --help`.
 

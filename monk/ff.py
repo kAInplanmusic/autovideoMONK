@@ -91,7 +91,10 @@ def kodierer(name):
 def entpacker():
     """Namen aller Codecs, die dieses FFmpeg lesen kann"""
     r = subprocess.run(["ffmpeg", "-hide_banner", "-codecs"], capture_output=True, text=True)
-    return frozenset(z.split()[1] for z in r.stdout.splitlines() if len(z.split()) > 2 and len(z.split()[0]) == 6 and z.split()[0][0] == "D")
+    namen = frozenset(z.split()[1] for z in r.stdout.splitlines() if len(z.split()) > 2 and len(z.split()[0]) == 6 and z.split()[0][0] == "D")
+    if not namen:       # als Fehler gemeldet, nicht gemerkt: Der nächste Versuch fragt neu
+        raise MonkFehler("FFmpeg antwortet nicht. Bitte noch einmal versuchen, sonst hilft: monk doktor")
+    return namen
 
 
 def lesbar(spur):

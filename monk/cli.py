@@ -9,7 +9,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from . import MonkFehler, __version__, ki
+from . import MonkFehler, __version__, aufraeumen, ki
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
 
@@ -423,10 +423,10 @@ def _nummern(texte):
     return [int(n) for t in texte or [] for n in re.findall(r"\d+", t)]
 
 
-def deute_aenderung(text, lieder=()):
+def deute_aenderung(text, lieder=(), anzahl=None):
     """Einfache deutsche Änderungswünsche -> feste Felder. Unverstandenes steht in "offen", nie geraten."""
     from .verstehen import aenderung
-    return aenderung(text, lieder)
+    return aenderung(text, lieder, anzahl)
 
 
 GEGEN = {"belichtung": "dunkler", "dunkler": "belichtung", "warm": "kuehl", "kuehl": "warm", "saettigung": "entsaettigt", "entsaettigt": "saettigung", "schaerfe": "unschaerfe", "unschaerfe": "schaerfe"}
@@ -530,7 +530,7 @@ def aendere(a):
     from .projekt import Projekt, schreibe_json
     p = Projekt(a.ordner)
     plan = p.plan_laden(a.version)
-    e = deute_aenderung(" ".join(a.wunsch), [f.name for f in p.musik()])
+    e = deute_aenderung(" ".join(a.wunsch), [f.name for f in p.musik()], len(plan["plaetze"]))
     felder = {**e["felder"], **{k: getattr(a, k) for k in ("format", "fps") if getattr(a, k)}, **getattr(a, "felder", {})}        # felder: geänderte Auftragsfelder aus dem freien Gespräch
     anzahl = len(plan["plaetze"])
 
@@ -568,7 +568,11 @@ def aendere(a):
     for s in e["offen"]:
         grund, x, y = e["rat"][s]
         print(f"Das habe ich nicht verstanden und nicht geändert: „{vs.lesbar(s)}“." if not grund else grund, f"Meinst du „{x}“ oder „{y}“?")
-    if not (vs.verstanden({**e, "felder": felder}) or a.neu or look or getattr(a, "sprecher", None) or setzen):
+    for x in dict.fromkeys(e["schon"]):
+        print(x)
+    if not (vs.verstanden({**e, "felder": felder, "schon": []}) or a.neu or look or getattr(a, "sprecher", None) or setzen):
+        if e["schon"]:
+            return 0
         raise MonkFehler("Keine Änderung erkannt. Beispiele: Szene 7 raus, statt Szene 3 die Drehbank, Anfang ruhiger, 45 Sekunden lang, hochkant, Titel Neubau")
     alt = copy.deepcopy(plan)
     plan.pop("umbau", None)
@@ -605,7 +609,7 @@ def aendere(a):
     if bauen and not felder.get("dauer_s") and not (au["dauer_s"] and au["dauer_s"] >= sekunden + .5):
         au["dauer_s"] = sekunden                    # gesehen ist gesehen: Die Länge bleibt, auch wenn sie nie genannt war. War nur der Song zu kurz, gilt der Wunsch weiter
     # --- Kleinigkeiten, die kein neues Bild brauchen
-    nur = {k for k, v in e.items() if k not in ("offen", "rat", "klar", "felder") and v not in (None, [], {}, False)} | {k for k in felder if felder[k] != alt["auftrag"].get(k)}
+    nur = {k for k, v in e.items() if k not in ("offen", "rat", "klar", "schon", "felder") and v not in (None, [], {}, False)} | {k for k in felder if felder[k] != alt["auftrag"].get(k)}
     for n in e["behalten"]:
         platz(n)["fest"] = True
     if nur and nur <= {"behalten", "aufloesung", "ausgabe"} and a.vorschau and not look and not a.neu or nur == {"behalten"}:
@@ -1126,6 +1130,7 @@ def parser():
     x.add_argument("ordner")
     x.add_argument("ziel")
     x.add_argument("--version", type=int)
+    aufraeumen.melde_an(neu)
     x = neu("bewerte", bewerte, "Video bewerten, damit das nächste besser wird")
     x.add_argument("ordner")
     x.add_argument("urteil", nargs="+", help='z. B. 4 "Tempo super, Übergänge nerven"')
