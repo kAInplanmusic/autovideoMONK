@@ -348,7 +348,7 @@ def keine_szene(nr, plan):
 
 def _erfahrung(p, clips, m, au, a, text):
     """Füllt nur, was der Nutzer offen gelassen hat, mit dem, was sich bei dieser Art Video bewährt hat."""
-    from . import gedaechtnis as gd
+    from . import gedaechtnis as gd, regel
     fmt = au["format"] or ("9:16" if sum(c.info["hoehe"] > c.info["breite"] for c in clips) > .6 * len(clips) else "16:9")
     dauer = min(au["dauer_s"] or 60, m["dauer"])
     k, g = gd.kontext(au, dauer, fmt, a.art, text), gd.lade()
@@ -365,7 +365,8 @@ def _erfahrung(p, clips, m, au, a, text):
     if au["stil"] or au["regie"]:
         gesetzt |= {"tempo", "uebergang"}
     gesetzt |= set(au.get("fest") or []) | set(getattr(a, "fest", ()))        # ausdrücklich verlangt, auch wenn es der Standard ist
-    wahl, gruende, versuch = gd.empfehle(g, k, gesetzt, a.sicher) if not a.ohne_erfahrung else (dict(gd.STANDARD), [], None)
+    hand = "tempo" not in gesetzt and regel.gilt(regel.lade())         # korrigierte Timelines gehen beim Tempo vor Noten
+    wahl, gruende, versuch = gd.empfehle(g, k, gesetzt | ({"tempo"} if hand else set()), a.sicher) if not a.ohne_erfahrung else (dict(gd.STANDARD), [], None)
     if "tempo" not in gesetzt:
         au["tempo"] = gd.OPTIONEN["tempo"][wahl["tempo"]]
     if "einstieg" not in gesetzt:
@@ -375,6 +376,8 @@ def _erfahrung(p, clips, m, au, a, text):
     if "look" not in gesetzt:
         au["filter"] = [list(f) for f in gd.OPTIONEN["look"][wahl["look"]]]
     print(f"Videoart: {gd.k_text(k)}")
+    if hand:
+        print("  Schnitttempo: aus deinen korrigierten Timelines, das geht vor Noten. Abschalten: monk regel --vergiss")
     for t in gruende:
         print("  " + t)
     for n in gd.notizen(g, k):
@@ -382,7 +385,8 @@ def _erfahrung(p, clips, m, au, a, text):
     if g["belege"] and not a.ohne_erfahrung and not a.nur_plan:
         with gd.offen() as neu:
             gd.gelaufen(neu, versuch)
-    return {"kontext": k, "wahl": _wahl_von(au), "versuch": versuch, "gewuenscht": sorted(getattr(a, "gewuenscht", gesetzt))}
+    gewaehlt = _wahl_von(au) | ({"tempo": None} if hand or getattr(a, "hand", False) else {})        # sonst lernten die Noten ein Tempo, das gar nicht galt
+    return {"kontext": k, "wahl": gewaehlt, "versuch": versuch, "gewuenscht": sorted(getattr(a, "gewuenscht", gesetzt))}
 
 
 def _wahl_von(au):
@@ -490,6 +494,7 @@ def _neubau(a, p, plan, augen, war):
     ns.augen, ns.ohne_bildmodell, ns.sicher = augen, a.ohne_bildmodell, True
     ns.fertiger_auftrag = (json.loads(json.dumps(au)), plan.get("text") or "Änderung")
     ns.fest = {"tempo", "einstieg", "uebergang", "look"}        # steht alles schon fest, das Gedächtnis mischt sich nicht mehr ein
+    ns.hand = (plan.get("erfahrung") or {}).get("wahl", {"tempo": 1}).get("tempo") is None      # das Tempo kam aus korrigierten Timelines
     ns.gewuenscht = (plan.get("erfahrung") or {}).get("gewuenscht", [])      # fest heißt nicht gewünscht: nur Gewünschtes bekommt später die Note
     ns.art = ((plan.get("erfahrung") or {}).get("kontext") or {}).get("art")
     if not a.musik_neu:         # von Hand geänderte Längen überleben ein neues Format
@@ -790,14 +795,12 @@ class _Aenderung:
     def tempo(self):
         """Neues Tempo oder „alles neu“: neues Raster, bekannte Szenen wieder einsetzen"""
         import copy
-        from . import fassung, plan as pl, regel
+        from . import fassung, plan as pl
         e, au, plan, r = self.e, self.au, self.plan, self.r
         if not (e["tempo"] or e["anfang_tempo"] or e["ende_tempo"] or self.a.neu):
             return
         if e["tempo"]:
             au["tempo"] = round(max(.3, min(2.5, au["tempo"] * e["tempo"])), 3)
-            for s in ("ruhig", "mittel", "laut"):
-                regel.beleg(r, "tempowunsch", s, 1 / e["tempo"])
         for f in ("anfang", "ende"):
             au["tempo_" + f] = round(max(.3, min(2.5, au.get("tempo_" + f, 1) * (e[f + "_tempo"] or 1))), 3)
         if self.a.neu:       # sonst fände die Auswahl genau dieselben Stellen wieder
@@ -808,7 +811,6 @@ class _Aenderung:
             pl.fuelle(plan, self.clips, self.m, au, self.augen, r)
             fassung.uebernimm(davor, plan, self.clips, self.m, self.augen, r, self.a.neu)
             plan["umbau"] = [x for x in plan.get("umbau") or [] if x.endswith("entfernt")]      # die Längen gibt jetzt das neue Tempo vor
-        regel.speichere(r)
 
     def unveraendert(self):
         ohne = lambda x: {k: v for k, v in x.items() if k not in ("hinweise", "version", "erfahrung", "umbau")}
@@ -820,6 +822,8 @@ class _Aenderung:
             return
         from . import gedaechtnis as gd
         vorher, nachher = self.vorher, _wahl_von(self.au)
+        if self.plan["erfahrung"].get("wahl", {"tempo": 1}).get("tempo") is None:        # das Tempo kam aus korrigierten Timelines, nicht aus dieser Wahl
+            vorher, nachher = vorher | {"tempo": None}, nachher | {"tempo": None}
         geaendert = [d for d in nachher if vorher[d] and nachher[d] and vorher[d] != nachher[d]]
         if geaendert:
             with gd.offen() as g:

@@ -14,6 +14,8 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - „Am Anfang heller“ und „am Ende schwarzweiß“ gelten schon im ersten Auftrag, und nur für diese Szene
 - `monk saetze` zeigt, was monk nicht verstanden hat. Die Liste bleibt auf dem Rechner
 - Handyseite: Dateien, Fassungen und Projekte löschen, umbenennen, Uploads abbrechen, Fotos ansehen, Format wählen
+- Beim Tempo gehen korrigierte Timelines (`monk regel --ja`) vor Noten, der Auftrag geht vor beidem
+- Unter Mac und Windows sagt monk klar, dass es nur für Linux gemacht ist
 - `monk doktor` prüft FFmpeg, Grafikchip, freien Platz und den KI-Server
 
 **Behoben**

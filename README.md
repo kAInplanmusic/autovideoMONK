@@ -24,6 +24,8 @@ Das Programm schaut sich jeden Clip an, versteht den Inhalt, findet Takt und Dyn
 
 ## Installieren (Linux Mint, Ubuntu, Debian)
 
+monk läuft **nur unter Linux**. Mac und Windows sind nicht vorgesehen. Vom Handy oder einem anderen Rechner aus bedienst du es über Tailscale im Browser, siehe `monk app`.
+
 ```bash
 sudo apt install ffmpeg python3-venv git
 git clone https://github.com/kAInplanmusic/autovideoMONK.git
@@ -190,6 +192,8 @@ monk gedaechtnis        # was sich bei welcher Videoart bewährt hat
 
 Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du in DaVinci Resolve oder Kdenlive korrigiert hast (`autovideomonk/export/`). `monk regel` zeigt den Vorschlag, `monk regel --ja` übernimmt ihn.
 
+**Wer gewinnt beim Tempo?** Zuerst das, was du im Auftrag sagst. Dann deine korrigierten Timelines, denn dort hast du selbst geschnitten. Erst danach die Noten. `monk regel --vergiss` schaltet die Timelines wieder ab.
+
 ## Material sichern und prüfen
 
 | Du willst | Befehl |
@@ -219,7 +223,7 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 - Handschriften und Stile sind Annäherungen im Schnitt. Licht, Kamera und Schauspiel entstehen beim Dreh.
 - Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
 - Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
-- Reden und Interviews schneidet es nicht nach Sinn. Für Sprechpausen liegt ein Versuch in `labor/regula.py`.
+- Reden und Interviews schneidet es nicht nach Sinn.
 - Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K rund 50 s, eine Minute Full HD rund 22 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher.
 - Schnell geht es, weil monk erst grob schaut: Es springt von Vollbild zu Vollbild (Kameras speichern meist eines je Sekunde) und entpackt nur dort alles, wo sich über die Hälfte des Bildes ändert. Bei Dateien mit seltenen Vollbildern nimmt es den gründlichen, langsameren Weg. `MONK_GRUENDLICH=1` erzwingt ihn.
 - Musikrechte klärst du selbst, bevor du etwas veröffentlichst.

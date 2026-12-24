@@ -1,8 +1,10 @@
 """Titel, Kontaktbogen, Film-Looks, ehrliches Lernen, gleichzeitige Läufe."""
 import json
+import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -246,3 +248,75 @@ def test_look_sieht_in_jeder_groesse_gleich_aus(tmp_path, name):
     ohne = bild(1080, None)
     wirkung = {h: np.abs(bild(h, h / 1080) - ohne).mean() for h in (360, 1080, 2160)}
     assert .5 < wirkung[2160] / wirkung[1080] < 1.7 and .5 < wirkung[360] / wirkung[1080] < 2.2, wirkung
+
+
+# --- C5: Wer gewinnt beim Tempo? Korrigierte Timelines vor Noten ----------------------------------------
+def _hand(faktor):
+    from monk import regel
+    r = regel.lade()
+    r["tempo"] = dict.fromkeys(r["tempo"], faktor)
+    regel.speichere(r)
+
+
+def _noten_fuer_schnell(ordner):
+    """Noten sagen: schnell ist bewährt"""
+    cli.main(["mach", str(ordner), "8 Sekunden", "--nur-plan", "--ohne-bildmodell"])
+    k, g = plan_von(ordner)["erfahrung"]["kontext"], gd.lade()
+    for i in range(4):
+        gd.bewerte(g, f"v{i}", {"version": 1, "erfahrung": {"kontext": k, "wahl": {**gd.STANDARD, "tempo": "schnell"}}}, 5, "Tempo super")
+    gd.speichere(g)
+
+
+def test_timeline_schlaegt_noten_beim_tempo(ordner, capsys):
+    _noten_fuer_schnell(ordner)
+    bau = lambda *t: (cli.main(["mach", str(ordner), *(t or ["8 Sekunden"]), "--nur-plan", "--sicher", "--ohne-bildmodell"]), plan_von(ordner), capsys.readouterr().out)
+    _, p, _ = bau()
+    assert p["auftrag"]["tempo"] == gd.OPTIONEN["tempo"]["schnell"] and p["erfahrung"]["wahl"]["tempo"] == "schnell"
+    _hand(1.5)
+    _, p, t = bau()
+    assert p["auftrag"]["tempo"] == 1.0 and "korrigierten Timelines" in t and "monk regel --vergiss" in t
+    assert p["erfahrung"]["wahl"]["tempo"] is None                    # eine Note lernt daraus nichts Falsches übers Tempo
+    assert "tempo" not in p["erfahrung"]["gewuenscht"]
+    # was im Auftrag steht, geht trotzdem vor
+    _, p, t = bau("8 Sekunden, schnelle Schnitte")
+    assert p["auftrag"]["tempo"] == 1.4 and "korrigierten Timelines" not in t
+    # ohne Handschrift gelten wieder die Noten
+    assert cli.main(["regel", "--vergiss"]) == 0
+    assert bau()[1]["auftrag"]["tempo"] == gd.OPTIONEN["tempo"]["schnell"]
+
+
+def test_note_mit_handschrift_geht(ordner, capsys):
+    _hand(1.5)
+    assert cli.main(["mach", str(ordner), "4 Sekunden", "--vorschau", "--ohne-bildmodell"]) in (0, 3)
+    assert cli.main(["bewerte", str(ordner), "2", "zu schnell, Farben toll"]) == 0
+    assert cli.main(["gedaechtnis"]) == 0
+    # auch nach Änderungen, mit und ohne Neubau
+    for t in ("wärmer", "schneller", "hochkant"):
+        assert cli.main(["aendere", str(ordner), t, "--vorschau", "--ohne-bildmodell"]) in (0, 3)
+        assert plan_von(ordner)["erfahrung"]["wahl"]["tempo"] is None, t
+    assert plan_von(ordner)["auftrag"]["tempo"] > 1
+    b = gd.lade()["belege"]
+    assert b and all(x["wahl"].get("tempo") is None for x in b if x["quelle"] == "note")
+
+
+def test_wunsch_schneller_zaehlt_nicht_als_timeline(ordner):
+    from monk import regel
+    cli.main(["mach", str(ordner), "8 Sekunden", "--nur-plan", "--ohne-bildmodell"])
+    cli.main(["aendere", str(ordner), "schneller", "--vorschau", "--ohne-bildmodell"])
+    assert regel.lade()["belege"] == [] and any(b["quelle"] != "note" for b in gd.lade()["belege"])
+    r = regel.lade()                                        # Belege aus älteren Versionen zählen nicht mehr mit
+    for _ in range(6):
+        regel.beleg(r, "tempowunsch", "laut", .6)
+    assert regel.vorschlaege(r) == []
+
+
+def test_unter_windows_kommt_ein_klarer_satz_statt_absturz():
+    r = subprocess.run([sys.executable, "-c", "import sys; sys.platform = 'win32'; import monk.cli"], capture_output=True, text=True, cwd=Path(__file__).parents[1])
+    assert r.returncode == 1 and "nur unter Linux" in r.stderr and "Traceback" not in r.stderr
+
+
+def test_installieren_nur_unter_linux(tmp_path):
+    (tmp_path / "uname").write_text("#!/bin/sh\necho Darwin\n")
+    (tmp_path / "uname").chmod(0o755)
+    r = subprocess.run(["bash", str(Path(__file__).parents[1] / "install.sh")], capture_output=True, text=True, env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}, timeout=60)
+    assert r.returncode == 1 and "nur unter Linux" in r.stderr

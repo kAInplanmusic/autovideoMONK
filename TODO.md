@@ -2,7 +2,7 @@
 
 Geprüft: Idee, alte Reste, Umsetzung, Aufbau, Fehler, Lücken und Ausbau. Stand des Programms: `c7e572e`. Alle 936 Tests liefen dabei durch (Python 3.13, FFmpeg 6.1). Die Fehler unten deckte also noch kein Test ab.
 
-**Stand jetzt:** 55 von 60 Punkten sind erledigt, alle Fehler aus A und B jeweils mit Test. Die letzten fünf (C5, C8, C9, D9, E7) brauchen deine Entscheidung. Zwei Fehler kamen beim Abarbeiten dazu und sind ebenfalls behoben:
+**Stand jetzt:** 59 von 60 Punkten sind erledigt, alle Fehler aus A und B jeweils mit Test. Offen ist nur, die zehn alten Zweige zu löschen (C9). Zwei Fehler kamen beim Abarbeiten dazu und sind ebenfalls behoben:
 
 - Liefen beim allerersten Start zwei Projekte zugleich, stürzte monk ab, danach bei jedem Lauf. Aufgefallen auf GitHub, lokal dreimal von drei nachgestellt.
 - Der Hinweis auf Dateinamen in alter Kodierung kam nicht mehr. Aufgefallen im vollen Testlauf.
@@ -65,11 +65,11 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **C2. Fachlogik aus `cli.py` herausholen.** Das Gespräch holt sich interne Teile aus `cli` (`gespraech.py:857`), und die Handyseite tauscht dort eine Funktion im laufenden Betrieb aus (`app.py:640`). Besser: ein Modul mit „neu bauen“, „ändern“ und „fertig rechnen“, das alle drei Oberflächen benutzen. Aufwand mittel. **Erledigt:** Neu ist `monk/bau.py`. Befehle, Gespräch und Handyseite rufen genau dieselben Funktionen auf. `aendere` besteht jetzt aus zwölf benannten Schritten.
 - [x] **C3. Schnittplan und Auftrag festschreiben.** Beides sind lose Wörterbücher, die Felder stehen nirgends beschrieben. Vorschlag: `dataclass` oder `TypedDict` und eine kurze Beschreibung. Aufwand mittel. **Erledigt:** `monk/schema.py` beschreibt jedes Feld. Die Tests prüfen jeden gelesenen Plan dagegen.
 - [x] **C4. Doppeltes zusammenlegen:** Pfad der Einstellungen (mindestens 4 Stellen), Einstellungen schreiben (2), Tonspur wählen (2), HDR umrechnen (2), Fehlertexte bei voller Platte (3), Fingerabdruck einer Datei (2), Frage „Hat diese Szene Originalton?“ (7). **Erledigt:** Jede dieser Fragen wird nur noch an einer Stelle beantwortet.
-- [ ] **C5. Zwei Lernsysteme nebeneinander.** `regel.py` lernt aus korrigierten Timelines, `gedaechtnis.py` aus Noten. Beide verändern das Tempo. Zusammenführen oder klar festlegen, wer gewinnt.
+- [x] **C5. Zwei Lernsysteme nebeneinander.** `regel.py` lernt aus korrigierten Timelines, `gedaechtnis.py` aus Noten. Beide verändern das Tempo. Zusammenführen oder klar festlegen, wer gewinnt. **Entschieden:** Beim Tempo zählt erst der Auftrag, dann die korrigierten Timelines, dann die Noten. „Schneller“ als Wunsch zählt nur noch im Gedächtnis, nicht mehr doppelt.
 - [x] **C6. Unbenutztes entfernen:** `auftrag._sekunden`, `gestaltung.form_von`, `gestaltung.ACHTUNG`, der doppelte Import in `material.py:18`. **Erledigt.**
 - [x] **C7. Übergangshilfen für alte Zwischenspeicher** (`material._schluessel_alt`, alter Name in `musik.py:37`) mit Ablaufdatum versehen, dann löschen. **Erledigt:** Alle drei sind gekennzeichnet und fallen mit Version 0.4.0 weg.
-- [ ] **C8. `labor/regula.py` entscheiden.** Es ist der erste Versuch für Sprechpausen und hat keinen Test. Entweder als Grundlage für „Sprache lokal erkennen“ einbauen oder entfernen.
-- [ ] **C9. Alte Zweige löschen.** Zehn Zweige auf GitHub sind vollständig in `main` enthalten: neun mal `autovideomonk-...` und `gespraech`. Bitte selbst bestätigen, ich habe nichts gelöscht.
+- [x] **C8. `labor/regula.py` entscheiden.** Es ist der erste Versuch für Sprechpausen und hat keinen Test. Entweder als Grundlage für „Sprache lokal erkennen“ einbauen oder entfernen. **Entschieden:** Entfernt. In der Git-Geschichte ist es weiter zu finden.
+- [ ] **C9. Alte Zweige löschen.** Zehn Zweige auf GitHub sind vollständig in `main` enthalten: neun mal `autovideomonk-...` und `gespraech`. **Entschieden:** Sie sollen weg. Alle zehn haben keinen Commit, der in `main` fehlt. Aus der Cloud-Sitzung heraus lehnt GitHub das Löschen ab (Fehler 403), das geht nur von Hand: auf der Zweigseite des Repos oder mit `git push origin --delete NAME`.
 - [x] **C10. Sehr lange Zeilen umbrechen.** Über 150 Zeilen sind länger als 200 Zeichen, die längste hat 767. Das macht Vergleiche zwischen Fassungen unlesbar. **Erledigt:** Keine Zeile ist mehr länger als 200 Zeichen, `ruff` achtet darauf. Reiner Umbruch, der Syntaxbaum ist gleich geblieben.
 
 ## D. Was fehlt und was man ausbauen kann
@@ -82,7 +82,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **D6. Lautstärke und Farbe nur für eine Stelle** ändern („am Ende leiser“, „am Anfang heller“). **Erledigt**, auch schon im ersten Auftrag. „Am Ende schwarzweiß“ färbt dort nicht mehr still das ganze Video.
 - [x] **D7. `monk doktor` erweitern:** freier Platz, Grafikchip, KI-Server wirklich erreichbar, Version von FFmpeg. **Erledigt.**
 - [x] **D8. Speicherbedarf bei langer Musik.** Der Ton wird ganz in den Arbeitsspeicher geladen. *Gelesen*, `monk/rendern.py:151`. **Erledigt:** monk lädt nur noch den Ausschnitt, den das Video braucht. Bei mehreren gemischten Songs lädt es weiter ganze Lieder.
-- [ ] **D9. Mac und Windows.** Sperren, Prozesse und Installation setzen Linux voraus. Entweder so lassen und deutlich sagen oder Docker anbieten.
+- [x] **D9. Mac und Windows.** Sperren, Prozesse und Installation setzen Linux voraus. Entweder so lassen und deutlich sagen oder Docker anbieten. **Entschieden:** Es bleibt bei Linux. README, `install.sh` und das Programm sagen das klar.
 
 ## E. Tests, Doku, Drumherum
 
@@ -92,7 +92,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **E4. Gemeinsame Testhilfen** in eine `conftest.py`. Heute holen sich elf Testdateien ihre Bausteine aus `test_monk.py`. **Erledigt:** `tests/hilfen.py` und `tests/conftest.py`.
 - [x] **E5. Tests schneller machen.** Mit drei Läufen gleichzeitig (`pytest-xdist`, `pytest -n 3`) brauchten alle Tests 24 Minuten statt der genannten Stunde, obwohl nebenher noch anderes rechnete. Allein `test_ausgabe_nach_wunsch` dauert fast fünf Minuten und ließe sich aufteilen. **Erledigt:** Auf GitHub laufen zwei Tests zugleich, der langsamste braucht noch 69 Sekunden statt fast fünf Minuten.
 - [x] **E6. Feste Versionen der Zusatzpakete.** Es gibt nur Mindestversionen. Ein neues Paket kann eine frische Installation brechen, ohne dass sich hier etwas ändert. **Erledigt:** Jedes Paket hat jetzt auch eine Obergrenze.
-- [ ] **E7. Lizenz festlegen.** Es gibt keine. Solange das Repo privat ist, eilt es nicht, vor einer Veröffentlichung ist es Pflicht. Die README setzt mit `git clone` schon jetzt voraus, dass jemand Zugriff hat.
+- [x] **E7. Lizenz festlegen.** Es gibt keine. Solange das Repo privat ist, eilt es nicht, vor einer Veröffentlichung ist es Pflicht. Die README setzt mit `git clone` schon jetzt voraus, dass jemand Zugriff hat. **Entschieden:** Das Projekt bleibt privat, deshalb vorerst keine Lizenz. Vor einer Veröffentlichung nachholen.
 - [x] **E8. Versionsnummer und Änderungsliste.** Es steht seit Beginn 0.1.0 da. **Erledigt:** 0.2.0 und `CHANGELOG.md`.
 - [x] **E9. Doku nachziehen.** In `AGENTS.md` fehlen neun Dateien (`gestaltung`, `handwerk`, `katalog`, `laenge`, `projekt`, `regel`, `timeline`, `titel`, `urteil`). Nicht beschrieben sind `--ohne-nummern`, `--ohne-erfahrung`, `--ohne-bildmodell`, `--plan` und die meisten `MONK_...`-Einstellungen. **Erledigt.**
 
@@ -115,5 +115,3 @@ Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung
 ## Wie es weitergeht
 
 Alles, was ohne dich geht, ist abgehakt. Neue Funktionen stehen in `WEGPLAN.md`, als Nächstes lohnt der Export mit Zeitlupe, Ton und Titeln.
-
-**Das musst du entscheiden:** C5 (wer gewinnt beim Tempo), C8 (`labor/` behalten?), C9 (alte Zweige löschen), D9 (Mac und Windows), E7 (Lizenz).

@@ -341,6 +341,8 @@ def zeige_regel(a):
     print(f"Regeldatei: {regel.pfad()}\nLänge der Szenen je Musikstufe: {r['tempo']}\nBelege gesammelt: {len(r['belege'])}")
     v = regel.vorschlaege(r)
     print("\n".join("Vorschlag: " + x["text"] for x in v) + "\nAnnehmen mit: monk regel --ja" if v else "Noch kein eindeutiges Muster.")
+    if regel.gilt(r):
+        print("Beim Tempo geht das vor deinen Noten. Was im Auftrag steht, geht immer vor. Abschalten: monk regel --vergiss")
     return 0
 
 
@@ -355,6 +357,8 @@ def doktor(a):
         gut &= ok or not muss
         print(f"  {gs.OK if ok else gs.FEHLER if muss else gs.FEHLT:7} {was}{': ' + wert if wert else ''}")
     print(f"autovideoMONK {__version__}, Python {sys.version.split()[0]}")
+    if sys.platform != "linux":
+        z("Betriebssystem", False, "monk ist nur für Linux gemacht und geprüft", muss=False)
     ff = shutil.which("ffmpeg") and shutil.which("ffprobe")
     z("ffmpeg und ffprobe", bool(ff), "" if ff else "sudo apt install ffmpeg")
     if ff:

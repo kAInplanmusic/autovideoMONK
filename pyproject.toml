@@ -44,4 +44,3 @@ select = ["E9", "E501", "F", "B006", "B007"]
 max-line-length = 200
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
-"labor/*" = ["E501"]

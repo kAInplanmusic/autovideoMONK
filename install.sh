@@ -4,6 +4,11 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 rot() { printf '\033[31m%s\033[0m\n' "$*" >&2; }
 
+if [ "$(uname -s)" != Linux ]; then
+  rot "monk läuft nur unter Linux. Mac und Windows sind nicht vorgesehen."
+  exit 1
+fi
+
 fehlt=()
 command -v ffmpeg  >/dev/null || fehlt+=(ffmpeg)
 command -v python3 >/dev/null || fehlt+=(python3)

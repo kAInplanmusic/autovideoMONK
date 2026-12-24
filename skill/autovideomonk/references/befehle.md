@@ -66,6 +66,8 @@ Alles Erzeugte heißt `KI_...`, damit es erkennbar bleibt.
 
 `monk bewerte ORDNER 4 "Grund"`, `monk vorbild DATEI "Grund"`, `monk merke "Satz"`, `monk gedaechtnis`, `monk lerne ORDNER korrigiert.otio`, `monk regel`, `monk katalog BEGRIFF`, `monk doktor`.
 
+Beim Tempo gilt: erst der Auftrag, dann die angenommene `monk regel` aus korrigierten Timelines, dann die Noten.
+
 ## Für den Menschen
 
 `monk` oder `monk start` (Gespräch), `monk app` (Browser, mit `--tailscale` auch vom Handy, `--dienst` startet mit dem Rechner), `monk ki --einrichten`.

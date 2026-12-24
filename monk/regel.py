@@ -1,6 +1,7 @@
 """Die Regel: gelernte Handschrift als lesbare Datei. Sie enthält nur Zahlen und Stichworte, nie Material.
 
 Eine Korrektur ist ein Beleg. Erst wiederholte, eindeutige Belege werden ein Vorschlag, und erst ein Ja macht daraus eine Regel.
+Wer gewinnt beim Tempo: der Auftrag, dann diese Regel aus korrigierten Timelines, dann die Noten im Gedächtnis.
 """
 import json
 import os
@@ -23,6 +24,11 @@ def lade():
     if p.exists():
         r.update(lies_json(p, "Regeldatei"))
     return r
+
+
+def gilt(r):
+    """Gibt es eine angenommene Handschrift beim Tempo?"""
+    return any(x != 1 for x in r["tempo"].values())
 
 
 def speichere(r):
@@ -50,7 +56,7 @@ def vorschlaege(r):
     """Muster, die stark genug sind: genug Belege, einig in der Richtung, Wirkung größer als die Streuung."""
     aus = []
     for s in ("ruhig", "mittel", "laut"):
-        x = [b["faktor"] for b in r["belege"] if b["stufe"] == s]
+        x = [b["faktor"] for b in r["belege"] if b["stufe"] == s and b["art"] != "tempowunsch"]         # die legten ältere Versionen bei "schneller" an
         if len(x) < MIN_BELEGE:
             continue
         med = st.median(x)
