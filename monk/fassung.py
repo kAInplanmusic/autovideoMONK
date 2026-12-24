@@ -161,8 +161,9 @@ def _auftrag_aenderungen(alt, neu):
         t.append(FORMAT[neu["format"]])
     if _musik(alt) != _musik(neu):
         t.append("Musik " + " und ".join(map(_name, _musik(neu))) if _musik(neu) else "ohne Musik")
-    if bool(a.get("originalton")) != bool(b.get("originalton")):
-        t.append("mit Originalton" if b["originalton"] else "ohne Originalton")
+    ta, tb = (any(s.get("originalton") for s in x["plaetze"]) for x in (alt, neu))      # was zu hören ist, nicht was gewünscht war
+    if ta != tb and bool(a.get("originalton")) != bool(b.get("originalton")):
+        t.append("mit Originalton" if tb else "ohne Originalton")
     if (a.get("aufloesung") or 1080) != (b.get("aufloesung") or 1080):
         t.append("4K" if b["aufloesung"] == 2160 else "Full HD")
     for k, n in (("titel", "Titel"), ("abspann", "Abspann")):
@@ -258,7 +259,7 @@ def entschieden(gesagt, plan, songs=1):
         t.append(BLENDE.get(a["uebergang"], a["uebergang"]))
     dazu = [farbe(f[0]) for f in a.get("filter") or [] if f[0] not in {x[0] for x in gesagt.get("filter") or []}]
     t += dazu
-    if a.get("originalton") and not gesagt.get("originalton"):
+    if any(s.get("originalton") for s in plan["plaetze"]) and not gesagt.get("originalton"):
         t.append("Originalton")
     frei = sum(not s.get("suche") for s in plan["plaetze"])
     if frei:

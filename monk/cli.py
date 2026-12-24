@@ -441,6 +441,10 @@ def aendere(a):
         felder.pop("ohne_musik")
     a.musik_neu = felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"]
     bauen = a.musik_neu or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .5 or felder.get("format") and felder["format"] != plan["format"]
+    if "originalton" in felder:
+        au["fest"] = sorted({*au["fest"], "originalton"})
+    elif felder.get("ohne_musik") or felder.get("ohne_musik") is False and au["ohne_musik"] and "originalton" not in au["fest"]:
+        felder["originalton"] = felder["ohne_musik"]            # der Originalton war nur der Ersatz für die Musik
     for k, v in felder.items():
         if k in ("titel", "abspann"):
             e[k] = v or ""

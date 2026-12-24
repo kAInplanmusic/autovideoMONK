@@ -112,6 +112,25 @@ def test_andere_musik(ordner, capsys):
     assert "Hells Bells" in capsys.readouterr().err and plan_von(ordner)["version"] == b["version"]
 
 
+def test_ohne_musik_und_zurueck_laesst_keinen_originalton_liegen(ordner, capsys):
+    from monk import fassung
+    ff("-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=14", "-f", "lavfi", "-i", "sine=440:d=14", "-c:v", "libx264", "-preset", "ultrafast", ordner / "ton.mp4")
+    cli.main(["mach", str(ordner), "8 Sekunden", "--vorschau"])
+    cli.main(["aendere", str(ordner), "ohne Musik", "--vorschau"])
+    a = plan_von(ordner)["auftrag"]
+    assert a["ohne_musik"] and a["originalton"]
+    cli.main(["aendere", str(ordner), "Musik lied", "--vorschau"]), cli.main(["aendere", str(ordner), "mit dem Song lied", "--vorschau"])
+    a = plan_von(ordner)["auftrag"]
+    assert not a["ohne_musik"] and not a["originalton"]
+    # behauptet wird nur, was in den Szenen steckt
+    p = plan_von(ordner)
+    q = json.loads(json.dumps(p))
+    q["auftrag"]["originalton"] = True
+    for s in p["plaetze"] + q["plaetze"]:
+        s["originalton"] = False
+    assert "Originalton" not in fassung.satz(p, q)
+
+
 def test_eine_unklare_bitte_wird_genau_einmal_nachgefragt(ordner):
     t = spiele(str(ordner), [START, ("dazwischen", "los"),
                              ("Was soll anders", "mach es knuspriger, Szene 2 raus"),
