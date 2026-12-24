@@ -886,6 +886,11 @@ def start(a):
     return Gespraech(a.projekt, a.ohne_bildmodell, a.gefuehrt).starte()
 
 
+def app(a):
+    from . import app as oberflaeche
+    return oberflaeche.starte(a)
+
+
 def _hoehe(t):
     w = {"4k": 2160, "2160": 2160, "2160p": 2160, "uhd": 2160, "1080": 1080, "1080p": 1080, "hd": 1080, "fullhd": 1080}.get(t.lower())
     if w is None:
@@ -1017,6 +1022,16 @@ def parser():
     x = neu("regel", zeige_regel, "Gelernte Handschrift zeigen oder annehmen")
     x.add_argument("--ja", action="store_true", help="Vorschläge annehmen")
     x.add_argument("--vergiss", action="store_true", help="alles Gelernte löschen")
+    x = neu("app", app, "Oberfläche im Browser, auch fürs Handy über Tailscale")
+    x.add_argument("--ordner", dest="haupt", metavar="ORDNER", help="Hauptordner, darin ist jeder Ordner ein Projekt (Vorgabe: MONK_PROJEKTE oder der aktuelle Ordner)")
+    x.add_argument("--port", type=int, default=8420)
+    x.add_argument("--tailscale", action="store_true", help="auch über die Tailscale-Adresse erreichbar, sonst nur auf diesem Rechner")
+    x.add_argument("--offen", action="store_true", help="Vorsicht: im ganzen Netz erreichbar, unverschlüsselt")
+    x.add_argument("--name", action="append", metavar="NAME", help="weiterer Rechnername, unter dem die Oberfläche aufgerufen werden darf")
+    x.add_argument("--code", action="store_true", help="Zugangscode zeigen")
+    x.add_argument("--neuer-code", action="store_true", help="neuen Zugangscode erzeugen, alle Geräte müssen sich neu anmelden")
+    x.add_argument("--dienst", action="store_true", help="Datei anlegen, mit der die Oberfläche beim Einschalten von selbst startet")
+    ohne(x)
     neu("doktor", doktor, "Installation prüfen")
     return h
 

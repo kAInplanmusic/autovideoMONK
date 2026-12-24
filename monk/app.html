@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#1b2322">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b2322'/%3E%3Cpath d='M7 24V9l9 9 9-9v15' fill='none' stroke='%23f2c94c' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>monk</title>
+<style>
+:root {
+  --grund: #1b2322; --flaeche: #26302e; --hoch: #33403d; --linie: #465551;
+  --schrift: #eef0e6; --leise: #aebbb4; --stift: #f2c94c; --rot: #f08a72; --auf-stift: #221c05;
+  --schmal: "Avenir Next Condensed", "Roboto Condensed", "Ubuntu Condensed", "Arial Narrow", sans-serif;
+  --text: "Avenir Next", "Seravek", "Ubuntu", "Roboto", "Noto Sans", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--grund); color: var(--schrift); font: 17px/1.45 var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--schmal); font-weight: 600; line-height: 1.15; }
+h2 { font-size: 24px; }
+h3 { font-size: 20px; }
+button, input, textarea { font: inherit; color: inherit; }
+button, .knopf { min-height: 48px; padding: 10px 16px; border: 0; border-radius: 6px; background: var(--hoch); color: var(--schrift); text-decoration: none; cursor: pointer; touch-action: manipulation; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+button:active, .knopf:active { background: var(--linie); }
+button[disabled] { opacity: .45; cursor: default; }
+.haupt { background: var(--stift); color: var(--auf-stift); font-weight: 600; }
+.haupt:active { background: #dcb236; }
+.still { background: none; color: var(--leise); padding-inline: 10px; }
+.breit { width: 100%; }
+input[type=text], textarea { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid var(--linie); border-radius: 6px; background: var(--grund); }
+textarea { resize: none; display: block; }
+:focus-visible { outline: 3px solid var(--stift); outline-offset: 2px; }
+.leise { color: var(--leise); font-size: 15px; }
+.fehler { color: var(--rot); }
+.nurleser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stapel > * + * { margin-top: 14px; }
+.reihe { display: flex; gap: 8px; align-items: center; }
+.reihe > .fuellt { flex: 1; min-width: 0; }
+
+header { flex: none; padding: max(8px, env(safe-area-inset-top)) 8px 8px; display: flex; align-items: center; min-height: 60px; gap: 4px; border-bottom: 1px solid var(--linie); }
+header h1 { font-size: 23px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; }
+header button svg { width: 24px; height: 24px; }
+main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.blatt { max-width: 720px; margin: 0 auto; padding: 18px 16px 28px; }
+
+#anmelden { margin: auto; padding: 24px; max-width: 400px; width: 100%; }
+#anmelden h1 { font-size: 46px; }
+#anmelden input { font-size: 26px; letter-spacing: .06em; font-variant-numeric: tabular-nums; min-height: 60px; }
+
+.projekte button { width: 100%; justify-content: space-between; text-align: left; gap: 12px; min-height: 68px; background: none; border-bottom: 1px solid var(--linie); border-radius: 0; padding: 10px 4px; }
+.projekte b { font: 600 21px/1.2 var(--schmal); display: block; overflow-wrap: anywhere; }
+
+.dateien li { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--linie); }
+.dateien button { flex: 1; min-width: 0; justify-content: flex-start; text-align: left; background: none; padding: 8px 0; gap: 12px; min-height: 64px; border-radius: 0; }
+.dateien .bildchen { flex: none; width: 76px; height: 48px; background: var(--flaeche); border-radius: 3px; object-fit: cover; display: grid; place-items: center; color: var(--leise); }
+.dateien .wer { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.balken { height: 6px; background: var(--hoch); border-radius: 3px; overflow: hidden; }
+.balken i { display: block; height: 100%; width: 100%; background: var(--stift); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
+.balken.offen i { transform: scaleX(.3); animation: wandern 1.8s ease-in-out infinite alternate; }
+@keyframes wandern { to { transform: translateX(70%) scaleX(.3); } }
+.hoch li { padding: 10px 0; border-bottom: 1px solid var(--linie); }
+
+nav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--linie); padding-bottom: env(safe-area-inset-bottom); background: var(--grund); }
+nav button { background: none; border-radius: 0; min-height: 56px; padding: 4px 2px; color: var(--leise); font-size: 16px; border-top: 3px solid transparent; margin-top: -1px; }
+nav button[aria-current] { color: var(--schrift); font-weight: 600; border-top-color: var(--stift); }
+
+.meldung { flex: none; background: var(--flaeche); border-top: 1px solid var(--linie); padding: 8px 8px 8px 16px; }
+.meldung .reihe { max-width: 720px; margin: 0 auto; }
+.meldung .balken { max-width: 704px; margin: 6px auto 2px; }
+.meldung p { overflow-wrap: anywhere; }
+
+.gespraech { display: flex; flex-direction: column; min-height: 100%; }
+.verlauf { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.blase { max-width: 88%; padding: 9px 13px; border-radius: 12px; background: var(--flaeche); align-self: flex-start; overflow-wrap: anywhere; }
+.blase p + p { margin-top: 3px; }
+.blase .einzug { padding-left: 14px; color: var(--leise); }
+.blase.du { background: var(--hoch); align-self: flex-end; border-bottom-right-radius: 2px; }
+.blase.monk { border-bottom-left-radius: 2px; }
+.blase.schlecht { border-left: 4px solid var(--rot); }
+.antworten { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.antworten button { text-align: left; border: 1px solid var(--linie); background: none; }
+.antworten button.leer { border-style: dashed; color: var(--leise); }
+.antworten button.haupt { background: var(--stift); color: var(--auf-stift); }
+.eingabe { position: sticky; bottom: 0; background: var(--grund); padding: 12px 0 12px; margin-bottom: -28px; margin-top: 14px; }
+
+.buehne { background: #000; position: relative; }
+.buehne video { display: block; width: 100%; max-height: 44dvh; min-height: 180px; background: #000; }
+.fassungswahl { display: flex; align-items: center; gap: 4px; }
+.fassungswahl h2 { flex: 1; text-align: center; }
+.fassungswahl button { width: 52px; background: none; font-size: 26px; }
+.umschalter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--linie); border-radius: 6px; overflow: hidden; }
+.umschalter button { background: none; border-radius: 0; color: var(--leise); }
+.umschalter button[aria-pressed=true], .umschalter button[aria-checked=true] { background: var(--hoch); color: var(--schrift); font-weight: 600; box-shadow: inset 0 -3px var(--stift); }
+
+.streifen { overflow-x: auto; background: #0e1312; padding: 14px 16px 10px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.streifen::-webkit-scrollbar { display: none; }
+.streifen ol { display: flex; gap: 3px; width: max-content; }
+.szene { position: relative; padding: 0; background: none; display: block; border-radius: 0; text-align: left; min-width: 68px; }
+.szene img { display: block; height: 76px; width: 100%; object-fit: cover; background: var(--flaeche); }
+.szene span { display: flex; gap: 7px; align-items: baseline; padding-top: 4px; font: 14px/1.3 var(--schmal); color: var(--leise); font-variant-numeric: tabular-nums; }
+.szene b { font-size: 18px; color: var(--schrift); }
+.szene.laeuft b { color: var(--stift); }
+.szene.laeuft img { outline: 2px solid var(--schrift); outline-offset: -2px; }
+.szene svg { position: absolute; left: -7px; top: -9px; width: calc(100% + 14px); height: 94px; overflow: visible; pointer-events: none; }
+.stift { fill: none; stroke: var(--stift); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.szene .haken { left: auto; right: 5px; top: 48px; width: 24px; height: 24px; }
+.szene .haken path { stroke: #000; stroke-width: 7; }
+.szene .haken path + path { stroke: var(--stift); stroke-width: 3.5; }
+.szene i { font-style: normal; white-space: nowrap; }
+.szene.neu i { color: var(--stift); }
+
+.taten { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.taten button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--stift); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { font: 600 20px/1.2 var(--schmal); padding: 0 0 8px; }
+.wahl label { display: flex; gap: 14px; align-items: center; min-height: 60px; border-bottom: 1px solid var(--linie); padding: 8px 2px; cursor: pointer; }
+.wahl input { width: 24px; height: 24px; flex: none; accent-color: var(--stift); margin: 0; }
+.wahl b { display: block; font-weight: 600; }
+.noten { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.noten button { font: 600 24px/1 var(--schmal); min-height: 56px; }
+.noten button[aria-pressed=true] { background: var(--stift); color: var(--auf-stift); }
+.fertiges { border-top: 1px solid var(--linie); padding-top: 14px; }
+.fertiges .reihe > * { flex: 1; }
+dialog { border: 0; padding: 0; background: #000; color: var(--schrift); width: 100%; max-width: 900px; max-height: 100dvh; margin: auto; }
+dialog::backdrop { background: rgba(0, 0, 0, .8); }
+dialog video, dialog audio { width: 100%; max-height: 72dvh; display: block; }
+dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
+@media (min-width: 760px) { .taten { grid-template-columns: repeat(4, 1fr); } .buehne video { max-height: 52dvh; } }
+@media (max-width: 370px) { nav button { font-size: 15px; } body { font-size: 16px; } }
+@media (max-height: 520px) { .buehne video { max-height: 60dvh; min-height: 120px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .balken.offen i { transform: scaleX(.5); } }
+</style>
+</head>
+<body>
+<form id="anmelden" class="stapel" hidden>
+  <h1>monk</h1>
+  <label for="code">Zugangscode vom Rechner</label>
+  <input type="text" id="code" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="0000 0000 0000" required>
+  <p class="fehler" role="alert" id="codefehler"></p>
+  <button class="haupt breit">Anmelden</button>
+  <p class="leise">Den Code zeigt am Rechner: monk app --code</p>
+</form>
+
+<header id="kopf" hidden>
+  <button class="still" id="zurueck" aria-label="Alle Projekte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <h1 id="titel">Projekte</h1>
+  <button class="still" id="abmelden">Abmelden</button>
+</header>
+
+<main id="inhalt" hidden tabindex="-1">
+  <section id="s-projekte" class="blatt stapel" hidden>
+    <ul class="projekte" id="projektliste"></ul>
+    <p id="keineprojekte" class="leise" hidden>Noch kein Projekt. Leg eins an und lade deine Videos hoch.</p>
+    <form id="neuesprojekt" class="stapel">
+      <h2><label for="projektname">Neues Projekt</label></h2>
+      <div class="reihe"><input class="fuellt" type="text" id="projektname" maxlength="80" placeholder="Zum Beispiel: Lautsprecherbau" autocomplete="off" required><button class="haupt">Anlegen</button></div>
+    </form>
+  </section>
+
+  <section id="s-material" class="blatt stapel" hidden aria-label="Material">
+    <input type="file" id="datei" multiple accept="video/*,audio/*,.mkv,.mts,.m2ts,.mov,.flac,.ogg,.opus" class="nurleser" tabindex="-1" aria-hidden="true">
+    <button class="haupt breit" id="hochladen">Videos und Musik hochladen</button>
+    <ul class="hoch" id="hochliste" aria-label="Wird hochgeladen"></ul>
+    <p class="leise" id="platz"></p>
+    <div id="videos" hidden><h2 id="videoszahl"></h2><ul class="dateien"></ul></div>
+    <div id="musik" hidden><h2>Musik</h2><ul class="dateien"></ul></div>
+    <button class="breit" id="weiter" hidden>Weiter zum Gespräch</button>
+  </section>
+
+  <section id="s-gespraech" class="blatt gespraech" hidden aria-label="Gespräch">
+    <div class="verlauf" id="verlauf" role="log" aria-live="polite"></div>
+    <div class="antworten" id="antworten" role="group" aria-label="Vorschläge"></div>
+    <form class="eingabe reihe" id="eingabe">
+      <label class="nurleser" for="text">Deine Antwort</label>
+      <textarea class="fuellt" id="text" rows="1" maxlength="1000" placeholder="Sag es mit deinen Worten" enterkeyhint="send"></textarea>
+      <button class="haupt">Senden</button>
+    </form>
+  </section>
+
+  <section id="s-schnitt" hidden aria-label="Schnitt">
+    <div id="keinschnitt" class="blatt stapel" hidden><h2>Noch kein Schnitt</h2><p>Sag monk im Gespräch, was es werden soll. Danach siehst du hier die Vorschau.</p><button class="haupt" data-geh="gespraech">Zum Gespräch</button></div>
+    <div id="schnitt" hidden>
+      <div class="buehne"><video id="film" controls playsinline preload="metadata"></video></div>
+      <div class="streifen" id="streifen"><ol></ol></div>
+      <div class="blatt stapel">
+        <div class="stapel" id="szenentafel">
+          <div><h2 id="szenenname"></h2><p class="leise" id="szenentext"></p></div>
+          <div class="taten">
+            <button data-tat="austauschen">Austauschen</button><button data-tat="raus">Raus</button>
+            <button data-tat="zeitlupe" aria-pressed="false">Zeitlupe</button><button data-tat="behalten" aria-pressed="false">Behalten</button>
+          </div>
+          <p class="leise">Austauschen und Raus holen beide eine andere Stelle, die Länge bleibt. Behalten schützt die Szene, wenn du alles neu wählen lässt.</p>
+        </div>
+        <form id="kommentar" class="stapel">
+          <label for="wunsch" id="wunschfrage"></label>
+          <textarea id="wunsch" rows="2" maxlength="500" placeholder="zu dunkel, lieber die Hände ..."></textarea>
+          <div class="umschalter" role="group" aria-label="Wofür gilt das?"><button type="button" id="fuerszene" aria-pressed="true">Nur diese Szene</button><button type="button" id="fueralles" aria-pressed="false">Ganzes Video</button></div>
+          <button class="haupt breit">Ändern</button>
+        </form>
+        <div class="fassungswahl"><button id="aelter" aria-label="Ältere Fassung">‹</button><h2 id="fassungsname" aria-live="polite"></h2><button id="neuer" aria-label="Neuere Fassung">›</button></div>
+        <p id="fassungssatz"></p>
+        <div id="vergleich" class="stapel" hidden><p class="leise">Umschalten an derselben Stelle:</p><div class="umschalter" role="group" aria-label="Fassungen vergleichen"><button type="button" id="vgl-a"></button><button type="button" id="vgl-b"></button></div></div>
+        <button class="breit" id="vergleichen" aria-expanded="false">Mit der vorigen vergleichen</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-rendern" class="blatt stapel" hidden aria-label="Rendern">
+    <div id="keinrendern" class="stapel" hidden><h2>Noch nichts zu rendern</h2><p>Erst braucht es eine Vorschau, die dir gefällt.</p><button class="haupt" data-geh="gespraech">Zum Gespräch</button></div>
+    <form id="rendern" class="stapel">
+      <fieldset class="wahl"><legend id="renderfrage"></legend>
+        <label><input type="radio" name="ziel" value="standard" checked><span><b>Beste Qualität</b><span class="leise">Größte Datei</span></span></label>
+        <label><input type="radio" name="ziel" value="ausgewogen"><span><b>Ausgewogen</b><span class="leise">Gutes Bild, mittlere Datei</span></span></label>
+        <label><input type="radio" name="ziel" value="klein"><span><b>Klein</b><span class="leise">Zum Verschicken</span></span></label>
+        <label><input type="radio" name="ziel" value="schnell"><span><b>Schnell</b><span class="leise">Am ehesten fertig</span></span></label>
+      </fieldset>
+      <div class="wahl"><label><input type="checkbox" id="vierk"><span><b>In 4K</b><span class="leise">Dauert deutlich länger, lohnt nur mit 4K-Aufnahmen</span></span></label></div>
+      <button class="haupt breit" id="losrendern"></button>
+    </form>
+    <div id="fertige" class="stapel"></div>
+    <form id="note" class="stapel fertiges" hidden>
+      <h2 id="notenfrage"></h2>
+      <p class="leise">1 ist schlecht, 5 ist super. Daraus lernt monk fürs nächste Mal.</p>
+      <div class="noten" role="group" aria-label="Note"></div>
+      <label for="warum">Warum?</label>
+      <textarea id="warum" rows="2" maxlength="500" placeholder="Tempo super, Farben zu kalt ..."></textarea>
+      <button class="breit">Note geben</button>
+    </form>
+  </section>
+</main>
+
+<div class="meldung" id="meldung" hidden>
+  <div class="reihe"><p class="fuellt" id="meldungstext" role="status"></p><button id="meldungsknopf"></button></div>
+  <div class="balken" id="meldungsbalken" hidden><i></i></div>
+</div>
+<nav id="tabs" hidden aria-label="Bereiche">
+  <button data-geh="material">Material</button><button data-geh="gespraech">Gespräch</button><button data-geh="schnitt">Schnitt</button><button data-geh="rendern">Rendern</button>
+</nav>
+
+<dialog id="spieler" aria-label="Abspielen">
+  <div id="spielflaeche"></div>
+  <div class="unter reihe"><p class="fuellt" id="spieltext" role="status"></p><button id="spielzu">Schließen</button></div>
+</dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const el = (art, wie = {}, ...kinder) => { const e = document.createElement(art); for (const [k, v] of Object.entries(wie)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kinder); return e; };
+const zeit = s => { s = Math.max(0, s); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; };
+const zahl = (x, n = 1) => x.toFixed(n).replace(".", ",");
+const mb = x => x >= 1000 ? `${zahl(x / 1000)} GB` : `${x < 10 ? zahl(x) : Math.round(x)} MB`;
+const warte = ms => new Promise(f => setTimeout(f, ms));
+const BEREICHE = ["material", "gespraech", "schnitt", "rendern"];
+
+let name = null, bereich = null, stand = null;          // offenes Projekt
+let strom = null, frage = null, arbeitet = null, laeuft = false, aufSchnitt = false;
+let fassung = null, plan = null, gewaehlt = 0, fuerAlles = false, note = 0, vergleich = null;
+
+async function hole(weg, d, methode) {
+  let a;
+  try {
+    a = await fetch(weg, d === undefined ? {} : { method: methode || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) });
+  } catch { throw new Error("Keine Verbindung zum Rechner."); }
+  const j = await a.json().catch(() => ({}));
+  if (a.status === 401 && weg !== "/api/anmelden") zeigeAnmeldung();
+  if (!a.ok) throw Object.assign(new Error(j.fehler || "Das hat nicht geklappt."), { status: a.status, daten: j });
+  return j;
+}
+const p = d => "?" + new URLSearchParams({ p: name, ...d });
+
+// --- Meldung über der Leiste: Arbeit, Rückfrage oder Fehler
+let fehlertext = null, fehleruhr = 0;
+function sagFehler(f) { fehlertext = f.message || String(f); clearTimeout(fehleruhr); fehleruhr = setTimeout(() => { fehlertext = null; meldung(); }, 9000); meldung(); }
+function meldung() {
+  const m = $("meldung"), k = $("meldungsknopf"), b = $("meldungsbalken");
+  let text = "", knopf = "", tat = null, anteil = null;
+  if (fehlertext) [text, knopf, tat] = [fehlertext, "Gut", () => { fehlertext = null; meldung(); }];
+  else if (name && arbeitet) {
+    [text, knopf, tat] = [arbeitet, "Abbrechen", abbrechen];
+    const x = arbeitet.match(/(\d+) %/), y = arbeitet.match(/(\d+) von (\d+)/);
+    anteil = x ? x[1] / 100 : y ? y[1] / y[2] : -1;
+  } else if (name && frage && bereich !== "gespraech" && frage.rueckfrage) [text, knopf, tat] = ["monk hat eine Frage an dich.", "Ansehen", () => geh("gespraech")];
+  m.hidden = !text;
+  m.classList.toggle("fehler", !!fehlertext);
+  if ($("meldungstext").textContent !== text) $("meldungstext").textContent = text;
+  k.textContent = knopf; k.onclick = tat;
+  b.hidden = anteil === null;
+  b.classList.toggle("offen", anteil === -1);
+  b.firstElementChild.style.transform = anteil > 0 ? `scaleX(${anteil})` : "";
+  for (const x of document.querySelectorAll("[data-tat], #kommentar button.haupt, #losrendern, #note button.breit")) x.disabled = !!arbeitet;
+}
+async function abbrechen() {
+  if (!confirm("Wirklich abbrechen? Was gerade gerechnet wird, geht verloren.")) return;
+  try { await hole("/api/abbrechen", { p: name }); } catch (f) { sagFehler(f); }
+}
+
+// --- Wege
+function zeigeAnmeldung() {
+  if (strom) strom.close();
+  strom = null; name = null;
+  for (const x of ["kopf", "inhalt", "tabs", "meldung"]) $(x).hidden = true;
+  $("anmelden").hidden = false; $("code").focus();
+}
+$("anmelden").onsubmit = async e => {
+  e.preventDefault(); $("codefehler").textContent = "";
+  try { await hole("/api/anmelden", { code: $("code").value }); $("code").value = ""; $("anmelden").hidden = true; weg(); }
+  catch (f) { $("codefehler").textContent = f.message; $("code").select(); }
+};
+$("abmelden").onclick = async () => { try { await hole("/api/abmelden", {}); } catch { } zeigeAnmeldung(); };
+$("zurueck").onclick = () => { location.hash = ""; };
+const geh = b => { location.hash = `#/${encodeURIComponent(name)}/${b}`; };
+for (const x of document.querySelectorAll("[data-geh]")) x.onclick = () => geh(x.dataset.geh);
+window.onhashchange = weg;
+
+async function weg() {
+  const m = location.hash.match(/^#\/([^/]+)(?:\/(\w+))?$/);
+  let n = null; try { n = m && decodeURIComponent(m[1]); } catch { }
+  const b = m && BEREICHE.includes(m[2]) ? m[2] : "material", neu = n !== name;
+  try {
+    if (!n) {
+      const l = (await hole("/api/projekte")).projekte;
+      if (strom) strom.close();
+      strom = null; name = bereich = stand = arbeitet = frage = null;
+      zeigeProjekte(l);
+    } else {
+      const s = await hole("/api/projekt?" + new URLSearchParams({ p: n }));
+      name = n; stand = s;
+      if (neu) { fassung = null; plan = null; vergleich = null; note = 0; $("film").removeAttribute("src"); hoere(); }
+      bereich = b;
+    }
+  } catch (f) {
+    if (f.status === 401) return;
+    if (f.status === 404) { location.hash = ""; }
+    $("kopf").hidden = $("inhalt").hidden = false; sagFehler(f); return;
+  }
+  $("kopf").hidden = $("inhalt").hidden = false;
+  $("zurueck").hidden = !n; $("abmelden").hidden = !!n; $("tabs").hidden = !n;
+  $("titel").textContent = n || "Projekte"; document.title = n ? `${n} – monk` : "monk";
+  $("s-projekte").hidden = !!n;
+  for (const x of BEREICHE) $("s-" + x).hidden = !n || x !== b;
+  for (const x of $("tabs").children) x.dataset.geh === b ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current");
+  if (b !== "schnitt" || !n) $("film").pause();
+  if (n) zeigeBereich();
+  $("inhalt").scrollTop = b === "gespraech" && n ? $("inhalt").scrollHeight : 0;
+  meldung();
+}
+function zeigeBereich() { ({ material: zeigeMaterial, gespraech: zeigeAntworten, schnitt: zeigeSchnitt, rendern: zeigeRendern })[bereich](); }
+async function neuLaden() { const n = name; try { const s = await hole("/api/projekt" + p()); if (n === name) { stand = s; zeigeBereich(); } } catch (f) { sagFehler(f); } }
+
+// --- Projekte
+function zeigeProjekte(liste) {
+  $("keineprojekte").hidden = liste.length > 0;
+  $("projektliste").replaceChildren(...liste.map(x => el("li", {}, el("button", { onclick: () => { location.hash = `#/${encodeURIComponent(x.name)}/${x.fassungen ? "schnitt" : "material"}`; } },
+    el("span", {}, el("b", { textContent: x.name }), el("span", { className: "leise", textContent: `${x.videos} ${x.videos === 1 ? "Video" : "Videos"}, ${x.musik} mal Musik` })),
+    el("span", { className: "leise", textContent: x.fassungen ? `Fassung ${x.fassungen}` : "Neu" })))));
+}
+$("neuesprojekt").onsubmit = async e => {
+  e.preventDefault();
+  try { const n = (await hole("/api/projekte", { name: $("projektname").value })).name; $("projektname").value = ""; location.hash = `#/${encodeURIComponent(n)}/material`; } catch (f) { sagFehler(f); }
+};
+
+// --- Material
+function zeigeMaterial() {
+  const zeile = (d, musik) => el("li", {}, el("button", { onclick: () => spiele(d.datei) },
+    musik ? el("span", { className: "bildchen", textContent: "♪", "aria-hidden": "true" }) : el("img", { className: "bildchen", alt: "", loading: "lazy", src: "/bild" + p({ d: d.datei, z: d.zeit }) }),
+    el("span", { className: "wer" }, d.datei, el("br"), el("span", { className: "leise", textContent: mb(d.mb) }))));
+  for (const [k, l] of [["videos", stand.videos], ["musik", stand.musik]]) { $(k).hidden = !l.length; $(k).querySelector("ul").replaceChildren(...l.map(d => zeile(d, k === "musik"))); }
+  $("videoszahl").textContent = `${stand.videos.length} ${stand.videos.length === 1 ? "Video" : "Videos"}`;
+  $("platz").textContent = `Auf dem Rechner sind ${stand.frei_gb} GB frei.` + (stand.musik.length ? "" : " Ohne Musik nimmt monk den Originalton.");
+  $("weiter").hidden = !stand.videos.length;
+}
+$("weiter").onclick = () => geh("gespraech");
+$("hochladen").onclick = () => $("datei").click();
+$("datei").onchange = () => { for (const f of $("datei").files) reihe.push(neuerVorgang(f, name)); $("datei").value = ""; ladeReihe(); };
+
+const reihe = []; let laedt = false;
+function neuerVorgang(datei, projekt) {
+  const text = el("p", { className: "leise", textContent: "Wartet" }), balken = el("i"), nochmal = el("button", { textContent: "Fortsetzen", hidden: true });
+  const li = el("li", { className: "stapel" }, el("div", { className: "reihe" }, el("div", { className: "fuellt" }, el("p", { textContent: datei.name }), text), nochmal), el("div", { className: "balken" }, balken));
+  const v = { datei, projekt, text, balken, nochmal, li };
+  nochmal.onclick = () => { nochmal.hidden = true; reihe.push(v); ladeReihe(); };
+  $("hochliste").append(li);
+  return v;
+}
+async function kennung(datei) {          // Fingerabdruck aus Anfang und Ende: erkennt dieselbe Datei nach einem Abbruch wieder
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const teil of [datei.slice(0, 65536), datei.slice(-65536)])
+    for (const c of new Uint8Array(await teil.arrayBuffer())) { a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); a ^= b >>> 15; b ^= a >>> 13; }
+  return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
+}
+function schicke(weg, stueck, fort) {
+  return new Promise((gut, schlecht) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", weg); x.timeout = 180000;
+    x.upload.onprogress = e => fort(e.loaded);
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch { } gut({ status: x.status, ...j }); };
+    x.onerror = x.ontimeout = x.onabort = () => schlecht(new Error("Verbindung unterbrochen"));
+    x.send(stueck);
+  });
+}
+async function ladeReihe() {
+  if (laedt) return;
+  laedt = true;
+  while (reihe.length) { const v = reihe.shift(); try { await ladeHoch(v); } catch (f) { v.text.textContent = f.message; v.text.className = "fehler"; v.nochmal.hidden = [413, 415].includes(f.status); } }
+  laedt = false;
+}
+async function ladeHoch(v) {
+  const d = v.datei, zeig = n => { v.balken.style.transform = `scaleX(${n / d.size})`; v.text.textContent = `${mb(n / 1e6)} von ${mb(d.size / 1e6)}`; };
+  v.text.className = "leise";
+  let pannen = 0, s = null, ab = 0;
+  while (true) {
+    let a;
+    try {
+      if (!s) { s = await hole("/api/hoch", { p: v.projekt, name: d.name, groesse: d.size, zeit: d.lastModified, kennung: await kennung(d) }); ab = s.ab; zeig(ab); }
+      a = await schicke("/api/hoch?" + new URLSearchParams({ p: v.projekt, id: s.id, ab }), d.slice(ab, ab + s.teil), n => zeig(Math.min(d.size, ab + n)));
+    } catch (f) {
+      if (f.status) throw f;
+      if (++pannen > 12) throw new Error("Keine Verbindung. Es geht später an derselben Stelle weiter.");
+      s = null;
+      v.text.textContent = "Verbindung unterbrochen, ich versuche es gleich wieder";
+      await warte(Math.min(20000, 1000 * 2 ** pannen)); continue;
+    }
+    if (a.status === 409 && Number.isInteger(a.ab)) { if (++pannen > 12) throw new Error(a.fehler); ab = a.ab; await warte(500); continue; }
+    if (a.status !== 200) throw Object.assign(new Error(a.fehler || "Das hat nicht geklappt."), { status: a.status });
+    pannen = 0; ab = a.ab; zeig(ab);
+    if (a.fertig) {
+      v.text.textContent = a.doppelt ? "War schon da" : a.lesbar ? `Fertig, ${mb(d.size / 1e6)}` : "Angekommen, aber ich kann die Datei nicht lesen";
+      if (a.lesbar) setTimeout(() => v.li.remove(), 4000);
+      if (name === v.projekt) neuLaden();
+      return;
+    }
+  }
+}
+window.onbeforeunload = e => { if (laedt) e.preventDefault(); };
+
+// --- Abspielen: jede Datei, notfalls über eine Abspielfassung
+let spielnr = 0;
+async function spiele(datei, url) {
+  const nr = ++spielnr, d = $("spieler"), musik = /\.(mp3|wav|flac|ogg|m4a|aac|opus|wma|aiff?)$/i.test(datei), kurz = datei.split("/").pop();
+  $("spielflaeche").replaceChildren(); $("spieltext").textContent = kurz;
+  if (!d.open) d.showModal();
+  try {
+    while (!url) {
+      const s = await hole("/api/spiel" + p({ d: datei }));
+      if (nr !== spielnr) return;
+      if (s.stand === "fertig") url = s.url;
+      else if (s.stand === "fehler") throw new Error(s.text);
+      else { $("spieltext").textContent = s.stand === "wartet" ? "Wartet, bis die vorige Datei fertig ist" : `Wird fürs Handy vorbereitet, ${s.prozent} %`; await warte(900); if (nr !== spielnr) return; }
+    }
+    $("spieltext").textContent = kurz;
+    const v = el(musik ? "audio" : "video", { controls: true, autoplay: true, playsInline: true, src: url });
+    v.onerror = () => { $("spieltext").textContent = "Das kann dieser Browser nicht abspielen. Lade es herunter."; };
+    $("spielflaeche").replaceChildren(v);
+  } catch (f) { if (nr === spielnr) $("spieltext").textContent = f.message; }
+}
+$("spielzu").onclick = () => $("spieler").close();
+$("spieler").onclose = () => { spielnr++; $("spielflaeche").replaceChildren(); };
+
+// --- Gespräch
+let blase = null, abstand = true;
+function hoere() {
+  if (strom) strom.close();
+  arbeitet = frage = null; laeuft = false;
+  const s = strom = new EventSource("/api/strom" + p());
+  s.onmessage = e => { if (s === strom) nimm(JSON.parse(e.data)); };
+  s.onerror = () => { if (s === strom && s.readyState === 2) { hole("/api/projekt" + p()).then(() => { if (s === strom) setTimeout(hoere, 3000); }, () => { if (s === strom) setTimeout(() => { if (s === strom && name) hoere(); }, 5000); }); } };
+}
+function untenDran() { const i = $("inhalt"); if (bereich === "gespraech") i.scrollTop = i.scrollHeight; }
+function nimm(d) {
+  if (d.typ === "anfang") { $("verlauf").replaceChildren(); blase = null; frage = arbeitet = null; }
+  else if (d.typ === "puls") { if (laeuft !== d.laeuft) { laeuft = d.laeuft; zeigeAntworten(); } meldung(); return; }
+  else if (d.typ === "sagt") {
+    if (!d.text.trim()) { blase = null; return; }
+    if (!blase) { blase = el("div", { className: "blase monk" }); $("verlauf").append(blase); }
+    for (const z of d.text.split("\n")) if (z.trim()) blase.append(el("p", { textContent: z.trim(), className: /^\s{2}/.test(z) ? "einzug" : "" }));
+  }
+  else if (d.typ === "du") { blase = null; frage = null; $("verlauf").append(el("div", { className: "blase du" }, el("p", { textContent: d.text }))); }
+  else if (d.typ === "stand") { arbeitet = d.text; frage = null; laeuft = true; }
+  else if (d.typ === "frage") { arbeitet = null; laeuft = true; frage = { ...d, rueckfrage: d.phase === "klaeren" || !d.knoepfe.some(k => k[1] === "fertig") && (d.knoepfe.length > 0 || !!d.leer) }; blase = null; if (stand && plan && bereich === "schnitt") frischeAuf(); }
+  else if (d.typ === "fassung") { blase = null; aufSchnitt = true; if (stand) neueFassung(d); }
+  else if (d.typ === "fehler" || d.typ === "ende") {
+    blase = null;
+    if (d.text) $("verlauf").append(el("div", { className: "blase monk" + (d.typ === "fehler" ? " schlecht" : "") }, el("p", { textContent: d.text })));
+    if (d.typ === "ende") { arbeitet = frage = null; laeuft = false; if (stand) neuLaden(); }
+  }
+  zeigeAntworten(); untenDran(); meldung();
+}
+let auffrischuhr = 0;
+const frischeAuf = () => { clearTimeout(auffrischuhr); auffrischuhr = setTimeout(() => { if (name && plan && bereich === "schnitt" && !vergleich) zeigeSchnitt(); }, 300); };      // Behalten ändert die Fassung, ohne eine neue anzulegen
+let fassungsuhr = 0;
+function neueFassung(d) {           // beim Nachladen des Verlaufs kommen viele auf einmal, nur die letzte zählt
+  clearTimeout(fassungsuhr);
+  fassungsuhr = setTimeout(async () => {
+    const n = name;
+    try { const s = await hole("/api/projekt" + p()); if (n !== name) return; stand = s; } catch (f) { return sagFehler(f); }
+    if (fassung !== d.nr) { const t = $("film").currentTime; fassung = d.nr; plan = null; vergleich = null; note = 0; merkzeit = t; }
+    zeigeBereich();
+  }, 150);
+}
+function zeigeAntworten() {
+  if (!name) return;
+  const a = $("antworten"), l = [], senden = (t, z) => el("button", { type: "button", textContent: z, onclick: () => sag(t, z) });
+  const tippbar = !!frage;
+  if (!laeuft && !arbeitet) {
+    const schon = stand && stand.fassungen.length;
+    l.push(el("button", { type: "button", className: "haupt", textContent: schon || $("verlauf").childElementCount ? "Weitermachen" : "Gespräch anfangen", disabled: !stand || !stand.videos.length, onclick: async () => { try { arbeitet = "Einen Moment"; zeigeAntworten(); meldung(); await hole("/api/start", { p: name }); } catch (f) { arbeitet = null; zeigeAntworten(); sagFehler(f); } } }));
+    if (stand && !stand.videos.length) l.push(el("p", { className: "leise", textContent: "Lade zuerst unter Material Videos hoch." }));
+  } else if (frage) {
+    for (const [t, s] of frage.knoepfe) l.push(senden(s, t));
+    if (frage.phase === "verbessern" && frage.knoepfe.some(k => k[1] === "fertig")) l.unshift(el("button", { type: "button", className: "haupt", textContent: "Schnitt ansehen", onclick: () => geh("schnitt") }));
+    if (frage.leer) { const k = senden("", frage.leer); k.classList.add(frage.leer === "Vorschau bauen" ? "haupt" : "leer"); l.push(k); }
+    if (frage.phase === "klaeren") { const k = senden("zurück", "Vorige Frage"); k.classList.add("leer"); l.push(k); }
+  }
+  a.replaceChildren(...l);
+  $("eingabe").hidden = !tippbar;
+}
+async function sag(text, anzeige) {
+  if (!frage) return false;
+  try { await hole("/api/sag", { p: name, text, anzeige }); return true; } catch (f) { sagFehler(f); return false; }
+}
+$("eingabe").onsubmit = async e => { e.preventDefault(); const t = $("text").value.trim(); if (t && await sag(t, t.slice(0, 300))) { $("text").value = ""; wachse($("text")); } };
+$("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("eingabe").requestSubmit(); } };
+const wachse = t => { t.style.height = "auto"; t.style.height = Math.min(180, t.scrollHeight + 2) + "px"; };
+for (const x of document.querySelectorAll("textarea")) x.oninput = () => wachse(x);
+
+async function tu(d) {
+  try { await hole("/api/tu", { p: name, fassung, ...d }); return true; } catch (f) { sagFehler(f); return false; }
+}
+
+// --- Schnitt
+let merkzeit = null;
+const F = nr => stand.fassungen.find(x => x.nr === nr);
+async function zeigeSchnitt() {
+  const l = stand.fassungen;
+  $("keinschnitt").hidden = l.length > 0; $("schnitt").hidden = !l.length;
+  if (!l.length) return;
+  if (!F(fassung)) { fassung = l[l.length - 1].nr; plan = null; vergleich = null; }
+  if (!plan || plan.nr !== fassung) {
+    const n = name, f = fassung;
+    try { const x = await hole("/api/fassung" + p({ v: f })); if (n !== name || f !== fassung) return; plan = x; } catch (e) { return sagFehler(e); }
+    gewaehlt = Math.min(gewaehlt, plan.szenen.length - 1);
+    lade(F(f), merkzeit); merkzeit = null;
+    baueStreifen();
+  } else { try { const x = await hole("/api/fassung" + p({ v: fassung })); if (plan && x.nr === plan.nr) { const alt = JSON.stringify(plan); plan = x; if (alt !== JSON.stringify(x)) baueStreifen(); } } catch { } }
+  const i = l.findIndex(x => x.nr === fassung);
+  $("aelter").disabled = i <= 0; $("neuer").disabled = i >= l.length - 1;
+  $("fassungsname").textContent = `Fassung ${fassung}`;
+  $("fassungssatz").textContent = F(fassung).von ? `Fassung ${F(fassung).von} in voller Größe.` : plan.satz || "Die erste Fassung.";
+  $("vergleichen").hidden = !plan.vorher || !F(plan.vorher); $("vergleichen").setAttribute("aria-expanded", !!vergleich);
+  $("vergleichen").textContent = vergleich ? "Vergleich beenden" : `Mit Fassung ${plan.vorher} vergleichen`;
+  $("vergleich").hidden = !vergleich;
+  if (vergleich) for (const [k, nr] of [["vgl-a", plan.vorher], ["vgl-b", fassung]]) { $(k).textContent = `Fassung ${nr}`; $(k).setAttribute("aria-pressed", vergleich === nr); $(k).onclick = () => { vergleich = nr; lade(F(nr), $("film").currentTime, !$("film").paused); zeigeSchnitt(); }; }
+  zeigeSzene();
+}
+function lade(f, t, weiter) {
+  const v = $("film"), fertig = f.fertig.find(x => x.direkt), url = f.vorschau || fertig && fertig.url;
+  if (!url) { v.removeAttribute("src"); v.load(); return; }
+  v.src = url;
+  v.onloadedmetadata = () => { if (t) v.currentTime = Math.min(t, Math.max(0, v.duration - .1)); if (weiter) v.play().catch(() => { }); };
+}
+const NS = "http://www.w3.org/2000/svg";
+function strich(klasse, box, ...wege) {
+  const s = document.createElementNS(NS, "svg"); s.setAttribute("class", klasse); s.setAttribute("viewBox", box); s.setAttribute("preserveAspectRatio", "none"); s.setAttribute("aria-hidden", "true");
+  for (const w of wege) { const x = document.createElementNS(NS, "path"); x.setAttribute("d", w); x.setAttribute("class", "stift"); s.append(x); }
+  return s;
+}
+function baueStreifen() {
+  const bild = F(fassung).vorschau || F(fassung).fertig[0], quer = plan && F(fassung).groesse ? F(fassung).groesse[0] / F(fassung).groesse[1] : 1.6;
+  $("streifen").firstElementChild.replaceChildren(...plan.szenen.map((s, i) => {
+    const lang = s.bis - s.von, b = el("button", { type: "button", className: "szene" + (s.neu ? " neu" : ""), onclick: () => springe(i), "aria-label": `Szene ${s.nr}, ${zahl(lang)} Sekunden, ab ${zeit(s.von)}${s.fest ? ", bleibt" : ""}${s.neu ? ", neu" : ""}` });
+    b.style.width = Math.round(Math.min(200, Math.max(68, Math.min(quer, 1.4) * 34 + lang * 16))) + "px";
+    const img = el("img", { alt: "", loading: "lazy" }); if (bild) img.src = "/bild" + p({ v: F(fassung).von || fassung, nr: s.nr, z: String(bild.url || bild).slice(-10) });
+    b.append(img, el("span", {}, el("b", { textContent: s.nr }), el("i", { textContent: s.neu ? "neu" : `${zahl(lang)} s` })));
+    if (s.fest) b.append(strich("haken", "0 0 24 24", "M4 13l6 6L20 5", "M4 13l6 6L20 5"));
+    return el("li", {}, b);
+  }));
+  markiere();
+}
+function markiere() {
+  [...$("streifen").querySelectorAll(".szene")].forEach((b, i) => {
+    b.setAttribute("aria-pressed", i === gewaehlt);
+    const da = b.querySelector(".kreis");
+    if (i === gewaehlt && !da) b.append(strich("kreis", "0 0 100 100", "M22 8C52 1 92 4 97 38c4 38-30 58-60 56C10 92-2 66 4 36 8 16 28 5 62 6"));
+    if (i !== gewaehlt && da) da.remove();
+  });
+}
+function springe(i) {
+  gewaehlt = i; const v = $("film"); v.currentTime = plan.szenen[i].von + .04; markiere(); zeigeSzene();
+  const b = $("streifen").querySelectorAll(".szene")[i], s = $("streifen"); s.scrollTo({ left: b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+}
+$("film").ontimeupdate = () => {
+  if (!plan || vergleich && vergleich !== fassung) return;
+  const v = $("film"), i = Math.max(0, plan.szenen.findLastIndex(s => v.currentTime >= s.von - .01));
+  $("streifen").querySelectorAll(".szene").forEach((b, k) => b.classList.toggle("laeuft", k === i));
+  if (i !== gewaehlt && document.activeElement !== $("wunsch")) { gewaehlt = i; markiere(); const b = $("streifen").querySelectorAll(".szene")[i], s = $("streifen"); if (b && !v.paused) s.scrollTo({ left: b.offsetLeft - 40, behavior: "smooth" }); }
+  zeigeSzene();
+};
+$("wunsch").onfocus = () => $("film").pause();
+function zeigeSzene() {
+  const s = plan && plan.szenen[gewaehlt]; if (!s) return;
+  const t = $("film").currentTime, hier = t >= s.von && t < s.bis ? t : s.von;
+  $("szenenname").textContent = `Szene ${s.nr}`;
+  $("szenentext").textContent = `${zahl(s.bis - s.von)} Sekunden aus ${s.quelle}` + (s.suche ? `, gesucht: ${s.suche}` : "") + (s.effekt && s.effekt !== "zeitlupe" ? `, Effekt: ${s.effekt}` : "");
+  $("wunschfrage").textContent = fuerAlles ? "Was soll im ganzen Video anders werden?" : `Was stört bei ${zeit(hier)}, in Szene ${s.nr}?`;
+  document.querySelector("[data-tat=zeitlupe]").setAttribute("aria-pressed", s.effekt === "zeitlupe");
+  document.querySelector("[data-tat=behalten]").setAttribute("aria-pressed", s.fest);
+}
+for (const [k, x] of [["fuerszene", false], ["fueralles", true]]) $(k).onclick = () => { fuerAlles = x; $("fuerszene").setAttribute("aria-pressed", !x); $("fueralles").setAttribute("aria-pressed", x); zeigeSzene(); };
+for (const x of document.querySelectorAll("[data-tat]")) x.onclick = () => {
+  const s = plan.szenen[gewaehlt], n = `Szene ${s.nr}`;
+  if (x.dataset.tat === "behalten" && s.fest) return tu({ was: "freigeben", nr: s.nr });
+  tu({ was: "aendern", text: { austauschen: `${n} austauschen`, raus: `${n} raus`, zeitlupe: s.effekt === "zeitlupe" ? `${n} ohne Zeitlupe` : `${n} in Zeitlupe`, behalten: `${n} behalten` }[x.dataset.tat] });
+};
+$("kommentar").onsubmit = async e => {
+  e.preventDefault(); const t = $("wunsch").value.trim(); if (!t) return $("wunsch").focus();
+  if (await tu({ was: "aendern", text: fuerAlles ? t : `Szene ${plan.szenen[gewaehlt].nr}: ${t}` })) { $("wunsch").value = ""; $("wunsch").blur(); }
+};
+function wechsle(schritt) { const l = stand.fassungen, i = l.findIndex(x => x.nr === fassung) + schritt; if (l[i]) { merkzeit = $("film").currentTime; fassung = l[i].nr; plan = null; vergleich = null; note = 0; zeigeSchnitt(); } }
+$("aelter").onclick = () => wechsle(-1); $("neuer").onclick = () => wechsle(1);
+$("vergleichen").onclick = () => { const an = !vergleich; vergleich = an ? plan.vorher : null; lade(F(vergleich || fassung), $("film").currentTime, an); zeigeSchnitt(); };
+
+// --- Rendern
+function zeigeRendern() {
+  const l = stand.fassungen, fertige = l.flatMap(f => f.fertig.map(x => ({ ...x, nr: f.nr }))).reverse();
+  $("keinrendern").hidden = l.length > 0; $("rendern").hidden = !l.length;
+  if (!l.length) { $("fertige").replaceChildren(); $("note").hidden = true; return; }
+  if (!F(fassung)) { fassung = l[l.length - 1].nr; plan = null; }
+  $("renderfrage").textContent = "Was zählt beim fertigen Video?";
+  $("losrendern").textContent = `Fassung ${fassung} rendern`;
+  $("fertige").replaceChildren(...fertige.map((x, i) => el("div", { className: "fertiges stapel" },
+    el("div", {}, i ? el("h3", { textContent: `Fassung ${x.nr}` }) : el("h2", { textContent: `Fertig: Fassung ${x.nr}` + (F(x.nr).von ? `, aus ${F(x.nr).von}` : "") }), el("p", { className: "leise", textContent: `${x.ziel}, ${mb(x.mb)}` })),
+    el("div", { className: "reihe" }, el("button", { type: "button", textContent: "Abspielen", onclick: () => spiele(x.datei, x.direkt ? x.url : null) }), el("a", { className: "knopf" + (i ? "" : " haupt"), href: x.url + "&laden=1", download: x.name, textContent: "Herunterladen" })))));
+  $("note").hidden = !fertige.length;
+  if (fertige.length) { $("notenfrage").textContent = `Wie ist Fassung ${fertige[0].nr} geworden?`; $("note").dataset.nr = fertige[0].nr; }
+}
+$("rendern").onsubmit = e => { e.preventDefault(); tu({ was: "rendern", ziel: document.querySelector("[name=ziel]:checked").value, vierk: $("vierk").checked }); };
+for (let i = 1; i <= 5; i++) document.querySelector(".noten").append(el("button", { type: "button", textContent: i, "aria-pressed": "false", onclick: () => { note = i; zeigeNoten(); } }));
+const zeigeNoten = () => [...document.querySelectorAll(".noten button")].forEach((b, i) => b.setAttribute("aria-pressed", i + 1 === note));
+$("note").onsubmit = async e => {
+  e.preventDefault(); if (!note) return sagFehler("Tippe zuerst eine Note an.");
+  if (await tu({ was: "note", note, text: $("warum").value.trim(), fassung: +$("note").dataset.nr })) { $("warum").value = ""; note = 0; zeigeNoten(); geh("gespraech"); }
+};
+weg();
+</script>
+</body>
+</html>
