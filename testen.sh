@@ -12,6 +12,10 @@ case "${1:-}" in 22.04|24.04) staende=("$1"); shift ;; esac
 teil="${*:-.}"
 docker info >/dev/null 2>&1 || { echo "Docker läuft nicht. Installieren: sudo apt install docker.io, danach: sudo ./testen.sh" >&2; exit 1; }
 
+# Testvideos bestandener Tests werden gleich wieder gelöscht. Etwas Platz braucht es trotzdem.
+frei="$(docker run --rm ubuntu:24.04 df --output=avail -BG / | tail -n 1 | tr -dc 0-9)"
+[ "$frei" -ge 10 ] || { echo "Zu wenig Platz: $frei GB frei, nötig sind 10 GB." >&2; exit 1; }
+
 # Nur nötig, wo das Internet über einen Umweg läuft
 netz=()
 for v in http_proxy https_proxy no_proxy HTTP_PROXY HTTPS_PROXY NO_PROXY; do [ -z "${!v:-}" ] || netz+=(-e "$v"); done
@@ -40,7 +44,7 @@ pruefe() {
         ./install.sh
         .venv/bin/pip install -q pytest pytest-xdist \"ruff>=0.6,<1\"
         .venv/bin/ruff check .
-        cd tests && ../.venv/bin/python -m pytest -q --tb=short -n \$KERNE --dist worksteal \$TEIL"'
+        cd tests && ../.venv/bin/python -m pytest -q --tb=short -o tmp_path_retention_policy=failed -n \$KERNE --dist worksteal \$TEIL"'
 }
 
 for stand in "${staende[@]}"; do
