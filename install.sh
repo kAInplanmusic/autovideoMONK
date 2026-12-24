@@ -63,15 +63,17 @@ Terminal=true
 Categories=AudioVideo;Video;
 ENDE
 
-# Skill für Terminal-Agenten verlinken, aber nur, wenn der Agent schon da ist
-for ziel in "$HOME/.hermes" "$HOME/.claude"; do
+# Skill für Agenten verlinken. ~/.agents/skills lesen Codex, Cursor, Gemini CLI, OpenCode und andere, Hermes und Claude Code haben eigene Ordner.
+mkdir -p "$HOME/.agents"
+for ziel in "$HOME/.agents" "$HOME/.hermes" "$HOME/.claude"; do
   if [ -d "$ziel" ]; then
     mkdir -p "$ziel/skills"
     if [ -e "$ziel/skills/autovideomonk" ] && [ ! -L "$ziel/skills/autovideomonk" ]; then
       echo "Skill in $ziel/skills/autovideomonk existiert schon, lasse ihn unverändert."
-    else
-      ln -sfn "$PWD/skill/autovideomonk" "$ziel/skills/autovideomonk"
+    elif ln -sfn "$PWD/skill/autovideomonk" "$ziel/skills/autovideomonk" 2>/dev/null; then
       echo "Skill verlinkt: $ziel/skills/autovideomonk"
+    else
+      echo "Skill ließ sich nicht verlinken: $ziel/skills/autovideomonk"
     fi
   fi
 done
