@@ -95,15 +95,17 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 | Vorher/Nachher je Änderung | AgentShot | als Satz fertig, Bild offen |
 | Szenennummer in der Vorschau | Werkzeugvergleich | fertig, 24.12. |
 | Zweimal dieselbe Kritik wird ein Regelvorschlag | tastecut | als Befehl fertig, im Gespräch offen |
-| Einzelne Szene länger oder kürzer, „keine Gesichter mehr“ findet Szenen selbst | Helfer | offen, mittel |
+| „Keine Gesichter mehr“ findet die Szenen selbst | Helfer | offen, mittel |
 | Kleine Kopien für schnellere Vorschau bei 4K | Helfer | offen, mittel (Handyseite hat sie zum Ansehen) |
 | Zeitzone aus dem Aufnahmeort, Begleitdateien von DJI und Sony lesen, Grafikchip in `monk doktor` | Helfer | offen, klein |
 | Zwei Varianten statt einer Note | Forschung | Etappe 4 |
 | Freigabe in Stufen, „Bild steht“ | cutmatic, Profi-Schnitt | Etappe 4 |
 | Beat This für den Taktanfang | Forschung | Etappe 5, Nutzen klein |
 | Grafikchip nutzen (VAAPI, NVENC) | eigene Messung | eingebaut für die Vorschau, auf echtem Chip ungetestet |
-| „Raus“ kürzt wirklich, statt die Stelle neu zu füllen; Szene länger oder kürzer | Handyseite | als Nächstes |
-| Materialsuche in der Handyseite, gefundene Stelle gegen eine Szene tauschen | Handyseite | als Nächstes |
+| „Raus“ kürzt wirklich; Szene länger, kürzer, genaue Stelle; Längen überleben ein neues Format | Handyseite | fertig, 24.12. |
+| Materialsuche in der Handyseite, gefundene Stelle gegen eine Szene tauschen | Handyseite | fertig, 24.12. |
+| Änderungen schneller zeigen: nur neu rechnen, was sich geändert hat | eigene Messung | fertig, 24.12. |
+| Szene verschieben („Szene 5 an den Anfang“) | Durchsprechen | als Nächstes |
 | Sprache lokal mitschreiben (faster-whisper, Parakeet), ohne KI-Server | Recherche | Etappe 4 |
 | Ordner über Nacht beobachten und morgens Vorschau liefern | Kaufprogramme | offen, klein |
 | Film mit Start- und Endbild über Hugging Face (LTX) | Recherche | ungetestet |

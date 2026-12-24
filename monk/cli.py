@@ -1038,7 +1038,7 @@ def parser():
     x = neu("aendere", aendere, "Letzten Schnitt ändern")
     x.add_argument("ordner")
     x.add_argument("wunsch", nargs="*", help='z. B. "Szene 7 raus, statt Szene 3 die Drehbank", "45 Sekunden lang", "hochkant", "Titel Neubau"')
-    x.add_argument("--weg", action="append", metavar="NR", help="Szene durch eine andere Stelle ersetzen, gleiche Länge")
+    x.add_argument("--austauschen", "--weg", dest="weg", action="append", metavar="NR", help="Szene durch eine andere Stelle ersetzen, gleiche Länge")
     x.add_argument("--raus", action="append", metavar="NR", help="Szene entfernen, das Video wird kürzer")
     x.add_argument("--laenge", action="append", nargs=2, metavar=("NR", "SEKUNDEN"), help="Szene so lang zeigen, z. B. 3 2.5 oder 3 +1, einrastend auf den Takt")
     x.add_argument("--setze", action="append", nargs=2, metavar=("NR", "CLIP@SEKUNDE"), help="genau diese Stelle in Szene NR zeigen")

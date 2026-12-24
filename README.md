@@ -41,7 +41,7 @@ Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alle
 
 - Es fragt nur, was noch offen ist. Enter nimmt den Vorschlag, `egal` überlässt es monk, `los` beendet die Fragen.
 - Rede normal, auch diktiert: „dreißig Sekunden“, „eins“, „brauch ich nicht“, „ok, aber hochkant“.
-- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel weg`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`. „Szene 4 raus“ tauscht das Bild aus, die Länge bleibt.
+- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel weg`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
 - Danach sagt monk in einem Satz, was neu ist und was gleich blieb. Szenennummer und Zeit stehen oben links in der Vorschau.
 - `zurück` stellt die vorige Frage neu, bei der Vorschau holt es die vorige Fassung zurück.
 - `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Antworten werden laufend gesichert.
@@ -56,7 +56,7 @@ Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit
 monk app --ordner ~/Videos --tailscale      # Adresse und Zugangscode stehen im Terminal
 ```
 
-Im Browser legst du Projekte an, lädst Videos hoch, siehst jedes Material an, redest mit monk, tippst im Schnitt auf eine Szene, vergleichst Fassungen, renderst und lädst herunter.
+Im Browser legst du Projekte an, lädst Videos hoch, durchsuchst und siehst dein Material an, redest mit monk, vergleichst Fassungen, renderst und lädst herunter. Im Schnitt tippst du auf eine Szene: raus, länger, kürzer, Zeitlupe, anderes Bild. „Anderes Bild suchen“ zeigt Fundstellen, „Hier einsetzen“ übernimmt eine davon.
 
 - Ohne `--tailscale` ist die Seite nur auf dem Rechner selbst erreichbar. Mit https: `tailscale serve --bg 8420`.
 - Code zeigen: `monk app --code`. Beim Einschalten von selbst starten: `monk app --dienst`.
@@ -85,7 +85,9 @@ Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinat
 | Du willst | Befehl |
 |---|---|
 | Schnell probieren | `monk mach ORDNER "..." --vorschau` |
-| Szene austauschen | `monk aendere ORDNER "Szene 7 raus, statt Szene 3 die Drehbank"` |
+| Szene entfernen oder ersetzen | `monk aendere ORDNER "Szene 7 raus, statt Szene 3 die Drehbank"` |
+| Szene länger oder kürzer | `monk aendere ORDNER "Szene 4 länger, Szene 6 eine Sekunde kürzer"` |
+| Genau diese Stelle einsetzen | `monk aendere ORDNER --setze 3 clip.mp4@12.5` |
 | Tempo ändern | `monk aendere ORDNER "Anfang ruhiger"` |
 | Letzten Stand in voller Größe | `monk render ORDNER` |
 | Sehen, was im Material steckt | `monk zeig ORDNER` |

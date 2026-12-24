@@ -13,7 +13,7 @@
 
 Schalter bei `mach`: `--dauer SEKUNDEN`, `--format 16:9|9:16|1:1`, `--anfang/--mitte/--ende BILD` (mehrfach), `--titel`, `--musik "A + B"`, `--musik alle`, `--ohne-musik`, `--musik-ab SEKUNDE`, `--tempo 1.3`, `--stil`, `--regie`, `--filter NAME:0.4`, `--uebergang`, `--lut DATEI.cube`, `--angleichen`, `--aufloesung 4k`, `--art NAME`, `--sicher`.
 
-Schalter bei `aendere`: `--weg NR`, `--tausche NR BILD`, `--effekt NR zeitlupe`, `--uebergang NR NAME`, `--sprecher DATEI` (oder `aus`), dazu Tempo, Titel, Stil, Filter wie oben.
+Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austauschen NR` (anderes Bild, gleiche Länge), `--tausche NR BILD`, `--laenge NR 2.5` oder `NR +1`, `--setze NR clip.mp4@12.5`, `--effekt NR zeitlupe`, `--uebergang NR NAME`, `--sprecher DATEI` (oder `aus`), dazu Tempo, Titel, Stil, Filter wie oben.
 
 `--ziel` bei `render`: `qualitaet` (Vorgabe), `ausgewogen`, `klein`, `schnell`, `youtube`, `social`, `h265`, `av1`, `prores`, `archiv`.
 
@@ -22,6 +22,7 @@ Schalter bei `aendere`: `--weg NR`, `--tausche NR BILD`, `--effekt NR zeitlupe`,
 - Länge, Format, Reihenfolge („am Anfang … dann … am Ende“), Titel und Abspann in Anführungszeichen, Tempo, Übergänge, Looks, „in 4K“
 - Auswahl: „nur vom Samstag“, „nur aus Schwäbisch Gmünd“, „ohne verwackelte Clips“, „keine Gesichter“, „mit Fotos“, „chronologisch“
 - Je Szene: „am Anfang das Auto aus Schwäbisch Gmünd“. Ort und Zeit gelten dann nur dort
+- Nach der Vorschau: „Szene 4 raus“, „Szene 4 austauschen“, „Szene 4 länger“, „Szene 4 zwei Sekunden lang“, „tausche Szene 3 und 5“
 - Ton: „ohne Musik“, „mit Originalton“, „Musik leiser“, „Originalton lauter“, „mit Untertiteln“
 
 ## Material
