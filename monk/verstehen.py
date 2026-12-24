@@ -76,7 +76,7 @@ for _gut, _falsch in {
     "passt": "passd basst past", "jetzt": "jetz jez jezt", "egal": "egahl ejal eggal", "vielleicht": "vileicht vielleich vieleicht", "kein": "koi koin kei", "keine": "koine kene",
     "nein": "noi neim", "ist": "isch", "ich": "i", "hochkant": "hochkand hochkannt hochkantig", "zeitlupe": "zeitluppe zeitlube zeitluppen", "originalton": "orginalton orginahlton",
     "original": "orginal", "wärmer": "wermer waermer", "bitte": "bidde", "schwarzweiß": "schwarzweis schwartzweiß schwarzweiss schwarzweise", "sekunden": "seckunden sekunten sekundn sekungen sek",
-    "minuten": "minutn minudde minudn", "tauschen": "tauschn", "austauschen": "austauschn", "schon": "scho", "übergänge": "übergange uebergänge",
+    "minuten": "minutn minudde minudn", "tauschen": "tauschn", "austauschen": "austauschn", "schon": "scho", "übergänge": "übergange uebergänge", "statt": "stat",
 }.items():
     TIPP.update({w: _gut for w in _falsch.split()})
 _VOKABEL = ["sekunden", "minuten", "hochkant", "querformat", "hochformat", "originalton", "chronologisch", "überblendung", "überblendungen", "zeitlupe", "zeitraffer", "schwarzweiß",
@@ -489,7 +489,7 @@ def _szenen_einheitlich(t):
 _WEG = r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders|doof\w*|blöd\w*|schlecht\w*|hässlich\w*|doppelt\w*|unscharf\w*|verwackelt\w*|langweilig\w*|nervt|stört|schneid\w* raus|verschwinden)\b"
 _LOBWORT = r"\b(?:behalt\w*|bleib\w*|lass\w*|gefällt|gut|super|toll|passt|schön|stark|klasse|perfekt|mag|geil|drin|liebe)\b"
 _HOCH = r"schneller|flotter|dynamischer|zackiger|knackiger|kürzere|mehr (?:tempo|schnitte|power|action|schwung)|zu (?:langsam|lahm|ruhig|träge)|lahm\b|langweilig|zieht sich|nicht so (?:langsam|lahm|ruhig|träge)"
-_RUNTER = r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele schnitte)|nicht (?:so|zu) (?:schnell|hektisch|wild)|hektisch"
+_RUNTER = r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele schnitte)|nicht (?:ganz )?(?:so|zu) (?:schnell|hektisch|wild)|hektisch"
 _ANF, _END = r"\b(?:anfang\w*|beginn|einstieg|intro|start)\b", r"\b(?:ende|schluss|finale|outro)\b"
 LEER = {"weg": [], "tausche": [], "platz": [], "behalten": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [],
         "uebergang": None, "effekt": [], "szene_wo": [], "laenge": None, "neu": False, "felder": {}, "offen": [], "rat": {}, "klar": []}
@@ -529,12 +529,12 @@ def _rat(s):
             return "Das Schnitttempo gilt fürs ganze Video, nicht für eine Szene.", f"{sz} in {'Zeitraffer' if schnell else 'Zeitlupe'}", "alles schneller" if schnell else "alles ruhiger"
         if re.search(r"\bab szene|\bbis szene", k):
             return "Ganze Abschnitte kann ich nicht auf einmal ändern.", tausch, "alles kürzer"
-        if re.search(r"nach vorne?|nach hinten|\ban den\b|\bans\b|verschieb|vor szene|nach szene|zwischen", k):
+        if re.search(r"nach vorne?|nach hinten|\ban den\b|\bans\b|verschieb|vor szene|nach szene|zwischen|zu (?:früh|spät)", k):
             eins = _nummern(n[0])[0]
             return "Verschieben kann ich nicht, nur zwei Szenen tauschen.", f"tausche {nenne([eins])} und Szene {2 if eins == 1 else 1}", tausch
         return None, tausch, f"{sz} heller"
     if re.search(r"lautst|leiser|lauter|\bleise\b|\blaut\b", k):
-        return "Die Lautstärke der Musik kann ich nicht einzeln ändern.", *(("ohne Originalton", "andere Musik") if re.search(r"lauter|zu leise", k) else ("mit Originalton", "ohne Musik"))
+        return "Die Lautstärke kann ich nicht einzeln ändern.", *(("ohne Originalton", "andere Musik") if re.search(r"lauter|zu leise", k) else ("mit Originalton", "ohne Musik"))
     if re.search(r"untertitel", k):
         return "Untertitel kann ich noch nicht.", "ein anderer Titel", "Titel weg"
     if re.search(r"titel|schrift|\btext\b", k):
@@ -572,7 +572,9 @@ def _rat(s):
 
 def _tempo(k, hoch):
     f = 1.4 if hoch else .65
-    return (1.2 if hoch else .8) if re.search(r"\b(?:bisschen|etwas|leicht|minimal|tick)\b|nicht (?:so|zu) ", k) else f
+    if re.search(r"\b(?:viel|deutlich|wesentlich)\b(?! (?:zu|mehr))", k):
+        return 1.7 if hoch else .5
+    return (1.2 if hoch else .8) if re.search(r"\b(?:bisschen|etwas|leicht|minimal|tick)\b|nicht (?:ganz )?(?:so|zu) ", k) else f
 
 
 def _klausel(s, e, lieder):
@@ -627,7 +629,7 @@ def _klausel(s, e, lieder):
         if g := _gegenteil(k):
             e["filter"] += [(n, g, .4) for n in nrs]
             return True
-        if (f := ef.im_text(ef.FILTER, frei)[0]) and (nein or re.search(r"\b(?:weg|raus|wieder|weniger)\b", k)) or re.search(r"wieder (?:in )?farb", k):
+        if (f := ef.im_text(ef.FILTER, frei)[0]) and (nein or re.search(r"\b(?:weg|raus|wieder|weniger)\b", k)) or re.search(r"wieder (?:in )?farb|\bin farbe\b", k):
             e["filter_weg"] += [(n, x) for n in nrs for x in f or ["schwarzweiss"]]
             return True
         if nein:
@@ -646,6 +648,8 @@ def _klausel(s, e, lieder):
         if re.search(_LOBWORT, k) and not _motiv(re.sub(_LOBWORT, " ", frei, flags=re.I)):
             e["behalten"] += nrs
             return True
+        if re.search(r"\bzu \w+\s*$", k):
+            return False
         motiv = _motiv(re.sub(r"^\W*(?:bitte|soll\w*|zeig\w*|lieber|kommt|kommen|nimm|will|möchte|ich)\b", " ", frei.replace(":", " "), flags=re.I))
         if motiv and re.search(r"\b(?:soll\w*|lieber|stattdessen|zeig\w*|nimm|nehm\w*|rein|möchte|will|besser|kommt|bei|hätte|in szene)\b|szene [\d+~]+\s*:", k):
             e["tausche"] += [(n, motiv) for n in nrs]
@@ -659,10 +663,14 @@ def _klausel(s, e, lieder):
         e["neu"] = True
         return True
     # --- Titel und Abspann
+    x, y, _ = auftrag.schrift_an_stelle(s)
+    if x or y:
+        e["titel"], e["abspann"] = x or e["titel"], y or e["abspann"]
+        return True
     if re.search(r"\b(?:titel|überschrift|schriftzug|schrift|abspann)\b", k) and not re.search(r"untertitel", k):
         feld = "abspann" if "abspann" in k else "titel"
         if re.search(rf"\b(?:ohne|keine?n?)\s+(?:den\s+)?{feld}|\b{feld}\b.*\b(?:weg\w*|raus\w*|entfern\w*|lösch\w*|aus|nicht)\b|\b(?:weg|raus)\b.*\b{feld}\b|schrift (?:weg|raus)", k):
-            if re.search(r"\bnicht\s+(?:weg|raus|entfern|lösch)", k) or re.search(r"\bnicht\s+(?:so|zu|gut|schön|lesbar)", k):
+            if re.search(r"\bheißen\b", k) or re.search(r"\bnicht\s+(?:weg|raus|entfern|lösch)", k) or re.search(r"\bnicht\s+(?:so|zu|gut|schön|lesbar)", k):
                 return False
             e[feld] = ""
             return True
@@ -688,7 +696,7 @@ def _klausel(s, e, lieder):
     if ohne is not None:
         e["felder"]["ohne_musik"] = ohne
         return True
-    if re.search(r"\boriginalton\b|\bo-ton\b|\bton (?:der|von den|aus den) (?:videos|clips|aufnahmen)\b", k):
+    if re.search(r"\boriginalton\b|\bo-ton\b|\bmit (?:dem )?ton\b|\bton (?:der|von den|aus den) (?:videos|clips|aufnahmen)\b", k):
         if re.search(r"\bnicht\b", k):
             return False
         e["felder"]["originalton"] = True
@@ -710,6 +718,8 @@ def _klausel(s, e, lieder):
         return True
     kurz, lang = re.search(r"\b(?:kürzer|kürzen|kürze?|verkürz\w*|knapper|zu lang|kurzer|nicht so lang)\b", k), re.search(r"\b(?:länger|verlänger\w*|zu kurz|nicht so kurz)\b", k)
     if (kurz or lang) and not re.search(rf"{_ANF}|{_END}|szenen|schnitte|einstellungen|\bnicht (?:kürzer|länger|kürzen)", k):
+        if _fremd(s, r"kürz\w*|läng\w*|verlänger\w*|verkürz\w*|knapper|lang|kurz\w*|zu"):
+            return False            # "die Autos sollen länger zu sehen sein" meint nicht das ganze Video
         w = 1 if re.search(r"\b(?:bisschen|etwas|leicht|tick)\b", k) else 3 if re.search(r"\b(?:viel|deutlich|wesentlich)\b", k) else 2
         e["laenge"] = ("mal", {1: .87, 2: .75, 3: .5}[w] if kurz else {1: 1.15, 2: 1.35, 3: 2.0}[w])
         return True
@@ -751,6 +761,9 @@ def _klausel(s, e, lieder):
         return False
     runter = re.search(_RUNTER, k)
     if runter or re.search(_HOCH, k):
+        if _fremd(s, r"schnell\w*|langsam\w*|ruhig\w*|flott\w*|dynamisch\w*|zackig\w*|knackig\w*|gemütlich\w*|entspannt\w*|sanft\w*|hektisch\w*|hektik|wild\w*|lahm\w*|träge|langweilig\w*|zieht|sich|tempo|power|action|schwung|geschnitten|"
+                     r"schnitt\w*|szenen|einstellung\w*|zu|insgesamt|läng\w*|kürz\w*|anfang\w*|einstieg|intro|beginn|start|ende|schluss|finale|outro|musik|rhythmus|teil|drittel|hälfte|wirkt"):
+            return False            # "die Autos sollen schneller fahren"
         e[wo] = _tempo(k, not runter)
         return True
     if nein:
@@ -784,6 +797,13 @@ def _klausel(s, e, lieder):
     return False
 
 
+def _fremd(s, erlaubt):
+    """Bleibt nach den erlaubten Wörtern ein eigenes Motiv übrig?"""
+    from . import auftrag
+    dazu = {"ganze", "ganzen", "deutlich", "wesentlich", "leicht", "tick", "minimal", "finde", "find", "findet", "mir", "nochmal", "noch", "mal", "davon", "wird", "wirkt", "gern", "könntest", "ganzes", "lassen", "lass", "irgendwie", "schon", "nur"}
+    return [w for w in re.findall(r"[^\W\d_]+", s.lower()) if w not in auftrag.FUELL and w not in dazu and not re.fullmatch(erlaubt, w)]
+
+
 def _gegenteil(k):
     """'zu dunkel', 'nicht so dunkel' -> heller"""
     for wort, f in ((r"dunkel|finster|düster", "belichtung"), (r"hell|grell", "dunkler"), (r"bunt|knallig|kräftig", "entsaettigt"), (r"blass|grau|farblos", "saettigung"), (r"kalt|kühl|blau", "warm"), (r"warm|gelb", "kuehl")):
@@ -797,8 +817,27 @@ def _motiv(s):
     from . import auftrag
     if re.fullmatch(r"\W*(?:(?:etwas|was|irgendwas|irgendetwas|ein|eine|einen|nimm|lieber|ganz|bitte|zeig)\W+)*(?:andere[sn]?|irgendwas|irgendetwas|anders)?(?:\s+(?:bild|szene|stelle|clip))?(?:\s+(?:nehmen|zeigen|rein))?\W*", s, re.I) and s.strip():
         return None
+    s = re.sub(r"(?<=\w)\s+(?:statt|anstatt|anstelle)\s.*$", "", s, flags=re.I | re.S)
     s = re.sub(r"\s+(?:ersetzen|tauschen|austauschen|zeigen|sein|nehmen|sehen|haben|rein|zu sehen|kommen|hin|machen)\W*$", "", s.strip(), flags=re.I)
     return auftrag._kern(s)
+
+
+_BINDE = set("statt anstatt anstelle und mit in bei zwischen vor nach ab bis gegen durch für an von die der das den dem tausche tausch vertausche vertausch wechsle lösche entferne ersetze austauschen aus auch nur aber bitte mach lass".split())
+
+
+def _trenne(t):
+    """Diktat ohne Satzzeichen: 'Szene 2 raus Szene 5 in Zeitlupe' -> mit Komma"""
+    befehl = r"\b(?:szene|titel|abspann|musik|hochkant|querformat|kürzer|länger|schneller|ruhiger|heller|dunkler|wärmer|4k)\b"
+
+    def davor(m):
+        wort = re.search(r"([\w~+]+)\s*$", t[:m.start()])
+        return m[0] if not wort or wort[1].lower() in _BINDE and not re.match(r"\s*(?:an)?statt", m[0], re.I) or not re.search(befehl, t[:m.start()], re.I) else ", " + m[0].lstrip()
+    t = re.sub(r"\s+(?:(?:an)?statt\s+)?Szene (?=[~\d])", davor, t)
+    return re.sub(r"\b(raus|weg|austauschen|löschen|entfernen)\s+(?!(?:und|nehmen|machen|bitte|lassen|werfen|schneiden|tun|haben|damit|aber|oder|mit|sofort|danke|gehen|das|die|der|den|sein|ist)\b)(?=\w)",
+                  lambda m: m[1] + ", " if re.search(befehl, t[:m.start()], re.I) else m[0], t, flags=re.I)
+
+
+_LOBSATZ = set("ich finds finde find das es ist is sonst schon alles mir gefällt voll echt richtig ganz sehr so war gut super toll schön klasse geil mega top passt soweit eigentlich insgesamt wirklich prima ok okay fast".split())
 
 
 def aenderung(text, lieder=()):
@@ -812,13 +851,13 @@ def aenderung(text, lieder=()):
         halter.append(m[0])
         return f"\x01{len(halter) - 1}\x01"
     t = re.sub(auftrag.WOERTLICH, halte, text)
-    t = _szenen_einheitlich(glatt(t))
+    t = _trenne(_szenen_einheitlich(re.sub(r"(?i)\bstadt(?= szene)", "statt", glatt(t))))
     zurueck = lambda s: re.sub(r"\x01(\d+)\x01", lambda m: halter[int(m[1])], s)
     # "und" und Komma trennen nur vorläufig: Gehört das Stück zum Motiv davor, wird es wieder angehängt
     stuecke = re.split(r"(\s*(?:[;!?\n]|,(?!\d)|\.(?!\d)|\b(?:aber|sondern|außerdem|dann|dazu noch)\b)\s*|\s+und\s+)", t, flags=re.I)
     for i in range(0, len(stuecke), 2):
         s, trenner = zurueck(stuecke[i]).strip(), stuecke[i - 1].strip().lower() if i else ""
-        if not s or ist(s, "ja", "fertig") or all(w in FLOSKEL for w in _woerter(s)) or re.fullmatch(r"(?:nein|nee|nö|sonst (?:passt|gut|super|alles gut|ist alles gut|passt alles))", s, re.I):
+        if not s or ist(s, "ja", "fertig") or all(w in FLOSKEL for w in _woerter(s)) or all(w in _LOBSATZ for w in _woerter(s)) or re.fullmatch(r"(?:nein|nee|nö|sonst (?:passt|gut|super|alles gut|ist alles gut|passt alles))", s, re.I):
             continue
         if re.fullmatch(NR, s, re.I) and i + 2 < len(stuecke) and stuecke[i + 1].strip().lower() == "und" and re.search(r"\b(?:raus|weg|austauschen)\b", stuecke[i + 2], re.I):
             s += " austauschen"         # "Szene 3 und Titel weg"

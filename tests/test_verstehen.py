@@ -169,13 +169,23 @@ def test_normale_saetze_bleiben_bildwuensche(text):
     ("Anfang ruhiger und Ende schneller", dict(anfang_tempo=.65, ende_tempo=1.4)),
     ("ohne filter", dict(filter_weg=[(None, "alle")])),
     ("alles nochmal neu", dict(neu=True)),
+    # ohne Satzzeichen diktiert
+    ("szene 2 raus szene 5 in zeitlupe", dict(weg=[2], effekt=[(5, "zeitlupe")])),
+    ("titel weg szene 2 raus", dict(weg=[2], titel="")),
+    ("szene 2 raus hochkant", dict(weg=[2], felder={"format": "9:16"})),
+    ("szene 4 raus dafür die drehbank", dict(tausche=[(4, "drehbank")])),
+    ("stadt szene 3 die hände", dict(tausche=[(3, "hände")])),
+    ("zeig am anfang die hände statt der flaschen", dict(szene_wo=[("anfang", "hände")])),
+    ("am ende soll danke stehen", dict(abspann="danke")),
+    ("am ende soll die maschine stehen", dict(szene_wo=[("ende", "maschine stehen")])),
 ])
 def test_alltag_aenderung(text, soll):
     assert aend(text) == soll
 
 
 @pytest.mark.parametrize("text", ["ist das hochkant?", "warum ist szene 3 so dunkel?", "ab Szene 5 alles raus", "Szene 5 an den Anfang", "anfang kürzer", "45", "mehr Funken", "Untertitel bitte", "die Übergänge nerven", "Titel größer", "Szene 3 im VHS-Look",
-                                  "alles in Zeitlupe", "im Stil von Kubrick", "in HDR", "mach es knuspriger", "irgendwie anders halt", "Szene 3 kürzer", "musik ist zu laut", "Szene drei"])
+                                  "alles in Zeitlupe", "im Stil von Kubrick", "in HDR", "mach es knuspriger", "irgendwie anders halt", "Szene 3 kürzer", "musik ist zu laut", "Szene drei",
+                                  "die autos sollen länger zu sehen sein", "die autos sollen schneller fahren", "szene 5 kommt zu früh", "der titel soll nicht neubau heißen", "das gelbe auto raus"])
 def test_unklares_wird_nachgefragt_mit_zwei_brauchbaren_vorschlaegen(text):
     e = deute_aenderung(text)
     assert len(e["offen"]) == 1 and not vs.verstanden(e)

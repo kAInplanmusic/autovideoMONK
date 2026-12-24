@@ -74,6 +74,17 @@ def beschriftung(t, feld="titel"):
     return None, t
 
 
+def schrift_an_stelle(t):
+    """'am Ende soll Danke stehen', 'schreib am Anfang Neubau' -> (Titel, Abspann, Rest). 'Am Ende soll die Maschine stehen' ist ein Bild."""
+    ort = r"(?:am|zum)\s+(anfang|ende|schluss)"
+    m = re.search(rf"\b{ort}\s+soll(?:te)?\s+(?!(?:die|der|das|den|ein|eine|man)\b)([^,;.!?]+?)\s+(?:stehen|geschrieben\s+stehen)\b", t, re.I) \
+        or re.search(rf"\bschreib\w*\s+(?:bitte\s+|noch\s+)?{ort}\s+(?:bitte\s+|noch\s+)?([^,;.!?]+)", t, re.I) or re.search(rf"\b{ort}\s+(?:bitte\s+|noch\s+)?schreib\w*\s+(?:bitte\s+|noch\s+)?([^,;.!?]+)", t, re.I)
+    if not m:
+        return None, None, t
+    x, rest = m[2].strip(" \"'„“”"), t[:m.start()] + " , " + t[m.end():]
+    return (x, None, rest) if m[1].lower() == "anfang" else (None, x, rest)
+
+
 _FORMAT = (("9:16", 3, r"hochkant|hochformat|9:16|9 zu 16"), ("1:1", 3, r"quadratisch(?:es|em)?(?=\s+(?:video|format|bild|clip))|quadratisch(?!e)|quadratformat|im quadrat|1:1(?!\d)"), ("16:9", 3, r"querformat|breitbild|16:9|16 zu 9|\bquer\b(?=\s*(?:$|[,.;!?]|und|bitte|statt|video|format|lieber))"),
            ("9:16", 2, r"\breels?\b|tiktok|\bshorts?\b|\b(?:insta(?:gram)?|whatsapp|meine|für die)[ -]+(?:story|status)\b|\bstory\b(?!\s+(?:von|über|der|des|vom|hinter|zu))|\bfürs? (?:das )?handy\b"),
            ("16:9", 1, r"youtube|\bf(?:ür|ürs|ürn)\s+(?:den\s+|das\s+)?(?:fernseher|tv|beamer|fernsehen)\b"), ("9:16", 1, r"\binstagram\b"))
@@ -236,6 +247,8 @@ def regeln(text, lieder=()):
     t = re.sub(r"\b(?:darf|dürfen|soll|sollen|sollte|sollten)\s+(?:auch\s+|auf keinen fall\s+)?nicht\s+fehlen\b|\b(?:bitte\s+)?nicht\s+(?:zu\s+)?vergessen\b:?|\bnicht\s+nur\b", " ", t, flags=re.I)
     t = re.sub(r"([^,.;!?]+?)\s+(?:(?:soll|sollen|darf|dürfen|möchte ich|will ich|bitte)\s+)?nicht\s+(?:zu\s+sehen|sehen|zeigen|gezeigt|drauf|drin|vorkommen|mit\s+rein|mit\s+drauf|dabei)(?:\s+(?:sein|werden|haben))?\b",
                lambda m: re.sub(r"^(\s*(?:und|aber)\b|)\s*(.*)$", r"\1 , ohne \2 , ", m[1], flags=re.S) if _kern(m[1]) and not _MARKE.search(m[1]) else m[0], t, flags=re.I)
+    x, y, t = schrift_an_stelle(t)
+    a["titel"], a["abspann"] = a["titel"] or x, a["abspann"] or y
     if not a["abspann"]:
         a["abspann"], t = beschriftung(t, "abspann")
     if not a["titel"]:
@@ -256,11 +269,12 @@ def regeln(text, lieder=()):
         a["unklar"].append("HDR" if re.search("hdr", t, re.I) else "8K")
         t = re.sub(r"\b(?:in\s+)?(?:hdr|8k)\b", " ", t, flags=re.I)
     a["format"], a["aufloesung"], t = format_und_groesse(t)
-    if m := re.search(r"originalton|o-ton|original-ton|mit (?:dem )?ton der videos", t, re.I):
+    t = re.sub(r"(?<=\w)\s+(?:statt|anstatt|anstelle)\s+[^,.;!?]+", " ", t, flags=re.I)        # "die Hände statt der Flaschen"
+    if m := re.search(r"originalton|o-ton|original-ton|mit (?:dem )?ton(?: der videos)?\b", t, re.I):
         nein = vs.verneint(t, m.start()) or re.match(r"\s+(?:weg|raus|aus)\b", t[m.end():], re.I)
         a["originalton"] = not nein
         a["fest"].append("originalton")
-        t = re.sub(rf"(?:\b{vs._NEG}\s+)?(?:(?:den|mit|dem)\s+)*\b(?:originalton|o-ton|original-ton|ton der videos)\b", " ", t, flags=re.I)
+        t = re.sub(rf"(?:\b{vs._NEG}\s+)?(?:(?:den|mit|dem)\s+)*\b(?:originalton|o-ton|original-ton|ton der videos|(?<=mit )ton)\b", " ", t, flags=re.I)
     if m := re.search(r"chronologisch|der reihe nach|in der reihenfolge", t, re.I):
         a["chronologisch"] = not vs.verneint(t, m.start())
         t = re.sub(rf"(?:\b{vs._NEG}\s+)?(?:chronologisch|der reihe nach|in der reihenfolge)", " ", t, flags=re.I)
