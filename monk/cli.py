@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 from . import MonkFehler, __version__
@@ -32,26 +33,68 @@ def _augen_von(a):
     return a.augen if hasattr(a, "augen") else _augen(a.ohne_bildmodell)
 
 
+def _song(alle, wunsch):
+    """(Datei, Hinweis). Der genaue Name geht vor, Teiltreffer nur mit Ansage, wenn mehrere passen."""
+    from .projekt import MUSIK
+    glatt = lambda t: " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFC", t).lower()))
+    stamm = lambda t: t[:-len(Path(t).suffix)] if Path(t).suffix.lower() in MUSIK else t       # "Mix Vol.2" hat keine Endung
+    w = Path(wunsch.strip()).name
+    for g in (lambda t: t, str.lower, lambda t: glatt(stamm(t))):
+        treffer = [f for f in alle if g(w) in (g(f.name), g(f.stem))]
+        if treffer and g(w):
+            return treffer[0], None
+    w = glatt(stamm(w))
+    treffer = [f for f in alle if w and re.search(rf"\b{re.escape(w)}\b", glatt(f.stem))] or [f for f in alle if w and w in glatt(f.stem)]
+    if len(treffer) > 1:
+        return treffer[0], f"\"{wunsch}\" passt auf {len(treffer)} Songs, nehme {treffer[0].name}. Auch möglich: {', '.join(f.name for f in treffer[1:4])}"
+    return (treffer[0], None) if treffer else (None, f"Musik \"{wunsch}\" nicht gefunden.")
+
+
 def _musik_wahl(p, wunsch):
+    """(Liste der Songs in Reihenfolge, Hinweise, alle?)"""
     alle = p.musik()
     if not alle:
-        return None, None
-    if wunsch:
-        w = Path(wunsch).stem.lower()
-        for f in alle:
-            if w in f.stem.lower():
-                return f, None
-        return alle[0], f"Musik \"{wunsch}\" nicht gefunden, nehme {alle[0].name}."
-    return alle[0], (f"{len(alle)} Musikdateien vorhanden, nehme {alle[0].name}. Andere wählen: --musik NAME" if len(alle) > 1 else None)
+        return [], [], False
+    if not wunsch:
+        return alle[:1], [f"{len(alle)} Musikdateien vorhanden, nehme {alle[0].name}. Andere wählen: --musik NAME"] if len(alle) > 1 else [], False
+    if wunsch.strip().lower() in ("alle", "alles", "alle songs"):
+        return alle, [], len(alle) > 1
+    f, h = _song(alle, wunsch)
+    if f and not h or " + " not in wunsch:
+        return [f or alle[0]], [h if f else f"{h[:-1]}, nehme {alle[0].name}."] if h else [], False
+    songs, hinweise = [], []
+    for teil in wunsch.split(" + "):
+        f, h = _song(alle, teil)
+        songs += [f] if f else []
+        hinweise += [h] if h else []
+    return songs or alle[:1], hinweise, False
+
+
+def _folge(p, songs, dauer, alle, ab):
+    """Mehrere Songs zu einer Musikdatei verbinden. Liefert (Datei, Analyse, Stücke für den Plan)."""
+    from . import musik
+    daten = []
+    for f in songs:
+        melde(f"Höre {f.name} ...")
+        daten.append(musik.analysiere(f, p.cache, rand=True))
+        if alle and sum(m["hoerbar"][1] - m["hoerbar"][0] for m in daten) > dauer + 20:
+            break       # reicht schon
+    stuecke = [(songs[k], a, b) for k, a, b in musik.plane_folge(daten, dauer, alle, ab)]
+    f = p.pfad("musik", musik.folgename(stuecke))
+    m = musik.verbinde(stuecke, f, p.cache)
+    return f, m, [{"datei": p.rel(q), "ab_s": a, "bis_s": b} for q, a, b in stuecke]
 
 
 def _musikdaten(p, plan):
     from . import musik
-    d = plan["musik"].get("datei")
+    d, folge = plan["musik"].get("datei"), plan["musik"].get("folge")
     if d:
         f = p.wurzel / d
-        if not f.exists():
-            raise MonkFehler(f"Musikdatei fehlt: {d}")
+        fehlt = [] if f.exists() else [s["datei"] for s in folge if not (p.wurzel / s["datei"]).exists()] if folge else [d]
+        if fehlt:
+            raise MonkFehler(f"Musikdatei fehlt: {', '.join(fehlt)}")
+        if folge:
+            return musik.verbinde([(p.wurzel / s["datei"], s["ab_s"], s["bis_s"]) for s in folge], f, p.cache)
         return musik.analysiere(f, p.cache)
     return musik.ohne_musik(plan["bilder"] / plan["fps"])
 
@@ -108,17 +151,20 @@ def _gestaltung(au, a):
         au["farbangleich"] = True
 
 
-def _fertig(p, clips, plan, vorschau, ziel="standard"):
+def _fertig(p, clips, plan, vorschau, ziel="standard", nummern=True):
     from . import pruefen, rendern, timeline
     from .effekte import filterkette
-    from .plan import pruefe
+    from .plan import pruefe, setze_aufloesung
     fehler = pruefe(plan, clips)                         # Fehler melden, bevor eine neue Version entsteht
     if fehler:
         raise MonkFehler("Der Schnittplan ist fehlerhaft:\n- " + "\n- ".join(fehler))
+    setze_aufloesung(plan, clips)
     filterkette(plan["auftrag"].get("filter", []))
+    m = _musikdaten(p, plan)
     pfad = p.plan_speichern(plan)
-    video = rendern.rendere(p, clips, plan, vorschau, melde, ziel)
-    b = pruefen.pruefe_video(p, plan, video, _musikdaten(p, plan))
+    video = rendern.rendere(p, clips, plan, vorschau, melde, ziel, nummern)
+    melde("Prüfe das Ergebnis ...")
+    b = pruefen.pruefe_video(p, plan, video, m)
     exporte = timeline.exportiere(p, plan, clips)
     for x in b["punkte"]:
         print(f"  {'ok    ' if x['ok'] else 'FEHLER'} {x['was']}: {x['wert']}")
@@ -132,7 +178,7 @@ def _fertig(p, clips, plan, vorschau, ziel="standard"):
 
 def mach(a):
     from . import auftrag, material, musik, plan as pl, regel
-    from .projekt import Projekt
+    from .projekt import Projekt, lies_text
     t0, p = time.time(), Projekt(a.ordner)
     text = " ".join(a.auftrag).strip()
     datei = p.wurzel / "auftrag.txt"
@@ -140,7 +186,7 @@ def mach(a):
     if fertig:
         text = fertig[1] or "Gespräch"
     if not text and datei.exists():
-        text = datei.read_text(encoding="utf-8").strip()
+        text = lies_text(datei).strip()
     if not text:
         raise MonkFehler("Es fehlt der Auftrag. Beispiel: monk mach meinordner \"60 Sekunden, am Anfang die Werkstatt, am Ende das fertige Teil\"")
     augen = _augen_von(a)
@@ -152,6 +198,10 @@ def mach(a):
         au["dauer_s"] = a.dauer
     if a.format:
         au["format"] = a.format
+    if a.aufloesung:
+        au["aufloesung"] = a.aufloesung
+    if a.ohne_musik:
+        au["ohne_musik"] = True
     if a.tempo:
         au["tempo"] = a.tempo
     if a.anfang:
@@ -167,21 +217,39 @@ def mach(a):
     if a.uebergang:
         from . import effekte as ef
         au["uebergang"] = "schnitt" if a.uebergang.lower() in ("schnitt", "keiner") else ef.finde(ef.UEBERGANG, a.uebergang, "Übergang")
-    f, hinweis = _musik_wahl(p, a.musik or au["musik"])
-    if f:
+    stumm = au.get("ohne_musik") and not a.musik          # ein ausdrücklich genannter Song geht vor
+    songs, hinweise, alle = ([], [], False) if stumm else _musik_wahl(p, a.musik or au["musik"])
+    wunschlaenge, f, folge = au["dauer_s"] or min(60.0, max(8.0, sum(c.info["dauer"] for c in clips) * .8)), None, None
+    au["ohne_musik"] = bool(stumm)
+    if len(songs) > 1:
+        f, m, folge = _folge(p, songs, wunschlaenge, alle, a.musik_ab)
+        if alle and len(folge) == 1:
+            hinweise.append(f"Für {wunschlaenge:.0f} s reicht ein Song, der nächste käme erst danach.")
+        elif not alle and len(folge) < len(songs):
+            hinweise.append(f"In {wunschlaenge:.0f} s passen nur {len(folge)} der {len(songs)} Songs.")
+    elif songs:
+        f = songs[0]
         melde(f"Höre {f.name} ...")
         m = musik.analysiere(f, p.cache)
+        mehr = len(p.musik()) - 1
+        if au["dauer_s"] and au["dauer_s"] > m["dauer"] + .05 and mehr:
+            hinweise.append(f"Im Ordner {'liegt noch ein Song' if mehr == 1 else f'liegen noch {mehr} Songs'}. Damit das Video {au['dauer_s']:.0f} s lang wird: \"alle Songs\" (oder --musik alle).")
     else:
-        m = musik.ohne_musik(au["dauer_s"] or min(60.0, max(8.0, sum(c.info["dauer"] for c in clips) * .8)))
+        m = musik.ohne_musik(wunschlaenge)
         if any(c.info["ton"] for c in clips):
             au["originalton"] = True
+            hinweise.append("Ohne Musik, nur mit Originalton." if stumm else "Keine Musik im Ordner, nutze den Originalton.")
+        else:
+            hinweise.append(("Ohne Musik gewünscht" if stumm else "Keine Musik im Ordner") + ", und die Clips haben keinen Ton: Das Video bleibt stumm.")
     notizen = _erfahrung(p, clips, m, au, a, text)
     print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], False) and (k[:6] != "tempo_" or v != 1)}, ensure_ascii=False))
     plan = pl.baue(clips, m, au, augen, regel.lade())
     plan["text"] = text
     plan["erfahrung"] = notizen
     plan["musik"]["datei"] = p.rel(f) if f else None
-    plan["hinweise"] = probleme + ([hinweis] if hinweis else []) + ([] if f else ["Keine Musik im Ordner, nutze den Originalton."]) + plan["hinweise"]
+    if folge:
+        plan["musik"]["folge"] = folge
+    plan["hinweise"] = probleme + hinweise + plan["hinweise"]
     if f and not m["takt_sicher"]:
         plan["hinweise"].append("Kein klarer Takt in der Musik, schneide auf ein festes Raster.")
     if p.bilder():
@@ -189,7 +257,7 @@ def mach(a):
     if a.nur_plan:
         print(f"Plan: {p.plan_speichern(plan)}")
         return 0
-    r = _fertig(p, clips, plan, a.vorschau)
+    r = _fertig(p, clips, plan, a.vorschau, nummern=not a.ohne_nummern)
     if a.zweiter_blick:
         try:
             neu = _urteil(p, clips, plan, augen, a.vorschau)
@@ -452,6 +520,7 @@ def zeig(a):
     material.speichere_uebersicht(p, clips, tags)
     for c in clips:
         print(f"{c.name}: {c.info['dauer']:.0f} s, {len(c.szenen)} Szene(n), {c.info['breite']}x{c.info['hoehe']}, "
+              f"{c.info['fps']:.3g} Bilder/s{' (als Zeitlupe gefilmt)' if material.als_zeitlupe(c.info) else ''}, "
               f"{'mit' if c.info['ton'] else 'ohne'} Ton. Zu sehen: {', '.join(tags[c.name]) or 'unbekannt'}")
     print("Musik: " + (", ".join(f.name for f in p.musik()) or "keine"))
     for x in probleme:
@@ -481,11 +550,13 @@ def render(a):
     p = Projekt(a.ordner)
     plan = lies_json(a.plan, "Plandatei") if a.plan else p.plan_laden(a.version)
     clips, _ = material.einlesen(p, None, melde)
-    return _fertig(p, clips, plan, a.vorschau, a.ziel)
+    if a.aufloesung and isinstance(plan.get("auftrag"), dict):
+        plan["auftrag"]["aufloesung"] = a.aufloesung
+    return _fertig(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern)
 
 
 def _video(p, plan):
-    alle = sorted((p.eigen / "fertig").glob(f"*_v{plan['version']:03}*.m*"), key=lambda f: f.stat().st_mtime)
+    alle = p.fertige(plan["version"])
     if not alle:
         raise MonkFehler("Von dieser Fassung gibt es noch kein Video.")
     return alle[-1]
@@ -615,6 +686,13 @@ def start(a):
     return Gespraech(a.projekt, a.ohne_bildmodell, a.gefuehrt).starte()
 
 
+def _hoehe(t):
+    w = {"4k": 2160, "2160": 2160, "2160p": 2160, "uhd": 2160, "1080": 1080, "1080p": 1080, "hd": 1080, "fullhd": 1080}.get(t.lower())
+    if w is None:
+        raise argparse.ArgumentTypeError(f"{t} geht nicht, möglich sind 4k und 1080")
+    return w
+
+
 def parser():
     h = argparse.ArgumentParser(prog="monk", description="Ordner mit Videos und Musik + ein Satz = fertiges Video.")
     h.add_argument("--version", action="version", version=__version__)
@@ -645,7 +723,9 @@ def parser():
     x.add_argument("--mitte", action="append", metavar="BILD")
     x.add_argument("--ende", action="append", metavar="BILD")
     x.add_argument("--titel")
-    x.add_argument("--musik", help="Teil des Dateinamens")
+    x.add_argument("--aufloesung", type=_hoehe, metavar="4k|1080", help="Größe des fertigen Videos, ohne Angabe 1080")
+    x.add_argument("--musik", metavar="NAME", help="Dateiname oder ein Teil davon, mehrere mit \" + \" dazwischen, oder \"alle\"")
+    x.add_argument("--ohne-musik", action="store_true", help="nur Originalton")
     x.add_argument("--musik-ab", type=float, metavar="SEKUNDE", help="Startstelle im Song")
     x.add_argument("--uebergang", metavar="NAME")
     x.add_argument("--art", help="Videoart fürs Gedächtnis, z. B. \"tattoo-reel\"")
@@ -653,6 +733,7 @@ def parser():
     x.add_argument("--ohne-erfahrung", action="store_true", help="Gedächtnis nicht benutzen")
     look(x)
     x.add_argument("--vorschau", action="store_true", help="klein und schnell")
+    x.add_argument("--ohne-nummern", action="store_true", help="keine Szenennummer und Zeit in der Vorschau")
     x.add_argument("--nur-plan", action="store_true")
     x.add_argument("--zweiter-blick", action="store_true", help="Bildmodell über MONK_LLM_URL prüft den Schnitt (Standbilder verlassen den Rechner)")
     ohne(x)
@@ -689,6 +770,8 @@ def parser():
     x.add_argument("--ziel", default="standard", help="standard, youtube, social, klein, h265, av1, prores, archiv")
     x.add_argument("--version", type=int)
     x.add_argument("--vorschau", action="store_true")
+    x.add_argument("--aufloesung", type=_hoehe, metavar="4k|1080", help="Größe ändern, z. B. nach der Vorschau in 4K rechnen")
+    x.add_argument("--ohne-nummern", action="store_true", help="keine Szenennummer und Zeit in der Vorschau")
     x = neu("shotlist", shotlist, "Prüfen, welche gewünschten Bilder im Material fehlen")
     x.add_argument("ordner")
     x.add_argument("auftrag", nargs="+")

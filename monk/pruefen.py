@@ -66,7 +66,9 @@ def pruefe_video(projekt, plan, video, m):
         grenze = 1000 / fps / 2 + 1
         aus = sum(x > grenze for x in a)
         punkte.append(("Schnitte auf dem Schlag", aus == 0, f"größte Abweichung {max(a, default=0):.0f} ms, {aus} daneben"))
-    t = ffmpeg("-i", video, "-vf", "blackdetect=d=0.25:pix_th=0.06,freezedetect=n=-55dB:d=1.2", "-an", "-f", "null", "-")
+    # Die eingeblendete Uhr der Vorschau würde stehende und schwarze Bilder verdecken
+    uhr = "drawbox=0:0:iw*0.35:ih*0.1:black:fill," if "_vorschau" in video.name else ""
+    t = ffmpeg("-i", video, "-vf", uhr + "blackdetect=d=0.25:pix_th=0.06,freezedetect=n=-55dB:d=1.2", "-an", "-f", "null", "-")
     schwarz = [float(x) for x in re.findall(r"black_start:([\d.]+)", t) if float(x) < soll / fps - 1.2]
     punkte.append(("Keine Schwarzbilder", not schwarz, "bei " + ", ".join(f"{x:.1f}s" for x in schwarz) if schwarz else "keine"))
     starr = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", t)]

@@ -7,6 +7,7 @@ import numpy as np
 
 from . import MonkFehler
 from .ff import ffmpeg
+from .projekt import fest, schreibe_json
 
 SR = 22050
 
@@ -19,12 +20,26 @@ def lade(pfad, sr=SR, kanaele=1):
     return x if kanaele == 1 else x.reshape(-1, kanaele)
 
 
-def analysiere(pfad, ablage=None):
+def _aus_ablage(f):
+    """Gespeicherte Analyse, oder None wenn sie fehlt oder nur halb geschrieben wurde."""
+    try:
+        e = json.loads(f.read_text())
+        return e if {"dauer", "bpm", "takt_sicher", "schlaege", "phase", "takt_ab", "energie"} <= set(e) else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def analysiere(pfad, ablage=None, rand=False):
+    """rand=True: auch Beginn und Ende des hörbaren Teils. Das fehlt in Analysen aus älteren Versionen."""
     st = pfad.stat()
-    if ablage is not None:
-        f = ablage / f"musik_{hashlib.sha1(f'2|{pfad}|{st.st_size}|{st.st_mtime_ns}'.encode()).hexdigest()[:16]}.json"
-        if f.exists():
-            return json.loads(f.read_text())
+    if ablage is not None:      # ohne Ordner im Schlüssel: gilt weiter, wenn die Platte woanders hängt
+        name = lambda x: ablage / f"musik_{hashlib.sha1(x.encode()).hexdigest()[:16]}.json"
+        f, alt = name(f"3|{pfad.name}|{st.st_size}|{st.st_mtime_ns // 2_000_000_000}"), name(f"2|{pfad}|{st.st_size}|{st.st_mtime_ns}")
+        if not f.exists() and alt.exists():
+            alt.replace(f)
+        e = _aus_ablage(f)
+        if e and (not rand or "hoerbar" in e):
+            return e
     import librosa
     y = lade(pfad)
     dauer = len(y) / SR
@@ -64,13 +79,14 @@ def analysiere(pfad, ablage=None):
     glatt = np.array([np.median(takte[max(0, i - 1):i + 3]) for i in range(len(takte))])
     hoerbar = glatt[glatt > glatt.max() - 35]
     u, o = np.percentile(hoerbar, [10, 90])
+    da = np.flatnonzero(db > np.percentile(db, 95) - 35) * hop / SR
     energie = np.full(len(glatt), .5) if o - u < 2.5 else np.clip((glatt - u) / (o - u), 0, 1)
-    e = {"dauer": round(dauer, 3), "bpm": round(bpm, 1), "takt_sicher": sicher,
+    e = {"dauer": round(dauer, 3), "hoerbar": [round(float(da[0]), 3), round(min(dauer, float(da[-1])), 3)] if len(da) else [0.0, round(dauer, 3)], "bpm": round(bpm, 1), "takt_sicher": sicher,
          "schlaege": np.round(zeit, 4).tolist(), "phase": phase,
          "takt_ab": np.round(grenzen[:-1], 3).tolist(), "energie": np.round(energie, 3).tolist()}
     if ablage is not None:
         ablage.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(e))
+        schreibe_json(f, e)
     return e
 
 
@@ -99,3 +115,120 @@ def ohne_musik(dauer):
     zeit = np.arange(0, dauer + .5, .5)
     return {"dauer": dauer, "bpm": 120.0, "takt_sicher": False, "schlaege": zeit.tolist(), "phase": 0,
             "takt_ab": zeit[::4].tolist(), "energie": [.4] * len(zeit[::4])}
+
+
+# --- Mehrere Songs -----------------------------------------------------------
+FOLGE_SR = 48000
+AUSKLANG = .35      # so lange klingt der alte Song nach dem Übergang noch aus
+VORLAUF = .5        # so lange blendet der neue vor seiner Eins ein
+MIN_SONG = 8.0      # kürzer lohnt kein Song
+
+
+def plane_folge(daten, dauer, alle=False, ab=None):
+    """Welcher Song von wo bis wo läuft, damit dauer gefüllt ist. daten: Analysen in Reihenfolge.
+
+    Gewechselt wird immer auf der Eins: eine Eins des alten Songs fällt auf die erste Eins des neuen. alle=True spielt die Songs
+    aus und nimmt nur so viele, wie das Video braucht. Sonst kommt jeder Song vor und bekommt einen gleichen Anteil.
+    Liefert [(Nummer des Songs, ab, bis)] in Songzeit.
+    """
+    eins = lambda m: m["schlaege"][m["phase"]::4]
+    kopf = lambda m: next((t for t in eins(m) if t >= m["hoerbar"][0] - .05), 0.0)
+    n = len(daten) if alle else max(1, min(len(daten), int(dauer // MIN_SONG)))
+    anteile, uebrig = [1e9] * n, dauer
+    if not alle:        # kurze Songs geben ihren Rest an die langen ab
+        for i, k in enumerate(sorted(range(n), key=lambda k: daten[k]["hoerbar"][1] - kopf(daten[k]))):
+            anteile[k] = min(daten[k]["hoerbar"][1] - kopf(daten[k]), uebrig / (n - i))
+            uebrig -= anteile[k]
+    aus, rest = [], dauer
+    for k, m in enumerate(daten[:n]):
+        ende, fest_ab = m["hoerbar"][1], k == 0 and ab is not None
+        von = max(0.0, min(ab, m["dauer"] - MIN_SONG)) if fest_ab else kopf(m) if k else m["hoerbar"][0] if m["hoerbar"][0] > .3 else 0.0
+        letzter = k == n - 1 or alle and ende - von >= rest
+        soll = rest if letzter else min(anteile[k], ende - von)
+        if alle and not letzter and soll > 2 * MIN_SONG:       # der nächste Song soll nicht nur ein paar Sekunden bekommen
+            soll = min(soll, rest - MIN_SONG)
+        if not alle and not fest_ab and ende - von > soll + 1:      # Ausschnitt, der auf der Eins beginnt und sich steigert
+            von = bester_start(m, soll)
+        if letzter:
+            aus.append((k, round(von, 4), round(min(m["dauer"], von + rest), 4)))
+            break
+        punkte = [t for t in eins(m) if von + 1 < t <= ende + .05]
+        if punkte:
+            bis = next((t for t in punkte if t >= von + soll - .05), punkte[-1])
+            aus.append((k, round(von, 4), bis))
+            rest -= bis - von
+    return aus
+
+
+def verbinde(stuecke, ziel, ablage=None):
+    """Baut aus den Stücken [(Datei, ab, bis)] eine Musikdatei und liefert die gemeinsame Analyse. Vorhandenes wird benutzt."""
+    if ziel.exists() and ziel.stat().st_size:
+        e = _aus_ablage(ziel.with_suffix(".json"))
+        if e:
+            return e
+    e = {"schlaege": [], "phase": 0, "takt_ab": [], "energie": [], "uebergaenge": [], "takt_sicher": True, "ab": 0.0}
+    pos, daten = 0, [analysiere(f, ablage) for f, *_ in stuecke]
+    laengen = [round((bis - ab) * FOLGE_SR) for _, ab, bis in stuecke]
+    mix = np.zeros((sum(laengen), 2), np.float32)
+    pegel0 = None
+    for k, ((f, ab, bis), m, n) in enumerate(zip(stuecke, daten, laengen)):
+        bei = pos / FOLGE_SR
+        schlag = [(i, t) for i, t in enumerate(m["schlaege"]) if ab - .001 <= t < bis - .02]
+        if k == 0 and schlag:
+            e["phase"], e["bpm"] = (m["phase"] - schlag[0][0]) % 4, m["bpm"]
+        e["schlaege"] += [round(t - ab + bei, 4) for _, t in schlag]
+        e["takt_sicher"] &= m["takt_sicher"]
+        e["takt_ab"].append(round(bei, 3)), e["energie"].append(energie_bei(m, ab))
+        for t, x in zip(m["takt_ab"], m["energie"]):
+            if ab + .02 < t < bis - .02:
+                e["takt_ab"].append(round(t - ab + bei, 3)), e["energie"].append(x)
+        if k:
+            e["uebergaenge"].append(round(bei, 4))
+        x = lade(f, FOLGE_SR, 2)
+        pegel = _pegel(x)
+        pegel0 = pegel0 or pegel
+        vor = min(round(VORLAUF * FOLGE_SR), round(ab * FOLGE_SR), pos) if k else 0
+        nach = round(AUSKLANG * FOLGE_SR) if k < len(stuecke) - 1 else 0
+        a = round(ab * FOLGE_SR)
+        y = x[a - vor:a + n + nach].copy()
+        y = y[:len(mix) - (pos - vor)]
+        del x
+        y *= min(4.0, max(.25, pegel0 / pegel))         # gleiche Lautheit, sonst springt sie am Übergang
+        if vor:
+            y[:vor] *= np.sin(np.linspace(0, np.pi / 2, vor, dtype=np.float32))[:, None]
+        r = max(0, len(y) - vor - n)
+        if r:
+            y[-r:] *= np.cos(np.linspace(0, np.pi / 2, r, dtype=np.float32))[:, None]
+        mix[pos - vor:pos - vor + len(y)] += y
+        pos += n
+    e["dauer"] = round(pos / FOLGE_SR, 3)
+    e.setdefault("bpm", daten[0]["bpm"])
+    spitze = float(np.abs(mix).max())
+    if spitze > .98:
+        mix *= .98 / spitze
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    roh, tmp = ziel.with_suffix(".f32"), ziel.with_name("tmp_" + ziel.name)
+    try:
+        mix.tofile(roh)
+        del mix
+        ffmpeg("-v", "error", "-f", "f32le", "-ar", FOLGE_SR, "-ac", 2, "-i", roh, "-c:a", "flac", "-sample_fmt", "s16", tmp)
+        fest(tmp)
+        tmp.replace(ziel)
+    finally:
+        roh.unlink(missing_ok=True)
+        tmp.unlink(missing_ok=True)
+    schreibe_json(ziel.with_suffix(".json"), e)
+    return e
+
+
+def _pegel(x):
+    """Lautheit der lauten Hälfte, leise Einleitungen zählen nicht."""
+    n = FOLGE_SR // 2
+    y = np.array([np.sqrt(np.mean(np.square(x[i:i + n]))) for i in range(0, max(1, len(x) - n), n)])
+    return max(1e-4, float(np.sqrt(np.mean(np.square(np.sort(y)[len(y) // 2:])))))
+
+
+def folgename(stuecke):
+    """Gleiche Stücke, gleicher Name: beim nächsten Rendern liegt die Datei schon da."""
+    x = "|".join(f"{f.name};{f.stat().st_size};{ab:.4f};{bis:.4f}" for f, ab, bis in stuecke)
+    return f"folge_{hashlib.sha1(('1|' + x).encode()).hexdigest()[:12]}.flac"

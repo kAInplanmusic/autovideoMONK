@@ -32,6 +32,22 @@ def sperre(ordner):
         yield
 
 
+def lies_text(pfad):
+    """Textdatei, auch aus dem alten Windows-Editor."""
+    roh = Path(pfad).read_bytes()
+    if roh[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return roh.decode("utf-16", "replace")
+    try:
+        return roh.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return roh.decode("cp1252", "replace")
+
+
+def nummer(plan_datei):
+    m = re.fullmatch(r"plan_v(\d+)", Path(plan_datei).stem)
+    return int(m[1]) if m else 0
+
+
 def lies_json(pfad, was):
     try:
         d = json.loads(Path(pfad).read_text(encoding="utf-8"))
@@ -51,6 +67,7 @@ class Projekt:
             raise MonkFehler(f"Ordner nicht gefunden: {self.wurzel}")
         self.eigen = self.wurzel / EIGEN
         self.cache = self.eigen / "cache"
+        self.unlesbar = []          # Dateinamen in alter Kodierung, mit denen kein Werkzeug sicher umgehen kann
 
     def pfad(self, *teile):
         p = self.eigen.joinpath(*teile)
@@ -58,11 +75,17 @@ class Projekt:
         return p
 
     def _dateien(self, endungen):
-        gefunden = []
+        gefunden, self.unlesbar = [], []
         for wurzel, ordner, dateien in os.walk(self.wurzel):
             ordner[:] = sorted(o for o in ordner if o != EIGEN and not o.startswith("."))
-            gefunden += [Path(wurzel) / d for d in dateien
-                         if Path(d).suffix.lower() in endungen and not d.startswith(".")]
+            for d in dateien:
+                if Path(d).suffix.lower() in endungen and not d.startswith("."):
+                    p = Path(wurzel) / d
+                    try:
+                        self.rel(p).encode("utf-8")
+                        gefunden.append(p)
+                    except UnicodeEncodeError:
+                        self.unlesbar.append(os.fsencode(self.rel(p)).decode("cp1252", "replace"))
         return sorted(gefunden, key=lambda p: [int(t) if t.isdigit() else t.lower()
                                                for t in re.split(r"(\d+)", str(p.relative_to(self.wurzel)))])
 
@@ -80,7 +103,12 @@ class Projekt:
 
     # --- Plan-Versionen -------------------------------------------------
     def plaene(self):
-        return sorted((self.eigen / "plaene").glob("plan_v*.json"))
+        return sorted((p for p in (self.eigen / "plaene").glob("plan_v*.json") if nummer(p)), key=nummer)
+
+    def fertige(self, version):
+        """Fertige Videos einer Fassung, neuestes zuletzt. Die Nummer steht hinten, der Ordnername davor kann alles enthalten."""
+        return sorted((f for f in (self.eigen / "fertig").glob("*.m*") if not f.name.startswith("tmp_")
+                       and re.search(rf"_v0*{version}(?:_(?!v\d)[a-z0-9]+)?$", f.stem)), key=lambda f: f.stat().st_mtime)
 
     def plan_laden(self, version=None):
         alle = self.plaene()
@@ -88,12 +116,12 @@ class Projekt:
             raise MonkFehler("Es gibt noch keinen Schnittplan. Erst: monk mach <ordner> \"<auftrag>\"")
         p = alle[-1] if version is None else self.eigen / "plaene" / f"plan_v{version:03}.json"
         if not p.exists():
-            raise MonkFehler(f"Plan v{version} gibt es nicht. Vorhanden: {', '.join(x.stem[-3:] for x in alle)}")
+            raise MonkFehler(f"Plan v{version} gibt es nicht. Vorhanden: {', '.join(str(nummer(x)) for x in alle)}")
         return lies_json(p, "Schnittplan")
 
     def plan_speichern(self, plan):
         alle = self.plaene()
-        plan["version"] = int(alle[-1].stem[-3:]) + 1 if alle else 1
+        plan["version"] = nummer(alle[-1]) + 1 if alle else 1
         p = self.pfad("plaene", f"plan_v{plan['version']:03}.json")
         schreibe_json(p, plan)
         return p
@@ -103,4 +131,11 @@ def schreibe_json(pfad, daten):
     """Erst vollständig schreiben, dann umbenennen: ein Abbruch hinterlässt nie eine halbe Datei."""
     tmp = Path(str(pfad) + ".tmp")
     tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1), encoding="utf-8")
+    fest(tmp)
     tmp.replace(pfad)
+
+
+def fest(pfad):
+    """Wirklich auf die Platte schreiben. Sonst kann nach dem Abziehen eine leere Datei unter dem richtigen Namen stehen."""
+    with open(pfad, "rb+") as f:
+        os.fsync(f.fileno())

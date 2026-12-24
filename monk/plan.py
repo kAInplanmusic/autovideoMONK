@@ -4,13 +4,23 @@ import re
 import numpy as np
 
 from . import MonkFehler
-from .effekte import SZENENEFFEKT, UEBERGANG
-from .material import RAND, ausschnitt
+from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
+from .material import RAND, als_zeitlupe, ausschnitt
 from .musik import energie_bei, stufe
 from .sehen import SCHWELLE
 
 ZIEL_S = {"ruhig": 4.0, "mittel": 2.3, "laut": 1.6}
 MASSE = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080)}
+
+
+def masse(fmt, aufloesung=None):
+    """aufloesung ist die kurze Seite: 1080 (Vorgabe) oder 2160 für 4K."""
+    return [x * (2 if aufloesung == 2160 else 1) for x in MASSE[fmt]]
+
+
+def dreissiger(f):
+    """Passt diese Bildrate besser zu 30 als zu 25 Bildern je Sekunde? Handys schwanken, 27,8 im Schnitt sind gefilmte 30."""
+    return f > 26 and not any(abs(f - x) < .02 * x for x in (48, 50, 96, 100, 200))
 
 
 def raster(m, ab, dauer, fps, tempo=1.0, faktor=None, tempo_bei=None):
@@ -21,6 +31,7 @@ def raster(m, ab, dauer, fps, tempo=1.0, faktor=None, tempo_bei=None):
     if not idx:
         return [(0, n, "mittel")]
     lage = lambda i: (i - m["phase"]) % 4
+    wechsel = [i for i in idx if any(abs(m["schlaege"][i] - t) < .01 for t in m.get("uebergaenge", []))]      # neuer Song, neues Bild
     rest_s = 0.0
     punkte, i, ende = [(0, stufe(energie_bei(m, ab)))], idx[0], idx[-1]
     if m["schlaege"][i] - ab > .4:
@@ -41,6 +52,7 @@ def raster(m, ab, dauer, fps, tempo=1.0, faktor=None, tempo_bei=None):
         block = min(schritt, 4)
         rest = lage(i) % block
         weiter = schritt - rest if rest else schritt
+        weiter = min([weiter] + [w - i for w in wechsel if w > i])
         rest_s += ziel - weiter * takt
         i += weiter
         if i <= ende:
@@ -143,7 +155,7 @@ class Auswahl:
         grenze = (s.mean() + np.sort(s)[-max(3, len(s) // 50):].mean()) / 2
         return np.where((s < grenze) & (self._name(text) == 0), -2.5, 0.0)
 
-    def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False):
+    def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False, glatt=None):
         ok = self.ab + d <= self.sb - RAND + 1e-6
         p = np.zeros(len(self.t))
         if wunsch is not None:
@@ -176,6 +188,8 @@ class Auswahl:
             nachbarn = ()
             if davor is not None:       # gleiche Einstellung, ein Stück weiter
                 p[(self.ci == davor[0]) & (self.ab > davor[1] + .4) & (self.ab < davor[1] + 6)] += 7
+        if glatt:       # Zeitlupe: lieber Clips mit genug Bildern
+            p[np.array([c.info["fps"] >= glatt for c in self.clips])[self.ci]] += .5
         for c in nachbarn:
             p[self.ci == c] -= 1.6 if wunsch is None else .8
         return p, ok
@@ -234,12 +248,12 @@ def baue(clips, m, auftrag, augen=None, regel=None, melde=print):
     if vorhanden < dauer:
         hinweise.append(f"Nur {vorhanden:.0f} s Material für {dauer:.0f} s Video, Stellen wiederholen sich.")
     fpsn = [c.info["fps"] for c in clips]
-    fps = 30 if np.mean([28 < f % 60.5 or f > 58 for f in fpsn]) > .5 else 25
+    fps = 30 if np.mean([dreissiger(f) for f in fpsn]) > .5 else 25
     from .musik import bester_start
     ab = auftrag.get("musik_ab") if auftrag.get("musik_ab") is not None else bester_start(m, dauer)
-    ab = max(0.0, min(float(ab), m["dauer"] - dauer))
+    ab = max(0.0, min(float(m.get("ab", ab)), m["dauer"] - dauer))
     fmt = auftrag["format"] or ("9:16" if np.mean([c.info["hoehe"] > c.info["breite"] for c in clips]) > .6 else "16:9")
-    plan = {"schema": "autovideomonk/1", "auftrag": auftrag, "fps": fps, "format": fmt, "groesse": list(MASSE[fmt]),
+    plan = {"schema": "autovideomonk/1", "auftrag": auftrag, "fps": fps, "format": fmt, "groesse": masse(fmt, auftrag.get("aufloesung")),
             "bilder": round(dauer * fps), "musik": {"ab_s": round(ab, 4), "bpm": m["bpm"], "takt_sicher": m["takt_sicher"]},
             "plaetze": [], "hinweise": hinweise}
     return fuelle(plan, clips, m, auftrag, augen, regel)
@@ -281,18 +295,19 @@ def fuelle(plan, clips, m, auftrag, augen, regel):
     # Wunschplätze zuerst, sonst nimmt ihnen ein beliebiger Platz die beste Stelle weg
     for i in sorted(range(len(slots)), key=lambda i: (i not in grob, i)):
         a, b, s = slots[i]
-        d = (b - a) / fps * (SZENENEFFEKT[eff[i]][1] if eff[i] else 1)      # so viel Quelle wird gebraucht
-        vor = (wahl[i - 1][0], wahl[i - 1][1] + (slots[i - 1][1] - slots[i - 1][0]) / fps) if i and wahl[i - 1] else None
+        # so viel Quelle wird gebraucht. Zeitlupe höchstens die Hälfte, aus schnellen Clips noch weniger
+        d = (b - a) / fps * (SZENENEFFEKT[eff[i]][1] if eff[i] else 1)
+        vor = (wahl[i - 1][0], wahl[i - 1][1] + (slots[i - 1][1] - slots[i - 1][0]) / fps * bedarf(eff[i - 1], clips[wahl[i - 1][0]].info["fps"], fps)) if i and wahl[i - 1] else None
         e = energie_bei(m, ab + a / fps)
         nb = [wahl[j][0] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]]
         w = aw.passt(grob[i][0]) + aw.strenge(grob[i][0]) if i in grob else None
-        f = aw.waehle(d, wunsch=w, energie=e, platz=i / max(1, len(slots) - 1), allgemein=allg, nachbarn=nb, davor=vor,
+        f = aw.waehle(d, wunsch=w, energie=e, platz=i / max(1, len(slots) - 1), allgemein=allg, nachbarn=nb, davor=vor, glatt=1.96 * fps if eff[i] == "zeitlupe" else None,
                       hook=i == 0 and (auftrag.get("hook") or (plan["format"] == "9:16" and dauer <= 60)))
         if f is None:       # alle Szenen kürzer als dieser Platz: längsten Clip nehmen, letztes Bild hält notfalls an
             c = max(range(len(clips)), key=lambda c: clips[c].info["dauer"])
             f = (c, 0.0, -9.0)
         wahl[i] = f
-        aw.belegt.append((f[0], f[1], f[1] + d))
+        aw.belegt.append((f[0], f[1], f[1] + (b - a) / fps * bedarf(eff[i], clips[f[0]].info["fps"], fps)))
     for i, ((a, b, s), (c, t, p)) in enumerate(zip(slots, wahl)):
         plan["plaetze"].append({"nr": i + 1, "von": a, "bis": b, "quelle": clips[c].name, "ab_s": round(t, 3), "stufe": s,
                                 "suche": grob[i][0] if i in grob else None, "effekt": eff[i], "originalton": bool(auftrag["originalton"] and clips[c].info["ton"] and eff[i] in (None, "blitz")),
@@ -305,7 +320,50 @@ def fuelle(plan, clips, m, auftrag, augen, regel):
     if auftrag.get("ein_take") and len(slots) > 1:
         plan["hinweise"].append(f"Keine Einstellung ist lang genug für One-Take, das Video braucht {len(slots)} Einstellungen.")
     _zuschnitt(plan, clips, plan["plaetze"])
+    _hinweise(plan, clips)
     return plan
+
+
+def vergroesserung(info, b, h):
+    """Wie stark ein Clip für b x h hochgerechnet wird, mit Zuschnitt. Über 1 fehlen Bildpunkte."""
+    qb, qh = info.get("pixel") or (info["breite"], info["hoehe"])
+    if b / h > 1.2 and info["breite"] / max(1, info["hoehe"]) < .9:       # steht vor unscharfem Hintergrund
+        return h / max(1, qh)
+    voll = max(b / max(1, info["breite"]), h / max(1, info["hoehe"]))       # so groß wird der ganze Clip vor dem Zuschnitt
+    return max(voll * info["breite"] / max(1, qb), voll * info["hoehe"] / max(1, qh))
+
+
+def setze_aufloesung(plan, clips):
+    """Der Auftrag bestimmt die Größe, auch wenn sie erst nach dem Planen gewünscht wurde. Von Hand gesetzte Größen bleiben."""
+    fmt, will = plan["format"], plan["auftrag"].get("aufloesung")
+    if will and fmt in MASSE and list(plan["groesse"]) in (masse(fmt), masse(fmt, 2160)):
+        plan["groesse"] = masse(fmt, will)
+    _pixelhinweis(plan, clips)
+
+
+def _pixelhinweis(plan, clips):
+    idx, pl = {c.name: c for c in clips}, plan["plaetze"]
+    plan["hinweise"] = [h for h in plan.get("hinweise", []) if "genug Bildpunkte für 4K" not in h]
+    if max(plan["groesse"]) > 1920:
+        gut = sum(vergroesserung(idx[s["quelle"]].info, *plan["groesse"]) <= 1.05 for s in pl if s["quelle"] in idx)
+        if gut < len(pl) / 2:
+            plan["hinweise"].append(f"Nur {gut} von {len(pl)} Szenen haben genug Bildpunkte für 4K, der Rest wird hochgerechnet und bleibt weich. In 1080 sieht es genauso aus und ist schneller fertig.")
+
+
+def _hinweise(plan, clips):
+    """Sagt, was am Material auffällt. Ändert nichts."""
+    _pixelhinweis(plan, clips)
+    idx, pl = {c.name: c for c in clips}, plan["plaetze"]
+    lupe = [s for s in pl if als_zeitlupe(idx[s["quelle"]].info) and not s.get("effekt")]
+    if lupe:
+        s = lupe[0]
+        f = idx[s["quelle"]].info["fps"]
+        plan["hinweise"].append(f"{s['quelle']} ist mit {f:.0f} Bildern je Sekunde gefilmt und läuft hier in normalem Tempo. Für weiche Zeitlupe: \"Szene {s['nr']} in Zeitlupe\".")
+
+
+def quellzeit(s, info, fps):
+    """Sekunden aus der Quelle, die Szene s verbraucht"""
+    return (s["bis"] - s["von"]) / fps * bedarf(s.get("effekt"), info["fps"], fps)
 
 
 def _stille(m, ab, slots, fps):
@@ -333,7 +391,7 @@ def _effekte(slots, auftrag, grob):
 def _zuschnitt(plan, clips, plaetze):
     idx = {c.name: c for c in clips}
     for s in plaetze:
-        s["ausschnitt"] = ausschnitt(idx[s["quelle"]], s["ab_s"], (s["bis"] - s["von"]) / plan["fps"], plan["groesse"][0] / plan["groesse"][1])
+        s["ausschnitt"] = ausschnitt(idx[s["quelle"]], s["ab_s"], quellzeit(s, idx[s["quelle"]].info, plan["fps"]), plan["groesse"][0] / plan["groesse"][1])
     _farbangleich(plan, idx)
 
 
@@ -372,7 +430,7 @@ def pruefe(plan, clips):
         s.setdefault("uebergang", "schnitt"), s.setdefault("originalton", False), s.setdefault("nr", i)
         if s["uebergang"] != "schnitt" and s["uebergang"] not in UEBERGANG:
             f.append(f"Platz {i}: unbekannter Übergang {s['uebergang']}")
-    dauer = {c.name: c.info["dauer"] for c in clips}
+    dauer, infos = {c.name: c.info["dauer"] for c in clips}, {c.name: c.info for c in clips}
     for i, s in enumerate(plan["plaetze"], 1):
         if s["von"] != soll:
             f.append(f"Platz {i}: Lücke oder Überlappung bei Bild {s['von']} (erwartet {soll})")
@@ -382,6 +440,11 @@ def pruefe(plan, clips):
             f.append(f"Platz {i}: Datei fehlt: {s['quelle']}")
         elif not 0 <= s["ab_s"] < dauer[s["quelle"]]:
             f.append(f"Platz {i}: Startzeit {s['ab_s']} liegt außerhalb von {s['quelle']}")
+        elif s.get("effekt") in (None, *SZENENEFFEKT):
+            fehlt_s = s["ab_s"] + quellzeit(s, infos[s["quelle"]], plan["fps"]) - dauer[s["quelle"]]
+            t = f"Szene {i}: Die Aufnahme ist {fehlt_s:.1f} s zu kurz, so lange steht das letzte Bild."
+            if fehlt_s > .15 and t not in plan.setdefault("hinweise", []):
+                plan["hinweise"].append(t)
         soll = s["bis"]
     if soll != plan["bilder"]:
         f.append(f"Plan endet bei Bild {soll} statt {plan['bilder']}")
@@ -394,7 +457,7 @@ def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
     aw = Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False))
     idx = {c.name: i for i, c in enumerate(clips)}
     for s in plan["plaetze"]:
-        aw.belegt.append((idx[s["quelle"]], s["ab_s"], s["ab_s"] + (s["bis"] - s["von"]) / plan["fps"]))
+        aw.belegt.append((idx[s["quelle"]], s["ab_s"], s["ab_s"] + quellzeit(s, clips[idx[s["quelle"]]].info, plan["fps"])))
     for q in plan.get("gesperrt", []):
         if q["quelle"] in idx:
             aw.belegt.append((idx[q["quelle"]], q["ab_s"], q["ab_s"] + q["dauer_s"]))
@@ -405,13 +468,13 @@ def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
         d = (s["bis"] - s["von"]) / plan["fps"] * (SZENENEFFEKT[s["effekt"]][1] if s.get("effekt") else 1)
         w = suche or s["suche"]
         nb = [idx[plan["plaetze"][j]["quelle"]] for j in (nr - 2, nr) if 0 <= j < len(plan["plaetze"])]
-        f = aw.waehle(d, wunsch=aw.passt(w) + aw.strenge(w) if w else None, nachbarn=nb,
+        f = aw.waehle(d, wunsch=aw.passt(w) + aw.strenge(w) if w else None, nachbarn=nb, glatt=1.96 * plan["fps"] if s.get("effekt") == "zeitlupe" else None,
                       energie=energie_bei(m, plan["musik"]["ab_s"] + s["von"] / plan["fps"]))
         if f is None:
             raise MonkFehler(f"Für Szene {nr} ({d:.1f} s) gibt es keine andere Stelle, die lang genug ist.")
         plan.setdefault("gesperrt", []).append({"quelle": s["quelle"], "ab_s": s["ab_s"], "dauer_s": round(d, 3)})
         s.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), suche=w, grund=f"ausgetauscht{', gesucht: ' + w if w else ''} (Wert {f[2]:.1f})",
                  originalton=bool(au["originalton"] and clips[f[0]].info["ton"] and s.get("effekt") in (None, "blitz")))
-        aw.belegt.append((f[0], f[1], f[1] + d))
+        aw.belegt.append((f[0], f[1], f[1] + quellzeit(s, clips[f[0]].info, plan["fps"])))
         _zuschnitt(plan, clips, [s])
     return plan

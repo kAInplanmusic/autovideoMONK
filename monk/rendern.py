@@ -8,14 +8,15 @@ import json
 import os
 import re
 import shutil
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
 
 from . import MonkFehler
 from . import effekte as ef
-from .ff import ffmpeg, filter_da, kodierer, option_da, xfades
+from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, kodierer, option_da, xfades
 from .musik import lade
+from .projekt import fest
 
 SR = 48000
 
@@ -34,13 +35,26 @@ STIMME = "highpass=f=85,acompressor=threshold=-22dB:ratio=3:attack=8:release=160
 VERSATZ_S = .5      # so weit ragt der Ton bei J- und L-Cut über den Bildschnitt
 
 
+def _anlauf(c, ab):
+    """MTS und MPG springen ungenau, manchmal hinter das Ziel. Dort etwas früher anfangen."""
+    return min(ab, 2.0) if c.pfad.suffix.lower() in (".mts", ".m2ts", ".mpg", ".mpeg") else 0.0
+
+
+def _ab(c, ab):
+    """(Eingang, Zeitfilter) für die Bilder ab einer Zeit: 0 ist genau ab. Frühere Bilder laufen mit Zeiten unter null mit. So steht
+    bei schwankender Bildrate am Anfang das Bild, das dort wirklich zu sehen war, und nicht das nächste. Gerechnet wird mit den
+    Zeiten aus der Datei (-copyts), weil FFmpeg sie beim Springen je nach Version und Spur verschieden verrückt."""
+    return ["-noaccurate_seek", "-ss", f"{ab - _anlauf(c, ab):.6f}", "-i", c.pfad], f"setpts=PTS-{c.info.get('start', 0) + ab:.6f}/TB,"
+
+
 def _bildfilter(info, b, h, fps, s, d, marke):
     """Quelle -> fertiges Szenenbild: Zeit, HDR, Größe, Zuschnitt, Farbangleich, Szenenfilter."""
     vor, nach = ef.zeitfilter(s.get("effekt"), d, fps, info["fps"])
-    f = ["setpts=PTS-STARTPTS"] + ([vor] if vor else [])
+    f = ([vor] if vor else []) + [f"fps={fps}:start_time=0"]
     if info.get("hdr") and filter_da("zscale") and filter_da("tonemap"):
         f += ["zscale=t=linear:npl=100", "format=gbrpf32le", "zscale=p=bt709", "tonemap=hable:desat=0", "zscale=t=bt709:m=bt709:r=tv"]
-    f += [f"fps={fps}"]
+    if info.get("gestaucht"):
+        f += ["scale=trunc(iw*sar/2)*2:ih,setsar=1"]
     quelle, ziel = info["breite"] / max(1, info["hoehe"]), b / h
     if ziel > 1.2 and quelle < .9:      # Hochkant in Querformat: unscharfer Hintergrund statt schwarzer Balken
         m = marke
@@ -58,7 +72,7 @@ def _bildfilter(info, b, h, fps, s, d, marke):
     return ",".join(f) + ",format=yuv420p" + nach
 
 
-def _szene(projekt, clips, plan, i, b, h, schnell):
+def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False):
     fps, s = plan["fps"], plan["plaetze"][i]
     n = s["bis"] - s["von"]
     vor = plan["plaetze"][i - 1] if i else None
@@ -67,33 +81,34 @@ def _szene(projekt, clips, plan, i, b, h, schnell):
     if k < 2:
         art = None
     c = clips[s["quelle"]]
-    teile = [str(c.pfad), c.pfad.stat().st_mtime_ns, n, b, h, fps, schnell, 6, json.dumps(
+    teile = [c.name, c.pfad.stat().st_size, c.pfad.stat().st_mtime_ns // 2_000_000_000, n, b, h, fps, schnell, 7, json.dumps(
         [s["ab_s"]] + [s.get(x) for x in ("ausschnitt", "effekt", "korrektur", "filter")])]
     if art:
         cv = clips[vor["quelle"]]
-        bedarf = ef.SZENENEFFEKT[vor["effekt"]][1] if vor.get("effekt") else 1
-        vor_ab = vor["ab_s"] + (vor["bis"] - vor["von"]) / fps * bedarf
+        vor_ab = vor["ab_s"] + (vor["bis"] - vor["von"]) / fps * ef.bedarf(vor.get("effekt"), cv.info["fps"], fps)
         vs = {x: vor.get(x) for x in ("korrektur", "filter")} | {"ausschnitt": vor.get("ausschnitt", .5), "effekt": None}
-        teile += [str(cv.pfad), vor_ab, k, art, json.dumps(vs, sort_keys=True)]
+        teile += [cv.name, cv.pfad.stat().st_size, vor_ab, k, art, json.dumps(vs, sort_keys=True)]
     ziel = projekt.pfad("cache", "szenen", hashlib.sha1("|".join(map(str, teile)).encode()).hexdigest()[:24] + ".mkv")
-    if ziel.exists():
+    if nur_name or ziel.exists() and ziel.stat().st_size:
         return ziel
     tmp = ziel.with_name(f"tmp_{os.getpid()}_{i}_{ziel.name}")
     halt = "tpad=stop_mode=clone:stop_duration=600"       # Quelle zu kurz: letztes Bild hält an, Bildzahl bleibt exakt
-    ein = ["-ss", s["ab_s"], "-i", c.pfad]
-    haupt = f"[0:v:0]{_bildfilter(c.info, b, h, fps, s, n / fps, 'x')},{halt},trim=end_frame={n},setpts=PTS-STARTPTS"
+    ein, null = _ab(c, s["ab_s"])
+    haupt = f"[0:v:0]{null}{_bildfilter(c.info, b, h, fps, s, n / fps, 'x')},{halt},trim=end_frame={n},setpts=PTS-STARTPTS"
     if art:
         # Vorgänger läuft k Bilder weiter. Die Blende ersetzt genau die ersten k Bilder, die Szenenlänge ändert sich nie.
-        ein += ["-ss", max(0, min(vor_ab, cv.info["dauer"] - 2 / max(1, cv.info["fps"]))), "-i", cv.pfad]
+        ein2, null = _ab(cv, max(0, min(vor_ab, cv.info["dauer"] - 2 / max(1, cv.info["fps"]))))
+        ein += ein2
         gleich = f"settb=1/{fps},fps={fps},format=yuv420p"
         kette = (f"{haupt},split=2[n1][n2];[n1]trim=end_frame={k},setpts=PTS-STARTPTS,{gleich}[neu];[n2]trim=start_frame={k},setpts=PTS-STARTPTS[rest];"
-                 f"[1:v:0]{_bildfilter(cv.info, b, h, fps, vs, k / fps, 'y')},{halt},trim=end_frame={k},setpts=PTS-STARTPTS,{gleich}[alt];"
+                 f"[1:v:0]{null}{_bildfilter(cv.info, b, h, fps, vs, k / fps, 'y')},{halt},trim=end_frame={k},setpts=PTS-STARTPTS,{gleich}[alt];"
                  f"{ef.blende(art, k, fps, b, h, xfades())};[blende]format=yuv420p,setsar=1,{halt},trim=end_frame={k},setpts=PTS-STARTPTS[bl];"
                  f"[bl][rest]concat=n=2:v=1:a=0,{halt}[v]")
     else:
         kette = f"{haupt}[v]"
-    ffmpeg("-v", "error", *ein, "-filter_complex", kette, "-map", "[v]", "-an", "-frames:v", n, "-r", fps, "-c:v", "libx264",
+    ffmpeg("-v", "error", "-copyts", *ein, "-filter_complex", kette, "-map", "[v]", "-an", "-frames:v", n, "-r", fps, "-c:v", "libx264",
            "-preset", "ultrafast" if schnell else "veryfast", "-crf", 24 if schnell else 15, "-g", fps, "-bf", 0, tmp)
+    fest(tmp)
     tmp.replace(ziel)
     return ziel
 
@@ -122,6 +137,7 @@ def ton(projekt, clips, plan, ziel):
         a = round(plan["musik"]["ab_s"] * SR)
         x = x[a:a + n]
         mix[:len(x)] = x
+        del x
     for s in plan["plaetze"]:
         if not s.get("originalton"):
             continue
@@ -133,9 +149,12 @@ def ton(projekt, clips, plan, ziel):
             a, ab, lang = a - round(v * SR), ab - v, int(.2 * SR)
         if "L" in art and s["bis"] < plan["bilder"]:     # Ton bleibt über den Bildschnitt hinaus
             b, lang = min(n, b + round(VERSATZ_S * SR)), int(.2 * SR)
-        roh = ffmpeg("-ss", ab, "-t", (b - a) / SR + .1, "-i", c.pfad, "-map", "0:a:0", *(["-af", STIMME] if plan["auftrag"].get("stimme_klar") else []),
+        # Beginnt der Ton später als das Bild oder fehlt ein Stück, wird mit Stille aufgefüllt statt nach vorn gerückt
+        vor = _anlauf(c, ab)
+        roh = ffmpeg("-copyts", "-ss", ab - vor, "-t", vor + (b - a) / SR + .1, "-i", c.pfad, "-map", "0:a:0",
+                     "-af", f"asetpts=PTS-{c.info.get('start', 0) + ab - vor:.6f}/TB,aresample={SR}:async=1:first_pts=0" + ("," + STIMME if plan["auftrag"].get("stimme_klar") else ""),
                      "-ac", 2, "-ar", SR, "-f", "f32le", "-", roh=True)
-        x = np.frombuffer(roh, np.float32).reshape(-1, 2)[:b - a].copy()
+        x = np.frombuffer(roh, np.float32).reshape(-1, 2)[round(vor * SR):][:b - a].copy()
         if not len(x):
             continue
         r = min(lang, len(x) // 2)
@@ -148,7 +167,9 @@ def ton(projekt, clips, plan, ziel):
             _rampe(duck, a, b, 10 ** (-9 / 20), int(.25 * SR))
     if plan.get("stille"):
         _rampe(duck, *(round(x / fps * SR) for x in plan["stille"]), 0.0, int(.02 * SR))
-    mix = mix * duck[:, None] + spur
+    mix *= duck[:, None]        # an Ort und Stelle: bei 15 Minuten zählt jede Kopie
+    mix += spur
+    del spur, duck
     ein, aus = min(n // 4, int(.03 * SR)), min(n // 3, int((1.5 if plan["musik"].get("datei") else .3) * SR))
     if ein:
         mix[:ein] *= np.linspace(0, 1, ein, dtype=np.float32)[:, None]
@@ -234,7 +255,26 @@ def _abschluss(projekt, plan, arbeit, h):
     return f
 
 
-def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="standard"):
+def _nummern(plan, ziel, b, h):
+    """Untertiteldatei für die Vorschau: Szenennummer und laufende Zeit oben links. Damit lässt sich sagen, was gemeint ist."""
+    fps, gr, zeilen = plan["fps"], max(13, round(min(b, h) * .05)), []
+    for s in plan["plaetze"]:
+        punkte = [s["von"]] + [x for x in range(s["von"] // fps * fps + fps, s["bis"], fps) if x > s["von"]] + [s["bis"]]
+        for a, e in zip(punkte, punkte[1:]):
+            zeilen.append(f"Dialogue: 0,{_zeit(a / fps - .005)},{_zeit(e / fps - .005)},N,,0,0,0,,{{\\b1}}{s['nr']}{{\\b0}}  {a // fps // 60}:{a // fps % 60:02}")
+    ziel.write_text(f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {b}
+PlayResY: {h}
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV
+Style: N,Sans,{gr},&H20FFFFFF,&H40000000,&H40000000,1,1.4,0,7,{round(gr * .5)},0,{round(gr * .3)}
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+""" + "\n".join(zeilen) + "\n", encoding="utf-8")
+
+
+def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="standard", nummern=True):
     from .plan import pruefe
     if ziel_art not in ZIELE:
         raise MonkFehler(f"Ziel \"{ziel_art}\" kenne ich nicht. Vorhanden: {', '.join(ZIELE)}")
@@ -250,14 +290,31 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
         k = 640 / max(b, h)
         b, h = round(b * k / 2) * 2, round(h * k / 2) * 2
     melde(f"Rendere {len(plan['plaetze'])} Szenen in {b}x{h} ...")
+    nrn = range(len(plan["plaetze"]))
+    lang = [s["bis"] - s["von"] for s in plan["plaetze"]]
+    neu = [i for i in nrn if not _szene(projekt, clips, plan, i, b, h, vorschau, nur_name=True).exists()]
+    rest, fertig = Restzeit(sum(lang[i] for i in neu), melde), set()
+    szenen = [None] * len(nrn)
     with ThreadPoolExecutor(max(1, min(3, (os.cpu_count() or 2) // 2))) as pool:
-        szenen = list(pool.map(lambda i: _szene(projekt, clips, plan, i, b, h, vorschau), range(len(plan["plaetze"]))))
+        auftraege = {pool.submit(_szene, projekt, clips, plan, i, b, h, vorschau): i for i in nrn}
+        try:
+            for a in as_completed(auftraege):
+                i = auftraege[a]
+                szenen[i] = a.result()
+                fertig.add(i)
+                rest.stand(sum(lang[j] for j in neu if j in fertig), f"Szene {len(fertig)} von {len(nrn)}")
+        except BaseException:
+            pool.shutdown(cancel_futures=True)
+            raise
     arbeit = projekt.pfad("cache", "bau", "x").parent
     (arbeit / "liste.txt").write_text("".join(f"file '../szenen/{s.name}'\n" for s in szenen), encoding="utf-8")
     fps, dauer = plan["fps"], plan["bilder"] / plan["fps"]
     f = ",".join([f"setpts=N/({fps}*TB)"] + _abschluss(projekt, plan, arbeit, h))      # Zeitstempel allein aus der Bildnummer
     if _titel(plan, arbeit / "titel.ass"):
         f += ",ass=titel.ass"
+    if vorschau and nummern and os.environ.get("MONK_OHNE_NUMMERN") != "1" and filter_da("ass"):
+        _nummern(plan, arbeit / "nummern.ass", b, h)
+        f += ",ass=nummern.ass"
     f += f",fade=t=out:st={max(0, dauer - .8):.3f}:d=0.8"
     audio = ton(projekt, clips, plan, arbeit / "ton.wav")
     name = re.sub(r"[^\w.-]+", "_", projekt.wurzel.name).strip("_") or "video"
@@ -265,7 +322,10 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     tmp = ziel.with_name("tmp_" + ziel.name)
     if vorschau:
         vc = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", 26, "-pix_fmt", "yuv420p"]
-    ffmpeg("-v", "error", "-f", "concat", "-safe", 0, "-i", "liste.txt", *(["-i", "ton.wav"] if audio else []),
+    elif max(b, h) > 1920 and "-b:v" in vc:       # feste Datenrate gilt für 1080, 4K braucht mehr
+        vc = [re.sub(r"^(\d+)M$", lambda m: f"{int(m[1]) * 3}M", str(x)) for x in vc]
+    rest = Restzeit(plan["bilder"], melde)
+    ffmpeg_mit_stand(lambda n: rest.stand(n, f"Zusammenbau {n * 100 // plan['bilder']} %"), "-v", "error", "-f", "concat", "-safe", 0, "-i", "liste.txt", *(["-i", "ton.wav"] if audio else []),
            "-filter_complex", f"[0:v:0]trim=end_frame={plan['bilder']},{f}[aus]", "-map", "[aus]", *(["-map", "1:a:0", *ac] if audio else []),
            "-r", fps, *vc,      # kein -frames:v: FFmpeg 4 bricht damit auch die Tonspur zu früh ab
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",

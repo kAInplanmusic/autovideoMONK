@@ -7,12 +7,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from zipfile import BadZipFile
+from zlib import error as ZlibFehler
 
 import cv2
 import numpy as np
 
 from . import MonkFehler
-from .ff import ffmpeg, sonde
+from .ff import Restzeit, ffmpeg, sonde
+from .projekt import fest
 from .sehen import ETIKETTEN, Augen
 
 STAND = 6          # erhöhen, wenn sich die Sichtung ändert: alter Cache wird dann verworfen
@@ -40,8 +42,26 @@ class Clip:
 
 
 def _schluessel(p):
+    """Ohne Ordner: die Sichtung gilt weiter, wenn die Platte woanders eingehängt oder der Ordner umbenannt wird. FAT zählt in 2 Sekunden."""
+    s = p.stat()
+    return hashlib.sha1(f"{STAND}|{p.name}|{s.st_size}|{s.st_mtime_ns // 2_000_000_000}".encode()).hexdigest()[:20]
+
+
+def _schluessel_alt(p):
     s = p.stat()
     return hashlib.sha1(f"{STAND}|{p}|{s.st_size}|{s.st_mtime_ns}".encode()).hexdigest()[:20]
+
+
+def _ablage(projekt, p, schritt):
+    """(Datei, Schrittweite). Was schon gesichtet ist, bleibt gültig, auch wenn heute eine andere Schrittweite gewählt würde."""
+    ziel = lambda x: projekt.pfad("cache", "sicht", f"{_schluessel(p)}_{x}.npz")
+    for x in dict.fromkeys((min(schritt, 1.0), 1.0, 2.0)):
+        alt = projekt.pfad("cache", "sicht", f"{_schluessel_alt(p)}_{x}.npz")
+        if not ziel(x).exists() and alt.exists():
+            alt.replace(ziel(x))        # aus einer älteren Version übernehmen
+        if ziel(x).exists():
+            return ziel(x), x
+    return ziel(schritt), schritt
 
 
 def _bewegung(proxy, n_erwartet):
@@ -255,16 +275,16 @@ def _aus_cache(ablage):
     try:
         with np.load(ablage) as z:
             return {k: z[k] for k in z.files}
-    except (OSError, ValueError, EOFError, BadZipFile):
+    except (OSError, ValueError, EOFError, KeyError, BadZipFile, ZlibFehler):
         return None
 
 
 def einlesen(projekt, augen=None, melde=print):
     """Liefert (clips, probleme). Bereits gesichtete Dateien kommen aus dem Cache."""
     dateien = projekt.videos()
+    infos, probleme = [], [f"{n}: Dateiname in alter Kodierung, übersprungen. Bitte die Datei einmal umbenennen." for n in projekt.unlesbar]
     if not dateien:
-        raise MonkFehler(f"Keine Videos in {projekt.wurzel} gefunden.")
-    infos, probleme = [], []
+        raise MonkFehler("\n".join([f"Keine Videos in {projekt.wurzel} gefunden."] + probleme))
     for p in dateien:
         i = sonde(p)
         if not i or not i["video"] or i["dauer"] < .5:
@@ -277,7 +297,9 @@ def einlesen(projekt, augen=None, melde=print):
     grob = 1.0 if gesamt <= 1800 else 2.0
     clips = []
     schritte = {p: grob if i["dauer"] >= 6 else .5 for p, i in infos}
-    ablagen = {p: projekt.pfad("cache", "sicht", f"{_schluessel(p)}_{schritte[p]}.npz") for p, _ in infos}
+    ablagen = {}
+    for p, _ in infos:
+        ablagen[p], schritte[p] = _ablage(projekt, p, schritte[p])
     voraus = _Voraus((p, i, schritte[p]) for p, i in infos if not ablagen[p].exists())
     try:
         _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, probleme)
@@ -288,17 +310,25 @@ def einlesen(projekt, augen=None, melde=print):
     return clips, probleme
 
 
+def _aufwand(info, augen):
+    """Grobes Gewicht eines Clips fürs Schätzen: Entpacken wächst mit den Bildpunkten, das Bildmodell nur mit der Dauer. Verhältnis gemessen."""
+    return info["dauer"] * (3.5 * info["breite"] * info["hoehe"] / 1e6 + (20 if augen is not None else 1))
+
+
 def _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, probleme):
+    offen = {p: _aufwand(i, augen) for p, i in infos if not ablagen[p].exists()}
+    rest = Restzeit(sum(offen.values()))
     for nr, (p, i) in enumerate(infos, 1):
         ablage, lag_vor = ablagen[p], p not in voraus.laufend and not any(a[0] == p for a in voraus.rest)
         d = _aus_cache(ablage) if lag_vor else None
         neu = d is None
         if neu:
-            melde(f"[{nr}/{len(infos)}] sichte {projekt.rel(p)} ({i['dauer']:.0f} s)")
+            melde(f"[{nr}/{len(infos)}] sichte {projekt.rel(p)} ({i['dauer']:.0f} s)" + (f", {rest.text()}" if rest.text() else ""))
             try:
                 d = _sichte(p, i, schritte[p]) if lag_vor else voraus.hole(p)      # lag vor, war aber beschädigt: neu
             except MonkFehler as f:
                 probleme.append(f"{projekt.rel(p)}: {str(f).splitlines()[-1]}, übersprungen")
+                rest.fertig += offen.get(p, 0)
                 continue
             d["szenen"] = np.array(d["szenen"], float)
         if augen is not None and "vek" not in d:
@@ -307,9 +337,16 @@ def _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, 
         if neu:
             tmp = ablage.with_suffix(".tmp.npz")
             np.savez_compressed(tmp, **d)
+            fest(tmp)
             tmp.replace(ablage)
+            rest.fertig += offen.get(p, 0)
         clips.append(Clip(p, projekt.rel(p), i, d["szenen"].tolist(), d["t"], d["schaerfe"], d["hell"],
                           d["bewegung"], d["wackeln"], d["kontrast"], d["farbe"], d.get("vek") if augen is not None else None))
+
+
+def als_zeitlupe(info):
+    """Mit hoher Bildrate gefilmt. fps ist hier Bilderzahl durch echte Zeit, nicht der Wert aus dem Dateikopf."""
+    return info["fps"] >= 95
 
 
 def ausschnitt(clip, ab, dauer, ziel):
@@ -363,5 +400,6 @@ def speichere_uebersicht(projekt, clips, tags):
     p = projekt.pfad("material.json")
     p.write_text(json.dumps([{"datei": c.name, "dauer_s": round(c.info["dauer"], 1), "szenen": len(c.szenen),
                               "ton": c.info["ton"], "format": f"{c.info['breite']}x{c.info['hoehe']}",
+                              "bilder_je_s": round(c.info["fps"], 2), "als_zeitlupe_gefilmt": als_zeitlupe(c.info),
                               "zu_sehen": tags.get(c.name, [])} for c in clips], ensure_ascii=False, indent=1), encoding="utf-8")
     return p

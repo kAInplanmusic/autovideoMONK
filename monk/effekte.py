@@ -79,7 +79,7 @@ UEBERGANG = {
 
 # Name: (Suchwörter, Quellbedarf als Vielfaches der Szenenlänge)
 SZENENEFFEKT = {
-    "zeitlupe": (["zeitlupe", "slow motion", "slowmotion", "slow-mo", "slowmo"], .5),
+    "zeitlupe": (["zeitlupe", "slow motion", "slowmotion", "slow-mo", "slowmo"], .5),       # höchstens, siehe bedarf()
     "zeitraffer": (["zeitraffer", "timelapse", "time-lapse"], 4.0),
     "rampe": (["speed ramp", "speed ramps", "speedramp", "tempo-rampe", "tempo-rampen", "time remap"], 1.15),
     "rueckwaerts": (["reverse clip", "rückwärts"], 1.0),
@@ -218,21 +218,34 @@ def blende(name, k, fps, b, h, xfades):
     return f"[alt][neu]{xf(x)}[blende]"
 
 
-def zeitfilter(effekt, d, fps, quell_fps):
-    """(vor fps-Filter, nach Skalierung) für einen Szeneneffekt"""
+def zeitlupe(quell_fps, fps):
+    """Wie stark verlangsamt wird: so weit, dass jedes gefilmte Bild genau einmal kommt. Mindestens 2, höchstens 8."""
+    return min(8.0, max(2.0, round(quell_fps / fps, 4)))
+
+
+def bedarf(effekt, quell_fps, fps):
+    """Verbrauchte Quellzeit als Vielfaches der Szenenlänge"""
     if effekt == "zeitlupe":
-        return "setpts=2*PTS" + (f",minterpolate=fps={fps}:mi_mode=blend" if quell_fps < fps * 1.6 else ""), ""
+        return 1 / zeitlupe(quell_fps, fps)
+    return SZENENEFFEKT[effekt][1] if effekt else 1.0
+
+
+def zeitfilter(effekt, d, fps, quell_fps):
+    """(vor fps-Filter, nach Skalierung) für einen Szeneneffekt. Zeit 0 ist der Szenenbeginn, davor können Bilder liegen."""
+    if effekt == "zeitlupe":        # zu wenige Bilder: Zwischenbilder mischen statt ruckeln
+        misch = quell_fps < fps * 1.96
+        return ("trim=start=-0.3," if misch else "") + f"setpts={zeitlupe(quell_fps, fps)}*PTS" + (f",minterpolate=fps={fps}:mi_mode=blend" if misch else ""), ""
     if effekt == "zeitraffer":
         return "setpts=PTS/4", ""
     if effekt == "rampe":
         t1 = .9 * d
         return f"setpts='if(lt(T,{t1:.5f}),T/1.8,{t1 / 1.8:.5f}+(T-{t1:.5f})/0.5)/TB'", ""
     if effekt == "rueckwaerts":
-        return f"trim=duration={d:.5f}", ",reverse,setpts=PTS-STARTPTS"
+        return "", f",trim=end_frame={round(d * fps)},reverse,setpts=PTS-STARTPTS"
     if effekt == "standbild":
         return "", ",trim=end_frame=1"
     if effekt == "haltebild":
-        return f"trim=duration={.6 * d:.5f}", ""
+        return f"trim=end={.6 * d:.5f}", ""
     if effekt == "blitz":
         return "", ",fade=t=in:st=0:d=0.16:color=white"
     return "", ""
