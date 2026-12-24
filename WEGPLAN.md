@@ -1,6 +1,6 @@
 # Wegplan autovideoMONK
 
-Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Methodik von außen“.
+Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Methodik von außen“. Fehler und Lücken aus der Prüfung vom 24. Dezember stehen in `TODO.md`.
 
 **Ziel:** Videos und Musik in einen Ordner, mit monk reden, fertiges Video. Lokal, ohne Grafikkarte, ohne Schlüssel.
 
