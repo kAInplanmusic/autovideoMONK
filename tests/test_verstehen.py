@@ -77,7 +77,7 @@ def test_fehlertabelle_auftrag(text, soll):
     ("titel weg", dict(titel="")),
     ("Titel Neubau", dict(titel="Neubau")),
     ("die schrift ist zu klein", "offen"),
-    ("musik leiser", "offen"),
+    ("musik leiser", {"pegel": ("musik_db", -6)}),
     ("andere Musik", dict(felder={"musik": "?andere", "ohne_musik": False})),
     ("mach es kürzer", dict(laenge=("mal", .75))),
     ("mach es 45 Sekunden lang", dict(laenge=("auf", 45))),
@@ -183,8 +183,8 @@ def test_alltag_aenderung(text, soll):
     assert aend(text) == soll
 
 
-@pytest.mark.parametrize("text", ["ist das hochkant?", "warum ist szene 3 so dunkel?", "ab Szene 5 alles raus", "Szene 5 an den Anfang", "anfang kürzer", "45", "mehr Funken", "Untertitel bitte", "die Übergänge nerven", "Titel größer", "Szene 3 im VHS-Look",
-                                  "alles in Zeitlupe", "im Stil von Kubrick", "in HDR", "mach es knuspriger", "irgendwie anders halt", "Szene 3 kürzer", "musik ist zu laut", "Szene drei",
+@pytest.mark.parametrize("text", ["ist das hochkant?", "warum ist szene 3 so dunkel?", "ab Szene 5 alles raus", "Szene 5 an den Anfang", "anfang kürzer", "45", "mehr Funken", "viel lauter bitte", "die Übergänge nerven", "Titel größer", "Szene 3 im VHS-Look",
+                                  "alles in Zeitlupe", "im Stil von Kubrick", "in HDR", "mach es knuspriger", "irgendwie anders halt", "Szene 3 kürzer", "das ist zu leise", "Szene drei",
                                   "die autos sollen länger zu sehen sein", "die autos sollen schneller fahren", "szene 5 kommt zu früh", "der titel soll nicht neubau heißen", "das gelbe auto raus"])
 def test_unklares_wird_nachgefragt_mit_zwei_brauchbaren_vorschlaegen(text):
     e = deute_aenderung(text)

@@ -491,7 +491,7 @@ _LOBWORT = r"\b(?:behalt\w*|bleib\w*|lass\w*|gefällt|gut|super|toll|passt|schö
 _HOCH = r"schneller|flotter|dynamischer|zackiger|knackiger|kürzere|mehr (?:tempo|schnitte|power|action|schwung)|zu (?:langsam|lahm|ruhig|träge)|lahm\b|langweilig|zieht sich|nicht so (?:langsam|lahm|ruhig|träge)"
 _RUNTER = r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele schnitte)|nicht (?:ganz )?(?:so|zu) (?:schnell|hektisch|wild)|hektisch"
 _ANF, _END = r"\b(?:anfang\w*|beginn|einstieg|intro|start)\b", r"\b(?:ende|schluss|finale|outro)\b"
-LEER = {"weg": [], "tausche": [], "platz": [], "behalten": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [],
+LEER = {"weg": [], "tausche": [], "platz": [], "behalten": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "pegel": None,
         "uebergang": None, "effekt": [], "szene_wo": [], "laenge": None, "neu": False, "felder": {}, "offen": [], "rat": {}, "klar": []}
 NEUTRAL = ("eine Szene austauschen", "alles ruhiger")
 
@@ -534,9 +534,9 @@ def _rat(s):
             return "Verschieben kann ich nicht, nur zwei Szenen tauschen.", f"tausche {nenne([eins])} und Szene {2 if eins == 1 else 1}", tausch
         return None, tausch, f"{sz} heller"
     if re.search(r"lautst|leiser|lauter|\bleise\b|\blaut\b", k):
-        return "Die Lautstärke kann ich nicht einzeln ändern.", *(("ohne Originalton", "andere Musik") if re.search(r"lauter|zu leise", k) else ("mit Originalton", "ohne Musik"))
+        return "Was soll lauter oder leiser werden?", *(("Musik lauter", "Originalton lauter") if re.search(r"lauter|zu leise", k) else ("Musik leiser", "Originalton leiser"))
     if re.search(r"untertitel", k):
-        return "Untertitel kann ich noch nicht.", "ein anderer Titel", "Titel weg"
+        return None, "mit Untertiteln", "ohne Untertitel"
     if re.search(r"titel|schrift|\btext\b", k):
         gestalt = re.search(r"klein|groß|größ|gross|farbe|oben|unten|länger|kürzer|später|früher|schriftart|bunt|dick|dünn", k)
         return "Größe und Platz der Schrift wähle ich passend zum Bild." if gestalt else None, "ein anderer Titel", "Titel weg"
@@ -687,7 +687,19 @@ def _klausel(s, e, lieder):
             e["titel"] = m[1].strip(" \"'„“”")
             return True
     # --- Musik und Ton
-    if re.search(r"\b(?:leiser|lauter|lautstärke)\b|zu (?:laut|leise)", k):
+    if re.search(r"\buntertiteln?\b", k):
+        e["felder"]["untertitel"] = not re.search(r"\b(?:ohne|kein\w*|weg|raus|aus)\b", k)
+        if e["felder"]["untertitel"]:
+            e["felder"]["originalton"] = True
+        return True
+    if m := re.search(r"\b(?:leiser|lauter)\b|zu (?:laut|leise)\b", k):
+        was = "originalton_db" if re.search(r"\b(?:originalton|o-ton|sprache|stimmen?|ton der|geräusche)\b", k) else "musik_db" if re.search(r"\bmusik|\blied|\bsong", k) else None
+        if was is None or re.search(r"\bnicht\b(?! so)", k):
+            return False
+        hoch = m[0] in ("lauter", "zu leise")
+        e["pegel"] = (was, (1 if hoch else -1) * (3 if re.search(r"bisschen|etwas|leicht", k) else 10 if re.search(r"viel|deutlich|ganz", k) else 6))
+        return True
+    if re.search(r"\blautstärke\b", k):
         return False
     if re.search(r"\b(?:ohne|kein\w*)\s+(?:den\s+)?(?:originalton|o-ton|ton der videos)|\b(?:originalton|o-ton)\s+(?:weg|raus|aus)\b", k):
         e["felder"]["originalton"] = False

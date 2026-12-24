@@ -125,12 +125,25 @@ class Auswahl:
         treffer = np.array([passt(c.name.rsplit(".", 1)[0]) for c in self.clips], float)
         return treffer[self.ci]
 
+    def _wort(self, text):
+        """Anteil der gesuchten Wörter, die in Beschreibung oder Gesprochenem dieser Stelle vorkommen"""
+        w = {x for x in re.findall(r"[^\W\d_]+", text.lower()) if len(x) >= 4}
+        aus = np.zeros(len(self.t))
+        if not w or not any(c.worte for c in self.clips):
+            return aus
+        for i, c in enumerate(self.clips):
+            for von, bis, t in c.worte:
+                teile = re.findall(r"[^\W\d_]+", t.lower())
+                k = (self.ci == i) & (self.t >= von - .6) & (self.t <= bis + .1)
+                aus[k] = np.maximum(aus[k], sum(any(x[:max(4, len(x) - 2)] in y for y in teile) for x in w) / len(w))
+        return aus
+
     def passt(self, text):
-        return self._z(self._sim(text)) + 1.5 * self._name(text)
+        return self._z(self._sim(text)) + 1.5 * self._name(text) + 1.2 * self._wort(text)
 
     def sicherheit(self, text):
         """Bester Rohtreffer. Unter SCHWELLE heißt: vermutlich nicht im Material."""
-        if self._name(text).any():
+        if self._name(text).any() or self._wort(text).max() >= .99:
             return 1.0
         return float(np.sort(self._sim(text))[-3:].mean()) if self.augen is not None else 0.0
 

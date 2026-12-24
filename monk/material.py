@@ -39,6 +39,8 @@ class Clip:
     kontrast: np.ndarray
     farbe: np.ndarray
     vek: np.ndarray = field(default=None)
+    worte: list = field(default_factory=list)           # (von, bis, Text): Beschreibung und Gesprochenes, siehe wissen.py
+    gesprochen: list = field(default_factory=list)
 
 
 def _schluessel(p):
@@ -307,6 +309,8 @@ def einlesen(projekt, augen=None, melde=print):
         voraus.ende()
     if not clips:
         raise MonkFehler("Kein Clip konnte gesichtet werden:\n" + "\n".join(probleme))
+    from . import wissen
+    wissen.lade(projekt, clips)
     return clips, probleme
 
 

@@ -15,6 +15,7 @@ import numpy as np
 from . import MonkFehler
 from . import effekte as ef
 from . import gestaltung as g
+from . import wissen
 from . import titel
 from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, kodierer, option_da, xfades
 from .musik import lade
@@ -145,7 +146,7 @@ def ton(projekt, clips, plan, ziel):
         x = lade(projekt.wurzel / plan["musik"]["datei"], SR, 2)
         a = round(plan["musik"]["ab_s"] * SR)
         x = x[a:a + n]
-        mix[:len(x)] = x
+        mix[:len(x)] = x * 10 ** (plan["auftrag"].get("musik_db", 0) / 20)
         del x
     for s in plan["plaetze"]:
         if not s.get("originalton"):
@@ -172,8 +173,18 @@ def ton(projekt, clips, plan, ziel):
             x[-r:] *= np.linspace(1, 0, r)[:, None]
         pegel = float(np.sqrt(np.mean(x ** 2)))
         if pegel > 10 ** (-55 / 20):  # Stille nicht hochziehen
-            spur[a:a + len(x)] += x * min(8.0, 10 ** (-19 / 20) / pegel)
+            spur[a:a + len(x)] += x * min(8.0, 10 ** (-19 / 20) / pegel) * 10 ** (plan["auftrag"].get("originalton_db", 0) / 20)
             _rampe(duck, a, b, 10 ** (-9 / 20), int(.25 * SR))
+    if plan["auftrag"].get("sprecher"):      # Stimme vorn, alles andere tritt zurück
+        q = (projekt.wurzel / plan["auftrag"]["sprecher"]).resolve()
+        if not q.is_file() or not q.is_relative_to(projekt.wurzel.resolve()):
+            raise MonkFehler(f"Die Sprecherdatei fehlt: {plan['auftrag']['sprecher']}")
+        x, a = lade(q, SR, 2)[:max(0, n - SR // 2)], SR // 2
+        pegel = float(np.sqrt(np.mean(x[np.abs(x).max(1) > .01] ** 2))) if len(x) and np.abs(x).max() > .01 else 0
+        if pegel:
+            _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
+            spur *= .35
+            spur[a:a + len(x)] += x * min(8.0, 10 ** (-17 / 20) / pegel)
     if plan.get("stille"):
         _rampe(duck, *(round(x / fps * SR) for x in plan["stille"]), 0.0, int(.02 * SR))
     mix *= duck[:, None]        # an Ort und Stelle: bei 15 Minuten zählt jede Kopie
@@ -217,7 +228,7 @@ def lautheit(*ein):
     return z(re.search(r"I:\s+(-?[\d.]+|-?inf) LUFS", t)), z(re.search(r"Peak:\s+(-?[\d.]+|-?inf) dBFS", t))
 
 
-def _abschluss(projekt, plan, arbeit, h):
+def _abschluss(projekt, plan, arbeit, h, zeilen=()):
     """Über dem ganzen Video: Filter, LUT, Kinobalken, Titel und Abspann."""
     liste = [tuple(f) for f in plan["auftrag"].get("filter", [])]
     lut = plan["auftrag"].get("lut")
@@ -235,6 +246,10 @@ def _abschluss(projekt, plan, arbeit, h):
     schrift = titel.filter(plan, arbeit, round(gb * h / gh / 2) * 2, h)
     if schrift:     # "alt" liegt unter dem Look und bekommt Korn und Farbsaum ab
         f.insert(0 if g.FORMEN[titel.form_von_plan(plan)]["unter"] else len(f), schrift)
+    if plan["auftrag"].get("untertitel") and zeilen:
+        br = round(gb * h / gh / 2) * 2
+        (arbeit / "untertitel.ass").write_text(wissen.ass(zeilen, br, h), encoding="utf-8")
+        f.append("ass=untertitel.ass")
     return f
 
 
@@ -300,7 +315,8 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     arbeit = projekt.pfad("cache", "bau", "x").parent
     (arbeit / "liste.txt").write_text("".join(f"file '../szenen/{s.name}'\n" for s in szenen), encoding="utf-8")
     fps, dauer = plan["fps"], plan["bilder"] / plan["fps"]
-    f = ",".join([f"setpts=N/({fps}*TB)"] + _abschluss(projekt, plan, arbeit, h))      # Zeitstempel allein aus der Bildnummer
+    zeilen = wissen.untertitel(plan, clips.values())
+    f = ",".join([f"setpts=N/({fps}*TB)"] + _abschluss(projekt, plan, arbeit, h, zeilen))      # Zeitstempel allein aus der Bildnummer
     if vorschau and nummern and os.environ.get("MONK_OHNE_NUMMERN") != "1" and filter_da("ass"):
         _nummern(plan, arbeit / "nummern.ass", b, h)
         f += ",ass=nummern.ass"
@@ -320,4 +336,6 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
            *(["-movflags", "+faststart"] if endung in ("mp4", "mov") else []), tmp, ein=arbeit)
     tmp.replace(ziel)
+    if zeilen and not vorschau:         # auch lose, für YouTube und andere Programme
+        ziel.with_suffix(".srt").write_text(wissen.srt(zeilen), encoding="utf-8")
     return ziel

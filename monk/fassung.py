@@ -169,6 +169,14 @@ def _auftrag_aenderungen(alt, neu):
     if (a.get("ausgabe") or "standard") != (b.get("ausgabe") or "standard"):
         from .auftrag import AUSGABE
         t.append("fertiges Video: " + AUSGABE[b.get("ausgabe") or "standard"])
+    for k, n in (("musik_db", "Musik"), ("originalton_db", "Originalton")):
+        x = b.get(k, 0) - a.get(k, 0)
+        if x:
+            t.append(f"{n} {'lauter' if x > 0 else 'leiser'}")
+    if (a.get("sprecher") or None) != (b.get("sprecher") or None):
+        t.append("mit Sprecher" if b.get("sprecher") else "ohne Sprecher")
+    if bool(a.get("untertitel")) != bool(b.get("untertitel")):
+        t.append("mit Untertiteln" if b.get("untertitel") else "ohne Untertitel")
     for k, n in (("titel", "Titel"), ("abspann", "Abspann")):
         if (a.get(k) or None) != (b.get(k) or None):
             t.append(f"{n} „{b[k]}“" if b.get(k) else f"{n} weg")

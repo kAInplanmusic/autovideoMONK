@@ -9,7 +9,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from . import MonkFehler, __version__
+from . import MonkFehler, __version__, ki
 
 
 def melde(*a):
@@ -162,6 +162,8 @@ def _ausgabe(plan, ziel):
 
 
 def _fertig(p, clips, plan, vorschau, ziel=None, nummern=True):
+    if plan["auftrag"].get("untertitel") and not any(c.gesprochen for c in clips):
+        plan["hinweise"] = [*plan.get("hinweise", []), f"Untertitel brauchen den Text dazu. Einmal ausführen: monk mitschreiben {p.wurzel}"]
     from . import pruefen, rendern, timeline
     from .effekte import filterkette
     from .plan import pruefe, setze_aufloesung
@@ -451,6 +453,14 @@ def _filter_weg(ziel, was, au):
     return True
 
 
+def _sprecher(p, name):
+    """Nur Dateien im Projektordner"""
+    q = (p.wurzel / name).resolve()
+    if not q.is_file() or not q.is_relative_to(p.wurzel.resolve()):
+        raise MonkFehler(f"Die Tondatei {name} liegt nicht im Projektordner.")
+    return q.relative_to(p.wurzel.resolve()).as_posix()
+
+
 def _neue_musik(p, plan, wunsch):
     """Wunsch -> vorhandene Datei(en). Fehlt der Song, wird das gesagt statt ein anderer genommen."""
     from . import verstehen as vs
@@ -530,7 +540,7 @@ def aendere(a):
     for s in e["offen"]:
         grund, x, y = e["rat"][s]
         print(f"Das habe ich nicht verstanden und nicht geändert: „{vs.lesbar(s)}“." if not grund else grund, f"Meinst du „{x}“ oder „{y}“?")
-    if not (vs.verstanden({**e, "felder": felder}) or a.neu or look):
+    if not (vs.verstanden({**e, "felder": felder}) or a.neu or look or getattr(a, "sprecher", None)):
         raise MonkFehler("Keine Änderung erkannt. Beispiele: Szene 7 raus, statt Szene 3 die Drehbank, Anfang ruhiger, 45 Sekunden lang, hochkant, Titel Neubau")
     alt = copy.deepcopy(plan)
     # --- Was den ganzen Aufbau verschiebt
@@ -541,6 +551,11 @@ def aendere(a):
         if neu < 2:
             raise MonkFehler("Kürzer als 2 Sekunden geht nicht. Sag zum Beispiel: 10 Sekunden lang.")
         felder["dauer_s"] = float(neu)
+    if e["pegel"]:
+        k, db = e["pegel"]
+        felder[k] = max(-24, min(12, au[k] + db))
+    if getattr(a, "sprecher", None):
+        felder["sprecher"] = None if a.sprecher.lower() == "aus" else _sprecher(p, a.sprecher)
     if felder.get("musik"):
         felder["musik"] = _neue_musik(p, plan, felder["musik"])
     if felder.get("ohne_musik") is False and not au["ohne_musik"] and not felder.get("musik"):
@@ -883,6 +898,8 @@ def parser():
         x = u.add_parser(name, help=hilfe, description=hilfe)
         x.set_defaults(f=f)
         return x
+    ki.melde_an(neu, None)
+
     def look(x):
         x.add_argument("--stil", metavar="NAME", help="z. B. cinematic, vhs, doku (alle: monk katalog Stil)")
         x.add_argument("--regie", metavar="NAME", help="Schnitt-Handschrift, z. B. tarkowski, godard (alle: monk katalog Handschrift)")
@@ -922,6 +939,7 @@ def parser():
     x.add_argument("ordner")
     x.add_argument("wunsch", nargs="*", help='z. B. "Szene 7 raus, statt Szene 3 die Drehbank", "45 Sekunden lang", "hochkant", "Titel Neubau"')
     x.add_argument("--weg", action="append", metavar="NR", help="Szene durch eine andere Stelle ersetzen")
+    x.add_argument("--sprecher", metavar="DATEI", help="Tondatei im Projektordner über die Musik legen, \"aus\" nimmt sie weg")
     x.add_argument("--tausche", action="append", nargs=2, metavar=("NR", "BILD"))
     x.add_argument("--tempo", type=float, help="Faktor, z. B. 1.3 = schneller")
     x.add_argument("--titel")

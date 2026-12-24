@@ -6,7 +6,6 @@ Ollama, DeepSeek), übernimmt das Modell. Beim Auftrag gehen nur Text und Stichw
 import json
 import os
 import re
-import urllib.request
 from pathlib import Path
 
 from . import effekte as ef, verstehen as vs
@@ -15,7 +14,7 @@ LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.
         "originalton": False, "uebergang": "schnitt", "chronologisch": False, "musik": None,
         "stil": None, "filter": [], "effekte": [], "schnittart": None, "tonschnitt": None, "farbangleich": False, "stimme_klar": False,
         "balken": None, "wackeln_ok": False, "ein_take": False, "hook": False, "stille": False, "regie": None,
-        "aufloesung": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; musik: Name, mehrere mit " + " oder "alle"
+        "musik_db": 0, "originalton_db": 0, "sprecher": None, "untertitel": False, "aufloesung": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; musik: Name, mehrere mit " + " oder "alle"
         "fest": [], "unklar": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind
 WO = ("anfang", "mitte", "ende", "ueberall")
 FUELL = set("""mach mache mir bitte ein eine einen einer eines das der die den dem des daraus aus und dann danach mit von vom zum zur für über
@@ -288,6 +287,11 @@ def regeln(text, lieder=()):
         a["unklar"].append("HDR" if re.search("hdr", t, re.I) else "8K")
         t = re.sub(r"\b(?:in\s+)?(?:hdr|8k)\b", " ", t, flags=re.I)
     a["ausgabe"], t = ausgabe(t)
+    if m := re.search(r"\b(?:mit|und|bitte)?\s*untertiteln?\b", t, re.I):
+        if not vs.verneint(t, m.start()):
+            a["untertitel"] = a["originalton"] = True
+            a["fest"].append("originalton")
+        t = t[:m.start()] + " , " + t[m.end():]
     a["format"], a["aufloesung"], t = format_und_groesse(t)
     t = re.sub(r"(?<=\w)\s+(?:statt|anstatt|anstelle)\s+[^,.;!?]+", " ", t, flags=re.I)        # "die Hände statt der Flaschen"
     if m := re.search(r"originalton|o-ton|original-ton|mit (?:dem )?ton(?: der videos)?\b", t, re.I):
@@ -406,6 +410,10 @@ def pruefe(d):
     if isinstance(d.get("musik"), list):
         a["musik"] = " + ".join(_texte(d["musik"])) or None
     a["aufloesung"] = {2160: 2160, 1080: 1080, "2160": 2160, "1080": 1080, "4k": 2160}.get(d["aufloesung"].lower() if isinstance(d.get("aufloesung"), str) else d["aufloesung"] if isinstance(d.get("aufloesung"), int) else None)
+    for k in ("musik_db", "originalton_db"):
+        if isinstance(d.get(k), (int, float)) and not isinstance(d[k], bool):
+            a[k] = max(-24, min(12, d[k]))
+    a["untertitel"] = d.get("untertitel") is True
     a["ausgabe"] = name(d.get("ausgabe"), AUSGABE) and d["ausgabe"] or None
     a["originalton"], a["chronologisch"], a["ohne_musik"] = d.get("originalton") is True, d.get("chronologisch") is True, d.get("ohne_musik") is True
     if name(d.get("uebergang"), ef.UEBERGANG):
@@ -437,19 +445,8 @@ def lade_einstellungen():
 
 def chat(nachrichten, zeit=90):
     """Eine Anfrage an den OpenAI-kompatiblen Server, Antwort als JSON-Objekt."""
-    url = os.environ["MONK_LLM_URL"].rstrip("/")
-    if not url.endswith("/chat/completions"):
-        url += "/chat/completions"
-    koerper = {"model": os.environ.get("MONK_LLM_MODEL", "auto"), "temperature": 0, "messages": nachrichten}
-    kopf = {"Content-Type": "application/json"}
-    if os.environ.get("MONK_LLM_KEY"):
-        kopf["Authorization"] = "Bearer " + os.environ["MONK_LLM_KEY"]
-    with urllib.request.urlopen(urllib.request.Request(url, json.dumps(koerper).encode(), kopf), timeout=zeit) as r:
-        antwort = json.load(r)["choices"][0]["message"]["content"]
-    m = re.search(r"\{.*\}", re.sub(r"<think>.*?</think>", "", antwort if isinstance(antwort, str) else "", flags=re.S), re.S)
-    if not m:
-        raise ValueError("Antwort ohne JSON")
-    return json.loads(m[0])
+    from .router import frage_json
+    return frage_json(nachrichten, zeit)
 
 
 def frage_llm(text, material, musik):
@@ -458,7 +455,7 @@ def frage_llm(text, material, musik):
         {"role": "user", "content": f"Material: {json.dumps(material, ensure_ascii=False)[:6000]}\nMusik: {musik}\nAuftrag: {text}"}]))
 
 
-HANDFEST = ("dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden")
+HANDFEST = ("untertitel", "dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden")
 
 
 def ergaenze(a, text, lieder=()):
@@ -467,7 +464,7 @@ def ergaenze(a, text, lieder=()):
     for k in HANDFEST:
         if a[k] == LEER[k] and r[k] != LEER[k]:
             a[k] = r[k]
-    a["originalton"] = a["originalton"] or r["ohne_musik"]
+    a["originalton"] = a["originalton"] or r["ohne_musik"] or r["untertitel"]
     a["fest"], a["unklar"] = r["fest"], r["unklar"]
     return a
 
