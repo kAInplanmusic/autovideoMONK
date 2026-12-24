@@ -400,3 +400,25 @@ def test_nur_dieser_rechner_ist_die_vorgabe(haupt, monkeypatch, capsys):
 
 def test_pfade_bleiben_im_rechner():
     assert ap.ohne_pfade("fehlt: /srv/p/Mein Dreh/autovideomonk/plaene/plan_v001.json, siehe /etc/x/y.txt und 1/5 oder https://a.de/b/c", "/srv/p/Mein Dreh") == "fehlt: autovideomonk/plaene/plan_v001.json, siehe y.txt und 1/5 oder https://a.de/b/c"
+
+
+def test_dienst_laesst_sich_beenden(haupt, tmp_path):
+    """Im Hintergrund gestartete Programme ignorieren Strg+C. systemd beendet mit SIGTERM, das muss trotzdem gehen."""
+    import signal
+    import socket
+    import subprocess
+    import sys
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    p = subprocess.Popen([sys.executable, "-m", "monk.cli", "app", "--ordner", str(haupt), "--port", str(port)], stdout=subprocess.PIPE, text=True,
+                         preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_IGN))
+    try:
+        for z in p.stdout:
+            if "Beenden mit" in z:
+                break
+        time.sleep(.5)
+        p.terminate()
+        assert p.wait(10) == 0
+    finally:
+        p.kill()

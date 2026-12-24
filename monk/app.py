@@ -1093,7 +1093,10 @@ def starte(a):
     if not a.tailscale and not a.offen:
         print(f"Vom Handy aus: monk app --tailscale, oder mit https: tailscale serve --bg {a.port}")
     print("Beenden mit Strg+C", flush=True)
-    signal.signal(signal.SIGTERM, lambda *_: signal.raise_signal(signal.SIGINT))
+
+    def halt(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, halt)
     for s in alle[1:]:
         threading.Thread(target=s.serve_forever, daemon=True).start()
     try:
