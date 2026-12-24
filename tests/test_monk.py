@@ -183,7 +183,7 @@ def test_aendern(ordner, capsys):
     assert len(plan_von(ordner)["plaetze"]) < len(a["plaetze"])
     assert cli.main(["aendere", str(ordner), "Szene 99 raus"]) == 2
     assert cli.main(["aendere", str(ordner), "mach es knuspriger"]) == 2
-    assert "Nicht verstanden" in capsys.readouterr().out
+    assert "nicht verstanden" in capsys.readouterr().out
 
 
 def test_geaenderter_plan_wird_geprueft(ordner):

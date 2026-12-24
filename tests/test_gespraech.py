@@ -49,7 +49,7 @@ def test_gefuehrt_von_der_idee_bis_zur_note(ordner):
         ("Passt das", ""),
         ("Was soll anders", "Szene 1 raus"),
         ("Was soll anders", "irgendwie anders halt"),
-        ("nicht sicher verstanden.*Worum", "Zu schnell geschnitten"),
+        ("nicht verstanden.*Meinst du", "alles ruhiger"),
         ("Was soll anders", "fertig"),
         ("voller Größe", ""),
         ("Note", "4, Tempo super"),

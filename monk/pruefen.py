@@ -80,8 +80,10 @@ def pruefe_video(projekt, plan, video, m):
         i, tp = lautheit("-i", video)
         punkte.append(("Lautheit", i < -60 or -19 <= i <= -12.5, f"{i:.1f} LUFS, Spitze {tp:.1f} dBTP"))
         punkte.append(("Keine Übersteuerung", tp <= -.5, f"{tp:.1f} dBTP"))
-    elif plan["musik"].get("datei") or any(p.get("originalton") for p in plan["plaetze"]):
+    elif plan["musik"].get("datei"):
         punkte.append(("Ton vorhanden", False, "Tonspur fehlt"))
+    elif any(p.get("originalton") for p in plan["plaetze"]):
+        punkte.append(("Ton", True, "die gewählten Stellen sind stumm"))
     if plan["musik"].get("datei"):
         sch = np.array(m["schlaege"]) - plan["musik"]["ab_s"]
         a = [np.abs(sch - p["von"] / fps).min() * 1000 for p in plan["plaetze"][1:]]

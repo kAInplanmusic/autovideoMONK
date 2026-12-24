@@ -1,0 +1,276 @@
+"""Von Fassung zu Fassung: behalten, was schon gut war, und aus dem Vergleich der Pläne sagen, was sich geändert hat."""
+import copy
+
+from . import MonkFehler, plan as pl
+from .effekte import FILTER, STIL, SZENENEFFEKT, UEBERGANG
+from .material import RAND
+from .musik import energie_bei
+from .verstehen import nenne
+
+FARBE = {"belichtung": "heller", "dunkler": "dunkler", "kontrast": "mehr Kontrast", "warm": "wärmer", "kuehl": "kühler", "saettigung": "sattere Farben", "dynamik": "lebendigere Farben", "entsaettigt": "blassere Farben",
+         "schwarzweiss": "schwarzweiß", "korn": "Filmkorn", "sepia": "Sepia", "vignette": "dunkle Ränder", "schaerfe": "schärfer", "unschaerfe": "weichgezeichnet", "gluehen": "weiches Leuchten", "kino": "Kinofarben",
+         "verblasst": "verblasste Farben", "farbsaum": "Farbsäume"}
+BLENDE = {"schnitt": "harte Schnitte", "weich": "weiche Blende", "schwarz": "Schwarzblende", "weiss": "Weißblende", "farbe": "Farbblende", "wischen": "Wischblende", "reissschwenk": "Reißschwenk", "reisszoom": "Reißzoom",
+          "stoerung": "Bildstörung", "lichteinfall": "Lichteinfall", "filmbrand": "Filmbrand", "blitz": "Blitz", "zoom": "Zoom", "drehen": "Drehung"}
+EFFEKT = {"zeitlupe": "Zeitlupe", "zeitraffer": "Zeitraffer", "rampe": "Tempo-Rampe", "rueckwaerts": "rückwärts", "standbild": "Standbild", "haltebild": "angehaltenes Bild", "blitz": "Blitz"}
+FORMAT = {"9:16": "hochkant", "16:9": "Querformat", "1:1": "quadratisch"}
+
+
+def farbe(n):
+    return FARBE.get(n) or FILTER[n][0][-1] if n in FILTER else n
+
+
+def zeit(s):
+    s = round(s)
+    return f"{s} Sekunden" if s < 100 and s != 60 else "1 Minute" if s == 60 else f"{s // 60} Minuten" if s % 60 == 0 else f"{s // 60}:{s % 60:02} Minuten"
+
+
+def _name(datei):
+    return datei.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+
+
+def _bedarf(s, bis_von, fps):
+    return bis_von / fps * (SZENENEFFEKT[s["effekt"]][1] if s.get("effekt") else 1)
+
+
+def _start(clip, ab, d):
+    """Startzeit, ab der d Sekunden in dieselbe Aufnahme passen. Notfalls etwas früher, sonst None."""
+    for a, b in clip.szenen:
+        if a - 1e-3 <= ab < b:
+            if ab + d <= b - RAND + 1e-6:
+                return ab
+            frueh = b - RAND - d
+            return round(frueh, 3) if frueh >= (a + RAND if a > 0 else 0) - 1e-6 else None
+    return None
+
+
+def _wichtig(s):
+    return bool(s.get("fest") or s.get("grund", "").startswith("ausgetauscht"))
+
+
+def _behalte(alt, n):
+    """Welche n der alten Szenen bleiben, wenn es weniger werden? Erste, letzte, Ausgetauschtes und Gewünschtes zuerst, der Rest gleichmäßig."""
+    stufe, gesehen = [], set()
+    for i, s in enumerate(alt):
+        w = s.get("suche")
+        stufe.append(4 if i in (0, len(alt) - 1) else 3 if _wichtig(s) else 2 if w and w not in gesehen else 1 if w else 0)
+        gesehen.add(w)
+    weg = []
+    while len(alt) - len(weg) > n:
+        rest = [i for i in range(len(alt)) if i not in weg]
+        unten = min(stufe[i] for i in rest)
+        weg.append(max((i for i in rest if stufe[i] == unten), key=lambda i: (min([abs(i - w) for w in weg] or [0]), -abs(i - len(alt) / 2))))
+    return [i for i in range(len(alt)) if i not in weg]
+
+
+def _zuordnung(alt, neu):
+    """Neuer Platz -> alte Szene, Reihenfolge bleibt."""
+    if len(neu) <= len(alt):
+        return dict(enumerate(_behalte(alt, len(neu))))
+    vorn = 0
+    while vorn < len(alt) - 1 and (alt[vorn]["von"], alt[vorn]["bis"]) == (neu[vorn]["von"], neu[vorn]["bis"]):
+        vorn += 1
+    z, a, n = {i: i for i in range(vorn)}, len(alt) - vorn, len(neu) - vorn
+    for i in range(a):
+        z[vorn + (round(i * (n - 1) / (a - 1)) if a > 1 else n - 1 if vorn else 0)] = vorn + i
+    return z
+
+
+def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False):
+    """Trägt die Szenen der alten Fassung in den neuen Plan ein, soweit sie hineinpassen. Gesperrte Stellen bleiben gesperrt."""
+    au, idx, fps = neu["auftrag"], {c.name: c for c in clips}, neu["fps"]
+    neu["gesperrt"] = copy.deepcopy(alt.get("gesperrt", []))
+    A, N = alt["plaetze"], neu["plaetze"]
+    if au.get("ein_take"):
+        return neu
+    da = set()
+    for j, i in _zuordnung(A, N).items():
+        s, z = A[i], N[j]
+        if s["quelle"] not in idx or nur_feste and not s.get("fest"):
+            continue
+        ab = _start(idx[s["quelle"]], s["ab_s"], _bedarf(s, z["bis"] - z["von"], fps))
+        if ab is None:
+            z["suche"] = s.get("suche")
+            continue
+        z.update(quelle=s["quelle"], ab_s=ab, suche=s.get("suche"), effekt=s.get("effekt"), grund=s.get("grund", ""),
+                 originalton=bool(au["originalton"] and idx[s["quelle"]].info["ton"] and s.get("effekt") in (None, "blitz")))
+        if au["uebergang"] == alt["auftrag"].get("uebergang"):
+            z["uebergang"] = erlaubt(s["uebergang"], z, fps) if j else "schnitt"
+        for k in ("filter", "fest"):
+            if s.get(k):
+                z[k] = s[k]
+        da.add(j)
+    aw = pl.Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False))
+    nr = {c.name: i for i, c in enumerate(clips)}
+    aw.belegt = [(nr[N[j]["quelle"]], N[j]["ab_s"], N[j]["ab_s"] + _bedarf(N[j], N[j]["bis"] - N[j]["von"], fps)) for j in da]
+    aw.belegt += [(nr[q["quelle"]], q["ab_s"], q["ab_s"] + q["dauer_s"]) for q in neu["gesperrt"] if q["quelle"] in nr]
+    for j, z in enumerate(N):
+        if j in da:
+            continue
+        d, c = _bedarf(z, z["bis"] - z["von"], fps), nr[z["quelle"]]
+        if any(c == q and z["ab_s"] < b and z["ab_s"] + d > a for q, a, b in aw.belegt):
+            w = z.get("suche")
+            f = aw.waehle(d, wunsch=aw.passt(w) + aw.strenge(w) if w else None, energie=energie_bei(m, neu["musik"]["ab_s"] + z["von"] / fps),
+                          nachbarn=[nr[N[k]["quelle"]] for k in (j - 1, j + 1) if 0 <= k < len(N)])
+            if f:
+                z.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), originalton=bool(au["originalton"] and clips[f[0]].info["ton"] and z.get("effekt") in (None, "blitz")))
+                c = f[0]
+        aw.belegt.append((c, z["ab_s"], z["ab_s"] + d))
+    pl._zuschnitt(neu, clips, N)
+    return neu
+
+
+def erlaubt(uebergang, s, fps):
+    """Zu kurze Szenen bekommen einen harten Schnitt."""
+    return uebergang if uebergang == "schnitt" or s["bis"] - s["von"] > max(.6, 2.2 * UEBERGANG[uebergang][1]) * fps else "schnitt"
+
+
+def vertausche(plan, a, b, clips):
+    """Zwei Szenen wechseln den Platz. Die Längen gibt weiter die Musik vor."""
+    idx, x, y = {c.name: c for c in clips}, plan["plaetze"][a - 1], plan["plaetze"][b - 1]
+    neu = []
+    for ziel, quelle in ((x, y), (y, x)):
+        ab = _start(idx[quelle["quelle"]], quelle["ab_s"], _bedarf(quelle, ziel["bis"] - ziel["von"], plan["fps"]))
+        if ab is None:
+            raise MonkFehler(f"Szene {a} und {b} kann ich nicht tauschen: Eine Aufnahme ist zu kurz für den anderen Platz.")
+        neu.append({k: quelle.get(k) for k in ("quelle", "suche", "effekt", "originalton", "filter", "fest", "grund")} | {"ab_s": ab})
+    x.update(neu[0]), y.update(neu[1])
+    pl._zuschnitt(plan, clips, [x, y])
+
+
+# --- In Worten --------------------------------------------------------------------
+def _gleich(a, b):
+    return a["quelle"] == b["quelle"] and abs(a["ab_s"] - b["ab_s"]) < .02
+
+
+def _musik(plan):
+    m = plan["musik"]
+    return [s["datei"] for s in m["folge"]] if m.get("folge") else [m["datei"]] if m.get("datei") else []
+
+
+def _aufzaehlung(x):
+    return ", ".join(x)
+
+
+def _auftrag_aenderungen(alt, neu):
+    a, b, t = alt["auftrag"], neu["auftrag"], []
+    la, lb = alt["bilder"] / alt["fps"], neu["bilder"] / neu["fps"]
+    if abs(la - lb) >= .5:
+        t.append(f"{zeit(lb)} statt {zeit(la)}")
+    if alt["format"] != neu["format"]:
+        t.append(FORMAT[neu["format"]])
+    if _musik(alt) != _musik(neu):
+        t.append("Musik " + " und ".join(map(_name, _musik(neu))) if _musik(neu) else "ohne Musik")
+    ta, tb = (any(s.get("originalton") for s in x["plaetze"]) for x in (alt, neu))      # was zu hören ist, nicht was gewünscht war
+    if ta != tb and bool(a.get("originalton")) != bool(b.get("originalton")):
+        t.append("mit Originalton" if tb else "ohne Originalton")
+    if (a.get("aufloesung") or 1080) != (b.get("aufloesung") or 1080):
+        t.append("4K" if b["aufloesung"] == 2160 else "Full HD")
+    for k, n in (("titel", "Titel"), ("abspann", "Abspann")):
+        if (a.get(k) or None) != (b.get(k) or None):
+            t.append(f"{n} „{b[k]}“" if b.get(k) else f"{n} weg")
+    if a.get("stil") != b.get("stil"):
+        t.append(f"Stil {b['stil']}" if b.get("stil") else f"Stil {a['stil']} weg")
+    if a.get("stil") == b.get("stil") or not b.get("stil"):
+        fa, fb = dict(map(tuple, a.get("filter") or [])), dict(map(tuple, b.get("filter") or []))
+        eigen = {x for x, _ in STIL[a["stil"]][2].get("filter", [])} if a.get("stil") and not b.get("stil") else set()
+        t += [farbe(n) if n not in fa else f"{farbe(n)} {'verstärkt' if v > fa[n] else 'abgeschwächt'}" for n, v in fb.items() if fa.get(n) != v]
+        t += [f"nicht mehr {farbe(n)}" if n in ("belichtung", "dunkler", "warm", "kuehl", "schwarzweiss", "schaerfe") else f"{farbe(n)} weg" for n in fa if n not in fb and n not in eigen]
+    if a.get("farbangleich") != b.get("farbangleich") and b.get("farbangleich"):
+        t.append("Farben angeglichen")
+    for k, n in (("tempo", "insgesamt"), ("tempo_anfang", "am Anfang"), ("tempo_ende", "am Ende")):
+        x, y = a.get(k, 1), b.get(k, 1)
+        if abs(x - y) > .01:
+            t.append(f"{n} {'schneller' if y > x else 'ruhiger'} geschnitten")
+    if a.get("uebergang", "schnitt") != b.get("uebergang", "schnitt"):
+        t.append(BLENDE.get(b["uebergang"], b["uebergang"]))
+    return t
+
+
+def satz(alt, neu):
+    """Ein Satz: was neu ist und was gleich blieb. Alles ausgezählt, nichts behauptet."""
+    A, B = alt["plaetze"], neu["plaetze"]
+    t, kopf = _auftrag_aenderungen(alt, neu), f"Fassung {neu['version']}: "
+    if [(s["von"], s["bis"]) for s in A] == [(s["von"], s["bis"]) for s in B]:
+        n, blende = len(B), alt["auftrag"].get("uebergang", "schnitt") != neu["auftrag"].get("uebergang", "schnitt")
+        anders = [i for i in range(n) if not _gleich(A[i], B[i])]
+        beruehrt, paare = set(anders), []
+        for i in list(anders):
+            j = next((j for j in anders if j > i and B[i]["quelle"] == A[j]["quelle"] and B[j]["quelle"] == A[i]["quelle"] and abs(B[i]["ab_s"] - A[j]["ab_s"]) < 3 and abs(B[j]["ab_s"] - A[i]["ab_s"]) < 3), None)
+            if j is not None and not any(i in x or j in x for x in paare) and B[i].get("suche") == A[j].get("suche"):
+                paare.append((i, j))
+        t += [f"Szene {i + 1} und {j + 1} getauscht" for i, j in paare]
+        einzeln = [i + 1 for i in anders if not any(i in x for x in paare)]
+        if einzeln:
+            t.append(f"{nenne(einzeln)} ausgetauscht" if len(einzeln) < 8 else f"{len(einzeln)} Szenen ausgetauscht")
+        gruppen = {}
+        for i in range(n):
+            if any(i in x for x in paare):
+                continue
+            ea, eb = A[i].get("effekt"), B[i].get("effekt")
+            if ea != eb:
+                gruppen.setdefault(EFFEKT[eb] if eb == "rueckwaerts" else f"in {EFFEKT[eb]}" if eb in ("zeitlupe", "zeitraffer") else f"mit {EFFEKT[eb]}" if eb else "ohne Effekt", []).append(i + 1)
+            fa, fb = dict(map(tuple, A[i].get("filter") or [])), dict(map(tuple, B[i].get("filter") or []))
+            for f in fb:
+                if fa.get(f) != fb[f]:
+                    gruppen.setdefault(farbe(f), []).append(i + 1)
+            for f in set(fa) - set(fb):
+                gruppen.setdefault(f"ohne {farbe(f)}", []).append(i + 1)
+            if not blende and A[i]["uebergang"] != B[i]["uebergang"]:
+                gruppen.setdefault("mit " + ("hartem Schnitt" if B[i]["uebergang"] == "schnitt" else BLENDE.get(B[i]["uebergang"], B[i]["uebergang"])), []).append(i + 1)
+        for was, nrs in gruppen.items():
+            t.append(f"{nenne(nrs)} {was}" if len(nrs) < 8 else f"{len(nrs)} Szenen {was}")
+            beruehrt |= {x - 1 for x in nrs}
+        if not t:
+            return kopf + "Es hat sich nichts geändert."
+        rest = n - len(beruehrt)
+        ende = f"Alle {n} Szenen sind gleich geblieben." if not beruehrt and n > 1 else "Die Szene ist gleich geblieben." if not beruehrt else ""
+        if ende:
+            return kopf + _aufzaehlung(t) + ". " + ende
+        return kopf + _aufzaehlung(t) + (f", die anderen {rest} sind gleich." if rest > 1 else ", die andere ist gleich." if rest else ". Sonst ist keine Szene gleich geblieben." if n > 1 else ".")
+    offen, treffer = list(A), 0
+    for s in B:
+        x = next((o for o in offen if o["quelle"] == s["quelle"] and abs(o["ab_s"] - s["ab_s"]) < 3), None)
+        if x is not None:
+            offen.remove(x)
+            treffer += 1
+    anzahl = f"{len(B)} statt {len(A)} Szenen" if len(A) != len(B) else f"weiter {len(B)} Szenen, aber andere Schnittpunkte"
+    neue = len(B) - treffer
+    rest = "alle Bilder kennst du schon" if not neue else f"davon {treffer} wie vorher und {neue} neu" if treffer else "alle neu ausgesucht"
+    return kopf + _aufzaehlung(t + [anzahl]) + f", {rest}."
+
+
+def entschieden(gesagt, plan, songs=1):
+    """Was monk selbst festgelegt hat, weil es niemand gesagt hat."""
+    a, fest, t = plan["auftrag"], set(gesagt.get("fest") or []), []
+    if not gesagt.get("dauer_s"):
+        t.append(f"Länge {zeit(plan['bilder'] / plan['fps'])}")
+    elif abs(plan["bilder"] / plan["fps"] - gesagt["dauer_s"]) >= .5:
+        t.append(f"nur {zeit(plan['bilder'] / plan['fps'])} statt {zeit(gesagt['dauer_s'])}, weil die Musik nicht länger ist")
+    if not gesagt.get("format"):
+        t.append(FORMAT[plan["format"]])
+    if songs > 1 and not gesagt.get("musik") and plan["musik"].get("datei") and "musik" not in fest:
+        t.append("Song " + " und ".join(map(_name, _musik(plan))))
+    if a["tempo"] != gesagt.get("tempo", 1.0):
+        t.append("ruhige Schnitte" if a["tempo"] < 1 else "schnelle Schnitte")
+    if a.get("tempo_anfang", 1) != gesagt.get("tempo_anfang", 1):
+        t.append("ruhiger Einstieg" if a["tempo_anfang"] < 1 else "schneller Einstieg")
+    if a["uebergang"] != gesagt.get("uebergang", "schnitt"):
+        t.append(BLENDE.get(a["uebergang"], a["uebergang"]))
+    dazu = [farbe(f[0]) for f in a.get("filter") or [] if f[0] not in {x[0] for x in gesagt.get("filter") or []}]
+    t += dazu
+    if any(s.get("originalton") for s in plan["plaetze"]) and not gesagt.get("originalton"):
+        t.append("Originalton")
+    frei = sum(not s.get("suche") for s in plan["plaetze"])
+    if frei:
+        n = len(plan["plaetze"])
+        t.append("alle Szenen" if frei == n else f"{frei} von {n} Szenen")
+    return t
+
+
+def offen_geblieben(plan, sicher=lambda s: True):
+    """Wünsche, die im Video nicht oder nicht sicher vorkommen"""
+    drin = {s.get("suche") for s in plan["plaetze"]}
+    t = [f"„{s['suche']}“ hat keinen Platz gefunden" for s in plan["auftrag"]["szenen"] if s["wo"] != "ueberall" and s["suche"] not in drin]
+    t += [f"„{s['suche']}“ ist nicht sicher im Material" for s in plan["auftrag"]["szenen"] if (s["suche"] in drin or s["wo"] == "ueberall") and not sicher(s["suche"])]
+    return t + [f"„{x}“ kann ich so nicht umsetzen" for x in plan["auftrag"].get("unklar") or []]

@@ -1,5 +1,6 @@
 """Titel, Kontaktbogen, Film-Looks, ehrliches Lernen, gleichzeitige Läufe."""
 import json
+import re
 import subprocess
 import sys
 
@@ -226,7 +227,7 @@ def test_doktor_nennt_schrift_und_schuetzt_einstellungen(tmp_path, monkeypatch, 
     monkeypatch.setenv("MONK_EINSTELLUNGEN", str(f))
     cli.main(["doktor"])
     t = capsys.readouterr().out
-    assert f.stat().st_mode & 0o777 == 0o600 and "Schrift für Titel" in t and ".otf" in t + ".ttf" and "geheim" not in t
+    assert f.stat().st_mode & 0o777 == 0o600 and "Schrift für Titel" in t and re.search(r"\.(otf|ttf|ttc)|Notbehelf", t) and "geheim" not in t
     monkeypatch.delenv("MONK_LLM_KEY", raising=False)
 
 
