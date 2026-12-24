@@ -181,6 +181,8 @@ def mach(a):
     plan["text"] = text
     plan["erfahrung"] = notizen
     plan["musik"]["datei"] = p.rel(f) if f else None
+    if hasattr(a, "uebernimm"):         # Neubau nach einer Änderung: gute Szenen behalten
+        a.uebernimm(plan, clips, m, augen)
     plan["hinweise"] = probleme + ([hinweis] if hinweis else []) + ([] if f else ["Keine Musik im Ordner, nutze den Originalton."]) + plan["hinweise"]
     if f and not m["takt_sicher"]:
         plan["hinweise"].append("Kein klarer Takt in der Musik, schneide auf ein festes Raster.")
@@ -202,7 +204,7 @@ def mach(a):
 
 
 def _keine_szene(nr, plan):
-    raise MonkFehler(f"Szene {nr} gibt es nicht. Der Plan hat {len(plan['plaetze'])} Szenen.")
+    raise MonkFehler(f"Szene {nr} gibt es nicht. Das Video hat {len(plan['plaetze'])} Szenen.")
 
 
 def _erfahrung(p, clips, m, au, a, text):
@@ -215,6 +217,7 @@ def _erfahrung(p, clips, m, au, a, text):
                                ("uebergang", au["uebergang"] != "schnitt" or a.uebergang or (not getattr(a, "fertiger_auftrag", None) and "schnitt" in text.lower())), ("look", au["filter"] or au["stil"] or au.get("lut") or a.filter)) if ja}
     if au["stil"] or au["regie"]:
         gesetzt |= {"tempo", "uebergang"}
+    gesetzt |= set(au.get("fest") or []) | set(getattr(a, "fest", ()))        # ausdrücklich verlangt, auch wenn es der Standard ist
     wahl, gruende, versuch = gd.empfehle(g, k, gesetzt, a.sicher) if not a.ohne_erfahrung else (dict(gd.STANDARD), [], None)
     if "tempo" not in gesetzt:
         au["tempo"] = gd.OPTIONEN["tempo"][wahl["tempo"]]
@@ -298,59 +301,114 @@ def _nummern(texte):
     return [int(n) for t in texte or [] for n in re.findall(r"\d+", t)]
 
 
-def deute_aenderung(text):
-    """Einfache deutsche Änderungswünsche -> feste Felder. Unverstandenes wird gemeldet, nie geraten."""
-    from . import auftrag, effekte as ef
-    e = {"weg": [], "tausche": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "stil": None, "filter": [], "uebergang": None, "effekt": [], "offen": []}
-    for m in list(re.finditer(r"titel[^\"„“»]{0,20}[\"„“»]([^\"“”«]+)[\"“”«]", text, re.I)):
-        e["titel"] = m[1].strip()
-        text = text.replace(m[0], "")
-    for s in re.split(r"[,.;!\n]|\bund (?=szene|statt|am|der|das|den|ins)", text, flags=re.I):
-        k = s.strip().lower()
-        if not k:
-            continue
-        m = re.search(r"(?:statt|anstelle(?: von)?)\s+szene\s*(\d+)\s*(?:bitte|lieber|soll|kommt|kommen|nimm|zeig\w*)*\s*(?:ein(?:e[nmr]?)?|d(?:ie|en|er|as))?\s*(.+)", s.strip(), re.I) \
-            or re.search(r"szene\s*(\d+)\s*(?:durch|gegen|soll)\s*(?:ein(?:e[nmr]?)?|d(?:ie|en|er|as))?\s*(.+?)(?:\s+(?:ersetzen|tauschen|austauschen|zeigen|sein))?$", s.strip(), re.I)
-        if m and m[2].strip():
-            e["tausche"].append((int(m[1]), m[2].strip()))
-            continue
-        if re.search(r"szenen?\s*\d", k) and re.search(r"\b(raus|weg|entfern\w*|lösch\w*|tausch\w*|austausch\w*|ersetz\w*|andere\w*|anders|doof|schlecht|doppelt|unscharf|verwackelt|dunkel)\b", k):
-            e["weg"] += _nummern([k])
-            continue
-        eff, rest = ef.im_text(ef.SZENENEFFEKT, k)
-        if eff and re.search(r"szene\s*\d+", rest):
-            e["effekt"] += [(n, eff[0]) for n in _nummern([rest])]
-            continue
-        if re.search(r"hart(?:e|en)? schnitt|(?:keine|ohne) (?:übergäng|blend|überblend)", k):
-            e["uebergang"] = (None, "schnitt")
-            continue
-        a = auftrag.regeln(s.strip())
-        if a["stil"] or a["filter"] or a["uebergang"] != "schnitt" or a["farbangleich"]:
-            nr = re.search(r"szene\s*(\d+)", k)
-            e["stil"] = a["stil"] or e["stil"]
-            e["filter"] += [] if a["stil"] else [(int(nr[1]) if nr else None, *x) for x in a["filter"]]
-            e["angleichen"] = a["farbangleich"]
-            if a["uebergang"] != "schnitt":
-                e["uebergang"] = (int(nr[1]) if nr else None, a["uebergang"])
-            continue
-        f = 1.4 if re.search(r"schneller|flotter|dynamischer|kürzere|zu (?:langsam|lahm|ruhig|träge)|langweilig", k) \
-            else .65 if re.search(r"ruhiger|langsamer|gemütlicher|längere|zu (?:schnell|hektisch|wild)", k) else None
-        if f:
-            e["anfang_tempo" if re.search(r"anfang|beginn|einstieg|intro", k) else "ende_tempo" if re.search(r"ende|schluss|finale", k) else "tempo"] = f
-            continue
-        e["offen"].append(s.strip())
-    return e
+def deute_aenderung(text, lieder=()):
+    """Einfache deutsche Änderungswünsche -> feste Felder. Unverstandenes steht in "offen", nie geraten."""
+    from .verstehen import aenderung
+    return aenderung(text, lieder)
+
+
+GEGEN = {"belichtung": "dunkler", "dunkler": "belichtung", "warm": "kuehl", "kuehl": "warm", "saettigung": "entsaettigt", "entsaettigt": "saettigung", "schaerfe": "unschaerfe", "unschaerfe": "schaerfe"}
+
+
+def _filter_dazu(liste, n, v):
+    """Noch einmal "heller" heißt stärker, "dunkler" nach "heller" nimmt erst das Hellere zurück."""
+    alt = dict(map(tuple, liste or []))
+    if GEGEN.get(n) in alt:
+        rest = round(alt.pop(GEGEN[n]) - v, 3)
+        if rest > .05:
+            alt[GEGEN[n]] = rest
+        elif rest < -.05:
+            alt[n] = -rest
+    else:
+        alt[n] = round(min(1, alt[n] + .25), 3) if n in alt and alt[n] >= v - .01 else v
+    return [[k, x] for k, x in alt.items()]
+
+
+def _filter_weg(ziel, was, au):
+    """Nimmt Filter aus dem Auftrag oder einer Szene. False, wenn davon nichts da ist."""
+    from . import effekte as ef
+    liste = ziel.get("filter") or []
+    if was == "alle" or was[:5] == "stil:":
+        if was != "alle" and au.get("stil") != was[5:]:
+            return False
+        stil = ef.STIL[au["stil"]][2] if au.get("stil") else {}
+        da = bool(liste or au.get("stil") or au.get("lut"))
+        weg = {x for x, _ in stil.get("filter", [])}
+        ziel["filter"] = [] if was == "alle" else [x for x in liste if x[0] not in weg]
+        au.update(stil=None, balken=None if stil.get("balken") else au.get("balken"))
+        if was == "alle":
+            au["lut"] = None
+        return da
+    halb, n = was[0] == "-", was.lstrip("-")
+    if n not in [x[0] for x in liste]:
+        return False
+    ziel["filter"] = [[x, round(v * .5, 3)] if x == n else [x, v] for x, v in liste if x != n or halb]
+    return True
+
+
+def _neue_musik(p, plan, wunsch):
+    """Wunsch -> vorhandene Datei(en). Fehlt der Song, wird das gesagt statt ein anderer genommen."""
+    from . import verstehen as vs
+    alle = [f.name for f in p.musik()]
+    if not alle:
+        raise MonkFehler("Im Ordner liegt keine Musik. Leg einen Song hinein, dann nehme ich ihn.")
+    if wunsch == "alle":
+        return wunsch
+    if wunsch == "?andere":
+        if len(alle) < 2:
+            raise MonkFehler("Im Ordner liegt nur ein Song. Leg einen weiteren dazu, dann nehme ich ihn.")
+        jetzt = Path((plan["musik"].get("folge") or [{}])[-1].get("datei") or plan["musik"].get("datei") or "").name
+        return alle[(alle.index(jetzt) + 1) % len(alle)] if jetzt in alle else alle[0]
+    aus = []
+    for x in wunsch.split(" + "):
+        t = vs.lied(x, alle)
+        if len(t) != 1:
+            raise MonkFehler(f"Den Song „{x}“ finde ich nicht. Vorhanden: {', '.join(alle[:6])}." if not t else f"„{x}“ passt auf mehrere Songs: {', '.join(t[:4])}. Welcher?")
+        aus += t
+    return " + ".join(aus)
+
+
+def _neubau(a, p, plan, augen):
+    """Länge, Format oder Musik verschieben alles. Also neu bauen und danach die bisherigen Szenen wieder einsetzen."""
+    from . import fassung, regel
+    au, alt_ab = plan["auftrag"], plan["auftrag"].get("musik_ab")
+    ns = parser().parse_args(["mach", a.ordner] + (["--vorschau"] if a.vorschau else []))
+    ns.augen, ns.ohne_bildmodell, ns.sicher = augen, a.ohne_bildmodell, True
+    ns.fertiger_auftrag = (json.loads(json.dumps(au)), plan.get("text") or "Änderung")
+    ns.fest = {"tempo", "einstieg", "uebergang", "look"}        # steht alles schon fest, das Gedächtnis mischt sich nicht mehr ein
+    ns.art = ((plan.get("erfahrung") or {}).get("kontext") or {}).get("art")
+    ns.musik_ab = alt_ab if alt_ab is not None else None if a.musik_neu or plan["musik"].get("folge") or not plan["musik"].get("datei") else plan["musik"]["ab_s"]
+
+    def uebernimm(neu, clips, m, augen):
+        neu["auftrag"]["musik_ab"] = alt_ab
+        fassung.uebernimm(plan, neu, clips, m, augen, regel.lade(), a.neu)
+    ns.uebernimm = uebernimm
+    return mach(ns)
 
 
 def aendere(a):
-    from . import effekte as ef, material, plan as pl, regel
-    from .projekt import Projekt
+    import copy
+    from . import effekte as ef, fassung, material, plan as pl, regel, verstehen as vs
+    from .auftrag import LEER
+    from .projekt import Projekt, schreibe_json
     p = Projekt(a.ordner)
     plan = p.plan_laden(a.version)
-    e = deute_aenderung(" ".join(a.wunsch))
+    e = deute_aenderung(" ".join(a.wunsch), [f.name for f in p.musik()])
+    felder = {**e["felder"], **getattr(a, "felder", {})}        # felder: geänderte Auftragsfelder aus dem freien Gespräch
+    anzahl = len(plan["plaetze"])
+
+    def nr_(n):
+        return n + 1 + anzahl if -anzahl <= n < 0 else n if 1 <= n <= anzahl else _keine_szene(n, plan)
+    platz = lambda n: plan["plaetze"][nr_(n) - 1]
     e["weg"] += _nummern(a.weg)
     e["tausche"] += [(int(n), t) for n, t in a.tausche or []]
-    e["tempo"] = a.tempo or e["tempo"]
+    for n in [*e["weg"], *e["behalten"], *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in [*e["filter"], *e["filter_weg"], *e["effekt"]] if n is not None)]:
+        nr_(n)          # falsche Nummern melden, bevor etwas geändert ist
+    au = plan["auftrag"] = {**json.loads(json.dumps(LEER)), **plan["auftrag"]}      # Pläne aus älteren Versionen ergänzen
+    if a.tempo:
+        e["tempo"] = a.tempo
+    elif isinstance(e["tempo"], tuple):
+        e["tempo"] = 2 / e["tempo"][1] / au["tempo"]            # "jede Szene 3 Sekunden": Tempo 1 schneidet im Mittel alle zwei
     if a.titel is not None:
         e["titel"] = a.titel
     e["effekt"] += [(int(n), None if t.lower() in ("aus", "keiner") else ef.finde(ef.SZENENEFFEKT, t, "Effekt")) for n, t in a.effekt or []]
@@ -359,23 +417,53 @@ def aendere(a):
         if len(a.uebergang) > 2:
             raise MonkFehler("--uebergang erwartet NAME oder NR NAME")
         e["uebergang"] = (int(nr[0]) if nr else None, "schnitt" if n.lower() in ("schnitt", "keiner") else ef.finde(ef.UEBERGANG, n, "Übergang"))
-    from .auftrag import LEER
-    au = plan["auftrag"] = {**json.loads(json.dumps(LEER)), **plan["auftrag"]}      # Pläne aus älteren Versionen ergänzen
-    a.stil = a.stil or e["stil"]
-    a.angleichen = a.angleichen or e.get("angleichen", False)
+    a.stil, a.angleichen, a.neu = a.stil or e["stil"], a.angleichen or e.get("angleichen", False), a.neu or e["neu"]
     if a.regie:
         raise MonkFehler("Eine Handschrift ändert den ganzen Schnitt. Bitte neu bauen: monk mach ORDNER \"...\" --regie " + a.regie)
-    look = bool(a.stil or a.filter or a.lut is not None or a.angleichen or e["filter"] or e["uebergang"] or e["effekt"])
-    if e["offen"]:
-        print("Nicht verstanden und deshalb NICHT geändert: " + " | ".join(e["offen"]))
-    if not (e["weg"] or e["tausche"] or e["tempo"] or e["anfang_tempo"] or e["ende_tempo"] or e["titel"] is not None or a.neu or look):
-        raise MonkFehler("Keine Änderung erkannt. Beispiele: \"Szene 7 raus\", \"statt Szene 3 die Drehbank\", \"Anfang ruhiger\", \"insgesamt schneller\", \"Titel \"Neu\"\"")
+    look = bool(a.stil or a.filter or a.lut is not None or a.angleichen or e["filter"] or e["filter_weg"] or e["uebergang"] or e["effekt"])
+    for s in e["offen"]:
+        grund, x, y = e["rat"][s]
+        print(f"Das habe ich nicht verstanden und nicht geändert: „{vs.lesbar(s)}“." if not grund else grund, f"Meinst du „{x}“ oder „{y}“?")
+    if not (vs.verstanden({**e, "felder": felder}) or a.neu or look):
+        raise MonkFehler("Keine Änderung erkannt. Beispiele: Szene 7 raus, statt Szene 3 die Drehbank, Anfang ruhiger, 45 Sekunden lang, hochkant, Titel Neubau")
+    alt = copy.deepcopy(plan)
+    # --- Was den ganzen Aufbau verschiebt
+    sekunden = plan["bilder"] / plan["fps"]
+    if e["laenge"]:
+        art, x = e["laenge"]
+        neu = x if art == "auf" else sekunden + x if art == "um" else round(sekunden * x / 5) * 5 if sekunden * x >= 20 else round(sekunden * x)
+        if neu < 2:
+            raise MonkFehler("Kürzer als 2 Sekunden geht nicht. Sag zum Beispiel: 10 Sekunden lang.")
+        felder["dauer_s"] = float(neu)
+    if felder.get("musik"):
+        felder["musik"] = _neue_musik(p, plan, felder["musik"])
+    if felder.get("ohne_musik") is False and not au["ohne_musik"] and not felder.get("musik"):
+        felder.pop("ohne_musik")
+    a.musik_neu = felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"]
+    bauen = a.musik_neu or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .5 or felder.get("format") and felder["format"] != plan["format"]
+    for k, v in felder.items():
+        if k in ("titel", "abspann"):
+            e[k] = v or ""
+        elif k in LEER:
+            au[k] = v
+    if bauen and not felder.get("dauer_s"):
+        au["dauer_s"] = sekunden                    # gesehen ist gesehen: Die Länge bleibt, auch wenn sie nie genannt war
+    # --- Kleinigkeiten, die kein neues Bild brauchen
+    nur = {k for k, v in e.items() if k not in ("offen", "rat", "klar", "felder") and v not in (None, [], {}, False)} | {k for k in felder if felder[k] != alt["auftrag"].get(k)}
+    for n in e["behalten"]:
+        platz(n)["fest"] = True
+    if nur and nur <= {"behalten", "aufloesung"} and a.vorschau and not look and not a.neu or nur == {"behalten"}:
+        schreibe_json(p.eigen / "plaene" / f"plan_v{plan['version']:03}.json", plan)
+        if e["behalten"]:
+            print(f"{vs.nenne(e['behalten'])} bleibt so." if len(e["behalten"]) == 1 else f"{vs.nenne(e['behalten'])} bleiben so.")
+        if "aufloesung" in nur:
+            print(f"Das fertige Video wird {'4K' if au['aufloesung'] == 2160 else 'Full HD'}, die Vorschau bleibt klein.")
+        return 0
     augen = _augen_von(a)
     clips, _ = material.einlesen(p, augen, melde)
     r, m = regel.lade(), _musikdaten(p, plan)
-    plan["hinweise"] = []
-    vorher = _wahl_von(au)
-    platz = lambda nr: plan["plaetze"][nr - 1] if 1 <= nr <= len(plan["plaetze"]) else _keine_szene(nr, plan)
+    plan["hinweise"], ton = [], {c.name: c.info["ton"] for c in clips}
+    vorher, fehlt = _wahl_von(au), []
     if look:
         if a.stil:       # neuer Stil ersetzt den alten vollständig
             au.update(filter=[], balken=None)
@@ -386,40 +474,69 @@ def aendere(a):
             au["tempo"] = tempo       # Szenenlängen bleiben, sonst gingen Handkorrekturen verloren
             neu, au["uebergang"] = au["uebergang"], art
             e["uebergang"] = e["uebergang"] or (None, neu)
+        for nr, was in e["filter_weg"]:
+            ziele = [platz(nr)] if nr else [au] + [s for s in plan["plaetze"] if s.get("filter")]
+            if not any([_filter_weg(z, was, au) for z in ziele]):
+                fehlt.append(("Farbfilter" if was == "alle" else f"Stil {was[5:]}" if was[:5] == "stil:" else fassung.farbe(was.lstrip("-"))) + " ist gar nicht eingeschaltet.")
         for nr, n, v in e["filter"]:
-            if nr is None:
-                au["filter"] = [x for x in au.get("filter", []) if x[0] != n] + [[n, v]]
-            else:
-                s = platz(nr)
-                s["filter"] = [x for x in s.get("filter") or [] if x[0] != n] + [[n, v]]
+            ziel = au if nr is None else platz(nr)
+            ziel["filter"] = _filter_dazu(ziel.get("filter"), n, v)
         if e["uebergang"]:
             nr, n = e["uebergang"]
             for s in ([platz(nr)] if nr else plan["plaetze"][1:]):
-                s["uebergang"] = n if nr or n == "schnitt" or s["bis"] - s["von"] > max(.6, 2.2 * ef.UEBERGANG[n][1]) * plan["fps"] else "schnitt"
+                s["uebergang"] = n if nr else fassung.erlaubt(n, s, plan["fps"])
             if nr is None:
                 au["uebergang"] = n
         for nr, n in e["effekt"]:
             s = platz(nr)
-            s["effekt"], s["originalton"] = n, bool(s["originalton"] and n in (None, "blitz"))
+            s["effekt"], s["originalton"] = n, bool(au["originalton"] and ton.get(s["quelle"]) and n in (None, "blitz"))
         pl._farbangleich(plan, {c.name: c for c in clips})
-    if e["titel"] is not None:
-        plan["auftrag"]["titel"] = e["titel"] or None
+    for k in ("titel", "abspann"):
+        if e[k] is not None:
+            au[k] = e[k] or None
+    if au["originalton"] != alt["auftrag"]["originalton"]:
+        for s in plan["plaetze"]:
+            s["originalton"] = bool(au["originalton"] and ton.get(s["quelle"]) and s.get("effekt") in (None, "blitz"))
+        if au["originalton"] and not any(ton.values()):
+            fehlt.append("Deine Clips haben keinen Ton.")
+    # --- Einzelne Szenen, solange die Nummern noch gelten
+    for x, y in e["platz"]:
+        fassung.vertausche(plan, nr_(x), nr_(y), clips)
+    if e["weg"]:
+        pl.tausche(plan, [nr_(n) for n in dict.fromkeys(e["weg"])], clips, m, augen, regel=r)
+    for n, t in e["tausche"]:
+        pl.tausche(plan, [nr_(n)], clips, m, augen, suche=t, regel=r)
+    for wo, t in e["szene_wo"]:
+        bisher = {s["suche"] for s in au["szenen"] if s["wo"] == wo}
+        au["szenen"] = [s for s in au["szenen"] if s["wo"] != wo] + [{"wo": wo, "suche": t}]
+        reihe = range(1, anzahl + 1) if wo == "anfang" else range(anzahl, 0, -1)
+        ziele = []
+        for n in reihe:
+            if ziele and platz(n)["suche"] not in bisher:
+                break
+            ziele.append(n)
+        pl.tausche(plan, ziele, clips, m, augen, suche=t, regel=r)
+    for n in e["behalten"]:
+        platz(n)["fest"] = True
+    # --- Tempo: neues Raster, bekannte Szenen wieder einsetzen
     if e["tempo"] or e["anfang_tempo"] or e["ende_tempo"] or a.neu:
-        if e["weg"] or e["tausche"]:
-            raise MonkFehler("Ein neues Tempo verschiebt die Szenennummern. Bitte erst das Tempo ändern, dann einzelne Szenen.")
         if e["tempo"]:
-            plan["auftrag"]["tempo"] = round(max(.3, min(2.5, plan["auftrag"]["tempo"] * e["tempo"])), 3)
+            au["tempo"] = round(max(.3, min(2.5, au["tempo"] * e["tempo"])), 3)
             for s in ("ruhig", "mittel", "laut"):
                 regel.beleg(r, "tempowunsch", s, 1 / e["tempo"])
         for f in ("anfang", "ende"):
-            plan["auftrag"]["tempo_" + f] = round(max(.3, min(2.5, plan["auftrag"].get("tempo_" + f, 1) * (e[f + "_tempo"] or 1))), 3)
-        plan["plaetze"] = []
-        pl.fuelle(plan, clips, m, plan["auftrag"], augen, r)
+            au["tempo_" + f] = round(max(.3, min(2.5, au.get("tempo_" + f, 1) * (e[f + "_tempo"] or 1))), 3)
+        if a.neu:       # sonst fände die Auswahl genau dieselben Stellen wieder
+            plan.setdefault("gesperrt", []).extend({"quelle": s["quelle"], "ab_s": s["ab_s"], "dauer_s": round((s["bis"] - s["von"]) / plan["fps"], 3)} for s in plan["plaetze"] if not s.get("fest"))
+        if not bauen:
+            davor, plan["plaetze"] = copy.deepcopy(plan), []
+            pl.fuelle(plan, clips, m, au, augen, r)
+            fassung.uebernimm(davor, plan, clips, m, augen, r, a.neu)
         regel.speichere(r)
-    if e["weg"]:
-        pl.tausche(plan, e["weg"], clips, m, augen, regel=r)
-    for n, t in e["tausche"]:
-        pl.tausche(plan, [n], clips, m, augen, suche=t, regel=r)
+    ohne = lambda x: {k: v for k, v in x.items() if k not in ("hinweise", "version", "erfahrung")}
+    if not bauen and ohne(plan) == ohne(alt):
+        print(" ".join(fehlt) or "Das ist schon so, ich ändere nichts.")
+        return 0
     if plan.get("erfahrung"):
         from . import gedaechtnis as gd
         g, nachher = gd.lade(), _wahl_von(au)
@@ -429,7 +546,14 @@ def aendere(a):
         if vorher != nachher:
             gd.speichere(g)
         plan["erfahrung"].update(wahl=nachher, versuch=None)
-    return _fertig(p, clips, plan, a.vorschau)
+    plan["hinweise"] += fehlt
+    if bauen:
+        rueck, plan = _neubau(a, p, plan, augen), None
+        plan = p.plan_laden()
+    else:
+        rueck = _fertig(p, clips, plan, a.vorschau)
+    print(fassung.satz(alt, plan))
+    return rueck
 
 
 def blick(a):
@@ -658,7 +782,7 @@ def parser():
     ohne(x)
     x = neu("aendere", aendere, "Letzten Schnitt ändern")
     x.add_argument("ordner")
-    x.add_argument("wunsch", nargs="*", help='z. B. "Szene 7 raus, statt Szene 3 die Drehbank"')
+    x.add_argument("wunsch", nargs="*", help='z. B. "Szene 7 raus, statt Szene 3 die Drehbank", "45 Sekunden lang", "hochkant", "Titel Neubau"')
     x.add_argument("--weg", action="append", metavar="NR", help="Szene durch eine andere Stelle ersetzen")
     x.add_argument("--tausche", action="append", nargs=2, metavar=("NR", "BILD"))
     x.add_argument("--tempo", type=float, help="Faktor, z. B. 1.3 = schneller")

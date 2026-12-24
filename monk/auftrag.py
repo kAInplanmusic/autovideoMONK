@@ -329,7 +329,7 @@ STIL_TEMPO = {k: v[2].get("tempo") for k, v in ef.STIL.items()}
 ANWEISUNG = """Du übersetzt einen Videoauftrag in JSON. Antworte NUR mit JSON, ohne Erklärung. Felder:
 dauer_s (Zahl oder null), format ("16:9","9:16","1:1" oder null), szenen (Liste aus {"wo":"anfang|mitte|ende|ueberall","suche":"kurze deutsche Bildbeschreibung, was man SIEHT"}, in Reihenfolge),
 meiden (Liste kurzer Bildbeschreibungen), tempo (0.4 sehr ruhig bis 1 normal bis 2 sehr schnell), tempo_anfang und tempo_ende (Faktor nur für diesen Teil, sonst 1), titel, abspann (Text oder null), originalton (true/false),
-chronologisch (true/false), musik (Dateiname oder null),
+chronologisch (true/false), musik (Dateiname, mehrere mit " + " in Reihenfolge, "alle" oder null), ohne_musik (true bei Wunsch ohne Musik), aufloesung (2160 bei Wunsch nach 4K, 1080 oder null),
 uebergang ("schnitt" oder einer aus: """ + ", ".join(ef.UEBERGANG) + """),
 stil (null oder einer aus: """ + ", ".join(ef.STIL) + """), filter (Liste aus [name, staerke 0 bis 1], Namen: """ + ", ".join(ef.FILTER) + """),
 effekte (Liste aus {"wo":"anfang|mitte|ende|ueberall","name": einer aus: """ + ", ".join(ef.SZENENEFFEKT) + """}), farbangleich (true/false), hook (true bei Wunsch nach starkem Einstieg), stille (true bei Wunsch nach Stille vor dem Höhepunkt).
@@ -337,41 +337,55 @@ Stil, Filter und Effekte nur setzen, wenn sie gewünscht sind.
 Erfinde keine Wünsche. Nutze für "suche" möglichst Begriffe, die zum vorhandenen Material passen."""
 
 
+def _texte(x):
+    """Liste kurzer Texte. Ein einzelner Text wird an Kommas geteilt, alles andere fällt weg."""
+    x = x.split(",") if isinstance(x, str) else x if isinstance(x, list) else []
+    return [t.strip()[:120] for t in x if isinstance(t, str) and t.strip()]
+
+
+def _zahl(z, unten, oben):
+    """Echte Zahl im Bereich, sonst None. NaN und true zählen nicht."""
+    return float(min(oben, max(unten, z))) if isinstance(z, (int, float)) and not isinstance(z, bool) and z == z else None
+
+
 def pruefe(d):
     """Übernimmt nur Felder mit gültigen Werten. Ein Sprachmodell darf den Ablauf nie zum Absturz bringen."""
     a = json.loads(json.dumps(LEER))
     if not isinstance(d, dict):
         raise ValueError("kein JSON-Objekt")
-    z = d.get("dauer_s")
-    if isinstance(z, (int, float)) and not isinstance(z, bool) and z > 0:
-        a["dauer_s"] = float(z)
+    liste = lambda k: d[k] if isinstance(d.get(k), list) else [d[k]] if isinstance(d.get(k), (dict, str)) else []
+    name = lambda x, tab: isinstance(x, str) and x in tab
+    z = _zahl(d.get("dauer_s"), 0, 6 * 3600)
+    a["dauer_s"] = z if z else vs.dauer(d["dauer_s"]).wert if isinstance(d.get("dauer_s"), str) else None
     if d.get("format") in ("16:9", "9:16", "1:1"):
         a["format"] = d["format"]
-    for s in d.get("szenen") or []:
+    for s in liste("szenen"):
+        s = {"suche": s} if isinstance(s, str) else s
         if isinstance(s, dict) and isinstance(s.get("suche"), str) and s["suche"].strip():
-            a["szenen"].append({"wo": s.get("wo") if s.get("wo") in WO else "ueberall", "suche": s["suche"].strip()[:120]})
-    a["meiden"] = [m.strip()[:120] for m in d.get("meiden") or [] if isinstance(m, str) and m.strip()]
+            a["szenen"].append({"wo": s.get("wo") if s.get("wo") in WO else "ueberall", "suche": s["suche"].strip()[:120], **({"effekt": s["effekt"]} if name(s.get("effekt"), ef.SZENENEFFEKT) else {})})
+    a["meiden"] = _texte(d.get("meiden"))
     for f in ("tempo", "tempo_anfang", "tempo_ende"):
-        z = d.get(f)
-        if isinstance(z, (int, float)) and not isinstance(z, bool):
-            a[f] = float(min(2.5, max(.3, z)))
+        a[f] = _zahl(d.get(f), .3, 2.5) or 1.0
     for f in ("titel", "abspann", "musik"):
         if isinstance(d.get(f), str) and d[f].strip():
             a[f] = d[f].strip()[:120]
-    a["originalton"], a["chronologisch"] = d.get("originalton") is True, d.get("chronologisch") is True
-    if d.get("uebergang") in ef.UEBERGANG:
+    if isinstance(d.get("musik"), list):
+        a["musik"] = " + ".join(_texte(d["musik"])) or None
+    a["aufloesung"] = {2160: 2160, 1080: 1080, "2160": 2160, "1080": 1080, "4k": 2160}.get(d["aufloesung"].lower() if isinstance(d.get("aufloesung"), str) else d["aufloesung"] if isinstance(d.get("aufloesung"), int) else None)
+    a["originalton"], a["chronologisch"], a["ohne_musik"] = d.get("originalton") is True, d.get("chronologisch") is True, d.get("ohne_musik") is True
+    if name(d.get("uebergang"), ef.UEBERGANG):
         a["uebergang"] = d["uebergang"]
-    for f in d.get("filter") if isinstance(d.get("filter"), list) else []:
+    for f in liste("filter"):
         n, v = (f[0], f[1] if len(f) > 1 else .5) if isinstance(f, list) and f else (f, .5)
-        if isinstance(n, str) and n in ef.FILTER and isinstance(v, (int, float)):
-            a["filter"].append([n, float(min(1, max(0, v)))])
-    for e in d.get("effekte") if isinstance(d.get("effekte"), list) else []:
-        if isinstance(e, dict) and e.get("name") in ef.SZENENEFFEKT:
+        if name(n, ef.FILTER) and _zahl(v, 0, 1) is not None:
+            a["filter"].append([n, _zahl(v, 0, 1)])
+    for e in liste("effekte"):
+        if isinstance(e, dict) and name(e.get("name"), ef.SZENENEFFEKT):
             a["effekte"].append({"wo": e.get("wo") if e.get("wo") in WO else "ueberall", "name": e["name"]})
     a["farbangleich"], a["hook"], a["stille"] = (d.get(x) is True for x in ("farbangleich", "hook", "stille"))
-    if isinstance(d.get("regie"), str) and d["regie"] in ef.REGIE:
+    if name(d.get("regie"), ef.REGIE):
         ef.wende_regie_an(a, d["regie"])
-    if isinstance(d.get("stil"), str) and d["stil"] in ef.STIL:
+    if name(d.get("stil"), ef.STIL):
         ef.wende_stil_an(a, d["stil"])
     return a
 
@@ -397,7 +411,9 @@ def chat(nachrichten, zeit=90):
         kopf["Authorization"] = "Bearer " + os.environ["MONK_LLM_KEY"]
     with urllib.request.urlopen(urllib.request.Request(url, json.dumps(koerper).encode(), kopf), timeout=zeit) as r:
         antwort = json.load(r)["choices"][0]["message"]["content"]
-    m = re.search(r"\{.*\}", re.sub(r"<think>.*?</think>", "", antwort, flags=re.S), re.S)
+    m = re.search(r"\{.*\}", re.sub(r"<think>.*?</think>", "", antwort if isinstance(antwort, str) else "", flags=re.S), re.S)
+    if not m:
+        raise ValueError("Antwort ohne JSON")
     return json.loads(m[0])
 
 
@@ -407,10 +423,29 @@ def frage_llm(text, material, musik):
         {"role": "user", "content": f"Material: {json.dumps(material, ensure_ascii=False)[:6000]}\nMusik: {musik}\nAuftrag: {text}"}]))
 
 
+HANDFEST = ("dauer_s", "format", "aufloesung", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden")
+
+
+def ergaenze(a, text, lieder=()):
+    """Was eindeutig im Satz steht, darf das Sprachmodell nicht verschlucken."""
+    r = regeln(text, lieder)
+    for k in HANDFEST:
+        if a[k] == LEER[k] and r[k] != LEER[k]:
+            a[k] = r[k]
+    a["originalton"] = a["originalton"] or r["ohne_musik"]
+    a["fest"], a["unklar"] = r["fest"], r["unklar"]
+    return a
+
+
 def verstehe(text, material=None, musik=None, melde=print):
+    a = None
     if os.environ.get("MONK_LLM_URL"):
         try:
-            return frage_llm(text, material or {}, musik or []), "Sprachmodell"
+            a, wer = ergaenze(frage_llm(text, material or {}, musik or []), text, musik or []), "Sprachmodell"
         except Exception as f:   # Netz, falsches JSON, falscher Schlüssel: Arbeit geht trotzdem weiter
             melde(f"Sprachmodell nicht nutzbar ({type(f).__name__}), nehme die eingebauten Regeln.")
-    return regeln(text), "eingebaute Regeln"
+    if a is None:
+        a, wer = regeln(text, musik or []), "eingebaute Regeln"
+    for x in a["unklar"]:
+        melde(f"„{x}“ kann ich so nicht umsetzen, der Rest wird gebaut.")
+    return a, wer
