@@ -251,6 +251,10 @@ def _einheit(wort, ziffer):
     return None
 
 
+# "2 Minuten 30 im Kino-Look": Danach geht der Satz weiter. "2 Minuten 30 Bilder" oder "30 fps" meint etwas anderes.
+_NACH_LAENGE = set("lang bitte video clip film reel im in am zum als mit ohne für und aber vom von aus hochkant hochformat quer querformat quadratisch insgesamt".split())
+
+
 def _zeiten(t):
     """Alle Zeitangaben als [Anfang, Ende, Sekunden]. 'Eine Minute dreißig' ist eine einzige."""
     from .formate import stellen
@@ -288,7 +292,7 @@ def _zeiten(t):
             k = i + (2 if w[i + 1][2].lower() == "und" and i + 2 < len(w) else 1)
             r = zahl(w[k][2]) if w[k][2].lower() not in _EIN else None
             danach = w[k + 1][2].lower() if k + 1 < len(w) else ""
-            if r is not None and 1 <= r < 60 and r == int(r) and (not danach or danach in ("lang", "bitte", "video", "clip", "film", "reel") or not danach[0].isalnum() and danach != ":"):
+            if r is not None and 1 <= r < 60 and r == int(r) and (not danach or danach in _NACH_LAENGE or not danach[0].isalnum() and danach != ":"):
                 s, e = s + r, w[k][1]
         m = re.match(r"\s*und\s*$|\s*$", t[aus[-1][1]:w[j][0]]) if aus else None
         if m and aus[-1][2] >= 60 and f == 1 and n < 60:
@@ -476,6 +480,7 @@ def musik(text, lieder=()):
             return " + ".join(f for _, f, _ in da), False, t
     m = re.search(r"\b(?:musik|song|lied)\s*:\s*([^,;\n]+)", t, re.I) \
         or re.search(rf"\b(?:mit|nimm|nehme?|spiel|zu)\s+(?:(?:als\s+)?musik|(?:dem|den|das)\s+(?:song|lied|track)|musik\s+von|(?:song|lied))\s+(?:von\s+)?([^,;.!?\n]+?){_SCHNITT}", t, re.I) \
+        or re.search(rf"(?:^|[,;.!?\n]|\bund\b)\s*(?:(?:die|bitte)\s+)*musik\s+von\s+([^,;.!?\n]+?){_SCHNITT}", t, re.I) \
         or re.search(rf"\b(?:den|der|das)\s+(?:song|lied)\s+von\s+([^,;.!?\n]+?){_SCHNITT}", t, re.I) \
         or re.search(rf"\b(?:die\s+)?(?:musik|der\s+song|das\s+lied)\s+soll\s+([^,;.!?\n]+?)\s+sein\b", t, re.I)
     if m:
@@ -547,6 +552,9 @@ SCHRIFTWUNSCH = re.compile(rf"(?:\b(?:mit|die|den|der|das|dem|in|eine[rnm]?|mach
 _FREMDSPRACHE = re.compile(rf"\b(?:mit\s+)?(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\w*\s+untertiteln?\b|\buntertiteln?\s+(?:bitte\s+)?(?:auf|in)\s+(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\b", re.I)
 
 
+SCHRIFT_FEST = "Größe, Farbe und Platz der Schrift kann ich nicht einstellen, das wähle ich passend zum Bild."
+
+
 def schriftwunsch(s):
     """'Untertitel gelb', 'Text am Anfang kleiner' -> (Grund, A, B), sonst None. 'Titel Blaue Stunde' ist ein Titel, 'gelbe Schrift an der Wand' ein Bild."""
     from . import auftrag
@@ -557,7 +565,7 @@ def schriftwunsch(s):
         return None
     if re.search(r"untertitel", m[0], re.I):
         return "Größe, Farbe und Platz der Untertitel kann ich nicht einstellen.", "mit Untertiteln", "ohne Untertitel"
-    grund = "Größe, Farbe und Platz der Schrift kann ich nicht einstellen, das wähle ich passend zum Bild."
+    grund = SCHRIFT_FEST
     if re.search(r"abspann", m[0], re.I):
         return grund, "ohne Abspann", "Titel weg"
     if f := re.fullmatch(rf"titel\s+({_FARBE})", s.strip(), re.I):
@@ -858,6 +866,8 @@ def _klausel(s, e, lieder):
         e["felder"]["ausgabe"] = g
         return True
     # --- Seitenverhältnis und Bildrate: vor der Länge, damit "30 Sekunden in 4:5" beides ändert
+    if not nrs and (z := auftrag.zwei_formate(s)):
+        return "Ein Video hat immer nur ein Format. Das andere geht danach als eigene Fassung.", *(f"Format {f}" for f in z[1][:2])
     r = formate.bildrate(s)
     v = formate.verhaeltnis(r.rest)
     if nrs and (v.fmt or r.fps) and not re.search(r"[^\W\d_]{4,}", re.sub(NR, "", v.rest, flags=re.I)):
@@ -876,6 +886,8 @@ def _klausel(s, e, lieder):
     # --- welches Material überhaupt vorkommen darf
     if not nrs:
         from . import bibliothek as bib
+        if x := bib.falsches_datum(s):
+            return f"Den {x} gibt es nicht.", *NEUTRAL
         if re.search(r"\bwieder\b.*\bwie\s+(?:\w+\s+)?(?:anfang|vorher|davor|zuerst|zuvor|vorhin)\b|\bwie\s+(?:am\s+anfang|vorher|vorhin|zuvor)\b.*\bwar", k):
             return "Für eine frühere Fassung sag „zurück“, sobald ich frage, was anders werden soll.", *NEUTRAL
         if re.search(r"\bauswahl\s+(?:weg|aufheben|raus|zurücksetzen)|\bwieder\s+(?:alles|alle|das ganze|das gesamte)(?:\s+(?:material|clips|videos|aufnahmen|tage|szenen))?(?:\s+(?:nehmen|benutzen|verwenden|erlauben))?$|\balles\s+material\b|\balle\s+clips\s+(?:nehmen|benutzen|verwenden|erlauben)", k):
@@ -1012,7 +1024,8 @@ def _klausel(s, e, lieder):
         e["neu"] = True
         return True
     # --- Titel und Abspann
-    x, y, _ = auftrag.schrift_an_stelle(ordnungspunkte(s))
+    x, y, _ = auftrag.text_an_stelle(ordnungspunkte(s))
+    x, y = (x, y) if x or y else auftrag.schrift_an_stelle(ordnungspunkte(s))[:2]
     if x or y:
         e["titel"], e["abspann"] = (z and z.replace("\u2024", ".") for z in (x or e["titel"], y or e["abspann"]))
         return True
@@ -1024,6 +1037,9 @@ def _klausel(s, e, lieder):
             e[feld] = ""
             return _auch(re.sub(rf"\b(?:(?:ohne|keine?n?|den|der|und|bitte)\s+)*(?:{feld}|schrift)\b(?:\s+(?:weg|raus|aus)\w*)?", " ", s, flags=re.I), e, lieder)
         x, rest = auftrag.beschriftung(ordnungspunkte(s), feld)
+        if x and x not in re.findall(r"[\"„“”»«]([^\"“”„«»]+)", s) and (name := auftrag.ohne_groesse(x)):
+            name = name.replace("\u2024", ".")
+            return f"{SCHRIFT_FEST} Oder soll „{lesbar(x)}“ so dastehen?", f"{feld.capitalize()} „{name}“", f"{feld.capitalize()} „{lesbar(x)}“"
         if x:
             e[feld] = x.replace("\u2024", ".")
             return _auch(rest.replace("\u2024", "."), e, lieder)
@@ -1107,8 +1123,9 @@ def _klausel(s, e, lieder):
     if f or h:
         return _auch(rest, e, lieder)
     # --- Farben: weniger, wieder weg, nicht so ...
+    stelle = 1 if re.search(_ANF, k) else -1 if re.search(_END, k) else None
     if g := _gegenteil(k):
-        e["filter"].append((None, g, .2 if "nicht zu" in k else .3 if re.search(r"bisschen|etwas|leicht", k) else .4))
+        e["filter"].append((stelle, g, .2 if "nicht zu" in k else .3 if re.search(r"bisschen|etwas|leicht", k) else .4))
         return True
     nein = re.search(r"\b(?:nicht|kein\w*|ohne|weniger)\b|\bwieder\s+(?:weg|raus|normal)|\b(?:weg|raus)\b", k)
     if re.search(r"\b(?:alle\s+)?(?:filter|effekte|farbfilter)\s+(?:weg|raus|aus)\b|\b(?:ohne|keine)\s+(?:filter|effekte|farbfilter)\b|farben? (?:wieder )?(?:normal|natürlich)|\bnatürliche farben", k):
@@ -1128,6 +1145,11 @@ def _klausel(s, e, lieder):
         if stil := auftrag.regeln(t2)["stil"]:
             e["filter_weg"].append((None, "stil:" + stil))
         if e["filter_weg"]:
+            return True
+    if stelle and not nein:         # "am Anfang heller"
+        f, rest = ef.im_text(ef.FILTER, re.sub(rf"(?:\b(?:am|zu|zum|im|der|den|das|die)\s+)*(?:{_ANF}|{_END})", " ", s, flags=re.I))
+        if f and not _motiv(rest):
+            e["filter"] += [(stelle, x, .3 if re.search(r"bisschen|etwas|leicht", k) else .5) for x in f]
             return True
     # --- Tempo
     wo = "anfang_tempo" if re.search(_ANF, k) else "ende_tempo" if re.search(_END, k) else "tempo"
@@ -1267,7 +1289,7 @@ def aenderung(text, lieder=(), anzahl=None):
     anzahl: Szenen im Video. Ohne sie stehen Sätze wie "jede zweite Szene raus" nur in e['jede'], Nummern werden nicht erfunden."""
     import copy
     e = copy.deepcopy(LEER)
-    from . import auftrag
+    from . import auftrag, bibliothek
     halter = []         # Wörtliches in Anführungszeichen schützen, sonst zerlegt es ein Komma
 
     def halte(m):
@@ -1278,6 +1300,10 @@ def aenderung(text, lieder=(), anzahl=None):
         from . import bibliothek as bib         # "nur vom 19. Dezember", "nur Samstag und Sonntag" bleiben am Stück
         t = re.sub(rf"(?:\b(?:{_NEBENBEI})\s+)+(?=,\s*\x01)", "", bib.wuensche(t, ersatz=lambda x: halte([x]))[2], flags=re.I)
         t = ", ".join(x for x in t.split(",") if not re.fullmatch(rf"(?:\W|\b(?:{_NEBENBEI})\b)*", x, re.I)) if "\x01" in t else t
+    if z := auftrag.zwei_formate(t):            # "hochkant und quadratisch" bleibt beisammen, sonst gewinnt still das letzte
+        t = t.replace(z[0], halte([z[0]]), 1)
+    if x := bibliothek.falsches_datum(t):
+        t = t.replace(x, halte([x]), 1)
     t = bild_und_ton(t)
     t = re.sub(r"(\bszene\s+\S+\s+(?:ist|sind|steht|stehen|sieht man|gibt es)\s+[^,;.!?\n]+),\s*(?=(?:der|die|das|den)\s+(?:(?:muss|müssen|soll|sollen|kann|können|bitte|will ich|möchte ich)\s+)+(?:raus|weg|nicht)\b)", r"\1 ", t, flags=re.I)
     ur, paar = {}, set()        # paar: Nummern, die nur aus "jede zweite" kommen

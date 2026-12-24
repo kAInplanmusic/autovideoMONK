@@ -58,6 +58,9 @@ _KEIN_TITEL = (r"(?:weg|raus|am|im|in|an|auf|ans|soll\w*|nicht|kein\w*|ohne|brau
                 r"einfügen|dazu|lass\w*|bleib\w*|und|oder|aber|sondern|ist|sind|mit|von|für|aus|doch|gefällt|passt|steht|stört|nervt|falsch|wäre|hätte|sieht|finde|fett|weiß|rot|bunt|noch|auch|dafür|gibt|kommt|entfern\w*|lösch\w*|ausblend\w*|ausgeblendet|kann|muss|welch\w*|was|wo|wie|doof|blöd|schlecht|hässlich|gut|super|okay|schön|zuerst|dann)")
 
 
+_TITELENDE = r"(?=\s+(?:am\s+(?:anfang|ende|schluss|beginn)|zu\s+beginn|zum\s+schluss|dann|danach|abspann|titel|und\s+(?:am|dann|zum|im|mit|abspann|titel|ohne|szene)|hochkant|querformat|\d+\s?(?:sek|min)|(?:(?:in|mit)\s+)?\d+\s?(?:fps|bilde\w+\s+(?:pro|je)))\b|\s+(?:(?:in|im|mit)\s+)?(?:format\s+)?(?:16:9|9:16|1:1|4:5|4:3|21:9)(?!\d))|\s*[,;.!?\n]|\s*$"
+
+
 def beschriftung(t, feld="titel"):
     """Titel oder Abspann aus dem Text, mit oder ohne Anführungszeichen: 'Titel Neubau', 'der Titel soll Neubau heißen'. (Text oder None, Rest)"""
     wort = r"(?:titel|überschrift|schriftzug|text)" if feld == "titel" else r"abspann"
@@ -68,12 +71,28 @@ def beschriftung(t, feld="titel"):
         x = _kern(re.sub(r"^(?:mach|nimm|schreib)\w*\s+", "", m[1].strip(), flags=re.I))
         if x and not re.search(r"\b(?:sek\w*|min\w*)\b", x):
             return x, t[:m.start()] + " , " + t[m.end():]
-    ende = r"(?=\s+(?:am\s+(?:anfang|ende|schluss|beginn)|zu\s+beginn|zum\s+schluss|dann|danach|abspann|titel|und\s+(?:am|dann|zum|im|mit|abspann|titel|ohne|szene)|hochkant|querformat|\d+\s?(?:sek|min)|(?:(?:in|mit)\s+)?\d+\s?(?:fps|bilde\w+\s+(?:pro|je)))\b|\s+(?:(?:in|im|mit)\s+)?(?:format\s+)?(?:16:9|9:16|1:1|4:5|4:3|21:9)(?!\d))|\s*[,;.!?\n]|\s*$"
+    ende = _TITELENDE
     for m in re.finditer(rf"(?:\bmit\s+)?(?:\b(?:dem|der|den|einem|einen|als|neuer|neuen|anderer)\s+)*\b{wort}\b\s*(?::\s*)?(?P<verb>(?:(?:bitte|lieber|besser|jetzt|doch|da|dort|stehen|soll\w*|heißt|heißen|lautet|lauten|wird|ist|ändern|ändere|wechseln)\s+(?:in\s+|zu\s+|auf\s+)?)*)(?P<x>[^\s,;].*?)(?:{ende})", t, re.I):
         x = re.sub(r"\s+(?:heißen|lauten|sein|nennen|einblenden|einfügen|anzeigen|schreiben|bitte|haben|dazu|rein)$", "", m["x"].strip(), flags=re.I).strip(" .:\"'„“”")
         if x and (re.search(r"heiß|laut", m["verb"] + m["x"], re.I) and not re.match(r"nicht\b", x, re.I) or not re.match(_KEIN_TITEL + r"\b", x, re.I)):
-            return x[:120], t[:m.start()] + " , " + t[m.end():]
+            return x[:120], re.sub(r"\s+und\s*$", " ", t[:m.start()]) + " , " + t[m.end():]
     return None, t
+
+
+def ohne_groesse(x):
+    """'Neubau größer' -> 'Neubau'. Ist mit dem letzten Wort wohl die Schrift gemeint und nicht der Titel? 'Alles wird größer' ist ein Titel."""
+    m = re.fullmatch(r"(\S+(?:\s+\S+)?)\s+(?:(?:bitte|etwas|viel|noch|deutlich)\s+)*(?:größer|grösser|kleiner|dicker|dünner|fetter|breiter|höher|tiefer|weiter\s+(?:oben|unten|links|rechts))", x.strip(), re.I)
+    return m[1] if m and not re.search(r"\b(?:wird|werden|immer|noch|ist|sind|und|höher|schneller|besser|alles|wir|mehr)\b", m[1], re.I) else None
+
+
+def text_an_stelle(t):
+    """'am Ende der Text Danke' -> (Titel, Abspann, Rest). 'am Ende ein Text an der Wand' ist ein Bild."""
+    m = re.search(rf"\b(?:am|zum|zu)\s+(anfang|beginn|ende|schluss)\s+(?:(?:bitte|noch|soll|sollte|mit|der|den|dem|kommt)\s+)*(?:text|schriftzug|satz|worte?n?)\s*:?\s+(?:{WOERTLICH}|(?!{_KEIN_TITEL}\b|(?:vom|der|die|das|den|dem|ein\w*)\b)(\S.*?)(?:{_TITELENDE}))", t, re.I)
+    if not m:
+        return None, None, t
+    x = re.sub(r"\s+(?:stehen|stehn|kommen|erscheinen|einblenden|anzeigen|zeigen|rein|bitte|hin|haben|sein)$", "", (m[2] or m[3] or m[4]).strip(" .:"), flags=re.I)
+    rest = t[:m.start()] + " , " + re.sub(r"^\s+(?:stehen|kommen|erscheinen|einblenden|zeigen|bitte)\b", " ", t[m.end():], flags=re.I)
+    return (x, None, rest) if m[1].lower() in ("anfang", "beginn") else (None, x, rest)
 
 
 def woertlich(text):
@@ -104,6 +123,18 @@ _FORMAT = (("9:16", 3, r"hochkant|hochformat"), ("1:1", 3, r"quadratisch(?:es|em
            ("21:9", 3, r"\b(?:breitbild|breitwand|cinemascope)[- ]?(?:format|video|film)\b|\bkino[- ]?format\b|\b(?:breitbild|breitwand|cinemascope|ultra[- ]?(?:wide|breit))\b(?![- ]?(?:tv|fernseh))"), ("16:9", 1, r"\bbreitbild[- ]?(?:tv|fernseh\w*)"),
            ("4:5", 2, _FEED), ("9:16", 2, r"\breels?\b|tiktok|\bshorts?\b|\b(?:insta(?:gram)?|whatsapp|meine|für die)[ -]+(?:story|status)\b|\bstory\b(?!\s+(?:von|über|der|des|vom|hinter|zu))|\bfürs? (?:das )?handy\b"),
            ("16:9", 1, r"youtube|\bf(?:ür|ürs|ürn)\s+(?:den\s+|das\s+)?(?:fernseher|tv|beamer|fernsehen)\b"), ("9:16", 1, r"\binstagram\b"))
+
+
+def zwei_formate(t):
+    """'quadratisch und hochkant' -> (Wortlaut, [Formate]), sonst None. 'hochkant statt quer' und 'erst hochkant, dann quer' nennen auch zwei, meinen aber eines."""
+    zitate = [m.span() for m in re.finditer(WOERTLICH, t)]
+    orte = [(m.start(), m.end(), f) for f, rang, muster in _FORMAT if rang == 3 for m in re.finditer(muster, t, re.I)]
+    orte += [(a, b, v.fmt) for a, b, _ in fo.stellen(t) if (v := fo.verhaeltnis(t[a:b])).fmt]
+    orte = sorted(x for x in orte if not vs.verneint(t, x[0]) and not any(a <= x[0] < b for a, b in zitate))
+    for (a, b, f), (c, d, g) in zip(orte, orte[1:]):
+        if f != g and re.fullmatch(r"\s*(?:/|&|\+|,?\s*(?:und|oder|sowie|als auch))\s*(?:(?:auch|noch|einmal|mal|in|im|als|ein|eine|video|version|zusätzlich)\s+)*", t[b:c], re.I) and not re.search(r"\b(?:von|zwischen)\s+$", t[:a], re.I):
+            return t[a:d].strip(), [f, g]
+    return None
 
 
 def format_und_groesse(t, v=None):
@@ -312,8 +343,11 @@ def regeln(text, lieder=()):
     if vs.ist(text, "egal", "nein"):
         return a
     t = " " + vs.ordnungspunkte(woertlich(text.strip())) + " "
-    a["abspann"], t = beschriftung(t, "abspann") if re.search(rf"abspann[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
-    a["titel"], t = beschriftung(t) if re.search(rf"(?:titel|überschrift|schriftzug|text)[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
+    a["titel"], a["abspann"], t = text_an_stelle(t)
+    x, t = beschriftung(t, "abspann") if re.search(rf"abspann[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
+    a["abspann"] = x or a["abspann"]
+    x, t = beschriftung(t) if re.search(rf"(?:titel|überschrift|schriftzug|text)[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
+    a["titel"] = x or a["titel"]
     t = " " + vs.frage_heisst_bitte(vs.glatt(t).strip()) + " "
     # "darf nicht fehlen" ist ein Wunsch, kein Ausschluss
     t = re.sub(r"\b(?:darf|dürfen|soll|sollen|sollte|sollten)\s+(?:auch\s+|auf keinen fall\s+)?nicht\s+fehlen\b|\b(?:bitte\s+)?nicht\s+(?:zu\s+)?vergessen\b:?|\bnicht\s+nur\b", " ", t, flags=re.I)
@@ -338,7 +372,17 @@ def regeln(text, lieder=()):
         a["abspann"], t = beschriftung(t, "abspann")
     if not a["titel"]:
         a["titel"], t = beschriftung(t)
+        if a["titel"] and (x := ohne_groesse(a["titel"])):
+            a["unklar"].append("Titel " + a["titel"][len(x):].strip())
+            a["titel"] = x
     a["titel"], a["abspann"], t = *(x and x.replace("\u2024", ".") for x in (a["titel"], a["abspann"])), t.replace("\u2024", ".")
+    if z := zwei_formate(t):
+        a["unklar"].append(z[0])
+    if x := bib.falsches_datum(t):
+        a["unklar"].append(x)
+        t = re.sub(rf"(?:\b(?:nur|alles|clips|videos?|aufnahmen|bilder|material|vom|von|am|ab|bis|zum|den|dem|seit)\s+)*{re.escape(x)}", " , ", t, flags=re.I)
+    t = re.sub(rf"(?:\b(?:die|der|den|bitte)\s+)*\bszenen?\s+\d+\b[^,.;!?\n]*?\b(?:raus\w*|weg\w*|\w*tausch\w*|ersetz\w*|lösch\w*|entfern\w*|länger|kürzer|heller|dunkler)\b",        # das geht erst, wenn es Szenen gibt
+               lambda m: a["unklar"].append(m[0].strip()) or " , ", t, flags=re.I)
     rate = fo.bildrate(t)           # vor Länge und Bildwünschen, sonst wird aus "60 fps" ein Bild und aus "4:5 - 30 Sekunden" ein Bereich
     form = fo.verhaeltnis(rate.rest)
     a["fps"], t = rate.fps, form.rest

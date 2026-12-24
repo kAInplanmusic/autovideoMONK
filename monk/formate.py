@@ -139,9 +139,15 @@ _MOEGLICH = f"Möglich sind {', '.join(map(str, RATEN[:-1]))} und {RATEN[-1]} Bi
 
 def absage(x):
     """Ganzer Satz zu einem Eintrag aus auftrag["unklar"], ohne Punkt am Ende"""
+    from .auftrag import zwei_formate
+    from .bibliothek import falsches_datum
     if x.startswith("Format ") and ":" in x or x.startswith("Format ") and "x" in x:
         wort = x.removeprefix("Format ")
         return f"Das Format {wort} kann ich nicht, ich nehme {naechste(*_zahlen(wort.replace('x', ':')))[0]}, das kommt am nächsten"
+    if z := zwei_formate(x):
+        return f"Ein Video hat immer nur ein Format, ich nehme {NAME[z[1][1]]}. Das andere geht danach als eigene Fassung"
+    if falsches_datum(x) == x:
+        return f"Den {x} gibt es nicht, ich lasse ihn weg"
     if x == "Bildrate":
         return f"Welche Bildrate du meinst, weiß ich nicht. {_MOEGLICH}"
     if x.endswith(" Bilder je Sekunde"):

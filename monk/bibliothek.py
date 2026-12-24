@@ -323,12 +323,24 @@ was wo ich wir mir uns zeig zeige zeigen such suche finde gefilmt gefilmte gefil
 
 def _tag(t, m, j, heute):
     ohne_jahr = j is None
-    j = heute.year if ohne_jahr else j + 2000 if j < 100 else j
+    if ohne_jahr:           # gefilmt wird in der Vergangenheit; den 29. Februar gibt es nicht jedes Jahr
+        return next((d for y in range(heute.year, heute.year - 9, -1) if (d := _tag(t, m, y, heute)) and d <= heute), None)
     try:
-        d = dt.date(j, m, t)
-        return d.replace(year=j - 1) if ohne_jahr and d > heute else d       # gefilmt wird in der Vergangenheit
+        return dt.date(j + 2000 if j < 100 else j, m, t)
     except ValueError:
         return None
+
+
+def falsches_datum(text):
+    """'31. Februar' oder '31.2.': ein Tag, den es nicht gibt. None, wenn alles stimmt."""
+    for m in re.finditer(rf"(?<![\d.,:])(\d{{1,2}})\.(?:\s*({_MON})\b\.?|(\d{{1,2}})\.)(?:\s*((?:19|20)\d\d)\b)?", text, re.I):
+        mon = _monat(m[2]) if m[2] else int(m[3])
+        if 1 <= mon <= 12:
+            try:
+                dt.date(int(m[4] or 2024), mon, int(m[1]))          # 2024 hatte einen 29. Februar
+            except ValueError:
+                return m[0].strip()
+    return None
 
 
 def _monat(w):
@@ -394,9 +406,23 @@ def _zeitworte(t, heute):
     nimm(r"diese[nrsm]?\s+monat", lambda m: spanne(heute.replace(day=1), heute))
     nimm(L + r"\s+jahr", lambda m: spanne(dt.date(heute.year - 1, 1, 1), dt.date(heute.year - 1, 12, 31)))
     nimm(r"diese[mns]\s+jahr", lambda m: spanne(dt.date(heute.year, 1, 1), heute))
+    feste = ((r"weihnacht(?:en|sfest)", "12-24", "12-26"), ("heiligabend", "12-24", "12-24"), ("silvester", "12-31", "12-31"), ("neujahr", "01-01", "01-01"))
+
+    def zuletzt(dieses, von, laenge):
+        """'letzte Weihnachten' ist vorbei, 'dieses Weihnachten' darf noch laufen. von(Jahr) -> erster Tag"""
+        for j in range(heute.year, heute.year - 3, -1):
+            a = von(j)
+            b = laenge(a)
+            if (a <= heute if dieses else b < heute):
+                return spanne(a, b)
+    ref = rf"(?:{L}|(diese[nrsm]?))\s+"
+    for wort, von, bis in feste:
+        nimm(ref + wort, lambda m: zuletzt(m[1], lambda j: dt.date.fromisoformat(f"{j}-{von}"), lambda a: dt.date.fromisoformat(f"{a.year}-{bis}")))
+    nimm(ref + rf"({'|'.join(JAHRESZEIT)}|frühjahr)s?", lambda m: zuletzt(m[1], lambda j: dt.date(j, JAHRESZEIT[m[2].lower().replace("frühjahr", "frühling")][0], 1), lambda a: monat_ende(a.year + (a.month == 12), (a.month + 1) % 12 + 1)))
+    nimm(ref + rf"({'|'.join(MONATE)})", lambda m: zuletzt(m[1], lambda j: dt.date(j, _monat(m[2]), 1), lambda a: monat_ende(a.year, a.month)))
     nimm(rf"({L}\s+)?({'|'.join(TAGE)}|sonnabend)s?[- ]?(morgen|früh|vormittag|mittag|nachmittag|abend|nacht)?s?", tagname)
     nimm(r"wochenenden?", lambda m: f.extend({"art": "zeit", "wert": f"wochentag:{x}"} for x in ("samstag", "sonntag")))
-    for wort, von, bis in ((r"weihnacht(?:en|sfest)", "12-24", "12-26"), ("heiligabend", "12-24", "12-24"), ("silvester", "12-31", "12-31"), ("neujahr", "01-01", "01-01")):
+    for wort, von, bis in feste:
         nimm(wort + r"(?:\s+((?:19|20)\d\d))?", lambda m: spanne(dt.date.fromisoformat(f"{m[1]}-{von}"), dt.date.fromisoformat(f"{m[1]}-{bis}")) if m[1] else f.append({"art": "zeit", "wert": f"tag:{von}..{bis}"}))
     nimm(rf"({'|'.join(MONATE)})(?:\s+((?:19|20)\d\d))?", lambda m: spanne(dt.date(int(m[2]), _monat(m[1]), 1), monat_ende(int(m[2]), _monat(m[1]))) if m[2] else f.append({"art": "zeit", "wert": f"monat:{_monat(m[1])}"}))
     nimm(rf"({'|'.join(JAHRESZEIT)}|frühjahr)", lambda m: f.append({"art": "zeit", "wert": "jahreszeit:" + m[1].lower().replace("frühjahr", "frühling")}))

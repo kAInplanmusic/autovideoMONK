@@ -29,8 +29,11 @@ STANDARD = {"tempo": "normal", "einstieg": "normal", "uebergang": "schnitt", "lo
 NAME = {"tempo": "Schnitttempo", "einstieg": "Einstieg", "uebergang": "Übergang", "look": "Look"}
 WORTE = {"tempo": r"tempo|schnell|langsam|hektisch|lahm|rhythmus|schnittfolge|zieht sich|langweilig", "einstieg": r"anfang|einstieg|beginn|start|intro|hook",
          "uebergang": r"übergang|übergäng|überblend|blende", "look": r"farb|look|filter|kontrast|bild(?:stil|wirkung)|optik|stimmung"}
-GUT = r"super|gut|gute[rnsm]?|geil|toll|top|perfekt|stark|passt|mag|liebe|klasse|schön|genau richtig|gefällt|treffer|mega|richtig"
-SCHLECHT = r"schlecht|nerv\w*|doof|blöd|zu |nicht|kein|mies|langweilig|hektisch|lahm|störend|stört|schrecklich|unpassend|hass\w*|übertrieben|zieht sich"
+GUT = r"super|gut|gute[rnsm]?|geil|toll|top|perfekt|stark|passt|passen\w*|mag|liebe|klasse|schön|genau richtig|gefällt|treffer|mega|richtig"
+# "zu schnell" ist Kritik, "passt zu dem Lied" nicht
+ZU = (r"\bzu\s+(?:\w+ig(?:e[nrs]?)?|\w+(?:lich|isch|haft|iert)|viele?[nrs]?|wenige?[nrs]?|sehr|oft|selten|schnell|langsam|lahm|lang|kurz|früh|spät|laut|leise|dunkel|hell|bunt|blass|grau|grell|kalt|warm|kühl|rot|gelb|grün|blau|"
+      r"hart|weich|scharf|unscharf|stark|schwach|krass|wild|abrupt|glatt|nah|weit|groß|klein|eng|platt|matt|düster|sanft|zahm|fad|öde|träge|flach|extrem|simpel|brav|orange|rosa|lila)\b")
+SCHLECHT = rf"schlecht|nerv\w*|doof|blöd|{ZU}|nicht|kein|mies|langweilig|hektisch|lahm|störend|stört|schrecklich|unpassend|hass\w*|übertrieben|zieht sich"
 VORWISSEN, NEUTRAL = 2.0, 3.0      # so viele gedachte neutrale Belege hat jede Option am Anfang
 BEWAEHRT = 3.35
 MIN_BELEGE = 3           # erst dann heißt es "bewährt", vorher "erster Eindruck"
@@ -171,17 +174,24 @@ def gelaufen(g, versuch):
 def deute(text):
     """'Tempo super, Übergänge nerven' -> Note je genanntem Bereich. Nicht Genanntes bleibt unbewertet."""
     noten, gewicht, richtung = {}, {}, {}
+
+    def note(dim, n):           # "Tempo gut, aber zu wenig Schnitte" liegt dazwischen
+        noten.setdefault(dim, []).append(n)
     for s in re.split(r"[,.;!\n]|\baber\b|\bund\b|\bnur\b|\bweil\b", (text or "").lower()):
+        if m := re.search(r"(?<!nicht )\bzu (viel|wenig)e? (?:\w+ )?(?:schnitte?|szenenwechsel|bildwechsel|wechsel)\b", s):
+            note("tempo", 1.0)
+            gewicht["tempo"], richtung["tempo"] = 1.5, -1 if m[1] == "viel" else 1
+            continue
         for dim, w in WORTE.items():
             if not re.search(w, s) or (dim == "tempo" and re.search(WORTE["einstieg"], s)):
                 continue
             schlecht, gut = re.search(SCHLECHT, s), re.search(GUT, s)
-            if re.search(r"nicht zu |nicht schlecht|nervt nicht|stört nicht", s):
+            if re.search(rf"nicht (?:ganz |viel )?{ZU}|nicht schlecht|nervt nicht|stört nicht", s):
                 schlecht, gut = None, True
             if schlecht:
-                noten[dim] = 1.0
+                note(dim, 1.0)
             elif gut:
-                noten[dim] = 5.0
+                note(dim, 5.0)
             else:
                 continue
             gewicht[dim] = 1.5
@@ -190,7 +200,7 @@ def deute(text):
                     richtung[dim] = -1
                 elif re.search(r"langsam|lahm|langweilig|zieht sich|ruhig|lang\b", s):
                     richtung[dim] = 1
-    return noten, gewicht, richtung
+    return {d: sum(n) / len(n) for d, n in noten.items()}, gewicht, richtung
 
 
 def _beleg(g, schluessel, quelle, k, wahl, noten, gewicht, grund="", **extra):
