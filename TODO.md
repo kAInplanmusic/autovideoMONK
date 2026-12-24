@@ -37,7 +37,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [ ] **A15. „letzte Weihnachten“** bei der Suche meint jedes Jahr, und „letzte“ wird als Bildinhalt gesucht. „31. Februar“ sucht im ganzen Februar.
 - [ ] **A16. Lob wird als Tadel gelernt.** „Tempo perfekt zu dem Lied“ zählt als schlechte Note fürs Tempo, weil „zu “ als Kritik gilt. Stelle: `monk/gedaechtnis.py:32`. Vorschlag: „zu“ nur vor einem Eigenschaftswort wie „schnell“ oder „lang“ werten.
 - [ ] **A17. „quadratisch und hochkant“** wird ohne Hinweis zu hochkant. *Nachgestellt.* Bei zwei verschiedenen Formaten sollte monk nachfragen.
-- [ ] **A18. „Titel Neubau größer“** macht „Neubau größer“ zum Titel. „Szene 2 raus“ im allerersten Auftrag sucht ein Bild mit diesem Namen, „am Ende der Text Danke“ ein Bild namens „Text“. *Nachgestellt.*
+- [ ] **A18. „Titel Neubau größer“** macht „Neubau größer“ zum Titel. „Szene 2 raus“ im allerersten Auftrag sucht ein Bild namens „raus“, „am Ende der Text Danke“ ein Bild namens „Text“. *Nachgestellt.*
 
 ## B. Kleinere Fehler
 
