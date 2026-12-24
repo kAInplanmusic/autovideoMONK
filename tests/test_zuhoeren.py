@@ -66,7 +66,7 @@ def test_rueckfrage_dreht_sich_nicht_im_kreis(ordner):
 
 def test_aendern_nach_der_vorschau(ordner):
     t = spiele(str(ordner), [START, ("dazwischen", "los"),
-                             ("Was soll anders", "super, aber Szene 2 raus"),
+                             ("Was soll anders", "super, aber Szene 2 austauschen"),
                              ("Fassung 2: Szene 2 ausgetauscht, die anderen \\d+ sind gleich", "mach es kürzer"),
                              ("Fassung 3: 15 Sekunden statt 20 Sekunden", "ok aber hochkant"),
                              ("Fassung 4: hochkant. Alle \\d+ Szenen sind gleich", "titel weg"),
@@ -86,7 +86,7 @@ def test_aendern_nach_der_vorschau(ordner):
 def test_getauschte_szene_kommt_beim_neubau_nicht_zurueck(ordner):
     cli.main(["mach", str(ordner), "12 Sekunden", "--vorschau"])
     raus = bilder_von(plan_von(ordner))[2]
-    cli.main(["aendere", str(ordner), "Szene 3 raus", "--vorschau"])
+    cli.main(["aendere", str(ordner), "Szene 3 austauschen", "--vorschau"])
     for w in ("20 Sekunden lang", "hochkant", "alles schneller"):
         assert cli.main(["aendere", str(ordner), w, "--vorschau"]) == 0
         assert raus not in bilder_von(plan_von(ordner)), w
@@ -133,7 +133,7 @@ def test_ohne_musik_und_zurueck_laesst_keinen_originalton_liegen(ordner, capsys)
 
 def test_eine_unklare_bitte_wird_genau_einmal_nachgefragt(ordner):
     t = spiele(str(ordner), [START, ("dazwischen", "los"),
-                             ("Was soll anders", "mach es knuspriger, Szene 2 raus"),
+                             ("Was soll anders", "mach es knuspriger, Szene 2 austauschen"),
                              ("Das habe ich nicht verstanden: „mach es knuspriger“. Meinst du „.*“ oder „.*“", "wie ein keks"),
                              ("Fassung 2: Szene 2 ausgetauscht", "mach es leiser"),
                              ("Was soll lauter oder leiser werden.*Meinst du „Musik leiser“ oder „Originalton leiser“", ""),

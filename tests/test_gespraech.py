@@ -47,7 +47,7 @@ def test_gefuehrt_von_der_idee_bis_zur_note(ordner):
         ("anfühlen", "2"),
         ("Titel", "Mein Titel"),
         ("Passt das", ""),
-        ("Was soll anders", "Szene 1 raus"),
+        ("Was soll anders", "Szene 1 austauschen"),
         ("Was soll anders", "irgendwie anders halt"),
         ("nicht verstanden.*Meinst du", "alles ruhiger"),
         ("Was soll anders", "fertig"),
@@ -101,9 +101,9 @@ def test_weiterarbeiten_und_vorige_fassung(ordner):
     a = plan_von(ordner)
     spiele(str(ordner), [
         ("schon Fassung 1.*weiterarbeiten", "ja"),
-        ("Was soll anders", "Szene 2 raus"),
+        ("Was soll anders", "Szene 2 austauschen"),
         ("Was soll anders", "zurück"),
-        ("Fassung 1.*Was soll anders", "Szene 1 raus"),
+        ("Fassung 1.*Was soll anders", "Szene 1 austauschen"),
         ("Was soll anders", "ende"),
     ])
     b = plan_von(ordner)
@@ -144,7 +144,7 @@ def test_freies_gespraech_mit_sprachmodell(ordner, monkeypatch):
         {"aktion": "suche", "text": "rot"},
         {"sagen": "Rot am Anfang, gut. Soll ich loslegen?", "setze": {"dauer_s": 8, "szenen": [{"wo": "anfang", "suche": "rot"}], "tempo": 99, "quatsch": 1}},
         {"sagen": "Ich baue.", "aktion": "vorschau"},
-        {"sagen": "Mache ich.", "aktion": "aendern", "text": "Szene 1 raus"},
+        {"sagen": "Mache ich.", "aktion": "aendern", "text": "Szene 1 austauschen"},
         {"sagen": "Ich bewerte mit 5!", "aktion": "note", "text": "5"},        # Modell darf keine Note erfinden
         {"sagen": "Rechne in voller Größe. Welche Note?", "aktion": "fertig"},
         {"sagen": "Danke!", "aktion": "note", "text": "4"},
@@ -220,7 +220,7 @@ def test_als_echtes_programm_ohne_ersetzte_ausgabe(ordner):
     import sys
     for f in ordner.rglob("*.wav"):
         f.unlink()                                          # ohne Musik gibt es sicher eine Hinweiszeile
-    antworten = "Reel, 6 Sekunden, am Anfang rot\nlos\nSzene 1 raus\nfertig\n\n4 Tempo super\n"
+    antworten = "Reel, 6 Sekunden, am Anfang rot\nlos\nSzene 1 austauschen\nfertig\n\n4 Tempo super\n"
     r = subprocess.run([sys.executable, "-m", "monk.cli", "start", str(ordner), "--ohne-bildmodell"], input=antworten, capture_output=True, text=True, timeout=300)
     assert r.returncode == 0 and "Traceback" not in r.stderr, r.stderr[-1500:]
     assert "Dein Video:" in r.stdout and "Bis zum nächsten Video" in r.stdout

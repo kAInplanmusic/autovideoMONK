@@ -77,9 +77,10 @@ def aendere(plan, clips, m, raus=(), laengen=()):
         von, bis = plan["stille"]
         ort = next((n for a, n in grenze if a == bis and n), None)
         plan["stille"] = [max(0, ort - (bis - von)), ort] if ort else None
+    davor = {**plan, "plaetze": alt}
     plan.update(plaetze=neu, bilder=pos, umbau=[*plan.get("umbau", []), *texte])
     plan["auftrag"]["dauer_s"] = pos / fps
-    pl._zuschnitt(plan, clips, neu)
+    pl._zuschnitt(plan, clips, neu, davor)
 
 
 def setze(plan, clips, nr, stelle):

@@ -3,6 +3,7 @@
 Lädt beim ersten Mal rund 750 MB nach ~/.cache/autovideomonk. Danach läuft alles offline.
 """
 import os
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +26,7 @@ ETIKETTEN = [e.strip() for e in ETIKETTEN.replace("\n", "").split(";") if e.stri
 class Augen:
     def __init__(self):
         self._bild = self._text = self._worte = None
-        self._merk = {}
+        self._merk, self._gelesen = {}, False
 
     @staticmethod
     def ordner():
@@ -64,7 +65,31 @@ class Augen:
             aus.append(self._bild.run(["pooler_output"], {"pixel_values": x})[0])
         return self._norm(np.concatenate(aus))
 
+    def _ablage(self):
+        return self.ordner() / f"textvektoren_{STAND[:8]}.npz"
+
+    def _hole_ablage(self):
+        """Schon einmal gesuchte Wörter. Spart das Laden des Textmodells, rund zwei Sekunden je Änderung."""
+        self._gelesen = True
+        try:
+            with np.load(self._ablage(), allow_pickle=False) as z:
+                if z["vektoren"].shape == (len(z["texte"]), 768) and np.isfinite(z["vektoren"]).all():
+                    self._merk = {**dict(zip(map(str, z["texte"]), z["vektoren"])), **self._merk}
+        except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
+            pass
+
+    def _lege_ab(self):
+        tmp = self._ablage().with_suffix(f".{os.getpid()}.tmp.npz")
+        letzte = dict(list(self._merk.items())[-3000:])
+        try:
+            np.savez(tmp, texte=np.array(list(letzte)), vektoren=np.array(list(letzte.values()), np.float32))
+            os.replace(tmp, self._ablage())
+        except OSError:
+            tmp.unlink(missing_ok=True)
+
     def texte(self, texte):
+        if not self._gelesen and any(t not in self._merk for t in texte):
+            self._hole_ablage()
         fehlt = [t for t in dict.fromkeys(texte) if t not in self._merk]
         if fehlt:
             if self._text is None:
@@ -75,4 +100,5 @@ class Augen:
             for t, v in zip(fehlt, self._norm(np.concatenate(
                     [self._text.run(["pooler_output"], {"input_ids": ids[i:i + 16]})[0] for i in range(0, len(ids), 16)]))):
                 self._merk[t] = v
+            self._lege_ab()
         return np.array([self._merk[t] for t in texte])

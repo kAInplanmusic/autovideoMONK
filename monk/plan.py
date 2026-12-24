@@ -1,5 +1,7 @@
 """Schnittplan: Raster aus der Musik, dann für jeden Platz die beste Stelle im Material."""
+import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -461,10 +463,21 @@ def _effekte(slots, auftrag, grob):
     return aus
 
 
-def _zuschnitt(plan, clips, plaetze):
-    idx = {c.name: c for c in clips}
+def _zuschnitt(plan, clips, plaetze, alt=None):
+    """Bildausschnitt je Szene. alt: Fassung davor, was dort schon dieselbe Stelle zeigt, wird nicht noch einmal gemessen."""
+    idx, bekannt = {c.name: c for c in clips}, {}
+    if alt and alt.get("groesse") and abs(alt["groesse"][0] / alt["groesse"][1] - plan["groesse"][0] / plan["groesse"][1]) < .01:
+        bekannt = {(s["quelle"], s["ab_s"], s.get("effekt")): s for s in alt["plaetze"] if "ausschnitt" in s}
+    lang, offen = lambda s, p: (s["bis"] - s["von"]) / p["fps"], []
     for s in plaetze:
-        s["ausschnitt"] = ausschnitt(idx[s["quelle"]], s["ab_s"], quellzeit(s, idx[s["quelle"]].info, plan["fps"]), plan["groesse"][0] / plan["groesse"][1])
+        x = bekannt.get((s["quelle"], s["ab_s"], s.get("effekt")))
+        if x and abs(lang(x, alt) - lang(s, plan)) < .25:
+            s["ausschnitt"] = x["ausschnitt"]
+        else:
+            offen.append(s)
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        for s, w in zip(offen, pool.map(lambda s: ausschnitt(idx[s["quelle"]], s["ab_s"], quellzeit(s, idx[s["quelle"]].info, plan["fps"]), plan["groesse"][0] / plan["groesse"][1]), offen)):
+            s["ausschnitt"] = w
     _farbangleich(plan, idx)
 
 

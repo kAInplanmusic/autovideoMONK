@@ -81,6 +81,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
     au, idx, fps = neu["auftrag"], {c.name: c for c in clips}, neu["fps"]
     neu["gesperrt"] = copy.deepcopy(alt.get("gesperrt", []))
     A, N = alt["plaetze"], neu["plaetze"]
+    gemessen = [dict(s) for s in N]
     if au.get("ein_take"):
         return neu
     da, war = set(), war or alt["auftrag"]
@@ -133,7 +134,9 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
                 z.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), originalton=bool(au["originalton"] and clips[f[0]].info["ton"] and z.get("effekt") in (None, "blitz")))
                 c = f[0]
         aw.belegt.append((c, z["ab_s"], z["ab_s"] + d))
-    pl._zuschnitt(neu, clips, N)
+    if alt.get("groesse") == neu.get("groesse"):
+        gemessen = A + gemessen
+    pl._zuschnitt(neu, clips, N, {"groesse": neu.get("groesse"), "fps": fps, "plaetze": gemessen})
     return neu
 
 

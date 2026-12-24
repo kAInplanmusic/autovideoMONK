@@ -112,3 +112,33 @@ def test_raus_und_austauschen_sind_verschieden():
     assert a["raus"] == [3, 8] and a["weg"] == [5, 7]
     assert vs.aenderung("Szene 3 raus, dafür die Drehbank")["tausche"] == [(3, "Drehbank")]
     assert not vs.aenderung("Szene 3 nicht länger")["laengen"]
+
+
+def test_wortvektoren_werden_wiederverwendet(tmp_path, monkeypatch):
+    from monk import sehen
+    monkeypatch.setattr(sehen.Augen, "ordner", staticmethod(lambda: tmp_path))
+    a = sehen.Augen()
+    a._gelesen, a._merk = True, {"Auto": np.ones(768, np.float32)}
+    a._lege_ab()
+    assert (sehen.Augen().texte(["Auto"]) == 1).all()          # ohne Modell: Es liegt keines im Ordner
+    a._ablage().write_bytes(b"kaputt")
+    b = sehen.Augen()
+    b._hole_ablage()
+    assert b._merk == {}
+
+
+def test_neues_format_behaelt_handgemachte_laengen():
+    plan, m, clips = fassung_1()
+    laenge.aendere(plan, clips, m, laengen=[(2, "um", 1.)])
+    slots = [(s["von"], s["bis"], "mittel") for s in plan["plaetze"]]
+    gesehen = {}
+    alt, pl.fuelle = pl.fuelle, lambda plan, clips, m, au, augen, regel, slots=None: gesehen.update(slots=slots)
+    try:
+        for c in clips:
+            c.info.update(breite=1920, hoehe=1080)
+        m.update(bpm=120, takt_sicher=True)
+        for dauer, soll in ((plan["bilder"] / 25, slots), (9., None)):
+            pl.baue(clips, m, {**LEER, "dauer_s": dauer, "musik_ab": 0.}, slots=slots)
+            assert gesehen["slots"] == soll
+    finally:
+        pl.fuelle = alt
