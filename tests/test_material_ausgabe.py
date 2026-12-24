@@ -458,3 +458,17 @@ def test_ohne_korn_gilt_auch_fuer_grobes(ordner):
     cli.main(["aendere", str(ordner), "ohne Korn", "--vorschau", "--ohne-bildmodell"])
     f = {x[0] for x in plan_von(ordner)["auftrag"]["filter"]}
     assert f and not f & {"korn", "grobkorn"}, f
+
+
+def test_stummes_ffmpeg_wird_nicht_als_kann_nichts_gemerkt(monkeypatch):
+    """Antwortet FFmpeg einmal nicht, darf monk nicht für den Rest des Laufs jedes Video ablehnen."""
+    from types import SimpleNamespace
+
+    from monk import ff as f
+    echt, stumm = f.subprocess.run, [True]
+    monkeypatch.setattr(f.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="", stderr="", returncode=-9) if stumm else echt(*a, **k))
+    f.entpacker.cache_clear()
+    with pytest.raises(MonkFehler, match="FFmpeg antwortet nicht"):
+        f.entpacker()
+    stumm.clear()
+    assert "h264" in f.entpacker()
