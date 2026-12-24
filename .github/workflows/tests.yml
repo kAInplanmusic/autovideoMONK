@@ -14,13 +14,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:            # entspricht Linux Mint 21 und 22
-          - { os: ubuntu-22.04, teil: "test_monk.py test_gedaechtnis.py" }
-          - { os: ubuntu-22.04, teil: "test_gestaltung.py" }
-          - { os: ubuntu-22.04, teil: "test_gespraech.py test_sichtung.py" }
-          - { os: ubuntu-24.04, teil: "test_gespraech.py test_sichtung.py" }
-          - { os: ubuntu-24.04, teil: "test_monk.py test_gedaechtnis.py" }
-          - { os: ubuntu-24.04, teil: "test_gestaltung.py" }
+        os: [ubuntu-22.04, ubuntu-24.04]            # entspricht Linux Mint 21 und 22
+        teil:
+          - "test_monk.py test_gedaechtnis.py"
+          - "test_gestaltung.py"
+          - "test_gespraech.py test_sichtung.py"
+          - "test_material_ausgabe.py test_bild_und_lernen.py"
+          - "--ignore=test_monk.py --ignore=test_gedaechtnis.py --ignore=test_gestaltung.py --ignore=test_gespraech.py --ignore=test_sichtung.py --ignore=test_material_ausgabe.py --ignore=test_bild_und_lernen.py ."      # alles Neue
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -28,4 +28,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-venv
       - run: ./install.sh
       - run: .venv/bin/pip install -q pytest
-      - run: cd tests && ../.venv/bin/python -m pytest -q ${{ matrix.teil }}
+      - run: cd tests && ../.venv/bin/python -m pytest -q ${{ matrix.teil }} || [ $? -eq 5 ]      # 5: keine Tests in diesem Teil
