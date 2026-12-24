@@ -1,10 +1,14 @@
 """Titel, Kontaktbogen, Film-Looks, ehrliches Lernen, gleichzeitige Läufe."""
+import json
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 from PIL import Image
 from test_monk import bilder, ff, klick, ordner, plan_von, sauber  # noqa: F401
 
-from monk import cli, effekte as ef, gestaltung as g, titel
+from monk import cli, effekte as ef, gedaechtnis as gd, gestaltung as g, titel
 
 GROESSEN = {"quer": (1920, 1080), "hochkant": (1080, 1920), "quadrat": (1080, 1080)}
 LANG = "Tätowiermaschinenrahmenbefestigungsschraube"
@@ -127,3 +131,100 @@ def test_filmlooks_aus_text_und_im_katalog():
     k = katalog.suche("Filmmaterial")
     assert {s for s in FILM} <= {e["text"].split("--stil ")[1].split(":")[0] for e in k if "--stil" in e["text"]}
     assert all("Annäherung" in e["text"] for e in k if "--stil" in e["text"])
+
+
+# --- Ehrlicher lernen --------------------------------------------------------
+REEL = {"format": "hochkant", "laenge": "kurz", "art": "reel"}
+
+
+def bew(g, wurzel, note, grund="", wahl=None, **extra):
+    return gd.bewerte(g, wurzel, {"version": 1, "erfahrung": {"kontext": REEL, "wahl": wahl or dict(gd.STANDARD), **extra}}, note, grund)
+
+
+def test_gesamtnote_lobt_keinen_einzelnen_bereich():
+    g = gd.lade()
+    assert bew(g, "a", 5) == {}
+    assert g["belege"][0]["gesamt"] == 5 and g["belege"][0]["noten"] == {}
+    assert gd.empfehle(g, REEL, sicher=True)[1] == []
+    gd.speichere(g)
+    assert "Gesamtnote 5" in gd.als_text(gd.lade())
+
+
+def test_genannte_und_gewuenschte_bereiche_zaehlen():
+    g = gd.lade()
+    assert bew(g, "a", 4, "Tempo super") == {"tempo": 5.0}
+    assert bew(g, "b", 2, gewuenscht=["uebergang"]) == {"uebergang": 2.0}
+    assert gd.deute("Tempo super, Übergänge nerven")[0] == {"tempo": 5.0, "uebergang": 1.0}
+
+
+def test_bewaehrt_erst_ab_drei_belegen():
+    g, zuegig = gd.lade(), {**gd.STANDARD, "tempo": "zügig"}
+    for i, soll in enumerate(("erster Eindruck (1 Beleg)", "erster Eindruck (2 Belege)", "bewährt (3 Belege)")):
+        bew(g, i, 5, "Tempo perfekt", zuegig)
+        wahl, text, _ = gd.empfehle(g, REEL, sicher=True)
+        assert wahl["tempo"] == "zügig" and soll in text[0], text
+
+
+def test_versuch_nur_etwa_bei_jedem_dritten_video():
+    g = gd.lade()
+    for i in range(3):
+        bew(g, i, 3)
+    versuche = []
+    for _ in range(9):
+        v = gd.empfehle(g, REEL)[2]
+        gd.gelaufen(g, v)
+        versuche.append(bool(v))
+    assert versuche == [True, False, False] * 3
+
+
+def test_eintraege_sichtbar_und_einzeln_loeschbar(capsys):
+    g = gd.lade()
+    bew(g, "a", 3, "viel zu schnell geschnitten", {**gd.STANDARD, "tempo": "schnell"})
+    bew(g, "b", 5, "Farben toll")
+    gd.speichere(g)
+    assert cli.main(["gedaechtnis"]) == 0
+    t = capsys.readouterr().out
+    assert "Eintrag 1:" in t and "| Belege |" in t
+    assert cli.main(["gedaechtnis", "--loesche", "1"]) == 0
+    assert [b["grund"] for b in gd.lade()["belege"]] == ["Farben toll"]       # samt abgeleitetem Hinweis
+    assert cli.main(["gedaechtnis", "--loesche", "99"]) == 2
+
+
+def test_zweimal_dieselbe_kritik_wird_vorschlag_und_nur_mit_ja_regel(capsys):
+    g = gd.lade()
+    bew(g, "a", 3, "zu schnell", {**gd.STANDARD, "tempo": "zügig"})
+    assert gd.vorschlaege(g) == []
+    bew(g, "b", 3, "zu hektisch", {**gd.STANDARD, "tempo": "zügig"})
+    (v,) = gd.vorschlaege(g)
+    assert (v["dim"], v["option"]) == ("tempo", "normal") and not g["regeln"]
+    gd.speichere(g)
+    assert cli.main(["gedaechtnis", "--annehmen", str(v["nr"])]) == 0
+    g = gd.lade()
+    wahl, text, _ = gd.empfehle(g, REEL, sicher=True)
+    assert wahl["tempo"] == "normal" and "Deine Regel" in " ".join(text) and gd.vorschlaege(g) == []
+    assert cli.main(["gedaechtnis", "--vergiss-regel", str(g["regeln"][0]["nr"])]) == 0 and not gd.lade()["regeln"]
+
+
+def test_alte_gedaechtnisdatei_wird_gelesen(tmp_path):
+    gd.pfad().parent.mkdir(parents=True, exist_ok=True)
+    gd.pfad().write_text(json.dumps({"schema": "autovideomonk-gedaechtnis/1", "notizen": [], "belege": [
+        {"id": "x", "quelle": "note", "tag": "2026-12-01", "kontext": REEL, "wahl": gd.STANDARD, "noten": dict.fromkeys(gd.OPTIONEN, 5.0), "gewicht": dict.fromkeys(gd.OPTIONEN, .8), "grund": ""}]}))
+    g = gd.lade()
+    assert g["belege"][0]["nr"] == 1 and g["regeln"] == [] and "Eintrag 1:" in gd.als_text(g)
+
+
+def test_gleichzeitige_laeufe_verlieren_nichts():
+    p = [subprocess.Popen([sys.executable, "-m", "monk.cli", "merke", f"Satz {i}"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) for i in range(20)]
+    assert [x.wait() for x in p] == [0] * 20
+    assert len(gd.lade()["notizen"]) == 20
+
+
+def test_doktor_nennt_schrift_und_schuetzt_einstellungen(tmp_path, monkeypatch, capsys):
+    f = tmp_path / "e.env"
+    f.write_text("MONK_LLM_KEY=geheim\n")
+    f.chmod(0o644)
+    monkeypatch.setenv("MONK_EINSTELLUNGEN", str(f))
+    cli.main(["doktor"])
+    t = capsys.readouterr().out
+    assert f.stat().st_mode & 0o777 == 0o600 and "Schrift für Titel" in t and ".otf" in t + ".ttf" and "geheim" not in t
+    monkeypatch.delenv("MONK_LLM_KEY", raising=False)

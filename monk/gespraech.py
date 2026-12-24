@@ -704,9 +704,8 @@ class Gespraech:
                 self._merke(m[2] if m and m[2] else text)
 
     def _merke(self, text):
-        g = gd.lade()
-        gd.merke(g, text, self.art)
-        gd.speichere(g)
+        with gd.offen() as g:
+            gd.merke(g, text, self.art)
         self.sage("Gemerkt" + (f" für {self.art}." if self.art else "."))
 
     # --- Freies Gespräch mit Sprachmodell ----------------------------------------

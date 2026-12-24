@@ -9,6 +9,9 @@ REEL = {"format": "hochkant", "laenge": "kurz", "art": "reel"}
 YT = {"format": "quer", "laenge": "lang", "art": "youtube"}
 
 
+NENNT = {"tempo": "Tempo", "einstieg": "der Anfang", "uebergang": "Übergänge", "look": "Farben"}
+
+
 def lebenslauf(geschmack, n, rng, lernt=True, rauschen=.7, k=REEL):
     g, noten = gd.lade(), []
     for i in range(n):
@@ -16,7 +19,11 @@ def lebenslauf(geschmack, n, rng, lernt=True, rauschen=.7, k=REEL):
         echt = np.mean([geschmack[d][wahl[d]] for d in wahl])
         noten.append(echt)
         note = int(np.clip(round(echt + rng.normal(0, rauschen)), 1, 5))
-        gd.bewerte(g, f"p{i}", {"version": 1, "erfahrung": {"kontext": k, "wahl": wahl, "versuch": v}}, note)
+        # Eine bloße Note schreibt nichts gut: der Nutzer nennt dazu, was ihm auffällt.
+        gefuehl = {d: geschmack[d][wahl[d]] + rng.normal(0, rauschen) for d in wahl}
+        grund = ", ".join(f"{NENNT[d]} {'super' if x >= 3.5 else 'nervt'}" for d, x in gefuehl.items() if x >= 3.5 or x <= 2.5)
+        gd.bewerte(g, f"p{i}", {"version": 1, "erfahrung": {"kontext": k, "wahl": wahl, "versuch": v}}, note, grund)
+        gd.gelaufen(g, v)
     return g, noten
 
 
@@ -48,20 +55,19 @@ def test_videoarten_werden_getrennt_gelernt():
     g = gd.lade()
     for i in range(5):
         for k, tempo in ((REEL, "schnell"), (YT, "ruhig")):
-            gd.bewerte(g, f"{k['art']}{i}", {"version": 1, "erfahrung": {"kontext": k, "wahl": {**gd.STANDARD, "tempo": tempo}}}, 5)
+            gd.bewerte(g, f"{k['art']}{i}", {"version": 1, "erfahrung": {"kontext": k, "wahl": {**gd.STANDARD, "tempo": tempo}}}, 5, "Tempo super")
     assert gd.empfehle(g, REEL, sicher=True)[0]["tempo"] == "schnell"
     assert gd.empfehle(g, YT, sicher=True)[0]["tempo"] == "ruhig"
 
 
-@pytest.mark.parametrize("text,note,soll", [
-    ("Tempo super, Übergänge nerven", 3, dict(tempo=5, uebergang=1, look=3)),
-    ("Farben toll aber zu hektisch", None, dict(look=5, tempo=1)),
-    ("der Anfang zieht sich", 4, dict(einstieg=1, tempo=4)),
-    ("alles gut", 5, dict(tempo=5, look=5)),
+@pytest.mark.parametrize("text,soll", [
+    ("Tempo super, Übergänge nerven", dict(tempo=5, uebergang=1)),
+    ("Farben toll aber zu hektisch", dict(look=5, tempo=1)),
+    ("der Anfang zieht sich", dict(einstieg=1)),
+    ("alles gut", {}),
 ])
-def test_begruendung_verstehen(text, note, soll):
-    n, _, _ = gd.deute(text, note)
-    assert {k: n[k] for k in soll} == soll
+def test_begruendung_verstehen(text, soll):
+    assert gd.deute(text)[0] == soll      # nicht Genanntes bleibt unbewertet
 
 
 def test_zu_schnell_fuehrt_zur_ruhigeren_stufe():
@@ -74,8 +80,8 @@ def test_zu_schnell_fuehrt_zur_ruhigeren_stufe():
 def test_neue_bewertung_ersetzt_die_alte():
     g, plan = gd.lade(), {"version": 1, "erfahrung": {"kontext": REEL, "wahl": dict(gd.STANDARD)}}
     gd.bewerte(g, "x", plan, 1, "zu schnell")
-    gd.bewerte(g, "x", plan, 5)
-    assert len(g["belege"]) == 1 and g["belege"][0]["noten"]["tempo"] == 5
+    gd.bewerte(g, "x", plan, 5, "Tempo super")
+    assert len(g["belege"]) == 1 and g["belege"][0]["noten"] == {"tempo": 5} and g["belege"][0]["gesamt"] == 5
 
 
 def test_ganzer_kreislauf(ordner, capsys):
