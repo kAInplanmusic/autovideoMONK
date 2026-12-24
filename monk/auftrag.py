@@ -17,7 +17,7 @@ LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.
         "musik_db": 0, "originalton_db": 0, "sprecher": None, "untertitel": False,
         "aufloesung": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; musik: Name, mehrere mit " + " oder "alle"
         "nur": [], "ohne": [], "fotos": False, "takes": False,       # nur, ohne: Listen von {"art", "wert"}, siehe bibliothek.deute; takes: gleiche Aufnahmen dürfen nebeneinander
-        "fest": [], "unklar": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind
+        "fest": [], "unklar": [], "schon": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind; schon: Hinweise auf das, was monk ohnehin tut
 WO = ("anfang", "mitte", "ende", "ueberall")
 FUELL = set("""mach mache mir bitte ein eine einen einer eines das der die den dem des daraus aus und dann danach mit von vom zum zur für über
 video videos clip clips film musikvideo filmchen lang langes langer länge sekunden sekunde minuten minute sek min kurzes kurz kurzen schönes schön cooles cool
@@ -55,7 +55,7 @@ def _kern(s):
 
 
 _KEIN_TITEL = (r"(?:weg|raus|am|im|in|an|auf|ans|soll\w*|nicht|kein\w*|ohne|brauch\w*|will|möchte|klein\w*|größer\w*|groß\w*|gross\w*|länger|kürzer|später|früher|ander\w*|anders|ändern|zu|weiter|oben|unten|rein|einblenden|"
-                r"einfügen|dazu|lass\w*|bleib\w*|und|oder|aber|sondern|ist|sind|mit|von|für|aus|doch|gefällt|passt|steht|stört|nervt|falsch|wäre|hätte|sieht|finde|fett|weiß|rot|bunt|noch|auch|dafür|gibt|kommt|entfern\w*|lösch\w*|kann|muss|welch\w*|was|wo|wie|doof|blöd|schlecht|hässlich|gut|super|okay|schön|zuerst|dann)")
+                r"einfügen|dazu|lass\w*|bleib\w*|und|oder|aber|sondern|ist|sind|mit|von|für|aus|doch|gefällt|passt|steht|stört|nervt|falsch|wäre|hätte|sieht|finde|fett|weiß|rot|bunt|noch|auch|dafür|gibt|kommt|entfern\w*|lösch\w*|ausblend\w*|ausgeblendet|kann|muss|welch\w*|was|wo|wie|doof|blöd|schlecht|hässlich|gut|super|okay|schön|zuerst|dann)")
 
 
 def beschriftung(t, feld="titel"):
@@ -91,7 +91,7 @@ def schrift_an_stelle(t):
     ort = r"(?:am|zum)\s+(anfang|ende|schluss)"
     m = re.search(rf"\b{ort}\s+soll(?:te)?\s+(?!(?:die|der|das|den|ein|eine|man)\b)([^,;.!?]+?)\s+(?:stehen|geschrieben\s+stehen)\b", t, re.I) \
         or re.search(rf"\b{ort}\s+soll(?:te)?\s+(?:da\s+|dort\s+)?stehen\s*:?\s+([^,;.!?]+)", t, re.I) \
-        or re.search(rf"\b{ort}\s+(?:bitte\s+|noch\s+)?(?!(?:die|der|das|den|dem|ein\w*|kein\w*|bitte|noch|titel|text|schrift|abspann)\b)([^,;.!?]+?)\s+(?:einblenden|eingeblendet|hinschreiben|reinschreiben|anzeigen)\b", t, re.I) \
+        or re.search(rf"\b{ort}\s+(?:bitte\s+|noch\s+)?(?!(?:die|der|das|den|dem|ein\w*|kein\w*|bitte|noch|titel|text|schrift|abspann|(?:schwarz|musik|ton|bild)\s+ein\w+)\b)([^,;.!?]+?)\s+(?:einblenden|eingeblendet|hinschreiben|reinschreiben|anzeigen)\b", t, re.I) \
         or re.search(rf"\bschreib\w*\s+(?:bitte\s+|noch\s+)?{ort}\s+(?:bitte\s+|noch\s+)?([^,;.!?]+)", t, re.I) or re.search(rf"\b{ort}\s+(?:bitte\s+|noch\s+)?schreib\w*\s+(?:bitte\s+|noch\s+)?([^,;.!?]+)", t, re.I)
     if not m:
         return None, None, t
@@ -267,6 +267,37 @@ def _tempowort(s, muster):
     return False
 
 
+_STELLEN = r"(?=\b(?:ganz\s+)?(?:am|zum)\s+(?:anfang|beginn|ende|schluss)\b)"
+
+
+def _schluss(a, t):
+    """'am Ende ausblenden', 'am Ende abrupt': kein Bild. Was monk ohnehin tut, steht in "schon", was es nicht kann, in "unklar"."""
+    if not re.search(rf"{vs._BLENDET}|{vs._AUF}|{vs._HART}|leiser|dunkler|schwarz|dunkel|weiß", t, re.I):
+        return t
+
+    def lies(s):
+        r = vs.schlussblende(s)
+        if r is None:
+            return False
+        if isinstance(r, tuple):
+            a["unklar"].append(s.strip())
+        elif r not in a["schon"]:
+            a["schon"].append(r)
+        return True
+    aus = []
+    for satz in re.split(r"([,.;!?\n]|\b(?:und|aber)\b)", vs.bild_und_ton(t), flags=re.I):
+        if lies(satz):
+            aus.append(" , ")
+            continue
+        teile = [" , " if lies(x) else x for x in re.split(rf"{_STELLEN}|(?=\bdann\b)|(?=\b\d)", satz, flags=re.I)]
+        aus.append("".join(teile))
+    t = "".join(aus)
+    if re.search(vs._BLENDET, t, re.I) and re.search(vs._END, t, re.I):          # "am Ende die Katze ausblenden"
+        a["schon"] = [vs.SCHLUSS]
+        t = re.sub(vs._BLENDET, " ", t, flags=re.I)
+    return t
+
+
 def regeln(text, lieder=()):
     """Satz -> Auftrag ohne Sprachmodell. lieder: vorhandene Musikdateien, damit ihre Namen erkannt werden."""
     a = json.loads(json.dumps(LEER))
@@ -288,6 +319,11 @@ def regeln(text, lieder=()):
     t = re.sub(r"([^,.;!?]+?)\s+(?:(?:soll|sollen|darf|dürfen|möchte ich|will ich|bitte)\s+)?nicht\s+(?:zu\s+sehen|sehen|zeigen|gezeigt|drauf|drin|vorkommen|mit\s+rein|mit\s+drauf|dabei)(?:\s+(?:sein|werden|haben))?\b",
                lambda m: re.sub(r"^(\s*(?:und|aber)\b|)\s*(.*)$", r"\1 , ohne \2 , ", m[1], flags=re.S) if _kern(m[1]) and not _MARKE.search(m[1]) else m[0], t, flags=re.I)
     t = re.sub(r"\b(?:(?:direkt|gleich|sofort)\s+)?mit\s+((?:dem|der|den|einem|einer|meine[mr]|unsere[mr])\s+[^,.;!?]+?)\s+(starten|anfangen|beginnen|losgehen|loslegen|aufhören|enden)\b", lambda m: f" am {'Ende' if m[2].lower() in ('aufhören', 'enden') else 'Anfang'} {m[1]} ", t, flags=re.I)
+    if vs.SCHRIFTWUNSCH.search(t) or vs._FREMDSPRACHE.search(t):
+        def schrift(m):
+            a["unklar"].append(m[0].strip())
+            return " , mit Untertiteln , " if re.search(r"\bmit\b.*untertitel", m[0], re.I) else " , "
+        t = vs.SCHRIFTWUNSCH.sub(schrift, vs._FREMDSPRACHE.sub(schrift, t))
     x, y, t = schrift_an_stelle(t)
     a["titel"], a["abspann"] = a["titel"] or x, a["abspann"] or y
     if not a["abspann"]:
@@ -295,6 +331,13 @@ def regeln(text, lieder=()):
     if not a["titel"]:
         a["titel"], t = beschriftung(t)
     a["titel"], a["abspann"], t = *(x and x.replace("\u2024", ".") for x in (a["titel"], a["abspann"])), t.replace("\u2024", ".")
+    if m := re.search(rf"[^,.;!?\n]*\bjede[nrsm]?\s+(?:{vs._ORD}|\d+\.)\s+(?:szene|bild|clip|einstellung)\b[^,.;!?\n]*", t, re.I):         # das geht erst, wenn es Szenen gibt
+        a["unklar"].append(m[0].strip())
+        t = t[:m.start()] + " , " + t[m.end():]
+    if m := re.search(r"\b(?:titel|überschrift|abspann)\s+(?:bitte\s+)?(?:ausblend\w*|ausgeblendet)\b", t, re.I):
+        a["unklar"].append(m[0].strip())
+        t = t[:m.start()] + " , " + t[m.end():]
+    t = _schluss(a, t)
     if m := re.search(r"\b(?:ganz\s+)?stumm\b|\bton\s+(?:ganz\s+)?aus\b", t, re.I):
         a["unklar"].append(m[0].strip())
         t = t[:m.start()] + " , " + t[m.end():]
@@ -337,12 +380,16 @@ def regeln(text, lieder=()):
         a["unklar"].append("HDR" if re.search("hdr", t, re.I) else "8K")
         t = re.sub(r"\b(?:in\s+)?(?:hdr|8k)\b", " ", t, flags=re.I)
     a["ausgabe"], t = ausgabe(t)
-    if m := re.search(rf"(?:\b(?:mit|und|bitte|{vs._NEG})\s+)*\buntertiteln?\b", t, re.I):
-        if not re.search(rf"\b{vs._NEG}\b", m[0], re.I):
+    if m := re.search(r"\b(?:die\s+)?untertitel\s+(?:sind|ist|stör\w*|schöner|besser|anders|nicht\s+(?!mehr|nötig))\b[^,.;!?\n]*", t, re.I):          # weder an noch aus
+        a["unklar"].append(m[0].strip())
+        t = t[:m.start()] + " , " + t[m.end():]
+    if m := re.search(rf"(?:\b(?:mit|und|bitte|{vs._NEG})\s+)*\buntertiteln?\b(?:\s+(?:bitte\s+|wieder\s+)?(?:weg\w*|raus\w*|aus\w*|abschalten|entfernen|löschen|nicht\s+(?:mehr|nötig)|brauch\w*(?:\s+\w+)?\s+nicht))?(?!\w)", t, re.I):
+        if not re.search(rf"\b(?:{vs._NEG}|weg\w*|raus\w*|aus\w*|abschalten|entfernen|löschen|nicht)\b", m[0], re.I):
             a["untertitel"] = a["originalton"] = True
             a["fest"].append("originalton")
         t = t[:m.start()] + " , " + t[m.end():]
     a["format"], a["aufloesung"], t = format_und_groesse(t)
+    t = _schluss(a, t)          # noch einmal, jetzt ohne Länge und Format dazwischen
     t = re.sub(r"(?<=\w)\s+(?:statt|anstatt|anstelle)\s+[^,.;!?]+", " ", t, flags=re.I)        # "die Hände statt der Flaschen"
     if m := re.search(r"originalton|o-ton|original-ton|mit (?:dem )?ton(?: der videos)?\b", t, re.I):
         nein = vs.verneint(t, m.start()) or re.match(r"\s+(?:weg|raus|aus)\b", t[m.end():], re.I)
@@ -396,7 +443,7 @@ def regeln(text, lieder=()):
             kern = _kern(re.sub(rf"\b(?:{_RASCH}|{_SACHT})(?:e[nrsm]?|er[ens]*)?\s+(?={_TEMPONOMEN}\b)", " ", s, flags=re.I))
             if re.fullmatch(r"(?:gehen|dauern|werden|laufen)", kern, re.I) or vs.zahl(kern) is not None:
                 continue
-            if len(kern) >= 3 and not ef.nur_filterwort(kern):
+            if len(kern) >= 3 and not ef.nur_filterwort(kern) and not re.fullmatch(_NUR_EIGENSCHAFT, kern, re.I):
                 if marke is None and letzte == "mitte" and not re.search(r"\b(?:über|von|zeig\w*|viele?)\b", n):
                     wo = "mitte"        # "dann Hände, Funken": gehört noch zur Aufzählung
                 if wo == "mitte" and folge is None:
@@ -417,6 +464,7 @@ def regeln(text, lieder=()):
     return a
 
 
+_NUR_EIGENSCHAFT = r"kleiner|größer|höher|tiefer|schöner|besser|anders|abrupt\w*|plötzlich\w*|gelb|fett"
 REGIE_TEMPO = {k: v[1].get("tempo") for k, v in ef.REGIE.items()}
 STIL_TEMPO = {k: v[2].get("tempo") for k, v in ef.STIL.items()}
 
@@ -524,7 +572,8 @@ def ergaenze(a, text, lieder=()):
         if a[k] == LEER[k] and r[k] != LEER[k]:
             a[k] = r[k]
     a["originalton"] = a["originalton"] or r["ohne_musik"] or r["untertitel"]
-    a["fest"], a["unklar"] = r["fest"], r["unklar"]
+    a["fest"], a["unklar"], a["schon"] = r["fest"], r["unklar"], r["schon"]
+    a["szenen"] = [s for s in a["szenen"] if s["wo"] != "ende" or not vs.schlussblende("am Ende " + s["suche"])]
     return a
 
 
@@ -537,6 +586,8 @@ def verstehe(text, material=None, musik=None, melde=print):
             melde(f"Sprachmodell nicht nutzbar ({type(f).__name__}), nehme die eingebauten Regeln.")
     if a is None:
         a, wer = regeln(text, musik or []), "eingebaute Regeln"
+    for x in a.pop("schon"):
+        melde(x)
     for x in a["unklar"]:
         melde(f"„{x}“ kann ich so nicht umsetzen, der Rest wird gebaut.")
     return a, wer
