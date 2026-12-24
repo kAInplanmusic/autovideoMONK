@@ -24,7 +24,9 @@ SR = 48000
 
 # Ausgabeziele: Endung, Bildkodierung, Tonkodierung, benötigter Kodierer
 ZIELE = {
-    "standard": ("mp4", ["-c:v", "libx264", "-preset", "medium", "-crf", 18, "-pix_fmt", "yuv420p"], ["-c:a", "aac", "-b:a", "256k"], "libx264"),
+    "standard": ("mp4", ["-c:v", "libx264", "-preset", "medium", "-crf", 14, "-pix_fmt", "yuv420p"], ["-c:a", "aac", "-b:a", "320k"], "libx264"),      # beste Qualität, Größe egal
+    "ausgewogen": ("mp4", ["-c:v", "libx264", "-preset", "medium", "-crf", 18, "-pix_fmt", "yuv420p"], ["-c:a", "aac", "-b:a", "256k"], "libx264"),
+    "schnell": ("mp4", ["-c:v", "libx264", "-preset", "veryfast", "-crf", 20, "-pix_fmt", "yuv420p"], ["-c:a", "aac", "-b:a", "256k"], "libx264"),
     "youtube": ("mp4", ["-c:v", "libx264", "-preset", "slow", "-crf", 15, "-bf", 2, "-pix_fmt", "yuv420p"], ["-c:a", "aac", "-b:a", "384k"], "libx264"),
     "social": ("mp4", ["-c:v", "libx264", "-preset", "medium", "-b:v", "8M", "-maxrate", "10M", "-bufsize", "16M", "-pix_fmt", "yuv420p"], ["-c:a", "aac", "-b:a", "192k"], "libx264"),
     "klein": ("mp4", ["-c:v", "libx264", "-preset", "slow", "-crf", 27, "-pix_fmt", "yuv420p"], ["-c:a", "aac", "-b:a", "128k"], "libx264"),
@@ -33,7 +35,8 @@ ZIELE = {
     "prores": ("mov", ["-c:v", "prores_ks", "-profile:v", 3, "-vendor", "apl0", "-pix_fmt", "yuv422p10le"], ["-c:a", "pcm_s24le"], "prores_ks"),
     "archiv": ("mkv", ["-c:v", "ffv1", "-level", 3, "-g", 1, "-slicecrc", 1, "-pix_fmt", "yuv420p"], ["-c:a", "pcm_s24le"], "ffv1"),
 }
-DECKEL = {"standard": 20, "youtube": 35, "klein": 5}       # höchstens so viele Mbit/s bei Full HD
+DECKEL = {"ausgewogen": 20, "schnell": 25, "klein": 5}       # höchstens so viele Mbit/s bei Full HD
+FEIN = ("standard", "youtube", "prores", "archiv")          # Zwischenbilder fast verlustfrei, sorgfältiger verkleinert
 STIMME = "highpass=f=85,acompressor=threshold=-22dB:ratio=3:attack=8:release=160,equalizer=f=3000:t=q:w=1:g=3,equalizer=f=250:t=q:w=1:g=-2"
 VERSATZ_S = .5      # so weit ragt der Ton bei J- und L-Cut über den Bildschnitt
 
@@ -50,7 +53,7 @@ def _ab(c, ab):
     return ["-noaccurate_seek", "-ss", f"{ab - _anlauf(c, ab):.6f}", "-i", c.pfad], f"setpts=PTS-{c.info.get('start', 0) + ab:.6f}/TB,"
 
 
-def _bildfilter(info, b, h, fps, s, d, marke):
+def _bildfilter(info, b, h, fps, s, d, marke, fein=False):
     """Quelle -> fertiges Szenenbild: Zeit, HDR, Größe, Zuschnitt, Farbangleich, Szenenfilter."""
     vor, nach = ef.zeitfilter(s.get("effekt"), d, fps, info["fps"])
     f = ([vor] if vor else []) + [f"fps={fps}:start_time=0"]
@@ -65,7 +68,7 @@ def _bildfilter(info, b, h, fps, s, d, marke):
               f"boxblur=6:2,scale={b}:{h},eq=brightness=-0.12[{m}h];[{m}v]scale=-2:{h}[{m}o];[{m}h][{m}o]overlay=(W-w)/2:0"]
     else:
         lage = min(1, max(0, float(s.get("ausschnitt", .5))))
-        f += [f"scale={b}:{h}:force_original_aspect_ratio=increase:flags=bicubic", f"crop={b}:{h}:(iw-ow)*{lage}:(ih-oh)/2"]
+        f += [f"scale={b}:{h}:force_original_aspect_ratio=increase:flags={'lanczos+accurate_rnd+full_chroma_int' if fein else 'bicubic'}", f"crop={b}:{h}:(iw-ow)*{lage}:(ih-oh)/2"]
     f += ["setsar=1"]
     if s.get("korrektur"):
         g, *rgb = s["korrektur"]
@@ -75,7 +78,7 @@ def _bildfilter(info, b, h, fps, s, d, marke):
     return ",".join(f) + ",format=yuv420p" + nach
 
 
-def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False):
+def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False):
     fps, s = plan["fps"], plan["plaetze"][i]
     n = s["bis"] - s["von"]
     vor = plan["plaetze"][i - 1] if i else None
@@ -86,6 +89,8 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False):
     c = clips[s["quelle"]]
     teile = [c.name, c.pfad.stat().st_size, c.pfad.stat().st_mtime_ns // 2_000_000_000, n, b, h, fps, schnell, 7, json.dumps(
         [s["ab_s"]] + [s.get(x) for x in ("ausschnitt", "effekt", "korrektur", "filter")])]
+    if fein:
+        teile.append("fein")
     if art:
         cv = clips[vor["quelle"]]
         vor_ab = vor["ab_s"] + (vor["bis"] - vor["von"]) / fps * ef.bedarf(vor.get("effekt"), cv.info["fps"], fps)
@@ -97,20 +102,20 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False):
     tmp = ziel.with_name(f"tmp_{os.getpid()}_{i}_{ziel.name}")
     halt = "tpad=stop_mode=clone:stop_duration=600"       # Quelle zu kurz: letztes Bild hält an, Bildzahl bleibt exakt
     ein, null = _ab(c, s["ab_s"])
-    haupt = f"[0:v:0]{null}{_bildfilter(c.info, b, h, fps, s, n / fps, 'x')},{halt},trim=end_frame={n},setpts=PTS-STARTPTS"
+    haupt = f"[0:v:0]{null}{_bildfilter(c.info, b, h, fps, s, n / fps, 'x', fein)},{halt},trim=end_frame={n},setpts=PTS-STARTPTS"
     if art:
         # Vorgänger läuft k Bilder weiter. Die Blende ersetzt genau die ersten k Bilder, die Szenenlänge ändert sich nie.
         ein2, null = _ab(cv, max(0, min(vor_ab, cv.info["dauer"] - 2 / max(1, cv.info["fps"]))))
         ein += ein2
         gleich = f"settb=1/{fps},fps={fps},format=yuv420p"
         kette = (f"{haupt},split=2[n1][n2];[n1]trim=end_frame={k},setpts=PTS-STARTPTS,{gleich}[neu];[n2]trim=start_frame={k},setpts=PTS-STARTPTS[rest];"
-                 f"[1:v:0]{null}{_bildfilter(cv.info, b, h, fps, vs, k / fps, 'y')},{halt},trim=end_frame={k},setpts=PTS-STARTPTS,{gleich}[alt];"
+                 f"[1:v:0]{null}{_bildfilter(cv.info, b, h, fps, vs, k / fps, 'y', fein)},{halt},trim=end_frame={k},setpts=PTS-STARTPTS,{gleich}[alt];"
                  f"{ef.blende(art, k, fps, b, h, xfades())};[blende]format=yuv420p,setsar=1,{halt},trim=end_frame={k},setpts=PTS-STARTPTS[bl];"
                  f"[bl][rest]concat=n=2:v=1:a=0,{halt}[v]")
     else:
         kette = f"{haupt}[v]"
     ffmpeg("-v", "error", "-copyts", *ein, "-filter_complex", kette, "-map", "[v]", "-an", "-frames:v", n, "-r", fps, "-c:v", "libx264",
-           "-preset", "ultrafast" if schnell else "veryfast", "-crf", 24 if schnell else 15, "-g", fps, "-bf", 0, tmp)
+           "-preset", "ultrafast" if schnell else "veryfast", "-crf", 24 if schnell else 6 if fein else 15, "-g", fps, "-bf", 0, tmp)
     fest(tmp)
     tmp.replace(ziel)
     return ziel
@@ -275,13 +280,13 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
         k = 640 / max(b, h)
         b, h = round(b * k / 2) * 2, round(h * k / 2) * 2
     melde(f"Rendere {len(plan['plaetze'])} Szenen in {b}x{h} ...")
-    nrn = range(len(plan["plaetze"]))
+    nrn, fein = range(len(plan["plaetze"])), ziel_art in FEIN and not vorschau
     lang = [s["bis"] - s["von"] for s in plan["plaetze"]]
-    neu = [i for i in nrn if not _szene(projekt, clips, plan, i, b, h, vorschau, nur_name=True).exists()]
+    neu = [i for i in nrn if not _szene(projekt, clips, plan, i, b, h, vorschau, nur_name=True, fein=fein).exists()]
     rest, fertig = Restzeit(sum(lang[i] for i in neu), melde), set()
     szenen = [None] * len(nrn)
     with ThreadPoolExecutor(max(1, min(3, (os.cpu_count() or 2) // 2))) as pool:
-        auftraege = {pool.submit(_szene, projekt, clips, plan, i, b, h, vorschau): i for i in nrn}
+        auftraege = {pool.submit(_szene, projekt, clips, plan, i, b, h, vorschau, fein=fein): i for i in nrn}
         try:
             for a in as_completed(auftraege):
                 i = auftraege[a]

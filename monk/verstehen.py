@@ -585,6 +585,9 @@ def _klausel(s, e, lieder):
     nrs = _nummern(s)
     if re.match(r"(?:warum|wieso|weshalb|wie (?:lang|viele?|hoch)|ist (?:das|es|der|die)|hat (?:das|es)|sind)\b", k):
         return False
+    if not nrs and (g := auftrag.ausgabe(s)[0]):
+        e["felder"]["ausgabe"] = g
+        return True
     # --- mit Szenennummer
     if nrs:
         if re.search(r"\btausch|\bvertausch", k) and len(nrs) == 2 and not re.search(r"austausch|ersetz|\baus$|gegen etwas|durch", k):

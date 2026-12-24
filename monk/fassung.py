@@ -166,6 +166,9 @@ def _auftrag_aenderungen(alt, neu):
         t.append("mit Originalton" if tb else "ohne Originalton")
     if (a.get("aufloesung") or 1080) != (b.get("aufloesung") or 1080):
         t.append("4K" if b["aufloesung"] == 2160 else "Full HD")
+    if (a.get("ausgabe") or "standard") != (b.get("ausgabe") or "standard"):
+        from .auftrag import AUSGABE
+        t.append("fertiges Video: " + AUSGABE[b.get("ausgabe") or "standard"])
     for k, n in (("titel", "Titel"), ("abspann", "Abspann")):
         if (a.get(k) or None) != (b.get(k) or None):
             t.append(f"{n} „{b[k]}“" if b.get(k) else f"{n} weg")

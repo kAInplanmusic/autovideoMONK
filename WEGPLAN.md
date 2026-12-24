@@ -62,6 +62,7 @@ Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Method
 - [ ] „Warum diese Szene?“
 - [ ] Unverstandene Sätze lokal sammeln und daraus Tests machen
 - [ ] Volle Größe behält die Nummer der Vorschau
+- [x] Wählen, was beim fertigen Video zählt: Qualität, ausgewogen, klein, schnell
 - [ ] Eckdaten der Clips zwischenspeichern (spart Zeit bei hunderten Clips)
 - [ ] Vom Handy schon verlangsamt gespeicherte Clips erkennen
 

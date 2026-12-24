@@ -287,3 +287,15 @@ def test_zurueck_nimmt_den_standard_wieder_auf():
     g.au["stil"] = "vhs"
     g._setze({"stil": None, "tempo": 1, "uebergang": "schnitt"})
     assert g.au["stil"] is None and g.au["tempo"] == 1
+
+
+@pytest.mark.parametrize("satz,ziel", [
+    ("60 Sekunden, beste Qualität", "standard"), ("in höchster Qualität bitte", "standard"), ("Qualität ist mir wichtig", "standard"), ("Dateigröße ist egal", "standard"),
+    ("kleine Datei", "klein"), ("Reel zum Verschicken", "klein"), ("fürs WhatsApp", "klein"), ("für WhatsApp", "klein"), ("die Datei soll kleiner sein", "klein"),
+    ("ausgewogen", "ausgewogen"), ("muss schnell gehen", "schnell"), ("schnell fertig", "schnell"),
+    ("schnelle Schnitte", None), ("kleine Schrauben am Anfang", None), ("eine kleine Werkstatt", None), ("schneller", None), ("nicht zu schnell", None)])
+def test_was_beim_rechnen_zaehlt(satz, ziel):
+    a = auftrag.regeln(satz)
+    assert a["ausgabe"] == ziel
+    if ziel:
+        assert not a["szenen"] and a["tempo"] == 1, a

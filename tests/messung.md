@@ -31,6 +31,21 @@ Zeit ohne Bildmodell, gegen das gründliche Verfahren, gleiche Dateien:
 
 Alle sechs echten Schnitte im 60-s-Film gefunden, höchstens ein Bild daneben. Die 4K-Dateien sind hochgerechnet und mit Rauschen versehen, kein echtes Handymaterial.
 
+## Bildqualität der Ausgabe (24. Dezember 2026)
+
+Fertiges Video gegen eine verlustfreie Fassung desselben Schnitts, 15 s, 1080 × 1920. SSIM 1 und hoher PSNR sind besser.
+
+| Ausgabe | SSIM | PSNR | Größe |
+|---|---|---|---|
+| früher Standard | 0,9944 | 42,8 dB | 21 MB |
+| **beste Qualität (Vorgabe)** | **0,9973** | **45,1 dB** | 33 MB |
+| klein | 0,9889 | 40,1 dB | 5 MB |
+| früher, mit Korn | 0,9482 | 38,2 dB | 272 MB |
+| **beste Qualität, mit Korn** | **0,9787** | **41,4 dB** | 403 MB |
+| ausgewogen, mit Korn | 0,7673 | 33,4 dB | 39 MB |
+
+Korn ist für die Kompression reines Rauschen. Ein Deckel spart dort viel Platz, glättet das Korn aber sichtbar.
+
 ## Genauigkeit (automatische Tests)
 
 - Jedes einzelne Bild stammt aus der geplanten Quelle, gemischte Bildraten 25, 30, 29,97 und 60.

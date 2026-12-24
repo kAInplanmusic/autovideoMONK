@@ -391,7 +391,24 @@ def test_zeitlupe_aus_zu_wenigen_bildern_mischt_zwischenbilder(tmp_path):
     assert len(h) == 150 and (h[95] - h[100]) / skala == pytest.approx(1.9, abs=.12) and abs(h[0] - h[100]) / skala < .08
 
 
-def test_korn_blaeht_die_datei_nicht_auf(ordner):
+def test_ausgabe_nach_wunsch(ordner, monkeypatch):
+    """Vorgabe ist beste Qualität. Wer eine kleine Datei will, bekommt sie, auch bei viel Korn."""
     cli.main(["mach", str(ordner), "6 Sekunden, 16:9", "--stil", "camcorder", "--filter", "korn:1", "--ohne-bildmodell"])
-    v = max((ordner / "autovideomonk" / "fertig").glob("*.mp4"), key=lambda f: f.stat().st_mtime)
-    assert v.stat().st_size * 8 / 6 / 1e6 < 27, v.stat().st_size
+    def rechne(*a):
+        cli.main(["render", str(ordner), *a])
+        v = max((ordner / "autovideomonk" / "fertig").glob("*.mp4"), key=lambda f: f.stat().st_mtime)
+        return v.stat().st_size * 8 / 6 / 1e6
+    beste, mittel = rechne(), rechne("--ziel", "ausgewogen")
+    monkeypatch.setenv("MONK_AUSGABE", "klein")         # persönliche Vorgabe
+    klein = rechne()
+    assert klein < 8 < mittel < 27 < beste
+    assert rechne("--ziel", "qualitaet") == pytest.approx(beste, rel=.01)       # Schalter geht vor
+
+
+def test_ausgabe_vergisst_sich_nicht_nach_der_vorschau(ordner, capsys):
+    cli.main(["mach", str(ordner), "6 Sekunden", "--vorschau", "--ohne-bildmodell"])
+    cli.main(["aendere", str(ordner), "kleine Datei bitte", "--vorschau", "--ohne-bildmodell"])
+    assert "Kleine Datei" in capsys.readouterr().out
+    assert Projekt(ordner).plan_laden()["version"] == 1        # dafür wird keine neue Vorschau gerechnet
+    cli.main(["render", str(ordner)])
+    assert list((ordner / "autovideomonk" / "fertig").glob("*_klein.mp4"))

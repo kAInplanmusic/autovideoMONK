@@ -101,6 +101,17 @@ monk katalog                                    # alle Begriffe, z. B. "monk kat
 
 **Film und Kamera:** `--stil portraetfilm`, `diafilm`, `kinofilm_tag`, `kinofilm_kunstlicht`, `koernig_sw`, `digicam`, `camcorder`, `film16mm`, `sofortbild`. Das sind Annäherungen aus eigenen Farbkurven, keine Nachbauten bestimmter Marken.
 
+**Was zählt beim fertigen Video?** Vorgabe ist beste Qualität. Am Ende des Gesprächs fragt monk, was dir diesmal wichtig ist, oder du sagst es vorher: „beste Qualität“, „ausgewogen“, „kleine Datei“, „zum Verschicken“, „muss schnell gehen“.
+
+| Wahl | Schalter | 15 s Full HD | mit starkem Korn |
+|---|---|---|---|
+| Beste Qualität | `--ziel qualitaet` | 33 MB | 403 MB |
+| Ausgewogen | `--ziel ausgewogen` | 16 MB | 39 MB |
+| Kleine Datei | `--ziel klein` | 5 MB | 6 MB |
+| Schnell fertig | `--ziel schnell` | 12 MB | 49 MB |
+
+Deine eigene Vorgabe setzt du mit `MONK_AUSGABE=ausgewogen` in `~/.config/autovideomonk/einstellungen.env`. Weitere Ziele: `youtube`, `social`, `h265`, `av1`, `prores`, `archiv`.
+
 **4K:** `--aufloesung 4k`, auch nach der Vorschau mit `monk render ORDNER --aufloesung 4k`. Lohnt nur mit 4K-Material und dauert deutlich länger.
 
 **Musik:** `--musik "A + B"` oder `--musik alle` für mehrere Songs, `--ohne-musik` für reinen Originalton.

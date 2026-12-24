@@ -151,7 +151,17 @@ def _gestaltung(au, a):
         au["farbangleich"] = True
 
 
-def _fertig(p, clips, plan, vorschau, ziel="standard", nummern=True):
+def _ausgabe(plan, ziel):
+    """Schalter vor Wunsch im Auftrag vor persönlicher Vorgabe (MONK_AUSGABE) vor bester Qualität"""
+    from .rendern import ZIELE
+    z = ziel or plan["auftrag"].get("ausgabe") or os.environ.get("MONK_AUSGABE") or "standard"
+    z = {"qualitaet": "standard", "qualität": "standard"}.get(z.lower(), z.lower())
+    if z not in ZIELE:
+        raise MonkFehler(f"Ausgabe \"{z}\" kenne ich nicht. Vorhanden: qualitaet, {', '.join(ZIELE)}")
+    return z
+
+
+def _fertig(p, clips, plan, vorschau, ziel=None, nummern=True):
     from . import pruefen, rendern, timeline
     from .effekte import filterkette
     from .plan import pruefe, setze_aufloesung
@@ -162,6 +172,7 @@ def _fertig(p, clips, plan, vorschau, ziel="standard", nummern=True):
     filterkette(plan["auftrag"].get("filter", []))
     m = _musikdaten(p, plan)
     pfad = p.plan_speichern(plan)
+    ziel = _ausgabe(plan, ziel)
     video = rendern.rendere(p, clips, plan, vorschau, melde, ziel, nummern)
     melde("Prüfe das Ergebnis ...")
     b = pruefen.pruefe_video(p, plan, video, m)
@@ -170,6 +181,9 @@ def _fertig(p, clips, plan, vorschau, ziel="standard", nummern=True):
         print(f"  {'ok    ' if x['ok'] else 'FEHLER'} {x['was']}: {x['wert']}")
     for h in plan.setdefault("hinweise", []) + b["hinweise"]:
         print(f"  Hinweis: {h}")
+    if not vorschau:
+        mb = video.stat().st_size / 1e6
+        print(f"  Dateigröße: {mb:.0f} MB" + (". Mit \"kleine Datei\" oder \"ausgewogen\" wird sie kleiner." if ziel == "standard" and mb > 100 else ""))
     print(f"\nVideo:       {video}\nKontaktbogen: {b['bogen']}\nPlan:        {pfad}\nTimeline:    {exporte[0]}")
     p.pfad("berichte", f"bericht_v{plan['version']:03}.json").write_text(
         json.dumps({"video": str(video), **b, "plan_hinweise": plan["hinweise"]}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -544,12 +558,15 @@ def aendere(a):
     nur = {k for k, v in e.items() if k not in ("offen", "rat", "klar", "felder") and v not in (None, [], {}, False)} | {k for k in felder if felder[k] != alt["auftrag"].get(k)}
     for n in e["behalten"]:
         platz(n)["fest"] = True
-    if nur and nur <= {"behalten", "aufloesung"} and a.vorschau and not look and not a.neu or nur == {"behalten"}:
+    if nur and nur <= {"behalten", "aufloesung", "ausgabe"} and a.vorschau and not look and not a.neu or nur == {"behalten"}:
         schreibe_json(p.eigen / "plaene" / f"plan_v{plan['version']:03}.json", plan)
         if e["behalten"]:
             print(f"{vs.nenne(e['behalten'])} bleibt so." if len(e["behalten"]) == 1 else f"{vs.nenne(e['behalten'])} bleiben so.")
         if "aufloesung" in nur:
             print(f"Das fertige Video wird {'4K' if au['aufloesung'] == 2160 else 'Full HD'}, die Vorschau bleibt klein.")
+        if "ausgabe" in nur:
+            from .auftrag import AUSGABE
+            print(f"Beim fertigen Video zählt: {AUSGABE[au['ausgabe']]}. Die Vorschau bleibt, wie sie ist.")
         return 0
     augen = _augen_von(a)
     clips, _ = material.einlesen(p, augen, melde)
@@ -927,7 +944,7 @@ def parser():
     x = neu("render", render, "Plan (auch von Hand bearbeitet) rendern")
     x.add_argument("ordner")
     x.add_argument("--plan", help="Pfad zu einer Plandatei")
-    x.add_argument("--ziel", default="standard", help="standard, youtube, social, klein, h265, av1, prores, archiv")
+    x.add_argument("--ziel", help="qualitaet (Vorgabe), ausgewogen, klein, schnell, youtube, social, h265, av1, prores, archiv")
     x.add_argument("--version", type=int)
     x.add_argument("--vorschau", action="store_true")
     x.add_argument("--aufloesung", type=_hoehe, metavar="4k|1080", help="Größe ändern, z. B. nach der Vorschau in 4K rechnen")

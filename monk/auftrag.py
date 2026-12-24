@@ -15,7 +15,7 @@ LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.
         "originalton": False, "uebergang": "schnitt", "chronologisch": False, "musik": None,
         "stil": None, "filter": [], "effekte": [], "schnittart": None, "tonschnitt": None, "farbangleich": False, "stimme_klar": False,
         "balken": None, "wackeln_ok": False, "ein_take": False, "hook": False, "stille": False, "regie": None,
-        "aufloesung": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; musik: Name, mehrere mit " + " oder "alle"
+        "aufloesung": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; musik: Name, mehrere mit " + " oder "alle"
         "fest": [], "unklar": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind
 WO = ("anfang", "mitte", "ende", "ueberall")
 FUELL = set("""mach mache mir bitte ein eine einen einer eines das der die den dem des daraus aus und dann danach mit von vom zum zur für über
@@ -107,6 +107,25 @@ def format_und_groesse(t):
     for a, b in sorted(set(weg), reverse=True):
         t = t[:a] + " " + t[b:]
     return fmt, groesse, re.sub(rf"\b{vs._NEG}(?=\s*(?:[,.;!?]|$|\blieber\b|\bsondern\b))", " ", t, flags=re.I) if nein else t
+
+
+# Was beim Rechnen in voller Größe zählt. Ohne Angabe: beste Qualität.
+AUSGABE = {"standard": "Beste Qualität", "ausgewogen": "Ausgewogen", "klein": "Kleine Datei", "schnell": "Schnell fertig"}
+_AUSGABE = (
+    ("klein", r"(?:(?:als|eine?|mit)\s+)?\bklein(?:e|ere|er|en)?\s+datei(?:en|größe)?\b|\bdatei(?:größe)?\s+(?:soll\s+|muss\s+|bitte\s+)?(?:möglichst\s+)?klein(?:er)?(?:\s+(?:sein|werden|bleiben))?\b"
+              r"|\b(?:zum|fürs)\s+verschicken\b|\b(?:fürs?|per|über)\s+(?:whats ?app|e-?mail|mail|telegram|signal)\b|\bwenig(?:er)?\s+speicher(?:platz)?\b"),
+    ("standard", r"(?:\b(?:in|mit)\s+)?(?:\bder\s+)?\b(?:beste|höchste|maximale|volle|top|hohe|gute)[rn]?\s+(?:bild)?qualität\b|\bqualität\s+(?:ist\s+)?(?:(?:mir|am)\s+)*(?:wichtig(?:er|sten)?|zuerst|vor größe)\b"
+                 r"|\bdateigröße\s+(?:ist\s+)?(?:mir\s+)?egal\b"),
+    ("ausgewogen", r"\bausgewogen(?:e[rn]?)?(?:\s+(?:qualität|größe))?\b"),
+    ("schnell", r"\b(?:muss|soll)\s+schnell\s+(?:gehen|fertig\s+(?:sein|werden))\b|\bschnell(?:er)?\s+(?:fertig|rechnen|gerechnet|rendern)\b|\b(?:rechne|render)\w*\s+schnell(?:er)?\b"))
+
+
+def ausgabe(t):
+    """(Ziel oder None, Rest des Satzes)"""
+    for ziel, muster in _AUSGABE:
+        if (m := re.search(muster, t, re.I)) and not vs.verneint(t, m.start()):
+            return ziel, t[:m.start()] + " , " + t[m.end():]
+    return None, t
 
 
 def _gestaltung(a, t):
@@ -268,6 +287,7 @@ def regeln(text, lieder=()):
     if re.search(r"\bhdr\b|\b8k\b", t, re.I):
         a["unklar"].append("HDR" if re.search("hdr", t, re.I) else "8K")
         t = re.sub(r"\b(?:in\s+)?(?:hdr|8k)\b", " ", t, flags=re.I)
+    a["ausgabe"], t = ausgabe(t)
     a["format"], a["aufloesung"], t = format_und_groesse(t)
     t = re.sub(r"(?<=\w)\s+(?:statt|anstatt|anstelle)\s+[^,.;!?]+", " ", t, flags=re.I)        # "die Hände statt der Flaschen"
     if m := re.search(r"originalton|o-ton|original-ton|mit (?:dem )?ton(?: der videos)?\b", t, re.I):
@@ -386,6 +406,7 @@ def pruefe(d):
     if isinstance(d.get("musik"), list):
         a["musik"] = " + ".join(_texte(d["musik"])) or None
     a["aufloesung"] = {2160: 2160, 1080: 1080, "2160": 2160, "1080": 1080, "4k": 2160}.get(d["aufloesung"].lower() if isinstance(d.get("aufloesung"), str) else d["aufloesung"] if isinstance(d.get("aufloesung"), int) else None)
+    a["ausgabe"] = name(d.get("ausgabe"), AUSGABE) and d["ausgabe"] or None
     a["originalton"], a["chronologisch"], a["ohne_musik"] = d.get("originalton") is True, d.get("chronologisch") is True, d.get("ohne_musik") is True
     if name(d.get("uebergang"), ef.UEBERGANG):
         a["uebergang"] = d["uebergang"]
@@ -437,7 +458,7 @@ def frage_llm(text, material, musik):
         {"role": "user", "content": f"Material: {json.dumps(material, ensure_ascii=False)[:6000]}\nMusik: {musik}\nAuftrag: {text}"}]))
 
 
-HANDFEST = ("dauer_s", "format", "aufloesung", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden")
+HANDFEST = ("dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden")
 
 
 def ergaenze(a, text, lieder=()):

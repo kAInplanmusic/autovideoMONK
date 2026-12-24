@@ -28,7 +28,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 4. **Prüfen:** Lies die Ausgabe. Jede Zeile mit `FEHLER` oder `Hinweis` ist wichtig. Sieh dir den Kontaktbogen `boegen/schnitt_vNNN.jpg` an, wenn du Bilder lesen kannst: Passt jede Szene zum Wunsch, gibt es Dopplungen?
 5. **Nachbessern:** `monk aendere ORDNER --weg 7 --tausche 3 "Drehbank" --vorschau`
    Tempo getrennt ändern (`--tempo 1.3`), weil sich dabei die Szenennummern verschieben. Höchstens drei Runden selbst nachbessern, dann den Menschen fragen.
-6. **Fertig rendern:** `monk render ORDNER` erzeugt die letzte Fassung in voller Auflösung.
+6. **Fertig rendern:** `monk render ORDNER` erzeugt die letzte Fassung in voller Auflösung und bester Qualität. Vorher kurz fragen, was zählt: `--ziel qualitaet` (Vorgabe), `ausgewogen`, `klein` oder `schnell`.
 7. **Melden:** Pfad zum Video, was gut passt und welche Wünsche laut Hinweis nicht im Material gefunden wurden.
 
 ## Gestaltung
