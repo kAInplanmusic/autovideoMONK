@@ -560,8 +560,8 @@ def aendere(a):
             raise MonkFehler("Kürzer als 2 Sekunden geht nicht. Sag zum Beispiel: 10 Sekunden lang.")
         felder["dauer_s"] = float(neu)
     if e["pegel"]:
-        k, db = e["pegel"]
-        felder[k] = max(-24, min(12, au[k] + db))
+        for k, db in zip(e["pegel"][::2], e["pegel"][1::2]):
+            felder[k] = max(-24, min(12, felder.get(k, au[k]) + db))
     if getattr(a, "sprecher", None):
         felder["sprecher"] = None if a.sprecher.lower() == "aus" else _sprecher(p, a.sprecher)
     if felder.get("musik"):

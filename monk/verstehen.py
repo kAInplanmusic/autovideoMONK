@@ -58,6 +58,14 @@ ORDNUNG = {"erst": 1, "zweit": 2, "dritt": 3, "viert": 4, "fünft": 5, "sechst":
 _ORD = r"(?:" + "|".join(sorted(ORDNUNG, key=len, reverse=True)) + r")e[nrsm]?"
 
 
+def ordnungspunkte(t):
+    """Der Punkt in "Omas 80. Geburtstag" beendet keinen Satz. Er wird ersetzt und nach dem Zerlegen zurückgetauscht."""
+    if not re.search(r"\b(?:titel|abspann|überschrift|schriftzug|schreib\w*|heißen|nenn\w*|stehen)\b", t, re.I):
+        return t
+    neu = r"am|im|in|zum|zu|dann|danach|und|bitte|die|der|das|den|mit|ohne|nur|musik|szene|titel|abspann|hochkant|quer\w*|mach\w*|nimm|kein\w*|auch|alles|wir|ich|es|schnell\w*|ruhig\w*|kürzer|länger|als|erst|zuerst"
+    return re.sub(rf"\b(\d{{1,3}})\.(?=\s+(?!(?:{neu})\b)[^\W\d_])", "\\1\u2024", t, flags=re.I)
+
+
 def ordnungszahl(wort):
     """'dritte' -> 3, '4.' -> 4, 'letzte' -> -1"""
     m = re.fullmatch(r"(\d+)\.", wort.strip()) or re.fullmatch(r"(.+?)e[nrsm]?", wort.strip().lower())
@@ -100,7 +108,7 @@ def glatt(text):
             if nah and nah[0][0] == k[0] and not (k.startswith(nah[0]) or nah[0].startswith(k)):
                 return nah[0]
         return w
-    text = re.sub(r"[^\W\d_]+", wort, text)
+    text = re.sub(r"[^\W\d_]+", wort, re.sub(r"(?<=[\s,])dan(?= )", "dann", text))
     return re.sub(r"\btik tok\b|\btick tock\b", "tiktok", re.sub(r"\bschwarz[ -]wei(?:ß|ss|s)\b", "schwarzweiß", text, flags=re.I), flags=re.I)
 
 
@@ -331,7 +339,7 @@ def dauer(text):
         elif m := re.search(r"\b(?:in\s+)?(?:die|den)\s+(erst|letzt)en\s+$", satz_v, re.I):
             stelle = m[0].strip() + " " + t[a:b].strip()
             weg.append((len(vor) - len(satz_v) + m.start(), b, " am Anfang " if m[1].lower() == "erst" else " am Ende "))
-        elif m := re.match(r"\s*(?:zu\s+)?(kürzer|weniger|kürzen|länger|mehr|dazu|dran|lang|kurz)\b", satz_n, re.I) if not re.match(r"\s*lang\b", satz_n, re.I) else None:
+        elif m := re.match(r"\s*(?:zu\s+)?(kürzer|weniger|kürzen|länger|mehr|dazu|dran|lang|kurz)\b", satz_n, re.I) if not re.match(r"\s*lang\b", satz_n, re.I) and not re.search(r"\bauf\s+(?:\w+\s+)?$", satz_v, re.I) else None:
             rel = s * (-1 if m[1].lower() in ("kürzer", "weniger", "kürzen", "lang") else 1)
             weg.append((a, b + m.end(), " "))
         elif re.search(r"\bum\s+(?:\w+\s+)?$", satz_v, re.I) and (m := re.search(r"\b(kürz\w*|verkürz\w*|läng\w*|verläng\w*)\b", satz_n + " " + satz_v, re.I)):
@@ -343,7 +351,8 @@ def dauer(text):
         else:
             ges = re.search(r"\b(?:insgesamt|gesamt\w*|zusammen|total|ganze[ns]?|alles)\b", satz_v + " " + satz_n, re.I)
             (gesamt if ges else normal).append((a, b, s))
-            weg.append((a, b, " , "))
+            grenze = re.search(r"\b(?:nicht\s+(?:länger|mehr|kürzer)\s+als|maximal|höchstens|mindestens|unter|knapp|rund|bis\s+zu)\s+$", satz_v, re.I)
+            weg.append((a - len(satz_v) + grenze.start() if grenze else a, b, " , "))
     wert = None
     if gesamt:
         wert = gesamt[-1][2]
@@ -401,6 +410,29 @@ def lied(name, lieder):
         if genau:
             return genau[:1]
     return [f for f in lieder if n and re.search(rf"\b{re.escape(n)}\b", _norm(ohne(f)))] or [f for f in lieder if len(n) >= 4 and n in _norm(ohne(f))]
+
+
+_PEGEL = re.compile(r"(?:\b(?:die|den|das|der|mit|und|aber|mach\w*|kann|kannst|könnte\w*|man|du|bitte)\s+)*(?:"
+                    r"\b(?P<was>originalton|o-ton|(?:hintergrund)?musik|lied|song|stimmen?|sprache|geräusche|ton der (?:videos|clips|aufnahmen))\s+"
+                    r"(?P<bei>(?:(?:bitte|etwas|ein|bisschen|ganz|viel|deutlich|wesentlich|leicht|eher|doch|noch|mal|wieder|soll\w*|kann|darf|muss|ist|war|mir|finde|ich|einfach|insgesamt)\s+)*)"
+                    r"(?P<wie>nicht\s+(?:ganz\s+)?(?:so|zu)\s+(?:laut|leise)|zu\s+(?:laut|leise)|leiser|lauter|leise)\b(?:\s+(?:machen|sein|stellen|drehen|als\s+sonst))*"
+                    r"|\b(?P<adj>keine?\s+(?:so\s+|zu\s+)?laute|(?:etwas\s+|ganz\s+|viel\s+|deutlich\s+|eher\s+)?(?:leise[rnm]?|leisere[rnm]?|lautere[rnm]?))\s+(?:hintergrund)?musik\b)", re.I)
+
+
+def pegel(text):
+    """Alle Lautstärkewünsche: (("musik_db", -6, "originalton_db", 3), Rest)"""
+    if re.match(r"\W*(?:kann|könn)", text, re.I):      # "kann man die Musik nicht etwas leiser machen" ist eine Bitte
+        text = re.sub(r"\bnicht\s+(?!(?:ganz\s+)?(?:so|zu)\b)", "", text, flags=re.I)
+    aus = []
+
+    def nimm(m):
+        wie, bei = (m["wie"] or m["adj"]).lower(), (m["bei"] or m["adj"] or "").lower()
+        hoch = bool(re.search(r"lauter|zu leise|so leise", wie))
+        aus.extend(("musik_db" if m["adj"] or re.search(r"musik|lied|song", m["was"], re.I) else "originalton_db",
+                    (1 if hoch else -1) * (3 if re.search(r"bisschen|etwas|leicht|eher", bei) else 10 if re.search(r"viel|deutlich|ganz|wesentlich", bei) else 6)))
+        return " , "
+    rest = _PEGEL.sub(nimm, text)
+    return tuple(aus), rest
 
 
 def musik(text, lieder=()):
@@ -591,15 +623,26 @@ def _klausel(s, e, lieder):
     # --- welches Material überhaupt vorkommen darf
     if not nrs:
         from . import bibliothek as bib
-        if re.search(r"\bauswahl\s+(?:weg|aufheben|raus|zurücksetzen)|\bwieder\s+(?:alles|das ganze|das gesamte)(?:\s+material)?$|\balles\s+material\b|\balle\s+clips\s+(?:nehmen|benutzen|verwenden|erlauben)", k):
+        if re.search(r"\bwieder\b.*\bwie\s+(?:\w+\s+)?(?:anfang|vorher|davor|zuerst|zuvor|vorhin)\b|\bwie\s+(?:am\s+anfang|vorher|vorhin|zuvor)\b.*\bwar", k):
+            return "Für eine frühere Fassung sag „zurück“, sobald ich frage, was anders werden soll.", *NEUTRAL
+        if re.search(r"\bauswahl\s+(?:weg|aufheben|raus|zurücksetzen)|\bwieder\s+(?:alles|alle|das ganze|das gesamte)(?:\s+(?:material|clips|videos|aufnahmen|tage|szenen))?(?:\s+(?:nehmen|benutzen|verwenden|erlauben))?$|\balles\s+material\b|\balle\s+clips\s+(?:nehmen|benutzen|verwenden|erlauben)", k):
             e["felder"].update(nur=[], ohne=[])
             return True
-        if m := re.fullmatch(r"(?:(?:bitte|auch|noch|mit|die|den|meine[nm]?|nimm|bau|wieder)\s+)*(?:fotos|bilder vom handy)(?:\s+(?:auch|mit|dazu|rein|ein|einbauen|nehmen|verwenden|bitte))*|((?:bitte\s+)?(?:ohne|keine)\s+(?:die\s+)?fotos(?:\s+mehr)?|(?:die\s+)?fotos\s+(?:raus|weg))", k):
-            e["felder"]["fotos"] = not m[1]
+        if (m := re.search(r"\bnicht\s+(?:mehr\s+)?(?:bloß\s+)?nur\s+(.+)", s, re.I)) and (f := bib.deute(m[1], streng=True))[0] and not f[1]:
+            e["felder"]["nur"] = []
+            return True
+        if re.fullmatch(r"(?:(?:bitte|auch|noch|mit|die|den|meine[nm]?|nimm|bau|wieder)\s+)*(?:fotos|bilder vom handy)(?:\s+(?:auch|mit|dazu|rein|ein|einbauen|nehmen|verwenden|bitte))*", k):
+            e["felder"]["fotos"] = True
+            return True
+        art, rest = bib.fotowunsch(s)
+        if art is not None and not _fremd(rest, r"dafür|wieder|nehmen"):
+            e["felder"].update({"fotos": bool(art)}, **({"nur": [{"art": "eigenschaft", "wert": "foto"}]} if art == "nur" else {}))
             return True
         nur, ohne, rest = bib.wuensche(re.sub(r"\b(nur|keine?[nrsm]?)\s+(?:noch\s+)?", r"\1 ", re.sub(r"\s+(?:mehr|bitte|nehmen|benutzen|verwenden)\s*$", "", s, flags=re.I), flags=re.I))
-        if (nur or ohne) and not re.sub(r"\b(?:bitte|und|jetzt|lieber|nimm|zeig)\b|[\s,.]", "", rest, flags=re.I):
+        if (nur or ohne) and not re.sub(rf"\b(?:{_NEBENBEI})\b|[\s,.]", "", rest, flags=re.I):
             e["felder"].update({x: y for x, y in (("nur", nur), ("ohne", ohne)) if y})
+            if any(x == {"art": "eigenschaft", "wert": "foto"} for x in nur):
+                e["felder"]["fotos"] = True
             return True
     # --- mit Szenennummer
     if nrs:
@@ -679,9 +722,9 @@ def _klausel(s, e, lieder):
         e["neu"] = True
         return True
     # --- Titel und Abspann
-    x, y, _ = auftrag.schrift_an_stelle(s)
+    x, y, _ = auftrag.schrift_an_stelle(ordnungspunkte(s))
     if x or y:
-        e["titel"], e["abspann"] = x or e["titel"], y or e["abspann"]
+        e["titel"], e["abspann"] = (z and z.replace("\u2024", ".") for z in (x or e["titel"], y or e["abspann"]))
         return True
     if re.search(r"\b(?:titel|überschrift|schriftzug|schrift|abspann)\b", k) and not re.search(r"untertitel", k):
         feld = "abspann" if "abspann" in k else "titel"
@@ -690,9 +733,9 @@ def _klausel(s, e, lieder):
                 return False
             e[feld] = ""
             return True
-        x, _ = auftrag.beschriftung(s, feld)
+        x, _ = auftrag.beschriftung(ordnungspunkte(s), feld)
         if x:
-            e[feld] = x
+            e[feld] = x.replace("\u2024", ".")
             return True
         return False
     if m := re.search(r"\b(?:nenn\w*\s+(?:es|das|das video)|(?:es|das video|der film)\s+soll)\s+(.+?)(?:\s+heißen)?$", s.strip(), re.I):
@@ -705,12 +748,15 @@ def _klausel(s, e, lieder):
         if e["felder"]["untertitel"]:
             e["felder"]["originalton"] = True
         return True
-    if m := re.search(r"\b(?:leiser|lauter)\b|zu (?:laut|leise)\b", k):
+    db, rest = pegel(s)
+    if db:
+        e["pegel"] = db
+        return _auch(rest, e, lieder)
+    if m := re.search(r"\b(?:leiser|lauter)\b|(?:zu|so) (?:laut|leise)\b", k):
         was = "originalton_db" if re.search(r"\b(?:originalton|o-ton|sprache|stimmen?|ton der|geräusche)\b", k) else "musik_db" if re.search(r"\bmusik|\blied|\bsong", k) else None
-        if was is None or re.search(r"\bnicht\b(?! so)", k):
+        if was is None or re.search(r"\bnicht\b", k):
             return False
-        hoch = m[0] in ("lauter", "zu leise")
-        e["pegel"] = (was, (1 if hoch else -1) * (3 if re.search(r"bisschen|etwas|leicht", k) else 10 if re.search(r"viel|deutlich|ganz", k) else 6))
+        e["pegel"] = (was, (1 if m[0] in ("lauter", "zu leise", "so leise") else -1) * (3 if re.search(r"bisschen|etwas|leicht", k) else 10 if re.search(r"viel|deutlich|ganz", k) else 6))
         return True
     if re.search(r"\blautstärke\b", k):
         return False
@@ -754,13 +800,13 @@ def _klausel(s, e, lieder):
     if kurz or lang:
         return False
     # --- Format und Auflösung
-    f, h, _ = auftrag.format_und_groesse(s)
+    f, h, rest = auftrag.format_und_groesse(s)
     if f:
         e["felder"]["format"] = f
     if h:
         e["felder"]["aufloesung"] = h
     if f or h:
-        return True
+        return _auch(rest, e, lieder)
     # --- Farben: weniger, wieder weg, nicht so ...
     if g := _gegenteil(k):
         e["filter"].append((None, g, .2 if "nicht zu" in k else .3 if re.search(r"bisschen|etwas|leicht", k) else .4))
@@ -826,6 +872,21 @@ def _klausel(s, e, lieder):
     return False
 
 
+_NEBENBEI = r"bitte|und|jetzt|lieber|nimm|nehmen?|zeig\w*|mach\w*|das|es|doch|mal|auch|video|nochmal|verwende\w*|benutze?n?"
+
+
+def _auch(rest, e, lieder):
+    """Ein Teilsatz ohne Komma kann zwei Wünsche enthalten: "hochkant Musik leiser". Der zweite darf nicht still verschwinden."""
+    import copy
+    if _fremd(rest, r"zurück|drehen|besser"):
+        neu = copy.deepcopy({**LEER, "felder": {}, "klar": e["klar"]})
+        if _klausel(rest.strip(" ,"), neu, lieder) is True and all(k in ("felder", "pegel", "laenge", "titel", "abspann", "klar") for k, v in neu.items() if v not in (None, [], {}, False)):
+            e["felder"] = {**neu["felder"], **e["felder"]}
+            e["pegel"] = (e["pegel"] or ()) + (neu["pegel"] or ()) or None
+            e.update({k: neu[k] for k in ("laenge", "titel", "abspann") if neu[k] is not None})
+    return True
+
+
 def _fremd(s, erlaubt):
     """Bleibt nach den erlaubten Wörtern ein eigenes Motiv übrig?"""
     from . import auftrag
@@ -879,9 +940,13 @@ def aenderung(text, lieder=()):
     def halte(m):
         halter.append(m[0])
         return f"\x01{len(halter) - 1}\x01"
-    t = re.sub(auftrag.WOERTLICH, halte, text)
-    t = _trenne(_szenen_einheitlich(re.sub(r"(?i)\bstadt(?= szene)", "statt", glatt(t))))
-    zurueck = lambda s: re.sub(r"\x01(\d+)\x01", lambda m: halter[int(m[1])], s)
+    t = re.sub(r"(?i)\bstadt(?= szene)", "statt", glatt(re.sub(auftrag.WOERTLICH, halte, auftrag.woertlich(text))))
+    if not re.search(r"\b(?:titel|abspann|überschrift|schriftzug|schreib\w*|heißen|nenn\w*|szenen?)\b", t, re.I):
+        from . import bibliothek as bib         # "nur vom 19. Dezember", "nur Samstag und Sonntag" bleiben am Stück
+        t = bib.wuensche(t, ersatz=lambda x: halte([x]))[2]
+        t = ", ".join(x for x in t.split(",") if not re.fullmatch(rf"(?:\W|\b(?:{_NEBENBEI})\b)*", x, re.I)) if "\x01" in t else t
+    t = ordnungspunkte(_trenne(_szenen_einheitlich(t)))
+    zurueck = lambda s: re.sub(r"\x01(\d+)\x01", lambda m: halter[int(m[1])], s).replace("\u2024", ".")
     # "und" und Komma trennen nur vorläufig: Gehört das Stück zum Motiv davor, wird es wieder angehängt
     stuecke = re.split(r"(\s*(?:[;!?\n]|,(?!\d)|\.(?!\d)|\b(?:aber|sondern|außerdem|dann|dazu noch)\b)\s*|\s+und\s+)", t, flags=re.I)
     for i in range(0, len(stuecke), 2):
@@ -911,6 +976,8 @@ def aenderung(text, lieder=()):
                     e[f] = e[f] + v
                 elif isinstance(v, dict):
                     e[f] = {**e[f], **v}
+                elif f == "pegel" and v and e[f]:
+                    e[f] = e[f] + v
                 elif v is not None and v is not False:
                     e[f] = v
             e["klar"].append(s)

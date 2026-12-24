@@ -69,7 +69,7 @@ FILTER = {
     "farbverlaufen": (["farbbluten", "farben verlaufen"], lambda v: f"gblur=sigma={_k(v, 1, 8)}:planes=6,gblur=sigma={_k(v, .2, 1.6)}:planes=1,chromashift=cbh={round(_k(v, 1, 6))}:crh={round(_k(v, 1, 4))}"),
     # Bausteine für Stile
     "kino": (["teal and orange", "teal & orange", "kinofarben"], lambda v: f"colorbalance=rs={_k(v, 0, -.22)}:bs={_k(v, 0, .2)}:rh={_k(v, 0, .2)}:bh={_k(v, 0, -.2)}"),
-    "warm": (["wärmer", "warme farben"], lambda v: f"colorbalance=rm={_k(v, 0, .17)}:gm={_k(v, 0, .03)}:bm={_k(v, 0, -.2)}"),
+    "warm": (["warm", "wärmer", "warme farben"], lambda v: f"colorbalance=rm={_k(v, 0, .17)}:gm={_k(v, 0, .03)}:bm={_k(v, 0, -.2)}"),
     "kuehl": (["kühler", "kalte farben", "kühle farben"], lambda v: f"colorbalance=rm={_k(v, 0, -.17)}:bm={_k(v, 0, .2)}"),
     "verblasst": (["verblasst", "faded"], lambda v: f"curves=master='0/{round(.16 * v, 3)} 1/{round(1 - .1 * v, 3)}',hue=s={_k(v, 1, .7)}"),
 }
@@ -194,7 +194,7 @@ def finde(tabelle, name, was):
 
 
 # Alltagswörter: als Filter oder Übergang nur gemeint, wenn der Teilsatz sonst nichts sagt oder "Filter", "Look", "Übergang" dabeisteht
-EINWORT = {"kontrast", "belichtung", "heller", "dunkler", "korn", "körnung", "glow", "unschärfe", "sättigung", "bunter", "wärmer", "kühler", "schärfer", "schärfen", "verblasst", "eingefroren", "bleach", "faded",
+EINWORT = {"warm", "kontrast", "belichtung", "heller", "dunkler", "korn", "körnung", "glow", "unschärfe", "sättigung", "bunter", "wärmer", "kühler", "schärfer", "schärfen", "verblasst", "eingefroren", "bleach", "faded",
            "warme farben", "kalte farben", "kühle farben", "satte farben", "blasse farben"}
 DINGWORT = {"kurven", "gamma", "exposure", "levels", "tint", "glühen", "push", "slide", "roll", "flip", "wipe", "s-kurve"}       # nur mit ausdrücklichem Zusatz
 STIL_VAGE = {"vintage", "retro", "horror", "lifestyle"}

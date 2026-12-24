@@ -31,6 +31,7 @@ filter effekt effekte look stil style optik farben farbe übergängen schluss en
 ja also hätt so ne nen n brauch brauche bräuchte was du halt einfach irgendwie irgendwas irgendetwas sowas bisschen titel instagram doku dokumentation dokumentarfilm reportage kurzfilm imagefilm werbevideo trailer tutorial vlog aftermovie
 film filme wir uns dir mich dich euch ganz wär wäre könnte könnten können kannst kann könntest glaub glaube denke okay ok na ach äh ähm hm naja tja quasi eigentlich vielleicht danke gemacht würde würd wirds wird's
 gut super voll total halbwegs einigermaßen drin drauf rein sonst nichts nicht kein keine nochmal bild vom pro jede jeder jedes hält halten haben hat habe hab bin bist sag sagen fertig abspann egal gerade sofort gleich immer davor
+aber nimm nehmen nehme draus zusammen zusammenschneiden dass zwar gemischt gefilmt gedreht aufgenommen wurde wurden höchstens maximal mindestens hart sonst
 hauptsache unbedingt vor allem möglichst passend passt dafür dabei mehr weniger lied song songs lieder wünsche brauchst zeigst weiß weißt nein nee nö quatsch moment durchs ins flott flotter flotte reicht genügt langt""".split())
 
 
@@ -54,7 +55,7 @@ def _kern(s):
 
 
 _KEIN_TITEL = (r"(?:weg|raus|am|im|in|an|auf|ans|soll\w*|nicht|kein\w*|ohne|brauch\w*|will|möchte|klein\w*|größer\w*|groß\w*|gross\w*|länger|kürzer|später|früher|ander\w*|anders|ändern|zu|weiter|oben|unten|rein|einblenden|"
-                r"einfügen|dazu|lass\w*|bleib\w*|und|oder|ist|sind|mit|von|für|aus|doch|gefällt|passt|steht|stört|nervt|falsch|wäre|hätte|sieht|finde|fett|weiß|rot|bunt|noch|auch|dafür|gibt|kommt|entfern\w*|lösch\w*|kann|muss|welch\w*|was|wo|wie|doof|blöd|schlecht|hässlich|gut|super|okay|schön|zuerst|dann)")
+                r"einfügen|dazu|lass\w*|bleib\w*|und|oder|aber|sondern|ist|sind|mit|von|für|aus|doch|gefällt|passt|steht|stört|nervt|falsch|wäre|hätte|sieht|finde|fett|weiß|rot|bunt|noch|auch|dafür|gibt|kommt|entfern\w*|lösch\w*|kann|muss|welch\w*|was|wo|wie|doof|blöd|schlecht|hässlich|gut|super|okay|schön|zuerst|dann)")
 
 
 def beschriftung(t, feld="titel"):
@@ -68,17 +69,29 @@ def beschriftung(t, feld="titel"):
         if x and not re.search(r"\b(?:sek\w*|min\w*)\b", x):
             return x, t[:m.start()] + " , " + t[m.end():]
     ende = r"(?=\s+(?:am\s+(?:anfang|ende|schluss|beginn)|zu\s+beginn|zum\s+schluss|dann|danach|abspann|titel|und\s+(?:am|dann|zum|im|mit|abspann|titel|ohne|szene)|hochkant|querformat|\d+\s?(?:sek|min))\b)|\s*[,;.!?\n]|\s*$"
-    for m in re.finditer(rf"(?:\bmit\s+)?(?:\b(?:dem|der|den|einem|einen|als|neuer|neuen|anderer)\s+)*\b{wort}\b\s*(?::\s*)?(?P<verb>(?:(?:bitte|lieber|besser|jetzt|doch|soll\w*|heißt|heißen|lautet|lauten|wird|ist|ändern|ändere|wechseln)\s+(?:in\s+|zu\s+|auf\s+)?)*)(?P<x>.+?)(?:{ende})", t, re.I):
+    for m in re.finditer(rf"(?:\bmit\s+)?(?:\b(?:dem|der|den|einem|einen|als|neuer|neuen|anderer)\s+)*\b{wort}\b\s*(?::\s*)?(?P<verb>(?:(?:bitte|lieber|besser|jetzt|doch|da|dort|stehen|soll\w*|heißt|heißen|lautet|lauten|wird|ist|ändern|ändere|wechseln)\s+(?:in\s+|zu\s+|auf\s+)?)*)(?P<x>.+?)(?:{ende})", t, re.I):
         x = re.sub(r"\s+(?:heißen|lauten|sein|nennen|einblenden|einfügen|anzeigen|schreiben|bitte|haben)$", "", m["x"].strip(), flags=re.I).strip(" .:\"'„“”")
         if x and (re.search(r"heiß|laut", m["verb"] + m["x"], re.I) and not re.match(r"nicht\b", x, re.I) or not re.match(_KEIN_TITEL + r"\b", x, re.I)):
             return x[:120], t[:m.start()] + " , " + t[m.end():]
     return None, t
 
 
+def woertlich(text):
+    """Was im Bild stehen soll, wird nicht als Tippfehler verbessert: Titel I love you -> Titel "I love you\""""
+    for feld in ("titel", "abspann"):
+        x = beschriftung(vs.ordnungspunkte(text), feld)[0]
+        x = x and x.replace("\u2024", ".")
+        if x and vs.glatt(x) != x and f'"{x}"' not in text and (beschriftung(vs.ordnungspunkte(vs.glatt(text)), feld)[0] or "").replace("\u2024", ".") == vs.glatt(x):
+            text = text.replace(x, f'"{x}"', 1)
+    return text
+
+
 def schrift_an_stelle(t):
     """'am Ende soll Danke stehen', 'schreib am Anfang Neubau' -> (Titel, Abspann, Rest). 'Am Ende soll die Maschine stehen' ist ein Bild."""
     ort = r"(?:am|zum)\s+(anfang|ende|schluss)"
     m = re.search(rf"\b{ort}\s+soll(?:te)?\s+(?!(?:die|der|das|den|ein|eine|man)\b)([^,;.!?]+?)\s+(?:stehen|geschrieben\s+stehen)\b", t, re.I) \
+        or re.search(rf"\b{ort}\s+soll(?:te)?\s+(?:da\s+|dort\s+)?stehen\s*:?\s+([^,;.!?]+)", t, re.I) \
+        or re.search(rf"\b{ort}\s+(?:bitte\s+|noch\s+)?(?!(?:die|der|das|den|dem|ein\w*|kein\w*|bitte|noch|titel|text|schrift|abspann)\b)([^,;.!?]+?)\s+(?:einblenden|eingeblendet|hinschreiben|reinschreiben|anzeigen)\b", t, re.I) \
         or re.search(rf"\bschreib\w*\s+(?:bitte\s+|noch\s+)?{ort}\s+(?:bitte\s+|noch\s+)?([^,;.!?]+)", t, re.I) or re.search(rf"\b{ort}\s+(?:bitte\s+|noch\s+)?schreib\w*\s+(?:bitte\s+|noch\s+)?([^,;.!?]+)", t, re.I)
     if not m:
         return None, None, t
@@ -177,7 +190,7 @@ def _gestaltung(a, t):
 
 _VERBMIT = r"(?:\s+(?:es|bitte|wir|soll|das|video|an|auf))*\s+mit"
 _MARKE = re.compile(r"(?:\b(?:und|aber)\s+)?(?:"
-                    r"(?P<anfang>\b(?:(?:ganz\s+)?(?:am|zum|als)\s+(?:anfang|beginn|start|einstieg|auftakt)|zu beginn|als erstes|zuerst|erst|zunächst|anfangs)\b|\b(?:fang\w*|beginn\w*|start\w*|anfangen|los\s*geht\w*|geht\w*\s+los|einstieg)" + _VERBMIT + r"\b)"
+                    r"(?P<anfang>\b(?:(?:ganz\s+)?(?:am|zum|als)\s+(?:anfang|beginn|start|einstieg|auftakt)|zu beginn|als erstes|zuerst|erst|zunächst|anfangs)\b|\b(?:fang\w*|beginn\w*|start\w*|anfangen|los\s*geht\w*|geht\w*\s+los|einstieg|anfang)" + _VERBMIT + r"\b)"
                     r"|(?P<ende>\b(?:ganz\s+)?(?:am|zum|als)\s+(?:ende|schluss|abschluss|finale)\b(?!\s+des\s+(?!videos?\b|films?\b|clips?\b|reels?\b)\w+s\b)|\b(?:als letztes|zuletzt)\b|\b(?:hör\w*|end(?:e|et|en)|aufhör\w*|schluss)" + _VERBMIT + r"\b)"
                     r"|(?P<mitte>\b(?:in der mitte|mittendrin|zwischendrin|zwischendurch|dazwischen|dann|danach|anschließend)\b))", re.I)
 _LEERTEIL = set("bitte dann und kommt kommen soll sollen sein zu sehen zeigen stehen noch auch lieber stattdessen ist sind hin rein wäre schön gut aber".split())
@@ -259,12 +272,18 @@ def regeln(text, lieder=()):
     a = json.loads(json.dumps(LEER))
     if vs.ist(text, "egal", "nein"):
         return a
-    t = " " + text.strip() + " "
+    t = " " + vs.ordnungspunkte(woertlich(text.strip())) + " "
     a["abspann"], t = beschriftung(t, "abspann") if re.search(rf"abspann[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
     a["titel"], t = beschriftung(t) if re.search(rf"(?:titel|überschrift|schriftzug|text)[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
     t = " " + vs.glatt(t).strip() + " "
     # "darf nicht fehlen" ist ein Wunsch, kein Ausschluss
     t = re.sub(r"\b(?:darf|dürfen|soll|sollen|sollte|sollten)\s+(?:auch\s+|auf keinen fall\s+)?nicht\s+fehlen\b|\b(?:bitte\s+)?nicht\s+(?:zu\s+)?vergessen\b:?|\bnicht\s+nur\b", " ", t, flags=re.I)
+    t = re.sub(r"\b(?:alles|alle\s+(?:clips|videos|aufnahmen|szenen))\s+(?:(?:nehmen|bitte|zeigen)\s+)*(?:außer|ausser|bis\s+auf)\s+(?!\d)", " ohne ", bib._umgestellt(t), flags=re.I)
+    t = re.sub(r"(?:\bich\s+)?(?:\b(?:will|möchte|mag)\s+)?\bnicht\s*,?\s+dass\s+(?:man\s+)?([^,.;!?]+?)\s+(?:vorkomm\w*|zu\s+sehen\s+(?:ist|sind)|sieht|drin\s+(?:ist|sind)|auftauch\w*|gezeigt\s+w\w+)\b"
+               r"|\bzeig\w*\s+(?:(?:mir|bitte|uns)\s+)*((?:die|der|das|den|dem)\s+[^,.;!?]+?)\s+(?:bitte\s+)?nicht(?=\s*(?:[,.;!?]|$|und\b|aber\b))", lambda m: f" , ohne {m[1] or m[2]} , ", t, flags=re.I)
+    t = re.sub(r"\bnichts\s+(\w+)es\b", lambda m: f" keine {m[1]}en Aufnahmen " if bib.deute(m[1] + "e")[0] else m[0], t, flags=re.I)
+    # "am Ende nicht die Flasche sondern das Auto": es zählt, was nach "sondern" kommt
+    t = re.sub(r"\bnicht\s+((?:die|der|das|den|dem|ein\w*|mit|vom|aus)\s+[^,.;!?]+?)\s*,?\s+sondern\s+", lambda m: "nur " if bib.deute(m[1], streng=True)[0] else "", t, flags=re.I)
     t = re.sub(r"([^,.;!?]+?)\s+(?:(?:soll|sollen|darf|dürfen|möchte ich|will ich|bitte)\s+)?nicht\s+(?:zu\s+sehen|sehen|zeigen|gezeigt|drauf|drin|vorkommen|mit\s+rein|mit\s+drauf|dabei)(?:\s+(?:sein|werden|haben))?\b",
                lambda m: re.sub(r"^(\s*(?:und|aber)\b|)\s*(.*)$", r"\1 , ohne \2 , ", m[1], flags=re.S) if _kern(m[1]) and not _MARKE.search(m[1]) else m[0], t, flags=re.I)
     x, y, t = schrift_an_stelle(t)
@@ -273,14 +292,18 @@ def regeln(text, lieder=()):
         a["abspann"], t = beschriftung(t, "abspann")
     if not a["titel"]:
         a["titel"], t = beschriftung(t)
-    if m := re.search(r"(?:\b(?:die|den|mit|und|aber)\s+)*\b(musik|lied|song|originalton|o-ton)\s+((?:\w+\s+)?)(?:sein\s+)?(leiser|lauter|leise)\b(?:\s+(?:machen|sein))?|\b(?:mit\s+)?((?:\w+\s+)?)(leiser(?:e[nrm]?)?|leise[nrm]?)\s+(musik)\b", t, re.I):
-        was, wie, hoch = m[1] or m[6], (m[2] or m[4] or "").strip().lower(), (m[3] or m[5]).lower() == "lauter"
-        if wie in ("", "etwas", "bisschen", "deutlich", "viel", "ganz", "bitte", "soll", "eher"):
-            a["originalton_db" if was.lower().startswith("o") else "musik_db"] = (1 if hoch else -1) * (3 if wie in ("etwas", "bisschen", "eher") else 10 if wie in ("deutlich", "viel", "ganz") else 6)
-            if was.lower().startswith("o"):
-                a["originalton"] = True
-                a["fest"].append("originalton")
-            t = t[:m.start()] + " , " + t[m.end():]
+    a["titel"], a["abspann"], t = *(x and x.replace("\u2024", ".") for x in (a["titel"], a["abspann"])), t.replace("\u2024", ".")
+    db, t = vs.pegel(t)
+    for k, x in zip(db[::2], db[1::2]):
+        a[k] = x
+        if k == "originalton_db":
+            a["originalton"] = True
+            a["fest"].append("originalton")
+    if m := re.search(r"\b(?:damit\s+)?man\s+(?:(?:soll|muss|will|möchte|noch|gut|auch)\s+)*(?:(?:die|den|das|uns|unsere)\s+)*(?:stimmen?|sprache|leute|gesprochene|uns)\s+(?:(?:noch|gut|auch)\s+)*(?:hör\w*|versteh\w*)(?:\s+(?:kann|können))?", t, re.I):
+        a["originalton"] = True
+        a["fest"].append("originalton")
+        t = t[:m.start()] + " , " + t[m.end():]
+    t = re.sub(r"\b(?:mit\s+)?(?:musik\s+im\s+hintergrund|hintergrundmusik)\b", " , ", t, flags=re.I)
     name, ohne, t = vs.musik(t, lieder)
     if ohne is not None:
         a["ohne_musik"] = ohne
@@ -290,9 +313,10 @@ def regeln(text, lieder=()):
         a["musik"] = name
     a["nur"], a["ohne"], t = bib.wuensche(t)
     foto = {"art": "eigenschaft", "wert": "foto"}
-    if m := re.search(r"\b(?:mit|auch|und|samt|plus|inklusive|nimm|zeig\w*|bau\w*)\s+(?:(?:auch|die|den|meine[nm]?|alle[nm]?|noch)\s+)*(?:fotos|standbilder[n]?)\b(?:\s+(?:mit\s+)?(?:ein|rein|dazu|einbauen|verwenden|zeigen))?(?!\s+(?:an|auf|von|vom|in|über)\b)", t, re.I):
-        a["fotos"] = not vs.verneint(t, m.start())
-        t = t[:m.start()] + " , " + t[m.end():]
+    art, rest = bib.fotowunsch(t)
+    if art is not None:
+        a["fotos"], t = bool(art), rest
+        a["nur"] += [foto] if art == "nur" and foto not in a["nur"] else []
     a["fotos"], a["ohne"] = a["fotos"] or foto in a["nur"], [x for x in a["ohne"] if x != foto]
     if m := re.search(r"\b(?:alle\s+takes|takes?\s+(?:nebeneinander|hintereinander|vergleichen))\b", t, re.I):
         a["takes"], t = True, t[:m.start()] + " , " + t[m.end():]
@@ -305,8 +329,8 @@ def regeln(text, lieder=()):
         a["unklar"].append("HDR" if re.search("hdr", t, re.I) else "8K")
         t = re.sub(r"\b(?:in\s+)?(?:hdr|8k)\b", " ", t, flags=re.I)
     a["ausgabe"], t = ausgabe(t)
-    if m := re.search(r"\b(?:mit|und|bitte)?\s*untertiteln?\b", t, re.I):
-        if not vs.verneint(t, m.start()):
+    if m := re.search(rf"(?:\b(?:mit|und|bitte|{vs._NEG})\s+)*\buntertiteln?\b", t, re.I):
+        if not re.search(rf"\b{vs._NEG}\b", m[0], re.I):
             a["untertitel"] = a["originalton"] = True
             a["fest"].append("originalton")
         t = t[:m.start()] + " , " + t[m.end():]
@@ -317,9 +341,12 @@ def regeln(text, lieder=()):
         a["originalton"] = not nein
         a["fest"].append("originalton")
         t = re.sub(rf"(?:\b{vs._NEG}\s+)?(?:(?:den|mit|dem)\s+)*\b(?:originalton|o-ton|original-ton|ton der videos|(?<=mit )ton)\b", " ", t, flags=re.I)
-    if m := re.search(r"chronologisch|der reihe nach|in der reihenfolge", t, re.I):
+    if m := re.search(r"\bin (?:der|dieser|folgender) reihenfolge\s*:?\s+(?!wie\b|der\b|und\b|aber\b|gefilmt)(\w[^.;!?\n]*,[^.;!?\n]*)", t, re.I):      # die genannte Reihenfolge, nicht die der Aufnahme
+        t = t[:m.start()] + " , zuerst " + " , dann ".join(x for x in re.split(r"\s*,\s*|\s+und\s+", m[1].strip()) if x.strip()) + " , " + t[m.end():]
+    folge = r"(?:chronologisch|der reihe nach|in der (?:(?:richtigen|zeitlichen|echten|gleichen|tatsächlichen|normalen|selben)\s+)?reihenfolge)(?:\s+der\s+aufnahmen?)?(?:\s*,?\s+(?:so\s+)?wie\s+(?:es|sie|wir|ich|alles|gefilmt|gedreht|aufgenommen)\b[^,.;!?\n]*)?"
+    if m := re.search(folge, t, re.I):
         a["chronologisch"] = not vs.verneint(t, m.start())
-        t = re.sub(rf"(?:\b{vs._NEG}\s+)?(?:chronologisch|der reihe nach|in der reihenfolge)", " ", t, flags=re.I)
+        t = re.sub(rf"(?:\b{vs._NEG}\s+)?{folge}", " ", t, flags=re.I)
     for muster, f in ((r"nicht (?:so|zu|ganz so) (?:hektisch|schnell|wild|flott)", .8), (r"nicht (?:so|zu|ganz so) (?:langsam|lahm|ruhig|träge)", 1.2)):
         if re.search(muster, t, re.I):
             a["tempo"], t = f, re.sub(muster, " , ", t, flags=re.I)
