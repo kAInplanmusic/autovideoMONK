@@ -12,6 +12,7 @@ from hilfen import ff, plan_von
 
 
 from monk import app as ap, cli
+from monk.projekt import Projekt
 from monk.gespraech import Direkt, Gespraech
 
 
@@ -195,7 +196,7 @@ def test_jedes_material_wird_abspielbar(drin):
     url = fertig("a.avi")["url"]
     s, k, b = drin("GET", url, Range="bytes=0-99")
     assert s == 206 and k["Content-Type"] == "video/mp4" and len(b) == 100
-    i = sonde(ap.Rechner.ziel(ap.Projekt(o), o / "a.avi"))
+    i = sonde(ap.Rechner.ziel(Projekt(o), o / "a.avi"))
     assert (i["breite"], i["hoehe"], i["fps"], i["ton"]) == (1280, 720, 30, True)
     assert drin("GET", fertig("b.ogg")["url"])[1]["Content-Type"] == "audio/mp4"
     d = fertig("c.mp4")
@@ -270,7 +271,7 @@ def test_gespraech_ueber_http(drin, ordner):
     time.sleep(.5)
     assert drin("POST", "/api/abbrechen", {"p": "Farben"})[0] == 200
     bis(lambda: not f.laeuft(), 10)
-    with ap.Projekt(o).pfad(".sperre").open("w"), __import__("monk.projekt").projekt.sperre(o):
+    with Projekt(o).pfad(".sperre").open("w"), __import__("monk.projekt").projekt.sperre(o):
         pass
 
 

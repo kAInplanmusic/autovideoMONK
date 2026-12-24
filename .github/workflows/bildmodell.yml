@@ -1,0 +1,22 @@
+name: Bildmodell
+on:
+  schedule:
+    - cron: "17 4 * * 0"          # einmal in der Woche, läuft nur auf main
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bildmodell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MONK_MIT_BILDMODELL: "1"
+      MONK_MODELL: ${{ github.workspace }}/modell
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: modell, key: "siglip2-${{ hashFiles('monk/sehen.py') }}"}
+      - run: for i in 1 2 3; do timeout 240 sh -c 'sudo apt-get update && sudo apt-get install -y ffmpeg python3-venv' && exit 0; sleep 5; done; exit 1
+      - run: ./install.sh
+      - run: .venv/bin/pip install -q pytest scikit-image
+      - run: cd tests && ../.venv/bin/python -m pytest -q test_bildmodell.py

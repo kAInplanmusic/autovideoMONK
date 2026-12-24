@@ -294,6 +294,8 @@ def mach(a):
         if au.get("lut"):
             p.lut(au["lut"])
         print(f"Plan: {p.plan_speichern(plan)}")
+        for h in plan["hinweise"]:
+            print(f"Hinweis: {h}")
         return 0
     r = _fertig(p, clips, plan, a.vorschau, nummern=not a.ohne_nummern)
     if a.zweiter_blick:

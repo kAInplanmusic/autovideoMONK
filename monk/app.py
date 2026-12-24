@@ -27,10 +27,11 @@ from pathlib import Path
 from queue import Queue
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
-from . import MonkFehler
+from . import MonkFehler, aufraeumen
+from .ablage import Ablage, Nein, _hochgeladen, loesche_datei, merke_upload, ohne_pfade, saubere_datei, vom_handy
 from .bibliothek import falsches_datum
 from .router import speichere
-from .projekt import BILD, EIGEN, MUSIK, VIDEO, Projekt, fest, nummer, schreibe_json
+from .projekt import BILD, EIGEN, MUSIK, VIDEO, fest, nummer, schreibe_json
 
 TYP = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".mkv": "video/x-matroska", ".avi": "video/x-msvideo", ".webm": "video/webm", ".mts": "video/mp2t", ".m2ts": "video/mp2t",
        ".mpg": "video/mpeg", ".mpeg": "video/mpeg", ".3gp": "video/3gpp", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac", ".ogg": "audio/ogg", ".m4a": "audio/mp4", ".aac": "audio/aac",
@@ -41,103 +42,6 @@ GESPRAECHE, UNTAETIG, STROEME = 2, 2 * 3600, 24
 ANGEMELDET = 90 * 86400
 ARTEN = {"standard": "Beste Qualität", "ausgewogen": "Ausgewogen", "klein": "Klein", "schnell": "Schnell"}
 GRUND = {28: "Der Datenträger ist voll.", 13: "Keine Schreibrechte in diesem Ordner.", 30: "Der Datenträger ist schreibgeschützt."}
-
-
-class Nein(Exception):
-    """Abgelehnt, mit einem Satz für den Menschen"""
-
-    def __init__(self, status, text, **mehr):
-        super().__init__(text)
-        self.status, self.text, self.mehr = status, text, mehr
-
-
-def ohne_pfade(text, *ordner):
-    for o in ordner:
-        text = text.replace(f"{o}/", "").replace(str(o), Path(o).name)
-    return re.sub(r"(?<![\w.:/])/(?:[^\s/\"']+/)+", "", text)
-
-
-# --- Ordner und Dateien ---------------------------------------------------------------
-def saubere_datei(name):
-    """Dateiname vom Handy -> ungefährlicher Name mit bekannter Endung"""
-    n = unicodedata.normalize("NFC", str(name)).replace("\\", "/").rsplit("/", 1)[-1]
-    n = "".join("_" if c in '<>:"|?*' else c for c in n if unicodedata.category(c)[0] != "C").strip(" .")
-    stamm, punkt, endung = n.rpartition(".")
-    if not punkt or not stamm.strip() or "." + endung.lower() not in VIDEO | MUSIK | BILD:
-        raise Nein(415, "Das geht nicht: Nur Videos, Fotos und Musik.")
-    while len(stamm.encode()) > 150:
-        stamm = stamm[:-1]
-    return f"{stamm.strip()}.{endung}"
-
-
-def sauberer_ordner(name):
-    n = unicodedata.normalize("NFC", str(name))
-    n = "".join("-" if c in '/\\<>:"|?*' else c for c in n if unicodedata.category(c)[0] != "C").strip(" .-")
-    while len(n.encode()) > 100:
-        n = n[:-1]
-    if not n or n == EIGEN:
-        raise Nein(400, "Gib dem Projekt einen Namen.")
-    return n
-
-
-class Ablage:
-    """Der Hauptordner. Nichts außerhalb ist erreichbar, auch nicht über Verweise."""
-
-    def __init__(self, haupt):
-        self.haupt = Path(haupt).expanduser().resolve()
-        if not self.haupt.is_dir():
-            raise MonkFehler(f"Ordner nicht gefunden: {self.haupt}")
-
-    def projekt(self, name):
-        n = str(name or "")
-        if not n or n[0] == "." or n == EIGEN or "/" in n or "\0" in n:
-            raise Nein(404, "Dieses Projekt gibt es nicht.")
-        try:
-            o = (self.haupt / n).resolve()
-            if o.parent != self.haupt or not o.is_dir():
-                raise OSError
-        except (OSError, RuntimeError, ValueError):
-            raise Nein(404, "Dieses Projekt gibt es nicht.")
-        return Projekt(o)
-
-    def liste(self):
-        aus = []
-        for o in self.haupt.iterdir():
-            try:
-                p = self.projekt(o.name)
-                o.name.encode()
-                pl = p.plaene()
-                aus.append({"name": o.name, "videos": len(p.videos()), "musik": len(p.musik()), "fassungen": len(pl), "zeit": max(o.stat().st_mtime, pl[-1].stat().st_mtime if pl else 0)})
-            except (Nein, OSError, UnicodeEncodeError):
-                continue
-        return sorted(aus, key=lambda x: -x["zeit"])
-
-    def anlegen(self, name):
-        n = sauberer_ordner(name)
-        try:
-            (self.haupt / n).mkdir()
-        except FileExistsError:
-            raise Nein(409, "Ein Projekt mit diesem Namen gibt es schon.")
-        return n
-
-    @staticmethod
-    def datei(p, rel):
-        """Mediendatei im Projekt. Aus monks eigenem Ordner nur fertige Videos."""
-        rel = str(rel or "")
-        teile = rel.split("/")
-        if not rel or "\0" in rel or any(t in ("", "..") or t[0] == "." for t in teile) or Path(rel).suffix.lower() not in VIDEO | MUSIK:
-            raise Nein(404, "Diese Datei gibt es nicht.")
-        if teile[0] == EIGEN and (len(teile) != 3 or teile[1] != "fertig" or teile[2].startswith("tmp_")):
-            raise Nein(404, "Diese Datei gibt es nicht.")
-        try:
-            d = (p.wurzel / rel).resolve()
-            if not d.is_relative_to(p.wurzel) or not d.is_file() or d.suffix.lower() not in VIDEO | MUSIK:
-                raise OSError
-            if d.relative_to(p.wurzel).parts[0] == EIGEN and teile[0] != EIGEN:       # Verweis in monks eigenen Ordner
-                raise OSError
-        except (OSError, RuntimeError, ValueError):
-            raise Nein(404, "Diese Datei gibt es nicht.")
-        return d
 
 
 def medien_url(name, rel, pfad, **mehr):
@@ -160,7 +64,8 @@ def _bilder_wie(plan):
 
 
 def projekt_stand(name, p):
-    datei = lambda f: {"datei": p.rel(f), "mb": round(f.stat().st_size / 1e6, 1), "zeit": int(f.stat().st_mtime)}
+    hoch = _hochgeladen(p)
+    datei = lambda f: {"datei": p.rel(f), "mb": round(f.stat().st_size / 1e6, 1), "zeit": int(f.stat().st_mtime), "weg": vom_handy(p, p.rel(f), hoch)}
     fassungen, wie = [], []
     for x in p.plaene():
         try:
@@ -175,7 +80,7 @@ def projekt_stand(name, p):
                               "vorschau": medien_url(name, p.rel(vor[-1]), vor[-1]) if vor else None, "fertig": [_fertiges(name, p, f) for f in alle if "_vorschau" not in f.name][::-1]})
         except (MonkFehler, KeyError, TypeError, ZeroDivisionError, OSError):
             continue
-    return {"name": name, "videos": [datei(f) for f in p.videos()], "musik": [datei(f) for f in p.musik()], "fotos": len(p.bilder()), "fassungen": fassungen, "frei_gb": round(shutil.disk_usage(p.wurzel).free / 1e9)}
+    return {"name": name, "videos": [datei(f) for f in p.videos()], "musik": [datei(f) for f in p.musik()], "fotos": [datei(f) for f in p.bilder()], "fassungen": fassungen, "frei_gb": round(shutil.disk_usage(p.wurzel).free / 1e9)}
 
 
 def fassung_stand(name, p, nr):
@@ -285,6 +190,36 @@ class Rechner:
         if not z.is_file():
             raise Nein(404, "Kein Bild.")
         return z
+
+    def foto(self, p, d, gross=False):
+        """Foto als kleines JPEG, richtig herum und ohne die Angaben darin (Ort, Gerät)"""
+        z = self.ziel(p, d, "_1.00.jpg" if gross else ".jpg")
+        if not z.is_file():
+            from PIL import Image, ImageOps
+            with self.bilder:
+                z.parent.mkdir(parents=True, exist_ok=True)
+                tmp = z.with_name(f"tmp_{secrets.token_hex(4)}.jpg")
+                try:
+                    if d.suffix.lower() in (".heic", ".heif"):
+                        import pillow_heif
+                        pillow_heif.register_heif_opener()
+                    with Image.open(d) as b:
+                        b.draft("RGB", (1600, 1600))
+                        b = ImageOps.exif_transpose(b).convert("RGB")
+                        b.thumbnail((1600, 1600) if gross else (320, 320))
+                        Image.frombytes("RGB", b.size, b.tobytes()).save(tmp, quality=85)
+                    tmp.replace(z)
+                except (OSError, ValueError, SyntaxError, ImportError, Image.DecompressionBombError):
+                    raise Nein(404, "Kein Bild.")
+                finally:
+                    tmp.unlink(missing_ok=True)
+        return z
+
+    @staticmethod
+    def vergiss(p, k):
+        """Alles Gerechnete zu einer gelöschten Datei. k: ziel(p, datei, "") von vorher"""
+        for f in k.parent.glob(f"{k.name}*"):
+            aufraeumen._weg(p, f)
 
     def szene(self, p, nr, szene):
         """Standbild aus der Mitte einer Szene. Alle Szenen einer Fassung entstehen in einem Durchgang."""
@@ -470,6 +405,23 @@ class Hochladen:
         finally:
             schloss.release()
 
+    def verwirf(self, p, id):
+        """Angefangenen Upload wegwerfen"""
+        t = self._teil(p, id)
+        with self.schloss:
+            schloss = self.offen.setdefault(t, threading.Lock())
+        if not schloss.acquire(timeout=5):
+            raise Nein(409, "Diese Datei wird gerade noch hochgeladen. Versuch es gleich noch einmal.")
+        try:
+            t.unlink(missing_ok=True)
+            t.with_suffix(".json").unlink(missing_ok=True)
+        finally:
+            schloss.release()
+
+    def laeuft(self, p):
+        with self.schloss:
+            return any(x.locked() and t.is_relative_to(p.wurzel) for t, x in self.offen.items())
+
     def _ablegen(self, p, t, d):
         from .ff import sonde
         fest(t)
@@ -488,6 +440,7 @@ class Hochladen:
             if d.get("zeit"):
                 os.utime(z, (time.time(), d["zeit"]))
             t.with_suffix(".json").unlink(missing_ok=True)
+            merke_upload(p, z)
             return {"name": z.name, "doppelt": False, "lesbar": sonde(z) is not None}
         raise Nein(409, "Es gibt schon zu viele Dateien mit diesem Namen.")
 
@@ -743,6 +696,19 @@ class App:
             f.starte(weiter)
         return f
 
+    def ruhe(self, name):
+        """Vor dem Löschen und Umbenennen: Ein wartendes Gespräch hört auf, ein rechnendes wird nicht gestört."""
+        f = self.faeden.get(name)
+        if f and f.laeuft() and f.wartet:
+            f.beende()
+            bis = time.time() + 10
+            while f.laeuft() and time.time() < bis:
+                time.sleep(.05)
+        if f and f.laeuft():
+            raise Nein(409, "monk arbeitet hier gerade. Warte, bis es fertig ist, oder brich ab.")
+        if self.hoch.laeuft(self.ablage.projekt(name)):
+            raise Nein(409, "Hier wird gerade noch etwas hochgeladen.")
+
     def _raeume_auf(self):
         while True:
             time.sleep(60)
@@ -941,7 +907,8 @@ class Bedienung(BaseHTTPRequestHandler):
             self.close_connection = True
 
     WEGE = {"/api/projekte": "g_projekte", "/api/projekt": "g_projekt", "/api/fassung": "g_fassung", "/api/spiel": "g_spiel", "/api/strom": "g_strom", "/medien": "g_medien", "/spiel": "g_spieldatei", "/bild": "g_bild"}
-    TATEN = {"/api/anmelden": "p_anmelden", "/api/abmelden": "p_abmelden", "/api/projekte": "p_projekt", "/api/hoch": "p_hoch_beginn", "/api/start": "p_start", "/api/sag": "p_sag", "/api/tu": "p_tu", "/api/suche": "p_suche", "/api/abbrechen": "p_abbrechen"}
+    TATEN = {"/api/anmelden": "p_anmelden", "/api/abmelden": "p_abmelden", "/api/projekte": "p_projekt", "/api/hoch": "p_hoch_beginn", "/api/start": "p_start", "/api/sag": "p_sag", "/api/tu": "p_tu", "/api/suche": "p_suche", "/api/abbrechen": "p_abbrechen",
+             "/api/hochweg": "p_hochweg", "/api/umbenennen": "p_umbenennen", "/api/loeschen": "p_loeschen"}
 
     def _projekt(self, name=None):
         return self.app.ablage.projekt(self.q.get("p") if name is None else name)
@@ -1005,6 +972,9 @@ class Bedienung(BaseHTTPRequestHandler):
         if t is not None and not re.fullmatch(r"\d{1,6}(\.\d{1,3})?", t):
             raise Nein(404, "Kein Bild.")
         try:
+            if "v" not in self.q and Path(self.q.get("d") or "").suffix.lower() in BILD:
+                d = self.app.ablage.datei(p, self.q["d"], BILD)
+                return self._datei(self.app.rechner.foto(p, d, self.q.get("gross") == "1"), typ="image/jpeg")
             z = self.app.rechner.szene(p, _nr(self.q["v"]), _nr(self.q.get("nr"))) if "v" in self.q else self.app.rechner.bild(p, self.app.ablage.datei(p, self.q.get("d")), None if t is None else float(t))
         except MonkFehler:
             raise Nein(404, "Kein Bild.")
@@ -1021,6 +991,43 @@ class Bedienung(BaseHTTPRequestHandler):
         a = self.app.hoch.stueck(p, self.q.get("id"), int(ab), n, self.rfile.read1)
         self.gelesen = True
         self._json(a)
+
+    def p_hochweg(self):
+        d = self._koerper()
+        self.app.hoch.verwirf(self._projekt(d.get("p")), d.get("id"))
+        self._json({"ok": True})
+
+    # --- Verwalten
+    def p_umbenennen(self):
+        d = self._koerper()
+        self._projekt(d.get("p"))
+        self.app.ruhe(d["p"])
+        with self.app.schloss:
+            n = self.app.ablage.umbenennen(d["p"], _text(d, "name", 200))
+            if n != d["p"]:
+                self.app.faeden.pop(d["p"], None)
+        self._json({"name": n})
+
+    def p_loeschen(self):
+        """Eine Datei, eine Fassung oder das ganze Projekt"""
+        d = self._koerper()
+        p = self._projekt(d.get("p"))
+        was = [k for k in ("datei", "fassung", "projekt") if d.get(k)]
+        if len(was) != 1:
+            raise Nein(400, "Was soll weg?")
+        self.app.ruhe(d["p"])
+        if was == ["datei"]:
+            f = self.app.ablage.datei(p, d["datei"], VIDEO | MUSIK | BILD)
+            k = self.app.rechner.ziel(p, f, "")
+            loesche_datei(p, d["datei"], d.get("trotzdem") is True)
+            self.app.rechner.vergiss(p, k)
+        elif was == ["fassung"]:
+            aufraeumen.loesche_fassung(p, _nr(d["fassung"]))
+        else:
+            with self.app.schloss:
+                self.app.ablage.loeschen(d["p"])
+                self.app.faeden.pop(d["p"], None)
+        self._json({"ok": True})
 
     # --- Gespräch
     def p_start(self):

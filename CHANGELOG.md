@@ -1,0 +1,27 @@
+# Was sich geändert hat
+
+Neues steht oben. Die Nummer zeigt `monk --version`.
+
+## 0.2.0 (24. Dezember 2026)
+
+**Neu**
+
+- `monk aufraeumen` schafft Platz und löscht alte Fassungen
+- Formate 4:5, 21:9 und 4:3, dazu 24, 25, 30, 50 und 60 Bilder je Sekunde
+- „Musik am Ende leiser“, „am Anfang ohne Musik“
+- Handyseite: Dateien, Fassungen und Projekte löschen, umbenennen, Uploads abbrechen, Fotos ansehen, Format wählen
+- `monk doktor` prüft FFmpeg, Grafikchip, freien Platz und den KI-Server
+
+**Behoben**
+
+- Absturz, wenn beim allerersten Start zwei Projekte zugleich liefen. Danach stürzte auch jeder weitere Lauf ab
+- Viele Alltagssätze werden richtig verstanden. Was nicht geht, sagt monk, statt still etwas anderes zu tun
+- Gleiche Dateinamen in zwei Ordnern werden nicht mehr verwechselt
+- Lesende Befehle wie `monk zeig` gehen auch, während monk rechnet
+- Ein hängendes Netzlaufwerk blockiert monk nicht mehr
+- `mach --nur-plan` zeigt jetzt alle Hinweise
+- Lange Musik braucht deutlich weniger Arbeitsspeicher
+
+## 0.1.0 (23. Dezember 2026)
+
+Erste Fassung: Ordner, Musik und ein Satz ergeben ein fertiges Video. Gespräch, Handyseite, Suche, Looks, Gedächtnis.

@@ -10,7 +10,7 @@ import sys
 import time
 
 from . import MonkFehler
-from .projekt import EIGEN, Projekt, gehoert_monk, lies_json, nummer
+from .projekt import EIGEN, Projekt, gehoert_monk, lies_json, nummer, sperre
 
 STUNDE, TAG = 3600, 86400
 H = "[0-9a-f]"
@@ -168,6 +168,18 @@ def _loesche_fassungen(p, fassungen):
     p.merke_geloescht(max(fassungen))
     n, f = _loesche(p, plaene)
     return frei + n, fehler + f
+
+
+def loesche_fassung(p, nr):
+    """Eine Fassung mit ihren Videos, für die Oberfläche im Browser. Gefragt wird dort."""
+    if p.eigen.is_symlink():
+        raise MonkFehler(f"Der Ordner {EIGEN} ist nur eine Verknüpfung an einen anderen Ort. Zur Sicherheit lösche ich dort nichts.")
+    with sperre(p.wurzel):
+        f = _fassung(p, nr)
+        if not any(f):
+            raise MonkFehler(f"Fassung {nr} gibt es nicht.")
+        if _loesche_fassungen(p, {nr: f})[1]:
+            raise MonkFehler(f"Fassung {nr} ließ sich nicht ganz löschen. Vielleicht fehlen auf dem Rechner die Rechte.")
 
 
 # --- Befehl -----------------------------------------------------------------------------

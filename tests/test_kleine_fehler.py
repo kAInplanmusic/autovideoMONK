@@ -284,3 +284,9 @@ def test_doktor_sagt_was_wirklich_geht(monkeypatch, capsys):
     assert cli.main(["doktor"]) == 1
     t = capsys.readouterr().out
     assert "3 Modelle bereit" in t and "mindestens 4.4" in t
+
+
+def test_nur_plan_verschluckt_keine_hinweise(ordner, capsys):
+    from monk import cli
+    assert cli.main(["mach", str(ordner), "8 Sekunden, am Anfang ein Einhorn", "--nur-plan"]) == 0
+    assert "Hinweis:" in (t := capsys.readouterr().out) and "Einhorn" in t.split("Hinweis:", 1)[1]

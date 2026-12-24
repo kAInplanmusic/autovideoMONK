@@ -31,7 +31,7 @@ cd autovideoMONK
 ./install.sh
 ```
 
-Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alles offline. `monk doktor` prüft die Installation.
+Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alles offline. `monk doktor` prüft die Installation, den freien Platz und ob der KI-Server antwortet.
 
 **Auf eine externe Platte:** genauso, nur vorher in den Ordner auf der Platte wechseln und `bash install.sh` nehmen. Das Bildmodell landet dann auch dort. Auf exFAT kommt nur die Python-Umgebung in den Benutzerordner. Platte umgezogen? `bash install.sh` noch einmal, die Sichtung bleibt erhalten.
 
@@ -58,6 +58,7 @@ monk app --ordner ~/Videos --tailscale      # Adresse und Zugangscode stehen im 
 
 Im Browser legst du Projekte an, lädst Videos, Fotos und Musik hoch, durchsuchst und siehst dein Material an, redest mit monk, vergleichst Fassungen, renderst und lädst herunter. Im Schnitt tippst du auf eine Szene: raus, länger, kürzer, Zeitlupe, anderes Bild. „Anderes Bild suchen“ zeigt Fundstellen, „Hier einsetzen“ übernimmt eine davon.
 
+- Unter „Material“ löschst du Dateien, die vom Handy kamen, benennst das Projekt um oder löschst es ganz. Was du am Rechner in den Ordner gelegt hast, rührt die Seite nie an. Im „Schnitt“ löschst du einzelne Fassungen.
 - Ohne `--tailscale` ist die Seite nur auf dem Rechner selbst erreichbar. Mit https: `tailscale serve --bg 8420`.
 - Code zeigen: `monk app --code`. Beim Einschalten von selbst starten: `monk app --dienst`.
 - Jeder Unterordner des Hauptordners ist ein Projekt. Die Seite sieht nur diesen Ordner.
@@ -163,7 +164,7 @@ Deine eigene Vorgabe setzt du mit `MONK_AUSGABE=ausgewogen` in `~/.config/autovi
 
 **Musik:** `--musik "A + B"` oder `--musik alle` für mehrere Songs, `--ohne-musik` für reinen Originalton.
 
-**Lautstärke:** „Musik leiser“, „Originalton lauter“, im Auftrag oder nach der Vorschau.
+**Lautstärke:** „Musik leiser“, „Originalton lauter“, im Auftrag oder nach der Vorschau. Auch nur an einer Stelle: „Musik am Ende leiser“, „am Anfang ohne Musik“. Anfang und Ende sind je ein Fünftel des Videos, höchstens 10 Sekunden.
 
 **Zeitlupe:** Clips ab 95 Bildern je Sekunde ergeben echte, weiche Zeitlupe. `monk zeig` nennt sie.
 

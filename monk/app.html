@@ -63,6 +63,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
 .dateien li { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--linie); }
 .dateien button { flex: 1; min-width: 0; justify-content: flex-start; text-align: left; background: none; padding: 8px 0; gap: 12px; min-height: 64px; border-radius: 0; }
+.dateien .weg { flex: none; min-height: 48px; padding: 0 8px; color: var(--leise); font-size: 15px; }
 .dateien .bildchen { flex: none; width: 76px; height: 48px; background: var(--flaeche); border-radius: 3px; object-fit: cover; display: grid; place-items: center; color: var(--leise); }
 .dateien .wer { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .balken { height: 6px; background: var(--hoch); border-radius: 3px; overflow: hidden; }
@@ -149,7 +150,7 @@ legend { font: 600 20px/1.2 var(--schmal); padding: 0 0 8px; }
 .fertiges .reihe > * { flex: 1; }
 dialog { border: 0; padding: 0; background: #000; color: var(--schrift); width: 100%; max-width: 900px; max-height: 100dvh; margin: auto; }
 dialog::backdrop { background: rgba(0, 0, 0, .8); }
-dialog video, dialog audio { width: 100%; max-height: 72dvh; display: block; }
+dialog video, dialog audio, dialog img { width: 100%; max-height: 72dvh; display: block; object-fit: contain; }
 dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
 @media (min-width: 760px) { .taten { grid-template-columns: repeat(4, 1fr); } .taten .ganz { grid-column: span 2; } .buehne video { max-height: 52dvh; } }
 @media (max-width: 370px) { nav button { font-size: 15px; } body { font-size: 16px; } }
@@ -198,8 +199,14 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
       </div>
     </div>
     <div id="videos" hidden><h2 id="videoszahl"></h2><ul class="dateien"></ul></div>
+    <div id="fotos" hidden><h2 id="fotoszahl"></h2><p class="leise">Sag im Gespräch „mit Fotos“, dann kommen sie ins Video.</p><ul class="dateien"></ul></div>
     <div id="musik" hidden><h2>Musik</h2><ul class="dateien"></ul></div>
     <button class="breit" id="weiter" hidden>Weiter zum Gespräch</button>
+    <form id="umbenennen" class="stapel">
+      <h2><label for="neuername">Name des Projekts</label></h2>
+      <div class="reihe"><input class="fuellt" type="text" id="neuername" maxlength="80" autocomplete="off" required><button>Umbenennen</button></div>
+      <button type="button" class="breit still" id="projektweg">Projekt löschen</button>
+    </form>
   </section>
 
   <section id="s-gespraech" class="blatt gespraech" hidden aria-label="Gespräch">
@@ -239,6 +246,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
         <p id="fassungssatz"></p>
         <div id="vergleich" class="stapel" hidden><p class="leise">Umschalten an derselben Stelle:</p><div class="umschalter" role="group" aria-label="Fassungen vergleichen"><button type="button" id="vgl-a"></button><button type="button" id="vgl-b"></button></div></div>
         <button class="breit" id="vergleichen" aria-expanded="false">Mit der vorigen vergleichen</button>
+        <button class="breit still" id="fassungweg"></button>
       </div>
     </div>
   </section>
@@ -409,25 +417,54 @@ $("neuesprojekt").onsubmit = async e => {
 
 // --- Material
 function zeigeMaterial() {
-  const zeile = (d, musik) => el("li", {}, el("button", { onclick: () => spiele(d.datei) },
-    musik ? el("span", { className: "bildchen", textContent: "♪", "aria-hidden": "true" }) : el("img", { className: "bildchen", alt: "", loading: "lazy", src: "/bild" + p({ d: d.datei, z: d.zeit }) }),
-    el("span", { className: "wer" }, d.datei, el("br"), el("span", { className: "leise", textContent: mb(d.mb) }))));
-  for (const [k, l] of [["videos", stand.videos], ["musik", stand.musik]]) { $(k).hidden = !l.length; $(k).querySelector("ul").replaceChildren(...l.map(d => zeile(d, k === "musik"))); }
+  const zeile = (d, art) => el("li", {}, el("button", { onclick: () => art === "fotos" ? zeigeFoto(d) : spiele(d.datei) },
+    art === "musik" ? el("span", { className: "bildchen", textContent: "♪", "aria-hidden": "true" }) : el("img", { className: "bildchen", alt: "", loading: "lazy", src: "/bild" + p({ d: d.datei, z: d.zeit }) }),
+    el("span", { className: "wer" }, d.datei, el("br"), el("span", { className: "leise", textContent: mb(d.mb) }))),
+    ...(d.weg ? [el("button", { className: "weg", textContent: "Löschen", "aria-label": `${d.datei} löschen`, onclick: () => loescheDatei(d.datei) })] : []));
+  for (const [k, l] of [["videos", stand.videos], ["fotos", stand.fotos], ["musik", stand.musik]]) { $(k).hidden = !l.length; $(k).querySelector("ul").replaceChildren(...l.map(d => zeile(d, k))); }
   $("videoszahl").textContent = `${stand.videos.length} ${stand.videos.length === 1 ? "Video" : "Videos"}`;
-  $("platz").textContent = `Auf dem Rechner sind ${stand.frei_gb} GB frei.` + (stand.musik.length ? "" : " Ohne Musik nimmt monk den Originalton.") + (stand.fotos ? ` Dazu ${stand.fotos === 1 ? "ein Foto" : `${stand.fotos} Fotos`}, sag im Gespräch „mit Fotos“.` : "");
+  $("platz").textContent = `Auf dem Rechner sind ${stand.frei_gb} GB frei.` + (stand.musik.length ? "" : " Ohne Musik nimmt monk den Originalton.");
+  $("fotoszahl").textContent = `${stand.fotos.length} ${stand.fotos.length === 1 ? "Foto" : "Fotos"}`;
+  if (document.activeElement !== $("neuername")) $("neuername").value = name;
   $("weiter").hidden = !stand.videos.length;
   $("materialsuche").hidden = !stand.videos.length;
   if ($("suche").parentElement !== $("materialsuche")) sucheNach($("materialsuche"), null);
 }
+async function loesche(d, warnung) {        // fragt nach, und noch einmal, wenn die Datei in einer Fassung steckt
+  if (!confirm(warnung)) return false;
+  try { await hole("/api/loeschen", { p: name, ...d }); return true; }
+  catch (f) {
+    if (f.daten && f.daten.benutzt) return loesche({ ...d, trotzdem: true }, `${f.message} Trotzdem löschen?`);
+    sagFehler(f); return false;
+  }
+}
+async function loescheDatei(datei) { if (await loesche({ datei }, `„${datei}“ vom Rechner löschen? Auf dem Handy bleibt die Datei.`)) neuLaden(); }
+$("projektweg").onclick = async () => {
+  if (await loesche({ projekt: true }, `Das Projekt „${name}“ mit allen Uploads, Fassungen und fertigen Videos vom Rechner löschen? Das lässt sich nicht zurückholen.`)) location.hash = "";
+};
+$("umbenennen").onsubmit = async e => {
+  e.preventDefault();
+  if (laedt) return sagFehler("Warte, bis alles hochgeladen ist.");
+  try {
+    const n = (await hole("/api/umbenennen", { p: name, name: $("neuername").value })).name;
+    $("neuername").blur(); location.hash = `#/${encodeURIComponent(n)}/material`;
+  } catch (f) { sagFehler(f); }
+};
 $("weiter").onclick = () => geh("gespraech");
 $("hochladen").onclick = () => $("datei").click();
 $("datei").onchange = () => { for (const f of $("datei").files) reihe.push(neuerVorgang(f, name)); $("datei").value = ""; ladeReihe(); };
 
 const reihe = []; let laedt = false;
 function neuerVorgang(datei, projekt) {
-  const text = el("p", { className: "leise", textContent: "Wartet" }), balken = el("i"), nochmal = el("button", { textContent: "Fortsetzen", hidden: true });
-  const li = el("li", { className: "stapel" }, el("div", { className: "reihe" }, el("div", { className: "fuellt" }, el("p", { textContent: datei.name }), text), nochmal), el("div", { className: "balken" }, balken));
-  const v = { datei, projekt, text, balken, nochmal, li };
+  const text = el("p", { className: "leise", textContent: "Wartet" }), balken = el("i"), nochmal = el("button", { textContent: "Fortsetzen", hidden: true }), stopp = el("button", { textContent: "Abbrechen", "aria-label": `${datei.name} nicht hochladen` });
+  const li = el("li", { className: "stapel" }, el("div", { className: "reihe" }, el("div", { className: "fuellt" }, el("p", { textContent: datei.name }), text), nochmal, stopp), el("div", { className: "balken" }, balken));
+  const v = { datei, projekt, text, balken, nochmal, stopp, li, id: null, lauf: null, weg: false };
+  stopp.onclick = async () => {
+    v.weg = true; stopp.disabled = true; li.remove();
+    const i = reihe.indexOf(v); if (i >= 0) reihe.splice(i, 1);
+    if (v.lauf) v.lauf.abort();
+    if (v.id) try { await hole("/api/hochweg", { p: projekt, id: v.id }); } catch { }       // sonst räumt monk den Rest nach zwei Wochen weg
+  };
   nochmal.onclick = () => { nochmal.hidden = true; reihe.push(v); ladeReihe(); };
   $("hochliste").append(li);
   return v;
@@ -438,9 +475,9 @@ async function kennung(datei) {          // Fingerabdruck aus Anfang und Ende: e
     for (const c of new Uint8Array(await teil.arrayBuffer())) { a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); a ^= b >>> 15; b ^= a >>> 13; }
   return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
 }
-function schicke(weg, stueck, fort) {
+function schicke(weg, stueck, fort, v) {
   return new Promise((gut, schlecht) => {
-    const x = new XMLHttpRequest();
+    const x = v.lauf = new XMLHttpRequest();
     x.open("PUT", weg); x.timeout = 180000;
     x.upload.onprogress = e => fort(e.loaded);
     x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch { } gut({ status: x.status, ...j }); };
@@ -460,10 +497,12 @@ async function ladeHoch(v) {
   let pannen = 0, s = null, ab = 0;
   while (true) {
     let a;
+    if (v.weg) return;
     try {
-      if (!s) { s = await hole("/api/hoch", { p: v.projekt, name: d.name, groesse: d.size, zeit: d.lastModified, kennung: await kennung(d) }); ab = s.ab; zeig(ab); }
-      a = await schicke("/api/hoch?" + new URLSearchParams({ p: v.projekt, id: s.id, ab }), d.slice(ab, ab + s.teil), n => zeig(Math.min(d.size, ab + n)));
+      if (!s) { s = await hole("/api/hoch", { p: v.projekt, name: d.name, groesse: d.size, zeit: d.lastModified, kennung: await kennung(d) }); ab = s.ab; v.id = s.id; zeig(ab); if (v.weg) { hole("/api/hochweg", { p: v.projekt, id: s.id }).catch(() => { }); return; } }
+      a = await schicke("/api/hoch?" + new URLSearchParams({ p: v.projekt, id: s.id, ab }), d.slice(ab, ab + s.teil), n => zeig(Math.min(d.size, ab + n)), v);
     } catch (f) {
+      if (v.weg) return;
       if (f.status) throw f;
       if (++pannen > 12) throw new Error("Keine Verbindung. Es geht später an derselben Stelle weiter.");
       s = null;
@@ -474,6 +513,7 @@ async function ladeHoch(v) {
     if (a.status !== 200) throw Object.assign(new Error(a.fehler || "Das hat nicht geklappt."), { status: a.status });
     pannen = 0; ab = a.ab; zeig(ab);
     if (a.fertig) {
+      v.stopp.hidden = true;
       v.text.textContent = a.doppelt ? "War schon da" : a.lesbar ? `Fertig, ${mb(d.size / 1e6)}` : "Angekommen, aber ich kann die Datei nicht lesen";
       if (a.lesbar) setTimeout(() => v.li.remove(), 4000);
       if (name === v.projekt) neuLaden();
@@ -553,6 +593,11 @@ async function spiele(datei, url, ab) {
     v.onerror = () => { $("spieltext").textContent = "Das kann dieser Browser nicht abspielen. Lade es herunter."; };
     $("spielflaeche").replaceChildren(v);
   } catch (f) { if (nr === spielnr) $("spieltext").textContent = f.message; }
+}
+function zeigeFoto(d) {
+  spielnr++; $("spieltext").textContent = d.datei.split("/").pop();
+  $("spielflaeche").replaceChildren(el("img", { alt: d.datei, src: "/bild" + p({ d: d.datei, z: d.zeit, gross: 1 }) }));
+  if (!$("spieler").open) $("spieler").showModal();
 }
 $("spielzu").onclick = () => $("spieler").close();
 $("spieler").onclose = () => { spielnr++; $("spielflaeche").replaceChildren(); };
@@ -650,6 +695,7 @@ async function zeigeSchnitt() {
   $("fassungssatz").textContent = F(fassung).von ? `Fassung ${F(fassung).von} in voller Größe.` : plan.satz || "Die erste Fassung.";
   $("vergleichen").hidden = !plan.vorher || !F(plan.vorher); $("vergleichen").setAttribute("aria-expanded", !!vergleich);
   $("vergleichen").textContent = vergleich ? "Vergleich beenden" : `Mit Fassung ${plan.vorher} vergleichen`;
+  $("fassungweg").textContent = `Fassung ${fassung} löschen`;
   $("vergleich").hidden = !vergleich;
   if (vergleich) for (const [k, nr] of [["vgl-a", plan.vorher], ["vgl-b", fassung]]) { $(k).textContent = `Fassung ${nr}`; $(k).setAttribute("aria-pressed", vergleich === nr); $(k).onclick = () => { vergleich = nr; lade(F(nr), $("film").currentTime, !$("film").paused); zeigeSchnitt(); }; }
   zeigeSzene();
@@ -720,6 +766,11 @@ $("kommentar").onsubmit = async e => {
 };
 function wechsle(schritt) { const l = stand.fassungen, i = l.findIndex(x => x.nr === fassung) + schritt; if (l[i]) { merkzeit = $("film").currentTime; fassung = l[i].nr; plan = null; vergleich = null; note = 0; zeigeSchnitt(); } }
 $("aelter").onclick = () => wechsle(-1); $("neuer").onclick = () => wechsle(1);
+$("fassungweg").onclick = async () => {
+  const f = F(fassung), voll = f.fertig.length ? " Auch das fertige Video ist dann weg, lade es vorher herunter." : "";
+  if (!await loesche({ fassung }, `Fassung ${fassung} löschen? Das lässt sich nicht zurückholen.${voll}`)) return;
+  fassung = plan = vergleich = null; $("film").removeAttribute("src"); neuLaden();
+};
 $("vergleichen").onclick = () => { const an = !vergleich; vergleich = an ? plan.vorher : null; lade(F(vergleich || fassung), $("film").currentTime, an); zeigeSchnitt(); };
 
 // --- Rendern

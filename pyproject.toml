@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "autovideomonk"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Ordner mit Videos und Musik + ein Satz = fertiges Video. Läuft lokal."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -31,6 +31,8 @@ monk = "monk.cli:main"
 packages = ["monk"]
 [tool.setuptools.package-data]
 monk = ["katalog.txt", "app.html", "orte.tsv.xz", "ORTE_QUELLE.txt"]
+[tool.setuptools.dynamic]
+version = {attr = "monk.__version__"}
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]

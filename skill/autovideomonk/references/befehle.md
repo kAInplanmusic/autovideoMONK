@@ -24,7 +24,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 - Auswahl: „nur vom Samstag“, „nur aus Schwäbisch Gmünd“, „ohne verwackelte Clips“, „keine Gesichter“, „mit Fotos“, „chronologisch“
 - Je Szene: „am Anfang das Auto aus Schwäbisch Gmünd“. Ort und Zeit gelten dann nur dort
 - Nach der Vorschau: „Szene 4 raus“, „Szene 4 austauschen“, „Szene 4 länger“, „Szene 4 zwei Sekunden lang“, „tausche Szene 3 und 5“, „Szene 5 an den Anfang“, „Szene 5 vor Szene 2“
-- Ton: „ohne Musik“, „mit Originalton“, „Musik leiser“, „Originalton lauter“, „mit Untertiteln“
+- Ton: „ohne Musik“, „mit Originalton“, „Musik leiser“, „Originalton lauter“, „Musik am Ende leiser“, „am Anfang ohne Musik“, „mit Untertiteln“
 
 ## Material
 
@@ -68,6 +68,30 @@ Alles Erzeugte heißt `KI_...`, damit es erkennbar bleibt.
 ## Für den Menschen
 
 `monk` oder `monk start` (Gespräch), `monk app` (Browser, mit `--tailscale` auch vom Handy, `--dienst` startet mit dem Rechner), `monk ki --einrichten`.
+
+## Seltener gebraucht
+
+| Schalter | Tut |
+|---|---|
+| `--ohne-nummern` | keine Szenennummer und Zeit in der Vorschau |
+| `--ohne-erfahrung` | Gedächtnis bei diesem Video nicht benutzen. `--sicher` benutzt es, probiert aber nichts Neues |
+| `--ohne-bildmodell` | schneller, aber monk kennt dann nur Dateinamen, Schärfe und Bewegung |
+| `render --plan DATEI` | einen selbst geänderten Schnittplan (JSON) rendern |
+
+Einstellungen stehen in `~/.config/autovideomonk/einstellungen.env`, je Zeile `NAME=Wert`. Dieselben Namen gehen auch als Umgebungsvariable.
+
+| Name | Bedeutung |
+|---|---|
+| `MONK_AUSGABE` | Vorgabe fürs fertige Video, zum Beispiel `ausgewogen` |
+| `MONK_SCHRIFT` | eigene Schriftdatei für Titel |
+| `MONK_MODELL` | Ordner mit dem Bildmodell |
+| `MONK_PROJEKTE` | Hauptordner für `monk app` |
+| `MONK_HARDWARE` | `aus` schaltet den Grafikchip ab |
+| `MONK_GRUENDLICH` | `1` sichtet jedes Bild, langsamer |
+| `MONK_LLM_URL`, `MONK_LLM_KEY`, `MONK_LLM_MODEL` | KI-Server, richtet `monk ki --einrichten` ein |
+| `MONK_KI_BILD`, `MONK_KI_FILM`, `MONK_KI_HOEREN`, `MONK_KI_STIMME_MODELL` | festes Modell für Bild, Film, Mitschrift, Stimme |
+| `MONK_GEDAECHTNIS`, `MONK_REGEL`, `MONK_EINSTELLUNGEN` | andere Orte für diese Dateien |
+| `MONK_DEBUG` | `1` zeigt bei einem Fehler alles. Sonst steht es in `fehler.log` neben den Einstellungen |
 
 ## Wo was liegt
 
