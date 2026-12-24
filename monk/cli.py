@@ -234,6 +234,9 @@ def mach(a):
     if a.uebergang:
         from . import effekte as ef
         au["uebergang"] = "schnitt" if a.uebergang.lower() in ("schnitt", "keiner") else ef.finde(ef.UEBERGANG, a.uebergang, "Übergang")
+    if au.get("fotos") and not any(c.info.get("foto") for c in clips):
+        clips, probleme = material.einlesen(p, augen, melde, fotos=True)
+        material.speichere_uebersicht(p, clips, material.etiketten(clips, augen))
     stumm = au.get("ohne_musik") and not a.musik          # ein ausdrücklich genannter Song geht vor
     songs, hinweise, alle = ([], [], False) if stumm else _musik_wahl(p, a.musik or au["musik"])
     wunschlaenge, f, folge = au["dauer_s"] or min(60.0, max(8.0, sum(c.info["dauer"] for c in clips) * .8)), None, None
@@ -271,8 +274,8 @@ def mach(a):
         plan["hinweise"].append("Kein klarer Takt in der Musik, schneide auf ein festes Raster.")
     if hasattr(a, "uebernimm"):         # Neubau nach einer Änderung: gute Szenen behalten
         a.uebernimm(plan, clips, m, augen)
-    if p.bilder():
-        plan["hinweise"].append(f"{len(p.bilder())} Fotos im Ordner werden noch nicht unterstützt.")
+    if p.bilder() and not any(c.info.get("foto") for c in clips):
+        plan["hinweise"].append(f"{len(p.bilder())} Fotos im Ordner sind nicht dabei. Mit \"auch die Fotos\" werden sie zu ruhigen kurzen Clips.")
     if a.nur_plan:
         print(f"Plan: {p.plan_speichern(plan)}")
         return 0
@@ -573,7 +576,7 @@ def aendere(a):
             print(f"Beim fertigen Video zählt: {AUSGABE[au['ausgabe']]}. Die Vorschau bleibt, wie sie ist.")
         return 0
     augen = _augen_von(a)
-    clips, _ = material.einlesen(p, augen, melde)
+    clips, _ = material.einlesen(p, augen, melde, fotos=plan["auftrag"].get("fotos") or None)
     r, m = regel.lade(), _musikdaten(p, plan)
     plan["hinweise"], ton = [], {c.name: c.info["ton"] for c in clips}
     vorher, fehlt = _wahl_von(au), []
@@ -681,7 +684,7 @@ def blick(a):
 
 
 def zeig(a):
-    from . import material, pruefen
+    from . import bibliothek as bib, material, pruefen
     from .projekt import Projekt
     p, augen = Projekt(a.ordner), _augen_von(a)
     clips, probleme = material.einlesen(p, augen, melde)
@@ -690,7 +693,7 @@ def zeig(a):
     for c in clips:
         print(f"{c.name}: {c.info['dauer']:.0f} s, {len(c.szenen)} Szene(n), {c.info['breite']}x{c.info['hoehe']}, "
               f"{c.info['fps']:.3g} Bilder/s{' (als Zeitlupe gefilmt)' if material.als_zeitlupe(c.info) else ''}, "
-              f"{'mit' if c.info['ton'] else 'ohne'} Ton. Zu sehen: {', '.join(tags[c.name]) or 'unbekannt'}")
+              f"{'mit' if c.info['ton'] else 'ohne'} Ton, {bib.beschreibe(c)}. Zu sehen: {', '.join(tags[c.name]) or 'unbekannt'}")
     print("Musik: " + (", ".join(f.name for f in p.musik()) or "keine"))
     for x in probleme:
         print("Hinweis: " + x)
@@ -699,17 +702,79 @@ def zeig(a):
     return 0
 
 
+def _uhr(s):
+    return f"{int(s) // 60}:{int(s) % 60:02}"
+
+
+def _treffer(a, text, augen, clips, vorn=""):
+    from . import bibliothek as bib
+    liste, nur, ohne, inhalt, sicher = bib.suche(clips, augen, text, a.anzahl)
+    for t in liste:
+        print(f"{vorn}{t['datei']} ab {t['ab_s']} s  " + (f"(Treffer {t['treffer']:.3f})  " if inhalt else "") + f"[{_uhr(t['ab_s'])}] {t['was']}")
+    return liste, nur, ohne, inhalt, sicher
+
+
 def suche(a):
-    from . import material, plan as pl, sehen
+    from . import bibliothek as bib, material
     from .projekt import Projekt
     p, augen = Projekt(a.ordner), _augen_von(a)
     clips, _ = material.einlesen(p, augen, melde)
-    aw = pl.Auswahl(clips, augen)
     text = " ".join(a.text)
-    for t in aw.suche(text, a.anzahl):
-        print(f"{t['datei']} ab {t['ab_s']} s  (Treffer {t['treffer']:.3f})")
-    if aw.sicherheit(text) < sehen.SCHWELLE:
+    if a.alle:
+        return _suche_ueberall(a, text, augen)
+    liste, nur, ohne, inhalt, sicher = _treffer(a, text, augen, clips)
+    if nur or ohne:
+        print("Gesucht: " + ", ".join(x for x in (inhalt, bib.satz(nur, ohne)) if x))
+        for x in bib.begruende(clips, nur, ohne):
+            print("Hinweis: " + x)
+    if not liste:
+        print("Nichts gefunden.")
+    elif not sicher:
         print("Unsicher: vermutlich ist das nicht im Material.")
+    return 0
+
+
+def _suche_ueberall(a, text, augen):
+    from . import bibliothek as bib, material
+    from .projekt import Projekt
+    n = 0
+    for o in bib.projekte():
+        if not o.is_dir():
+            print(f"Nicht erreichbar: {o}")
+            continue
+        try:
+            clips, _ = material.einlesen(Projekt(o), augen, lambda *x: None, nur_gesichtet=True)
+        except MonkFehler:
+            continue
+        liste, *_, sicher = _treffer(a, text, augen, clips, f"{o}: ") if clips else ([], False)
+        n += len(liste)
+        if liste and not sicher:
+            print(f"  Unsicher: vermutlich ist das nicht in {o.name}.")
+    print(f"{n} Treffer in {len(bib.projekte())} Projekten." if n else "Nirgends gefunden.")
+    return 0
+
+
+def bibliothek(a):
+    from . import bibliothek as bib
+    alle = bib.projekte()
+    if not alle:
+        raise MonkFehler("Ich kenne noch kein Projekt. Erst: monk zeig ORDNER")
+    if a.vergiss:
+        rest = [x for x in alle if x != Path(a.vergiss).expanduser().resolve()]
+        from .projekt import schreibe_json
+        schreibe_json(bib._liste(), [str(x) for x in rest])
+        print(f"{len(alle) - len(rest)} Projekt aus der Liste genommen, der Ordner bleibt, wie er ist.")
+        return 0
+    if a.text:
+        return _suche_ueberall(a, " ".join(a.text), _augen_von(a))
+    for o in alle:
+        try:
+            m = json.loads((o / "autovideomonk" / "material.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            m = []
+        zeiten, orte = sorted(x["aufgenommen"][:10] for x in m if x.get("aufgenommen") and x.get("zeit_aus") != "Dateidatum"), sorted({x["ort"] for x in m if x.get("ort")})
+        print(f"{o}: " + ("nicht erreichbar" if not o.is_dir() else ", ".join(x for x in (f"{len(m)} Clips", f"{sum(x['dauer_s'] for x in m) / 60:.0f} min", " bis ".join(dict.fromkeys((zeiten[0], zeiten[-1]))) if zeiten else "", ", ".join(orte[:4])) if x)))
+    print("Überall suchen: monk bibliothek --alle \"rote Autos vom Samstag\"")
     return 0
 
 
@@ -718,7 +783,7 @@ def render(a):
     from .projekt import Projekt, lies_json
     p = Projekt(a.ordner)
     plan = lies_json(a.plan, "Plandatei") if a.plan else p.plan_laden(a.version)
-    clips, _ = material.einlesen(p, None, melde)
+    clips, _ = material.einlesen(p, None, melde, fotos=isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("fotos") or None)
     if a.aufloesung and isinstance(plan.get("auftrag"), dict):
         plan["auftrag"]["aufloesung"] = a.aufloesung
     return _fertig(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern)
@@ -940,10 +1005,17 @@ def parser():
     x = neu("zeig", zeig, "Material beschreiben und Kontaktbogen anlegen")
     x.add_argument("ordner")
     ohne(x)
-    x = neu("suche", suche, "Stelle im Material suchen")
+    x = neu("suche", suche, "Stelle im Material suchen: Inhalt, Zeit, Ort, Farbe, Eigenschaft, auch gemischt")
     x.add_argument("ordner")
     x.add_argument("text", nargs="+")
     x.add_argument("--anzahl", type=int, default=8)
+    x.add_argument("--alle", action="store_true", help="in allen bekannten Projekten suchen")
+    ohne(x)
+    x = neu("bibliothek", bibliothek, "Alle bekannten Projekte zeigen oder darin suchen")
+    x.add_argument("text", nargs="*", help='z. B. "rote Autos vom Samstag"')
+    x.add_argument("--alle", action="store_true", help="in allen Projekten suchen (Vorgabe, sobald ein Text dasteht)")
+    x.add_argument("--anzahl", type=int, default=5)
+    x.add_argument("--vergiss", metavar="ORDNER", help="Projekt aus der Liste nehmen, die Dateien bleiben")
     ohne(x)
     x = neu("render", render, "Plan (auch von Hand bearbeitet) rendern")
     x.add_argument("ordner")

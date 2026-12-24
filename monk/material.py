@@ -12,7 +12,7 @@ from zlib import error as ZlibFehler
 import cv2
 import numpy as np
 
-from . import MonkFehler
+from . import MonkFehler, bibliothek as bib
 from .ff import Restzeit, ffmpeg, sonde
 from .projekt import fest
 from .sehen import ETIKETTEN, Augen
@@ -39,6 +39,7 @@ class Clip:
     kontrast: np.ndarray
     farbe: np.ndarray
     vek: np.ndarray = field(default=None)
+    merkmale: dict = field(default=None)      # siehe bibliothek.merkmale
 
 
 def _schluessel(p):
@@ -279,20 +280,50 @@ def _aus_cache(ablage):
         return None
 
 
-def einlesen(projekt, augen=None, melde=print):
-    """Liefert (clips, probleme). Bereits gesichtete Dateien kommen aus dem Cache."""
+def _fotos_gewuenscht(projekt):
+    try:
+        return bool(projekt.plan_laden()["auftrag"].get("fotos"))
+    except (MonkFehler, KeyError, AttributeError):
+        return False
+
+
+def _mit_fotos(projekt, infos, probleme, melde):
+    from .plan import dreissiger
+    fps = 30 if not infos or np.mean([dreissiger(i["fps"]) for _, i in infos]) > .5 else 25       # wie das fertige Video, sonst ruckelt die Fahrt
+    liste, p = bib.fotos(projekt, fps, melde)
+    probleme += p
+    return [(v, {**sonde(v), "foto": True, "original": q, "tags": t}) for q, v, t in liste]
+
+
+def einlesen(projekt, augen=None, melde=print, fotos=None, nur_gesichtet=False):
+    """Liefert (clips, probleme). Bereits gesichtete Dateien kommen aus dem Cache.
+
+    fotos: Fotos als kurze Clips dazunehmen. None: nur wenn es keine Videos gibt oder die letzte Fassung welche benutzt.
+    nur_gesichtet: neue Dateien auslassen, für die schnelle Suche über viele Projekte."""
     dateien = projekt.videos()
     infos, probleme = [], [f"{n}: Dateiname in alter Kodierung, übersprungen. Bitte die Datei einmal umbenennen." for n in projekt.unlesbar]
-    if not dateien:
-        raise MonkFehler("\n".join([f"Keine Videos in {projekt.wurzel} gefunden."] + probleme))
     for p in dateien:
+        if p.suffix.lower() == ".lrv":
+            if not bib.kleine_kopie(p, dateien):
+                probleme.append(f"{projekt.rel(p)}: Das ist nur die kleine Vorschau der Kamera, das große Video dazu fehlt im Ordner")
+            continue
         i = sonde(p)
-        if not i or not i["video"] or i["dauer"] < .5:
-            probleme.append(f"{projekt.rel(p)}: nicht lesbar oder kürzer als eine halbe Sekunde, übersprungen")
+        warum = bib.grund(p, i)
+        if not warum:
+            lang = bib.ende(projekt, p, i)
+            if lang < i["dauer"] and lang < .5:
+                warum = "Die Datei ist abgeschnitten, es sind keine Bilder angekommen. Bitte noch einmal kopieren"
+            elif lang < i["dauer"]:
+                probleme.append(f"{projekt.rel(p)}: abgeschnitten, nur die ersten {lang:.0f} von {i['dauer']:.0f} s sind da. Ich nutze, was da ist")
+                i["dauer"] = lang
+        if warum:
+            probleme.append(f"{projekt.rel(p)}: {warum}, übersprungen")
         else:
             infos.append((p, i))
+    if fotos or fotos is None and projekt.bilder() and (not infos or _fotos_gewuenscht(projekt)):
+        infos += _mit_fotos(projekt, infos, probleme, melde)
     if not infos:
-        raise MonkFehler("Keine der Videodateien ist lesbar.")
+        raise MonkFehler("\n".join(["Keine der Videodateien ist lesbar:" if dateien else f"Keine Videos in {projekt.wurzel} gefunden."] + probleme))
     gesamt = sum(i["dauer"] for _, i in infos)
     grob = 1.0 if gesamt <= 1800 else 2.0
     clips = []
@@ -300,6 +331,8 @@ def einlesen(projekt, augen=None, melde=print):
     ablagen = {}
     for p, _ in infos:
         ablagen[p], schritte[p] = _ablage(projekt, p, schritte[p])
+    if nur_gesichtet:
+        infos = [(p, i) for p, i in infos if ablagen[p].exists()]
     voraus = _Voraus((p, i, schritte[p]) for p, i in infos if not ablagen[p].exists())
     try:
         _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, probleme)
@@ -307,6 +340,7 @@ def einlesen(projekt, augen=None, melde=print):
         voraus.ende()
     if not clips:
         raise MonkFehler("Kein Clip konnte gesichtet werden:\n" + "\n".join(probleme))
+    bib.merke_projekt(projekt.wurzel)
     return clips, probleme
 
 
@@ -320,14 +354,14 @@ def _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, 
     rest = Restzeit(sum(offen.values()))
     for nr, (p, i) in enumerate(infos, 1):
         ablage, lag_vor = ablagen[p], p not in voraus.laufend and not any(a[0] == p for a in voraus.rest)
-        d = _aus_cache(ablage) if lag_vor else None
+        d, name = _aus_cache(ablage) if lag_vor else None, projekt.rel(i.get("original") or p)
         neu = d is None
         if neu:
-            melde(f"[{nr}/{len(infos)}] sichte {projekt.rel(p)} ({i['dauer']:.0f} s)" + (f", {rest.text()}" if rest.text() else ""))
+            melde(f"[{nr}/{len(infos)}] sichte {name} ({i['dauer']:.0f} s)" + (f", {rest.text()}" if rest.text() else ""))
             try:
                 d = _sichte(p, i, schritte[p]) if lag_vor else voraus.hole(p)      # lag vor, war aber beschädigt: neu
             except MonkFehler as f:
-                probleme.append(f"{projekt.rel(p)}: {str(f).splitlines()[-1]}, übersprungen")
+                probleme.append(f"{name}: Beim Entpacken gescheitert, die Datei ist beschädigt ({str(f).splitlines()[-1][:120]}), übersprungen")
                 rest.fertig += offen.get(p, 0)
                 continue
             d["szenen"] = np.array(d["szenen"], float)
@@ -340,8 +374,9 @@ def _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, 
             fest(tmp)
             tmp.replace(ablage)
             rest.fertig += offen.get(p, 0)
-        clips.append(Clip(p, projekt.rel(p), i, d["szenen"].tolist(), d["t"], d["schaerfe"], d["hell"],
+        clips.append(Clip(p, name, i, d["szenen"].tolist(), d["t"], d["schaerfe"], d["hell"],
                           d["bewegung"], d["wackeln"], d["kontrast"], d["farbe"], d.get("vek") if augen is not None else None))
+        clips[-1].merkmale = bib.merkmale(clips[-1], d["klein"])
 
 
 def als_zeitlupe(info):
@@ -401,5 +436,5 @@ def speichere_uebersicht(projekt, clips, tags):
     p.write_text(json.dumps([{"datei": c.name, "dauer_s": round(c.info["dauer"], 1), "szenen": len(c.szenen),
                               "ton": c.info["ton"], "format": f"{c.info['breite']}x{c.info['hoehe']}",
                               "bilder_je_s": round(c.info["fps"], 2), "als_zeitlupe_gefilmt": als_zeitlupe(c.info),
-                              "zu_sehen": tags.get(c.name, [])} for c in clips], ensure_ascii=False, indent=1), encoding="utf-8")
+                              "zu_sehen": tags.get(c.name, []), **mehr} for c, mehr in zip(clips, bib.uebersicht(clips, tags))], ensure_ascii=False, indent=1), encoding="utf-8")
     return p

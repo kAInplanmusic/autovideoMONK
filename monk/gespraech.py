@@ -860,6 +860,9 @@ class Gespraech:
                 z.append(f"  {name}: " + ", dann ".join(s))
         if a["meiden"]:
             z.append("  Nicht zeigen: " + ", ".join(a["meiden"]))
+        if a.get("nur") or a.get("ohne"):
+            from .bibliothek import satz
+            z.append("  Auswahl: " + satz(a.get("nur") or [], a.get("ohne") or []))
         look = [x for x in ((f"Stil {a['stil']}" if a["stil"] else ""), (f"Regie {a['regie'].capitalize()}" if a["regie"] else ""),
                             "ruhig" if a["tempo"] < .9 else "schnell" if a["tempo"] > 1.15 else "", BLENDE.get(a["uebergang"], a["uebergang"]) if a["uebergang"] != "schnitt" or "uebergang" in a["fest"] else "",
                             "" if a["stil"] else ", ".join(farbe(f[0]) for f in a["filter"]), "mit Originalton" if a["originalton"] and not a["ohne_musik"] else "") if x]

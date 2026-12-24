@@ -9,13 +9,14 @@ import re
 import urllib.request
 from pathlib import Path
 
-from . import effekte as ef, verstehen as vs
+from . import bibliothek as bib, effekte as ef, verstehen as vs
 
 LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.0, "tempo_anfang": 1.0, "tempo_ende": 1.0, "titel": None, "abspann": None,
         "originalton": False, "uebergang": "schnitt", "chronologisch": False, "musik": None,
         "stil": None, "filter": [], "effekte": [], "schnittart": None, "tonschnitt": None, "farbangleich": False, "stimme_klar": False,
         "balken": None, "wackeln_ok": False, "ein_take": False, "hook": False, "stille": False, "regie": None,
         "aufloesung": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; musik: Name, mehrere mit " + " oder "alle"
+        "nur": [], "ohne": [], "fotos": False, "takes": False,       # nur, ohne: Listen von {"art", "wert"}, siehe bibliothek.deute; takes: gleiche Aufnahmen dürfen nebeneinander
         "fest": [], "unklar": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind
 WO = ("anfang", "mitte", "ende", "ueberall")
 FUELL = set("""mach mache mir bitte ein eine einen einer eines das der die den dem des daraus aus und dann danach mit von vom zum zur für über
@@ -279,6 +280,14 @@ def regeln(text, lieder=()):
         a["originalton"] = ohne
     if name and name != "?andere":
         a["musik"] = name
+    a["nur"], a["ohne"], t = bib.wuensche(t)
+    foto = {"art": "eigenschaft", "wert": "foto"}
+    if m := re.search(r"\b(?:mit|auch|und|samt|plus|inklusive|nimm|zeig\w*|bau\w*)\s+(?:(?:auch|die|den|meine[nm]?|alle[nm]?|noch)\s+)*(?:fotos|standbilder[n]?)\b(?:\s+(?:mit\s+)?(?:ein|rein|dazu|einbauen|verwenden|zeigen))?(?!\s+(?:an|auf|von|vom|in|über)\b)", t, re.I):
+        a["fotos"] = not vs.verneint(t, m.start())
+        t = t[:m.start()] + " , " + t[m.end():]
+    a["fotos"], a["ohne"] = a["fotos"] or foto in a["nur"], [x for x in a["ohne"] if x != foto]
+    if m := re.search(r"\b(?:alle\s+takes|takes?\s+(?:nebeneinander|hintereinander|vergleichen))\b", t, re.I):
+        a["takes"], t = True, t[:m.start()] + " , " + t[m.end():]
     d = vs.dauer(t)
     a["dauer_s"], t = d.wert, d.text
     a["unklar"] += [x for x in (d.unklar, d.stelle) if x]
@@ -367,6 +376,7 @@ chronologisch (true/false), musik (Dateiname, mehrere mit " + " in Reihenfolge, 
 uebergang ("schnitt" oder einer aus: """ + ", ".join(ef.UEBERGANG) + """),
 stil (null oder einer aus: """ + ", ".join(ef.STIL) + """), filter (Liste aus [name, staerke 0 bis 1], Namen: """ + ", ".join(ef.FILTER) + """),
 effekte (Liste aus {"wo":"anfang|mitte|ende|ueberall","name": einer aus: """ + ", ".join(ef.SZENENEFFEKT) + """}), farbangleich (true/false), hook (true bei Wunsch nach starkem Einstieg), stille (true bei Wunsch nach Stille vor dem Höhepunkt).
+Einschränkungen nach Zeit, Ort oder Farbe der Aufnahmen ("nur Clips vom Samstag", "alles aus Stuttgart") gehören NICHT in szenen, darum kümmert sich das Programm.
 Stil, Filter und Effekte nur setzen, wenn sie gewünscht sind.
 Erfinde keine Wünsche. Nutze für "suche" möglichst Begriffe, die zum vorhandenen Material passen."""
 
@@ -417,6 +427,7 @@ def pruefe(d):
     for e in liste("effekte"):
         if isinstance(e, dict) and name(e.get("name"), ef.SZENENEFFEKT):
             a["effekte"].append({"wo": e.get("wo") if e.get("wo") in WO else "ueberall", "name": e["name"]})
+    a["nur"], a["ohne"], a["fotos"], a["takes"] = bib.gueltig(d.get("nur")), bib.gueltig(d.get("ohne")), d.get("fotos") is True, d.get("takes") is True
     a["farbangleich"], a["hook"], a["stille"] = (d.get(x) is True for x in ("farbangleich", "hook", "stille"))
     if name(d.get("regie"), ef.REGIE):
         ef.wende_regie_an(a, d["regie"])
@@ -458,7 +469,7 @@ def frage_llm(text, material, musik):
         {"role": "user", "content": f"Material: {json.dumps(material, ensure_ascii=False)[:6000]}\nMusik: {musik}\nAuftrag: {text}"}]))
 
 
-HANDFEST = ("dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden")
+HANDFEST = ("dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
 
 
 def ergaenze(a, text, lieder=()):

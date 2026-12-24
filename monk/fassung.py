@@ -100,7 +100,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False):
             if s.get(k):
                 z[k] = s[k]
         da.add(j)
-    aw = pl.Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False))
+    aw = pl.Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False), nur=au.get("nur"), ohne=au.get("ohne"), takes=au.get("takes"))
     nr = {c.name: i for i, c in enumerate(clips)}
     aw.belegt = [(nr[N[j]["quelle"]], N[j]["ab_s"], N[j]["ab_s"] + _bedarf(N[j], N[j]["bis"] - N[j]["von"], fps)) for j in da]
     aw.belegt += [(nr[q["quelle"]], q["ab_s"], q["ab_s"] + q["dauer_s"]) for q in neu["gesperrt"] if q["quelle"] in nr]

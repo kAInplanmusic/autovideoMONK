@@ -8,10 +8,23 @@ from pathlib import Path
 
 from . import MonkFehler
 
-VIDEO = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".mts", ".m2ts", ".mpg", ".mpeg", ".3gp"}
+VIDEO = {".mp4", ".mov", ".qt", ".mkv", ".avi", ".webm", ".m4v", ".mts", ".m2ts", ".m2t", ".ts", ".tod", ".mod", ".mpg", ".mpeg", ".mpe", ".m2v", ".vob", ".3gp", ".3g2", ".mxf", ".wmv", ".asf",
+         ".flv", ".f4v", ".ogv", ".divx", ".dv", ".dif", ".mj2", ".gxf", ".nut", ".rm", ".rmvb", ".insv", ".360", ".lrv", ".braw", ".r3d", ".crm", ".ari", ".nev"}
+UNKLAR = {".ts", ".mod", ".ari", ".dif", ".nut", ""}      # heißen auch andere Dateien so (Programmtexte, Musikmodule): nur mit passendem Inhalt
 MUSIK = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".opus", ".wma", ".aif", ".aiff"}
-BILD = {".jpg", ".jpeg", ".png", ".heic", ".webp"}
+BILD = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
 EIGEN = "autovideomonk"
+
+
+def ist_video(pfad):
+    """Erkennt die gängigen Behälter an den ersten Bytes"""
+    try:
+        with open(pfad, "rb") as f:
+            k = f.read(400)
+    except OSError:
+        return False
+    return len(k) > 16 and (k[4:8] in (b"ftyp", b"moov", b"mdat", b"wide") or k[:4] in (b"\x1aE\xdf\xa3", b"\0\0\1\xba", b"\0\0\1\xb3", b"0&\xb2u", b"ARRI", b"nut/") or k[:4] == b"RIFF" and k[8:11] == b"AVI"
+                            or k[:3] == b"FLV" or k[:4] == b"\x1f\x07\x00\x3f" or k[0] == 0x47 and k[188:189] == b"G" and k[376:377] == b"G" or k[4] == 0x47 and k[196:197] == b"G" and k[388:389] == b"G")
 
 
 @contextlib.contextmanager
@@ -27,7 +40,7 @@ def sperre(ordner):
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise MonkFehler("In diesem Ordner arbeitet monk gerade schon. Bitte warten, bis der andere Lauf fertig ist.")
-        for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz")]:
+        for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz"), *eigen.glob("cache/fotos/tmp_*")]:
             rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe
         yield
 
@@ -81,6 +94,8 @@ class Projekt:
             for d in dateien:
                 if Path(d).suffix.lower() in endungen and not d.startswith("."):
                     p = Path(wurzel) / d
+                    if p.suffix.lower() in UNKLAR and not ist_video(p):
+                        continue
                     try:
                         self.rel(p).encode("utf-8")
                         gefunden.append(p)
@@ -90,7 +105,7 @@ class Projekt:
                                                for t in re.split(r"(\d+)", str(p.relative_to(self.wurzel)))])
 
     def videos(self):
-        return self._dateien(VIDEO)
+        return self._dateien(VIDEO | {""})
 
     def musik(self):
         return self._dateien(MUSIK)
