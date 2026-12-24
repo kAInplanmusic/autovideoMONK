@@ -1,0 +1,71 @@
+"""Feste Werte für alles, was man sieht: Titel, Abspann, Kontaktbogen, Schrift, Statuswörter.
+
+Maße beziehen sich auf eine kurze Bildseite von 1080 und werden mitskaliert.
+"""
+import functools
+import os
+from pathlib import Path
+
+from PIL import ImageFont
+
+# Schriftgröße als Anteil der kurzen Bildseite: Minimum, klein, mittel, groß, sehr groß
+STUFEN = (.060, .080, .100, .130, .150)
+KURZ, MITTEL = 11, 40               # bis so viele Zeichen groß bzw. mittel
+ZEILEN = 3
+ZEILENHOEHE = 1.18
+RANDBREITE, RANDDECKUNG, SCHATTEN = .06, 217, .05      # 217 = 85 %
+LESEN_JE_S, STAND_MIN, STAND_MAX = 15, 2.0, 6.0
+BLENDE_EIN, BLENDE_EIN_HOCH, BLENDE_AUS = .35, .08, .45
+# freie Ränder (oben, unten, links, rechts) als Anteil: hochkant wegen der Knöpfe von Reels und TikTok
+FREI_HOCH = (270 / 1920, 672 / 1920, 120 / 1080, 180 / 1080)
+FREI_SONST = (.05, .05, .05, .05)
+
+# Titelform: Stufe gegenüber "klar", Großbuchstaben, Sperrung (Anteil der Größe), Farbe, liegt unter dem Look
+FORMEN = {
+    "klar": dict(stufe=0, gross=False, sperrung=0, farbe=(255, 255, 255), unter=False),
+    "kino": dict(stufe=-1, gross=True, sperrung=.12, farbe=(255, 255, 255), unter=False),
+    "laut": dict(stufe=1, gross=False, sperrung=0, farbe=(255, 255, 255), unter=False),
+    "alt": dict(stufe=0, gross=False, sperrung=0, farbe=(242, 233, 208), unter=True),
+}
+FORM_JE_STIL = {
+    **dict.fromkeys(("cinematic", "action", "noir", "horror", "kinofilm_tag", "kinofilm_kunstlicht"), "kino"),
+    **dict.fromkeys(("werbung", "musikvideo", "sport", "event"), "laut"),
+    **dict.fromkeys(("vhs", "super8", "vintage", "foundfootage", "digicam", "camcorder", "film16mm", "sofortbild"), "alt"),
+}
+
+# Kontaktbogen
+ZELLE = {"quer": (320, 180), "hochkant": (180, 320), "quadrat": (240, 240)}
+SPALTEN = {"quer": 3, "hochkant": 5, "quadrat": 4}
+BOGEN_NUMMER, BOGEN_TEXT = 40, 22
+BOGEN_GRUND, BOGEN_SCHRIFT = "#17191d", "#ffffff"
+
+# Statuswörter, immer am Zeilenanfang
+OK, HINWEIS, ACHTUNG, FEHLER, FEHLT = "ok", "Hinweis", "Achtung", "Fehler", "fehlt"
+
+# Vorhandene Schriften, der Reihe nach. Es wird keine Datei mitgeliefert.
+SCHRIFTEN = ("Inter-Bold.otf", "Inter-Bold.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf", "NotoSans-Bold.ttf", "NotoSansCJK-Bold.ttc")
+SCHRIFTORTE = ("~/.local/share/fonts", "~/.fonts", "/usr/local/share/fonts", "/usr/share/fonts")
+
+
+def form_von(format_):
+    return "quer" if format_ == "16:9" else "hochkant" if format_ == "9:16" else "quadrat"
+
+
+@functools.lru_cache(maxsize=None)
+def schriften():
+    """Alle gefundenen Schriftdateien in der Reihenfolge der Vorliebe. MONK_SCHRIFT geht vor."""
+    da = {}
+    for ort in SCHRIFTORTE:
+        for wurzel, _, dateien in os.walk(Path(ort).expanduser()):
+            for d in dateien:
+                if d in SCHRIFTEN:
+                    da.setdefault(d, str(Path(wurzel) / d))
+    eigene = os.environ.get("MONK_SCHRIFT")
+    return ([eigene] if eigene and Path(eigene).is_file() else []) + [da[n] for n in SCHRIFTEN if n in da]
+
+
+@functools.lru_cache(maxsize=256)
+def schrift(groesse, datei=None):
+    """Datei None: Notbehelf, die in Pillow eingebaute Schrift."""
+    datei = datei or next(iter(schriften()), None)
+    return ImageFont.truetype(datei, groesse) if datei else ImageFont.load_default(size=groesse)

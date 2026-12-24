@@ -2,8 +2,11 @@
 
 Jede Bewertung, jede Korrektur und jedes Vorbild ist ein Beleg. Daraus entsteht für jede Videoart eine Matrix aus Entscheidung und Note.
 Beim nächsten Video nimmt monk das Bewährte und probiert höchstens EINE Sache neu, sonst wüsste niemand, woran es lag.
+Gutgeschrieben wird nur, was genannt, selbst geändert oder ausdrücklich gewünscht wurde. Eine bloße Note bleibt Gesamtnote.
 Gespeichert werden nur Zahlen und Stichworte, nie Bild oder Ton.
 """
+import contextlib
+import fcntl
 import hashlib
 import json
 import math
@@ -13,7 +16,7 @@ import time
 from pathlib import Path
 
 from . import MonkFehler
-from .projekt import lies_json, schreibe_json
+from .projekt import lies_json
 
 OPTIONEN = {
     "tempo": {"ruhig": .7, "normal": 1.0, "zügig": 1.3, "schnell": 1.6},
@@ -29,6 +32,8 @@ GUT = r"super|gut|gute[rnsm]?|geil|toll|top|perfekt|stark|passt|mag|liebe|klasse
 SCHLECHT = r"schlecht|nerv\w*|doof|blöd|zu |nicht|kein|mies|langweilig|hektisch|lahm|störend|stört|schrecklich|unpassend|hass\w*|übertrieben|zieht sich"
 VORWISSEN, NEUTRAL = 2.0, 3.0      # so viele gedachte neutrale Belege hat jede Option am Anfang
 BEWAEHRT = 3.35
+MIN_BELEGE = 3           # erst dann heißt es "bewährt", vorher "erster Eindruck"
+VERSUCH_ABSTAND = 2      # so viele Videos ohne Versuch dazwischen
 SCHNITTE_JE_S = .5       # so oft schneidet monk bei Tempo 1 im Mittel (gemessen .44 bei gleichförmiger, .53 bei wechselnder Musik)
 
 
@@ -38,18 +43,47 @@ def pfad():
 
 def lade():
     p = pfad()
+    g = {"schema": "autovideomonk-gedaechtnis/1", "belege": [], "notizen": []}
     if p.exists():
         g = lies_json(p, "Gedächtnisdatei")
         if g.get("schema") != "autovideomonk-gedaechtnis/1":
             raise MonkFehler(f"Gedächtnisdatei hat ein unbekanntes Format: {p}")
-        return g
-    return {"schema": "autovideomonk-gedaechtnis/1", "belege": [], "notizen": []}
+    g.setdefault("regeln", [])
+    for b in g["belege"]:           # ältere Dateien haben keine Nummern
+        if "nr" not in b:
+            b["nr"] = _naechste(g["belege"])
+    return g
+
+
+def _naechste(liste):
+    return max([x.get("nr", 0) for x in liste], default=0) + 1
+
+
+def _schreibe(pfad_, text):
+    """Eigene Zwischendatei je Prozess, dann umbenennen."""
+    tmp = pfad_.with_name(f"{pfad_.name}.{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(pfad_)
 
 
 def speichere(g):
     pfad().parent.mkdir(parents=True, exist_ok=True)
-    schreibe_json(pfad(), g)
-    pfad().with_suffix(".md").write_text(als_text(g), encoding="utf-8")
+    _schreibe(pfad(), json.dumps(g, ensure_ascii=False, indent=1))
+    _schreibe(pfad().with_suffix(".md"), als_text(g))
+
+
+@contextlib.contextmanager
+def offen():
+    """Lesen, ändern, schreiben unter einer Sperre, damit gleichzeitige Läufe nichts verlieren. Schreibt nur bei Änderung."""
+    pfad().parent.mkdir(parents=True, exist_ok=True)
+    with open(pfad().with_suffix(".sperre"), "w") as f:
+        with contextlib.suppress(OSError):      # manche Netzlaufwerke kennen keine Sperren
+            fcntl.flock(f, fcntl.LOCK_EX)
+        g = lade()
+        vorher = json.dumps(g, sort_keys=True)
+        yield g
+        if json.dumps(g, sort_keys=True) != vorher:
+            speichere(g)
 
 
 def kontext(auftrag, dauer, fmt, art=None, text=""):
@@ -82,6 +116,15 @@ def werte(g, k, dim):
     return {o: (s / w, w - VORWISSEN) for o, (s, w) in summe.items()}
 
 
+def anzahl(g, k, dim, option):
+    """Echte Belege für eine Option bei ähnlichen Videos. Abgeleitete Hinweise zählen nicht."""
+    return sum(b["quelle"] != "hinweis" and b["wahl"].get(dim) == option and dim in b["noten"] and _naehe(k, b["kontext"]) >= .35 for b in g["belege"])
+
+
+def _belege_text(n):
+    return f"{n} Beleg" if n == 1 else f"{n} Belege"
+
+
 def empfehle(g, k, gesetzt=(), sicher=False):
     """Liefert (wahl, begründungen, versuch). gesetzt: Bereiche, die der Nutzer selbst bestimmt hat, bleiben unberührt."""
     wahl, text, chancen = dict(STANDARD), [], []
@@ -90,11 +133,18 @@ def empfehle(g, k, gesetzt=(), sicher=False):
     for dim in OPTIONEN:
         if dim in gesetzt:
             continue
+        regel = next((r for r in g.get("regeln", []) if r["dim"] == dim and r["art"] == k["art"]), None)
+        if regel:
+            wahl[dim] = regel["option"]
+            text.append(f"{NAME[dim]} \"{regel['option']}\": Deine Regel Nr. {regel['nr']}.")
+            continue
         w = werte(g, k, dim)
         best = max(w, key=lambda o: (w[o][0], o == STANDARD[dim]))
         if w[best][1] >= .6 and w[best][0] >= BEWAEHRT:
             wahl[dim] = best
-            text.append(f"{NAME[dim]} \"{best}\": bewährt (Note {w[best][0]:.1f} aus {w[best][1]:.1f} Belegen).")
+            n = anzahl(g, k, dim, best)
+            stand = f"bewährt ({_belege_text(n)})" if n >= MIN_BELEGE else f"erster Eindruck ({_belege_text(n)})" if n else "aus deiner Kritik abgeleitet"
+            text.append(f"{NAME[dim]} \"{best}\": {stand}.")
         elif w[STANDARD[dim]][0] < NEUTRAL - .3:
             wahl[dim] = best
         # Versuch lohnt, wo eine andere Option noch besser sein könnte als die gewählte
@@ -102,18 +152,23 @@ def empfehle(g, k, gesetzt=(), sicher=False):
             if o != wahl[dim]:
                 chancen.append((n + 1.3 / math.sqrt(z + 1) - w[wahl[dim]][0], dim, o))
     versuch = None
-    if not sicher and erfahrung >= 2 and chancen:
+    if not sicher and erfahrung >= 2 and chancen and g.get("seit_versuch", VERSUCH_ABSTAND) >= VERSUCH_ABSTAND:
         c, dim, o = max(chancen, key=lambda x: x[0])
         if c > .15:
             versuch = {"bereich": dim, "option": o, "statt": wahl[dim]}
             wahl[dim] = o
             text = [t for t in text if not t.startswith(NAME[dim])]
-            text.append(f"Versuch: {NAME[dim]} \"{o}\" statt \"{versuch['statt']}\". Bitte danach bewerten.")
+            text.append(f"Versuch: {NAME[dim]} \"{o}\" statt \"{versuch['statt']}\". Bitte danach bewerten und {NAME[dim]} nennen.")
     return wahl, text, versuch
 
 
-def deute(text, note):
-    """'Tempo super, Übergänge nerven' -> Note je Bereich. Ohne Nennung gilt die Gesamtnote für alle, aber schwächer."""
+def gelaufen(g, versuch):
+    """Nach jedem gebauten Video: zählt, wie lange der letzte Versuch her ist."""
+    g["seit_versuch"] = 0 if versuch else g.get("seit_versuch", VERSUCH_ABSTAND) + 1
+
+
+def deute(text):
+    """'Tempo super, Übergänge nerven' -> Note je genanntem Bereich. Nicht Genanntes bleibt unbewertet."""
     noten, gewicht, richtung = {}, {}, {}
     for s in re.split(r"[,.;!\n]|\baber\b|\bund\b|\bnur\b|\bweil\b", (text or "").lower()):
         for dim, w in WORTE.items():
@@ -134,16 +189,15 @@ def deute(text, note):
                     richtung[dim] = -1
                 elif re.search(r"langsam|lahm|langweilig|zieht sich|ruhig|lang\b", s):
                     richtung[dim] = 1
-    for dim in OPTIONEN:
-        if dim not in noten and note is not None:
-            noten[dim], gewicht[dim] = float(note), .5 if gewicht else .8
     return noten, gewicht, richtung
 
 
-def _beleg(g, schluessel, quelle, k, wahl, noten, gewicht, grund=""):
+def _beleg(g, schluessel, quelle, k, wahl, noten, gewicht, grund="", **extra):
+    alt = next((b for b in g["belege"] if b["id"] == schluessel), None)
+    nr = alt["nr"] if alt else _naechste(g["belege"])
     g["belege"] = [b for b in g["belege"] if b["id"] != schluessel]       # neue Bewertung ersetzt die alte
-    g["belege"].append({"id": schluessel, "quelle": quelle, "tag": time.strftime("%Y-%m-%d"), "kontext": k, "wahl": wahl,
-                        "noten": noten, "gewicht": gewicht, "grund": grund[:300]})
+    g["belege"].append({"nr": nr, "id": schluessel, "quelle": quelle, "tag": time.strftime("%Y-%m-%d"), "kontext": k, "wahl": wahl,
+                        "noten": noten, "gewicht": gewicht, "grund": grund[:300], **extra})
 
 
 def _nachbar(dim, option, schritt):
@@ -158,20 +212,67 @@ def bewerte(g, wurzel, plan, note, grund=""):
         raise MonkFehler("Dieses Video stammt aus einer älteren Version und lässt sich nicht bewerten.")
     if note is not None and not 1 <= note <= 5:
         raise MonkFehler("Die Note geht von 1 (schlecht) bis 5 (super).")
-    noten, gewicht, richtung = deute(grund, note)
-    if not noten:
+    noten, gewicht, richtung = deute(grund)
+    if note is None and not noten:
         raise MonkFehler("Bitte eine Note von 1 bis 5 angeben, oder sagen, was gut oder schlecht war (Tempo, Anfang, Übergänge, Farben).")
+    for dim in e.get("gewuenscht", []):        # ausdrücklich gewünscht oder selbst geändert: die Note gilt auch dafür
+        if note is not None and dim not in noten and e["wahl"].get(dim):
+            noten[dim], gewicht[dim] = float(note), .5
     v = e.get("versuch")
     if v and v["bereich"] in gewicht:
         gewicht[v["bereich"]] *= 1.5            # das war die offene Frage dieses Videos
     s = hashlib.sha1(f"{wurzel}|{plan['version']}".encode()).hexdigest()[:12]
-    _beleg(g, s, "note", e["kontext"], e["wahl"], noten, gewicht, grund)
     g["belege"] = [b for b in g["belege"] if not b["id"].startswith(s + "+")]
+    _beleg(g, s, "note", e["kontext"], e["wahl"], noten, gewicht, grund, gesamt=note, richtung=richtung)
     for dim, r in richtung.items():             # "zu schnell" ist auch ein Hinweis auf die nächstruhigere Stufe
         o = _nachbar(dim, e["wahl"].get(dim), r)
         if o:
             _beleg(g, f"{s}+{dim}", "hinweis", e["kontext"], {dim: o}, {dim: 4.0}, {dim: .7}, grund)
     return noten
+
+
+def vorschlaege(g):
+    """Zweimal dieselbe Kritik bei derselben Videoart -> Vorschlag für eine Regel. Gilt erst nach einem Ja."""
+    gruppen = {}
+    for b in g["belege"]:
+        if b["quelle"] != "note":
+            continue
+        for dim, n in b["noten"].items():
+            alt = b["wahl"].get(dim)
+            if n <= 2 and alt:
+                r = b.get("richtung", {}).get(dim)
+                gruppen.setdefault((b["kontext"]["art"], dim, r or alt), []).append((b, alt, r))
+    aus = []
+    for (art, dim, _), x in gruppen.items():
+        if len(x) < 2 or any(r["art"] == art and r["dim"] == dim for r in g.get("regeln", [])):
+            continue
+        b, alt, r = x[-1]
+        option = _nachbar(dim, alt, r) if r else STANDARD[dim] if alt != STANDARD[dim] else None
+        if option:
+            aus.append({"nr": x[1][0]["nr"], "art": art, "dim": dim, "option": option, "aus": [y[0]["nr"] for y in x],
+                        "text": f"Bei {art}-Videos hast du {NAME[dim]} \"{alt}\" {len(x)}-mal kritisiert. Künftig immer \"{option}\"?"})
+    return aus
+
+
+def annehmen(g, nr):
+    v = next((v for v in vorschlaege(g) if v["nr"] == nr), None)
+    if v is None:
+        raise MonkFehler(f"Vorschlag Nr. {nr} gibt es nicht.")
+    g["regeln"].append({"nr": _naechste(g["regeln"]), "art": v["art"], "dim": v["dim"], "option": v["option"], "tag": time.strftime("%Y-%m-%d")})
+    return g["regeln"][-1]
+
+
+def loesche(g, nr):
+    """Einen Eintrag samt dem, was aus ihm abgeleitet wurde (Hinweis, Gegenstück einer Korrektur)."""
+    b = next((b for b in g["belege"] if b["nr"] == nr), None)
+    if b is None:
+        raise MonkFehler(f"Eintrag {nr} gibt es nicht.")
+    stamm = b["id"].split("+")[0]
+    if b["quelle"] == "korrektur":
+        weg = {stamm[:-1] + "a", stamm[:-1] + "n"}
+        g["belege"] = [x for x in g["belege"] if x["id"] not in weg]
+    else:
+        g["belege"] = [x for x in g["belege"] if x is not b and not (b["quelle"] == "note" and x["id"].startswith(b["id"] + "+"))]
 
 
 def korrektur(g, wurzel, plan, dim, alt, neu):
@@ -276,10 +377,13 @@ def vermesse(video, melde=print):
             "wahl": {"tempo": tempo, "einstieg": einstieg, "look": look}}
 
 
-def vorbild(g, video, grund="", art=None, schlecht=False, melde=print):
-    v = vermesse(video, melde)
+def vorbild(g, video, grund="", art=None, schlecht=False, melde=print, v=None):
+    v = v or vermesse(video, melde)
     k = kontext({}, v["dauer"], v["format"], art, grund)
-    noten, gewicht, _ = deute(grund, 1.5 if schlecht else 4.6)
+    noten, gewicht, _ = deute(grund)         # ein Vorbild zeigt, was gefällt: alles Gemessene zählt
+    for dim in v["wahl"]:
+        if dim not in noten:
+            noten[dim], gewicht[dim] = 1.5 if schlecht else 4.6, .5 if gewicht else .8
     noten, gewicht = ({x: y for x, y in t.items() if x in v["wahl"]} for t in (noten, gewicht))
     s = Path(video).stat()
     _beleg(g, hashlib.sha1(f"vorbild|{Path(video).name}|{s.st_size}".encode()).hexdigest()[:12], "vorbild", k, v["wahl"], noten, gewicht, grund)
@@ -293,6 +397,11 @@ def als_text(g):
     z += [f"Bewertete Videos: {q.count('note')}, Vorbilder: {q.count('vorbild')}, Korrekturen: {q.count('korrektur') // 2}", ""]
     if g["notizen"]:
         z += ["## Merksätze", ""] + [f"- {n['text']}" + (f" (gilt für: {n['art']})" if n["art"] else "") + f" [Nr. {n['nr']}]" for n in g["notizen"]] + [""]
+    if g.get("regeln"):
+        z += ["## Deine Regeln", ""] + [f"- Regel Nr. {r['nr']}: {r['art']}, {NAME[r['dim']]} \"{r['option']}\"" for r in g["regeln"]] + [""]
+    v = vorschlaege(g)
+    if v:
+        z += ["## Vorschläge (gelten erst nach deinem Ja)", ""] + [f"- {x['text']} Annehmen: monk gedaechtnis --annehmen {x['nr']}" for x in v] + [""]
     gesehen = []
     for b in g["belege"]:
         if b["kontext"] not in gesehen:
@@ -303,8 +412,15 @@ def als_text(g):
         for dim in OPTIONEN:
             for o, (note, w) in sorted(werte(g, k, dim).items(), key=lambda x: -x[1][0]):
                 if w >= .3:
-                    z.append(f"| {NAME[dim]} | {o} | {note:.1f} | {w:.1f} |")
-        gr = [f"- Note {max(b['noten'].values()) if b['quelle'] == 'vorbild' else round(sum(b['noten'].values()) / len(b['noten']), 1)}, {b['quelle']}: {b['grund']}"
-              for b in g["belege"] if b["kontext"] == k and b["grund"] and b["quelle"] in ("note", "vorbild")][-6:]
-        z += ["", *(["Begründungen:", "", *gr, ""] if gr else [])]
+                    z.append(f"| {NAME[dim]} | {o} | {note:.1f} | {anzahl(g, k, dim, o)} |")
+        z.append("")
+    if g["belege"]:
+        z += ["## Einträge (löschen: monk gedaechtnis --loesche NR)", ""] + [_eintrag(b) for b in g["belege"]] + [""]
     return "\n".join(z) + "\n"
+
+
+def _eintrag(b):
+    art = {"note": "Bewertung", "vorbild": "Vorbild", "korrektur": "Korrektur", "hinweis": "Abgeleitet"}.get(b["quelle"], b["quelle"])
+    teile = [f"Gesamtnote {b['gesamt']}"] if b.get("gesamt") else []
+    teile += [f"{NAME[d]} \"{b['wahl'].get(d) or 'eigen'}\" {n:g}" for d, n in b["noten"].items() if d in NAME]
+    return f"- Eintrag {b['nr']}: {art} {b['tag']}, {k_text(b['kontext'])}: {', '.join(teile)}" + (f" ({b['grund']})" if b["grund"] else "")

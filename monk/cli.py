@@ -297,7 +297,10 @@ def _erfahrung(p, clips, m, au, a, text):
         print("  " + t)
     for n in gd.notizen(g, k):
         print(f"  Merksatz: {n['text']}")
-    return {"kontext": k, "wahl": _wahl_von(au), "versuch": versuch}
+    if g["belege"] and not a.ohne_erfahrung and not a.nur_plan:
+        with gd.offen() as neu:
+            gd.gelaufen(neu, versuch)
+    return {"kontext": k, "wahl": _wahl_von(au), "versuch": versuch, "gewuenscht": sorted(gesetzt)}
 
 
 def _wahl_von(au):
@@ -317,22 +320,30 @@ def bewerte(a):
         note = int(worte.pop(0)[0])
     elif worte and re.fullmatch(r"\d+(?:/\d+)?", worte[0]):
         raise MonkFehler("Die Note geht von 1 (schlecht) bis 5 (super).")
-    g, plan = gd.lade(), p.plan_laden(a.version)
-    noten = gd.bewerte(g, p.wurzel, plan, note, " ".join(worte))
-    gd.speichere(g)
+    plan = p.plan_laden(a.version)
+    with gd.offen() as g:
+        noten = gd.bewerte(g, p.wurzel, plan, note, " ".join(worte))
     print(f"Gemerkt für: {gd.k_text(plan['erfahrung']['kontext'])}")
     for d, n in noten.items():
         w = plan["erfahrung"]["wahl"].get(d)
         if w:
             print(f"  {gd.NAME[d]} \"{w}\": Note {n:.0f}")
+    if not noten:
+        print("  Als Gesamtnote abgelegt, keinem einzelnen Bereich gutgeschrieben.\n  Nenne gern, was gut oder schlecht war: Tempo, Anfang, Übergänge, Farben.")
+    eintrag = max((b for b in g["belege"] if b["quelle"] == "note"), key=lambda b: g["belege"].index(b))
+    for x in gd.vorschlaege(g):
+        if eintrag["nr"] in x["aus"]:
+            print(f"Vorschlag: {x['text']} Annehmen: monk gedaechtnis --annehmen {x['nr']}")
     return 0
 
 
 def vorbild(a):
     from . import gedaechtnis as gd
-    g = gd.lade()
-    v, k = gd.vorbild(g, Path(a.video).expanduser(), " ".join(a.grund), a.art, a.schlecht, melde)
-    gd.speichere(g)
+    video = Path(a.video).expanduser()
+    gd.lade()                                  # kaputtes Gedächtnis vor dem langen Messen melden
+    v = gd.vermesse(video, melde)
+    with gd.offen() as g:
+        v, k = gd.vorbild(g, video, " ".join(a.grund), a.art, a.schlecht, melde, v)
     print(f"Vermessen: {v['dauer']} s, {v['schnitte']} Schnitte, im Mittel {v['laenge_im_mittel']} s je Einstellung"
           + (f", {v['auf_dem_schlag']:.0%} der Schnitte auf dem Schlag" if v["auf_dem_schlag"] is not None else ""))
     print(f"Farben: Sättigung {v['saettigung']}, Kontrast {v['kontrast']}, Wärme {v['waerme']}")
@@ -342,22 +353,30 @@ def vorbild(a):
 
 def merke(a):
     from . import gedaechtnis as gd
-    g = gd.lade()
-    n = gd.merke(g, " ".join(a.text), a.art)
-    gd.speichere(g)
+    with gd.offen() as g:
+        n = gd.merke(g, " ".join(a.text), a.art)
     print(f"Gemerkt als Nr. {n}.")
     return 0
 
 
 def gedaechtnis(a):
     from . import gedaechtnis as gd
-    g = gd.lade()
-    if a.vergiss is not None:
-        vorher = len(g["notizen"])
-        g["notizen"] = [n for n in g["notizen"] if n["nr"] != a.vergiss]
-        if len(g["notizen"]) == vorher:
-            raise MonkFehler(f"Merksatz Nr. {a.vergiss} gibt es nicht.")
-        gd.speichere(g)
+    with gd.offen() as g:
+        if a.vergiss is not None:
+            vorher = len(g["notizen"])
+            g["notizen"] = [n for n in g["notizen"] if n["nr"] != a.vergiss]
+            if len(g["notizen"]) == vorher:
+                raise MonkFehler(f"Merksatz Nr. {a.vergiss} gibt es nicht.")
+        if a.loesche is not None:
+            gd.loesche(g, a.loesche)
+        if a.annehmen is not None:
+            r = gd.annehmen(g, a.annehmen)
+            print(f"Gilt ab jetzt als Regel Nr. {r['nr']}.")
+        if a.vergiss_regel is not None:
+            vorher = len(g["regeln"])
+            g["regeln"] = [r for r in g["regeln"] if r["nr"] != a.vergiss_regel]
+            if len(g["regeln"]) == vorher:
+                raise MonkFehler(f"Regel Nr. {a.vergiss_regel} gibt es nicht.")
     print(gd.als_text(g), end="")
     return 0
 
@@ -490,13 +509,13 @@ def aendere(a):
         pl.tausche(plan, [n], clips, m, augen, suche=t, regel=r)
     if plan.get("erfahrung"):
         from . import gedaechtnis as gd
-        g, nachher = gd.lade(), _wahl_von(au)
-        for d in nachher:
-            if vorher[d] and nachher[d]:
-                gd.korrektur(g, p.wurzel, plan, d, vorher[d], nachher[d])
-        if vorher != nachher:
-            gd.speichere(g)
-        plan["erfahrung"].update(wahl=nachher, versuch=None)
+        nachher = _wahl_von(au)
+        geaendert = [d for d in nachher if vorher[d] and nachher[d] and vorher[d] != nachher[d]]
+        if geaendert:
+            with gd.offen() as g:
+                for d in geaendert:
+                    gd.korrektur(g, p.wurzel, plan, d, vorher[d], nachher[d])
+        plan["erfahrung"].update(wahl=nachher, versuch=None, gewuenscht=sorted({*plan["erfahrung"].get("gewuenscht", []), *geaendert}))
     return _fertig(p, clips, plan, a.vorschau)
 
 
@@ -653,6 +672,7 @@ def zeige_regel(a):
 
 def doktor(a):
     import subprocess
+    from . import gestaltung as gs
     from .ff import filter_da
     from .sehen import Augen
     gut = True
@@ -660,24 +680,35 @@ def doktor(a):
     def z(was, ok, wert="", muss=True):
         nonlocal gut
         gut &= ok or not muss
-        print(f"  {'ok    ' if ok else 'FEHLT ' if muss else 'fehlt '} {was}{': ' + wert if wert else ''}")
+        print(f"  {gs.OK if ok else gs.FEHLER if muss else gs.FEHLT:7} {was}{': ' + wert if wert else ''}")
     print(f"autovideoMONK {__version__}, Python {sys.version.split()[0]}")
     ff = shutil.which("ffmpeg") and shutil.which("ffprobe")
     z("ffmpeg und ffprobe", bool(ff), "" if ff else "sudo apt install ffmpeg")
     if ff:
         enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
         z("H.264-Kodierer (libx264)", "libx264" in enc)
-        z("Titel (ass)", filter_da("ass"))
-        z("HDR-Handyvideos (zscale)", filter_da("zscale"), "HDR-Farben wirken sonst blass", muss=False)
+        z("HDR-Handyvideos (zscale)", filter_da("zscale"), "" if filter_da("zscale") else "HDR-Farben wirken sonst blass", muss=False)
     for m in ("numpy", "cv2", "librosa", "scenedetect", "onnxruntime", "sentencepiece", "opentimelineio", "PIL"):
         try:
             __import__(m)
             z(m, True)
         except Exception as f:
             z(m, False, type(f).__name__)
+    s = gs.schriften()
+    z("Schrift für Titel", bool(s), s[0] if s else "eingebauter Notbehelf. Besser: sudo apt install fonts-dejavu-core", muss=False)
     z("Bildmodell", Augen.vorhanden(), "" if Augen.vorhanden() else "wird beim ersten Lauf geladen (750 MB)", muss=False)
     u = os.environ.get("MONK_LLM_URL")
     z("Sprachmodell für Aufträge", bool(u), u or "nicht gesetzt, eingebaute Regeln werden genutzt", muss=False)
+    e = Path(os.environ.get("MONK_EINSTELLUNGEN", Path.home() / ".config" / "autovideomonk" / "einstellungen.env"))
+    if e.is_file() and e.stat().st_mode & 0o077:        # darin kann ein Schlüssel stehen
+        try:
+            e.chmod(0o600)
+        except OSError:
+            pass
+        if e.stat().st_mode & 0o077:
+            print(f"  {gs.HINWEIS:7} Andere Nutzer können {e} lesen. Darin kann ein Schlüssel stehen.")
+        else:
+            print(f"  {gs.HINWEIS:7} {e} war für andere lesbar, jetzt nur noch für dich.")
     return 0 if gut else 1
 
 
@@ -802,6 +833,9 @@ def parser():
     x.add_argument("--art", help="gilt nur für diese Videoart")
     x = neu("gedaechtnis", gedaechtnis, "Zeigen, was sich bei welcher Videoart bewährt hat")
     x.add_argument("--vergiss", type=int, metavar="NR", help="Merksatz löschen")
+    x.add_argument("--loesche", type=int, metavar="NR", help="eine Bewertung, Korrektur oder ein Vorbild löschen")
+    x.add_argument("--annehmen", type=int, metavar="NR", help="Regelvorschlag annehmen")
+    x.add_argument("--vergiss-regel", type=int, metavar="NR", help="Regel löschen")
     x = neu("katalog", katalog, "Nachschlagen: Begriffe, Filter, Effekte, Stile und was davon ausführbar ist")
     x.add_argument("begriff", nargs="*")
     x = neu("lerne", lerne, "Im Schnittprogramm korrigierte Timeline auswerten")

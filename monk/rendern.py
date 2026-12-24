@@ -14,6 +14,8 @@ import numpy as np
 
 from . import MonkFehler
 from . import effekte as ef
+from . import gestaltung as g
+from . import titel
 from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, kodierer, option_da, xfades
 from .musik import lade
 from .projekt import fest
@@ -68,7 +70,7 @@ def _bildfilter(info, b, h, fps, s, d, marke):
         g, *rgb = s["korrektur"]
         f += [f"eq=gamma={g}", "colorchannelmixer=rr={}:gg={}:bb={}".format(*rgb)]
     if s.get("filter"):
-        f += [ef.filterkette(s["filter"])]
+        f += [ef.filterkette(s["filter"], skala=min(b, h) / 1080)]
     return ",".join(f) + ",format=yuv420p" + nach
 
 
@@ -208,37 +210,8 @@ def lautheit(*ein):
     return z(re.search(r"I:\s+(-?[\d.]+|-?inf) LUFS", t)), z(re.search(r"Peak:\s+(-?[\d.]+|-?inf) dBFS", t))
 
 
-def _zeit(s):
-    c = max(0, round(s * 100))
-    return f"{c // 360000}:{c // 6000 % 60:02}:{c // 100 % 60:02}.{c % 100:02}"
-
-
-def _titel(plan, ziel):
-    b, h = plan["groesse"]
-    d, zeilen = plan["bilder"] / plan["fps"], []
-    for text, a, e in ((plan["auftrag"].get("titel"), 0 if plan["format"] == "9:16" else .3, min(d * .4, 3.8)), (plan["auftrag"].get("abspann"), max(d * .6, d - 3.5), d - .1)):
-        if text:
-            t = re.sub(r"[{}\\]", "", text).replace("\n", " ")
-            zeilen.append(f"Dialogue: 0,{_zeit(a)},{_zeit(e)},T,,0,0,0,,{{\\fad({80 if a == 0 else 350},450)}}{t}")
-    if not zeilen:
-        return False
-    gr = round(min(b, h) * .085)
-    ziel.write_text(f"""[Script Info]
-ScriptType: v4.00+
-PlayResX: {b}
-PlayResY: {h}
-WrapStyle: 0
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV
-Style: T,Sans,{gr},&H00FFFFFF,&H64000000,&H96000000,1,0,1,{gr * .035:.1f},{gr * .05:.1f},5,{b // 12},{b // 12},{h // 10}
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-""" + "\n".join(zeilen) + "\n", encoding="utf-8")
-    return True
-
-
 def _abschluss(projekt, plan, arbeit, h):
-    """Look über dem ganzen Video: Filter, LUT, Kinobalken."""
+    """Über dem ganzen Video: Filter, LUT, Kinobalken, Titel und Abspann."""
     liste = [tuple(f) for f in plan["auftrag"].get("filter", [])]
     lut = plan["auftrag"].get("lut")
     if lut:
@@ -247,12 +220,20 @@ def _abschluss(projekt, plan, arbeit, h):
             raise MonkFehler(f"LUT-Datei fehlt: {lut}")
         shutil.copyfile(q, arbeit / "look.cube")
         liste.insert(0, ("lut", 1))
-    f = [ef.filterkette(liste) + ",format=yuv420p"] if liste else []
+    f = [ef.filterkette(liste, skala=h * min(1, plan["groesse"][0] / plan["groesse"][1]) / 1080) + ",format=yuv420p"] if liste else []
     balken, (gb, gh) = plan["auftrag"].get("balken"), plan["groesse"]
     if balken and gb / gh < balken - .05 and gb > gh:
         y = round(h * (1 - gb / gh / balken) / 2)
         f.append(f"drawbox=0:0:iw:{y}:black:fill,drawbox=0:ih-{y}:iw:{y}:black:fill")
+    schrift = titel.filter(plan, arbeit, round(gb * h / gh / 2) * 2, h)
+    if schrift:     # "alt" liegt unter dem Look und bekommt Korn und Farbsaum ab
+        f.insert(0 if g.FORMEN[titel.form_von_plan(plan)]["unter"] else len(f), schrift)
     return f
+
+
+def _zeit(s):
+    c = max(0, round(s * 100))
+    return f"{c // 360000}:{c // 6000 % 60:02}:{c // 100 % 60:02}.{c % 100:02}"
 
 
 def _nummern(plan, ziel, b, h):
@@ -310,8 +291,6 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     (arbeit / "liste.txt").write_text("".join(f"file '../szenen/{s.name}'\n" for s in szenen), encoding="utf-8")
     fps, dauer = plan["fps"], plan["bilder"] / plan["fps"]
     f = ",".join([f"setpts=N/({fps}*TB)"] + _abschluss(projekt, plan, arbeit, h))      # Zeitstempel allein aus der Bildnummer
-    if _titel(plan, arbeit / "titel.ass"):
-        f += ",ass=titel.ass"
     if vorschau and nummern and os.environ.get("MONK_OHNE_NUMMERN") != "1" and filter_da("ass"):
         _nummern(plan, arbeit / "nummern.ass", b, h)
         f += ",ass=nummern.ass"
