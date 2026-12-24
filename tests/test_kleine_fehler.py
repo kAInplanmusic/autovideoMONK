@@ -290,3 +290,11 @@ def test_nur_plan_verschluckt_keine_hinweise(ordner, capsys):
     from monk import cli
     assert cli.main(["mach", str(ordner), "8 Sekunden, am Anfang ein Einhorn", "--nur-plan"]) == 0
     assert "Hinweis:" in (t := capsys.readouterr().out) and "Einhorn" in t.split("Hinweis:", 1)[1]
+
+
+def test_clip_mit_nummer_wird_gefunden():
+    """"clip 77": Das Wort Clip zählt sonst nicht als Bildinhalt, übrig blieb nur die Zahl"""
+    from monk.plan import Auswahl
+    g = lambda t: [n for n, ja in zip(namen, Auswahl._genau(t, namen)) if ja]
+    namen = ["clip_7", "clip_77", "sub/clip 177", "Video77", "Auto 77", "77"]
+    assert g("77") == ["clip_77", "Video77"] and g("clip_7") == ["clip_7"] and g("5") == []

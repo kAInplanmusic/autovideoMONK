@@ -717,7 +717,7 @@ _LOBWORT = r"\b(?:behalt\w*|bleib\w*|lass\w*|gefällt|gut|super|toll|passt|schö
 _HOCH = r"schneller|flotter|dynamischer|zackiger|knackiger|kürzere|mehr (?:tempo|schnitte|power|action|schwung)|zu (?:langsam|lahm|ruhig|träge)|lahm\b|langweilig|zieht sich|nicht so (?:langsam|lahm|ruhig|träge)"
 _RUNTER = r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele schnitte)|nicht (?:ganz )?(?:so|zu) (?:schnell|hektisch|wild)|hektisch"
 _ANF, _END = r"\b(?:anfang\w*|beginn|einstieg|intro|start)\b", r"\b(?:ende|schluss|finale|outro)\b"
-LEER = {"weg": [], "raus": [], "laengen": [], "schieben": [], "tausche": [], "platz": [], "behalten": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "pegel": None,
+LEER = {"weg": [], "raus": [], "laengen": [], "schieben": [], "tausche": [], "platz": [], "behalten": [], "nicht_mehr": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "pegel": None,
         "uebergang": None, "effekt": [], "szene_wo": [], "laenge": None, "neu": False, "felder": {}, "jede": [], "schon": [], "offen": [], "rat": {}, "klar": []}
 # jede: Sätze wie "jede zweite Szene raus", solange die Szenenzahl nicht bekannt ist. schon: Hinweise auf das, was monk ohnehin tut
 NEUTRAL = ("eine Szene austauschen", "alles ruhiger")

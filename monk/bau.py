@@ -652,6 +652,35 @@ class _Aenderung:
         for n in self.e["behalten"]:
             self.platz(n)["fest"] = True
 
+    def ausschluss(self):
+        """„Kein Obst mehr“: die Szenen selbst finden, nur sie tauschen und das Motiv auch später meiden"""
+        from . import bibliothek as bib, fassung, plan as pl
+        au, plan = self.au, self.plan
+        for t in self.e["nicht_mehr"]:
+            alle = pl.szenen_mit(plan, self.clips, self.augen, t)
+            if not alle:
+                self.fehlt.append(f"„{t}“ sehe ich in keiner Szene sicher." + (" Ohne Bildmodell kenne ich nur Dateinamen." if self.augen is None else "")
+                                  + " Nenn mir die Nummer, zum Beispiel: Szene 3 austauschen.")
+                continue
+            f, rest = bib.deute(t, da=lambda x: any(c.merkmale and bib.liegt_in(c.merkmale["wo"], x) for c in self.clips))
+            if f and not rest and all(x["art"] in ("ort", "zeit", "tageszeit") for x in f):
+                au.update(bib.auswahl_dazu(au, {"ohne": f}))
+            elif t not in au["meiden"]:
+                au["meiden"] = [*au["meiden"], t]
+            gemeint = lambda s: s and t.lower() in s.lower()
+            au["szenen"] = [s for s in au["szenen"] if not gemeint(s["suche"])]
+            for n in alle:
+                self.platz(n)["suche"] = None if gemeint(self.platz(n)["suche"]) else self.platz(n)["suche"]
+            fest = [n for n in alle if self.platz(n).get("fest")]
+            pl.tausche(plan, [n for n in alle if n not in fest], self.clips, self.m, self.augen, regel=self.r)
+            if fest:
+                self.fehlt.append(f"{fassung.nenne(fest)} zeigt „{t}“ weiter, denn die hast du festgehalten.")
+            if noch := [n for n in pl.szenen_mit(plan, self.clips, self.augen, t) if n not in fest]:
+                self.fehlt.append(f"Für {fassung.nenne(noch)} gibt es im Material nichts ohne „{t}“.")
+
+    def _wieder_erlaubt(self, text):
+        self.au["meiden"] = [x for x in self.au["meiden"] if x.lower() not in text.lower()]
+
     def szenen(self):
         """Einzelne Szenen tauschen, solange die Nummern noch gelten"""
         from . import fassung, laenge, plan as pl
@@ -661,8 +690,10 @@ class _Aenderung:
         if e["weg"]:
             pl.tausche(plan, [self.nr(n) for n in dict.fromkeys(e["weg"])], clips, self.m, self.augen, regel=self.r)
         for n, t in e["tausche"]:
+            self._wieder_erlaubt(t or "")
             pl.tausche(plan, [self.nr(n)], clips, self.m, self.augen, suche=t, regel=self.r)
         for wo, t in e["szene_wo"]:
+            self._wieder_erlaubt(t)
             bisher = {s["suche"] for s in au["szenen"] if s["wo"] == wo}
             au["szenen"] = [s for s in au["szenen"] if s["wo"] != wo] + [{"wo": wo, "suche": t}]
             ziele = []
@@ -747,6 +778,7 @@ def aendere(a):
     if w.look:
         w.aussehen()
     w.titel_und_ton()
+    w.ausschluss()
     w.szenen()
     w.reihenfolge()
     w.tempo()

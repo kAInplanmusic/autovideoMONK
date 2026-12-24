@@ -393,16 +393,16 @@ def test_zeitlupe_aus_zu_wenigen_bildern_mischt_zwischenbilder(tmp_path):
 
 def test_ausgabe_nach_wunsch(ordner, monkeypatch):
     """Vorgabe ist beste Qualität. Wer eine kleine Datei will, bekommt sie, auch bei viel Korn."""
-    cli.main(["mach", str(ordner), "6 Sekunden, 16:9", "--stil", "camcorder", "--filter", "korn:1", "--ohne-bildmodell"])
+    cli.main(["mach", str(ordner), "3 Sekunden, 16:9", "--stil", "camcorder", "--filter", "korn:1", "--ohne-bildmodell"])
     def rechne(*a):
         cli.main(["render", str(ordner), *a])
         v = max((ordner / "autovideomonk" / "fertig").glob("*.mp4"), key=lambda f: f.stat().st_mtime)
-        return v.stat().st_size * 8 / 6 / 1e6
-    beste, mittel = rechne(), rechne("--ziel", "ausgewogen")
+        return v.stat().st_size * 8 / 3 / 1e6
+    beste = rechne()
     monkeypatch.setenv("MONK_AUSGABE", "klein")         # persönliche Vorgabe
-    klein = rechne()
+    klein, mittel = rechne(), rechne("--ziel", "ausgewogen")        # der Schalter geht vor
+    print(klein, mittel, beste)
     assert klein < 8 < mittel < 27 < beste
-    assert rechne("--ziel", "qualitaet") == pytest.approx(beste, rel=.01)       # Schalter geht vor
 
 
 def test_ausgabe_vergisst_sich_nicht_nach_der_vorschau(ordner, capsys):

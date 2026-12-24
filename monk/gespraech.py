@@ -1315,8 +1315,9 @@ Erfahrung mit diesem Menschen: {erfahrung}"""
             if neu["uebergang"] != alt["uebergang"]:
                 teile.append("harte Schnitte" if neu["uebergang"] == "schnitt" else ef.UEBERGANG[neu["uebergang"]][0][-1])
         if any(neu[k] != alt[k] for k in ("meiden",)):
-            self.sage("Ausschlüsse ändere ich nur Szene für Szene. Sag zum Beispiel: Szene 3 austauschen.")
-            return bool(teile or felder) and self._aendere(", ".join(teile), felder) is None
+            teile += [f"kein {x} mehr" for x in neu["meiden"] if x not in alt["meiden"]]
+            if weg := [x for x in alt["meiden"] if x not in neu["meiden"]]:
+                felder["meiden"] = [x for x in alt["meiden"] if x not in weg]
         if not teile and not felder:
             return False
         self._aendere(", ".join(teile), felder)

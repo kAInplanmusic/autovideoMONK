@@ -167,6 +167,16 @@ def test_zu_wenig_material_wird_gesagt(reise, capsys):
     assert "Kein Material passt" in f and "Stuttgart" in f
 
 
+def test_ohne_ort_nach_der_vorschau(reise, capsys):
+    """"ohne Stuttgart": Der Ort steckt nicht im Dateinamen, nur in den Aufnahmedaten"""
+    assert cli.main(["mach", str(reise), "10 Sekunden", "--vorschau"]) in (0, 3)
+    assert any(s["quelle"][0] == "a" for s in plan_von(reise)["plaetze"])
+    assert cli.main(["aendere", str(reise), "ohne Stuttgart", "--vorschau"]) in (0, 3)
+    p = plan_von(reise)
+    assert not any(s["quelle"][0] == "a" for s in p["plaetze"]) and p["auftrag"]["ohne"] == [{"art": "ort", "wert": "Stuttgart"}]
+    assert "nicht aus Stuttgart" in capsys.readouterr().out
+
+
 # --- Gleiche Aufnahmen ---------------------------------------------------------------------------
 def _clip(name, bild, scharf, unix, n=12, vek=None):
     k = np.repeat(np.asarray(bild, np.uint8)[None], n, 0)

@@ -215,6 +215,7 @@ def _auftrag_aenderungen(alt, neu):
     if (a.get("nur") or []) != (b.get("nur") or []) or (a.get("ohne") or []) != (b.get("ohne") or []):
         from .bibliothek import satz
         t.append(f"Auswahl: {satz(b.get('nur') or [], b.get('ohne') or [])}" if b.get("nur") or b.get("ohne") else "wieder alles Material")
+    t += [f"ohne „{x}“" for x in b.get("meiden") or [] if x not in (a.get("meiden") or [])]
     if bool(a.get("fotos")) != bool(b.get("fotos")):
         t.append("mit Fotos" if b.get("fotos") else "ohne Fotos")
     if (a.get("sprecher") or None) != (b.get("sprecher") or None):

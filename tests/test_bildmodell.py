@@ -47,6 +47,11 @@ def test_ganzer_weg_findet_katze_und_meldet_den_elefanten(augen, tmp_path, capsy
     assert cli.main(["mach", str(o), "8 Sekunden, am Anfang die Katze, am Ende der Kaffee", "--nur-plan"]) == 0
     p = plan_von(o)
     assert [p["plaetze"][i]["quelle"] for i in (0, -1)] == ["a.mp4", "b.mp4"], json.dumps(p["plaetze"])[:800]
+    vorher = p["plaetze"]
+    assert cli.main(["aendere", str(o), "keine Katze mehr", "--vorschau"]) in (0, 3)
+    p = plan_von(o)
+    assert not any(s["quelle"] == "a.mp4" for s in p["plaetze"]) and any(s["quelle"] == "a.mp4" for s in vorher)
+    assert all(a["ab_s"] == b["ab_s"] for a, b in zip(vorher, p["plaetze"]) if a["quelle"] != "a.mp4")
     capsys.readouterr()
     cli.main(["mach", str(o), "8 Sekunden, am Anfang ein Elefant im Zoo", "--nur-plan"])
     t = capsys.readouterr()

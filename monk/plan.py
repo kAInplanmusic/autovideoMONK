@@ -119,6 +119,7 @@ class Auswahl:
         # Dieselbe Einstellung mehrmals gefilmt: die schärfste bevorzugen, nie zwei nebeneinander
         gruppe, beste, _ = bib.verwandte(clips) if not takes and schnittart not in ("jump", "match") else ({}, {}, {})
         self.gruppe = np.array([gruppe.get((c, s), -1) for c, s in zip(self.ci, self.sz)])
+        self.tabu = np.any([self.zeigt(m) for m in meiden], 0) if len(meiden) else np.zeros(len(self.t), bool)
         self.zweite = np.array([g >= 0 and beste[g] != (c, s) for g, c, s in zip(self.gruppe, self.ci, self.sz)], bool)
 
     # --- Inhalt ---------------------------------------------------------
@@ -149,6 +150,8 @@ class Auswahl:
         """Mit Nummer ist genau diese Datei gemeint: "quer1" ist nicht quer2.mp4, "GoPro 3" nicht GoPro 4."""
         worte = lambda t: re.findall(r"[^\W_]+", t.lower())
         t = worte(text)
+        if len(t) == 1 and t[0].isdigit():       # aus "clip 77" bleibt nur die 77 übrig, "Clip" zählt sonst nicht als Bildinhalt
+            return [re.sub(r"[^\W\d_](?=\d)", r"\g<0> ", Path(n).name.lower()).replace("_", " ").replace("-", " ").split() in ([w, t[0]] for w in ("clip", "video", "film", "datei", "aufnahme")) for n in namen]
         zahl = {x for x in t if re.search(r"\d", x) and re.search(r"[^\W\d_]{2}|^[a-z]\d{3}", x)}
         ganz = lambda n: len(n) > 1 and re.search(r"\d", "".join(n)) and any(t[i:i + len(n)] == n for i in range(len(t)))
         return [bool(zahl & set(worte(n)) or ganz(worte(Path(n).name))) for n in namen]
@@ -197,6 +200,17 @@ class Auswahl:
             return 1.0
         return float(np.sort(self._sim(text))[-3:].mean()) if self.augen is not None else 0.0
 
+    def zeigt(self, text):
+        """Messpunkte, an denen das Motiv ziemlich sicher zu sehen ist (auch Zeit und Ort)"""
+        rest, ja = self._wann_wo(text)
+        if not rest:
+            return ja
+        da = (self._name(rest) > 0) | (self._wort(rest) >= .99)
+        if self.augen is not None and not da.any():         # Name und Beschreibung sind genauer als der Blick
+            s = self._sim(rest)
+            da = s >= max(SCHWELLE, .6 * s.max())
+        return da if ja is None else da & ja
+
     # --- Fenster ----------------------------------------------------------
     def _fenster(self, w, d):
         """Mittelwert von w über das Fenster der Länge d ab jedem Messpunkt (gleicher Clip)."""
@@ -234,6 +248,7 @@ class Auswahl:
             p += 1.5 * self.sprache
         p = self._fenster(p, d)
         p -= 6 * (self._fenster(self.unbrauchbar.astype(float), d) > 0)
+        p -= 8 * (self._fenster(self.tabu.astype(float), d) > 0)        # mehr als für eine Wiederholung: "kein Obst" ist ausdrücklich gesagt
         if self.chrono:
             p -= 6 * np.abs(self.lauf - platz)
         for c, a, b in self.belegt:
@@ -573,6 +588,23 @@ def pruefe(plan, clips):
     if soll != plan["bilder"]:
         f.append(f"Plan endet bei Bild {soll} statt {plan['bilder']}")
     return f
+
+
+def szenen_mit(plan, clips, augen, text):
+    """Nummern der Szenen, in denen das Motiv zu sehen ist"""
+    aw = Auswahl(clips, augen, takes=True)
+    da, idx, nrn = aw.zeigt(text), {c.name: i for i, c in enumerate(clips)}, []
+    for s in plan["plaetze"]:
+        c = idx.get(s["quelle"])
+        if c is None:
+            continue
+        im, bis = aw.ci == c, s["ab_s"] + quellzeit(s, clips[c].info, plan["fps"])
+        mitte = np.abs(aw.t - (s["ab_s"] + bis) / 2) + 1e9 * ~im
+        treffer = im & (aw.t >= s["ab_s"]) & (aw.t <= bis)
+        treffer[mitte.argmin()] = True              # kurze Szene zwischen zwei Messpunkten
+        if da[treffer].any():
+            nrn.append(s["nr"])
+    return nrn
 
 
 def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):

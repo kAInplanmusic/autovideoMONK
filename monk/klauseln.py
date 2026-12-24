@@ -583,7 +583,7 @@ def farbe(x):
 @regel
 def tempo(x):
     """'am Ende ruhiger'. Was hier noch ein Nein enthält, wird nicht geraten."""
-    s, k, e, nein, wo = x.s, x.k, x.e, x.nein_video, x.wo
+    s, k, e, wo = x.s, x.k, x.e, x.wo
     if re.search(r"\bnicht\s+(?:noch\s+|mehr\s+)?(?:schneller|langsamer|ruhiger|flotter|dynamischer)", k):
         return False
     runter = re.search(_RUNTER, k)
@@ -593,8 +593,34 @@ def tempo(x):
             return False            # "die Autos sollen schneller fahren"
         e[wo] = _tempo(k, not runter)
         return True
-    if nein:
+
+
+# Was kein Bildinhalt ist, sondern Handwerk oder Redensart
+_KEIN_MOTIV = (r"szene\w*|clips?|videos?|film\w*|bild\w*|aufnahme\w*|einstellung\w*|stelle\w*|schnitt\w*|übergäng\w*|übergang\w*|effekt\w*|filter\w*|farbe\w*|look|stil|musik\w*|lied\w*|song\w*|ton|töne|"
+               r"stimme\w*|sprecher\w*|titel\w*|text\w*|schrift\w*|abspann|untertitel\w*|nummern?|logo|format\w*|rand|ränder\w*|balken|qualität|zoom\w*|\w*wackel\w*|ruckel\w*|korn|rauschen|"
+               r"zeitlupe\w*|zeitraffer\w*|blende\w*|pausen?|stille|tempo|hektik|länge|sekunden?|minuten?|anfang|ende|schluss|mitte|hälfte|teil\w*|drittel|rest|schnickschnack|"
+               r"ahnung|lust|problem\w*|stress|sorge\w*|zeit|änderung\w*|frage\w*|idee\w*|damit|alles|vorschau|fassung\w*|wiederholung\w*|doppelt\w*")
+
+
+@regel
+def motiv_nicht_mehr(x):
+    """'kein Obst mehr', 'ohne Stuttgart', 'das Obst raus'. Ein Nein, das niemand sicher versteht, wird nicht geraten."""
+    s = x.s.strip()
+    if not x.nein_video:
+        return None
+    ohne_ort = re.sub(rf"\b(?:am|zum|ganz\s+am|gleich\s+am|im)\s+(?={_ANF}|{_END})|{_ANF}|{_END}", " ", s, flags=re.I).strip() if x.stelle else s
+    vorn = r"(?:(?:bitte|jetzt|aber|und|ich|wir|will|wollen|möchte|möchten|lieber|da|dann)\s+)*"
+    hinten = r"(?:\s+(?:bitte|mehr|ganz|komplett|alle|zeigen|zu\s+sehen|sehen|haben|drin|dabei|im\s+(?:video|film)|vorkommen|nehmen|verwenden))*"
+    m = (re.fullmatch(rf"\W*{vorn}(kein\w*|ohne|weniger)\s+(.+?){hinten}\W*", ohne_ort, re.I)
+         or re.fullmatch(rf"\W*{vorn}(?:(?:nimm|lass|tu|mach|lösch\w*|entfern\w*)\s+(?:bitte\s+)?)?(die|das|den|alle)\s+(.+?){hinten}\s+(?:raus|weg|rausnehmen|weglassen)\W*", ohne_ort, re.I))
+    if not m or not (motiv := _motiv(m[2])) or len(motiv.split()) > 4 or re.fullmatch(r"das|es|so|zu|sie|ihn|dies\w*", motiv, re.I) or re.search(rf"\b(?:{_KEIN_MOTIV})\b|\d", m[2], re.I) or re.search(r"\bnicht\b|\bmit\b|\bso\b|\bzu\b", m[2], re.I):
         return False
+    if m[1].lower() == "weniger":
+        return "Wie viel weniger, kann ich nicht wissen. Ganz ohne geht.", f"kein {motiv} mehr", "eine Szene austauschen"
+    if x.stelle:
+        return "Weglassen kann ich etwas nur im ganzen Video.", f"kein {motiv} mehr", ("erste" if x.stelle == 1 else "letzte") + " Szene austauschen"
+    x.e["nicht_mehr"].append(motiv)
+    return True
 
 
 @regel

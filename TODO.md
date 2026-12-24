@@ -36,7 +36,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **A11. „2 Minuten 30 im Kino-Look“** ergibt 2:00 statt 2:30. „2 Minuten 30, hochkant“ stimmt dagegen. **Erledigt:** „2 Minuten 30“ gilt jetzt überall als 2:30.
 - [x] **A12. „mit Titel Sommer 2026 und Abspann Danke“** ergibt den Titel „Sommer 2026 und“. **Erledigt:** Der Titel hört vor „und Abspann“ auf.
 - [x] **A13. „Musik von Queen, 1 Minute“** sucht am Satzanfang ein Bild von „Queen“. Mit „mit“ davor klappt es. **Erledigt:** „Musik von Queen“ sucht jetzt einen Song.
-- [x] **A14. „am Anfang bitte nicht so dunkel“** macht das ganze Video heller, nicht nur den Anfang. **Erledigt:** monk ändert nicht mehr das ganze Video, sondern sagt, dass es die Stelle nicht einzeln kann, und nennt einen Weg.
+- [x] **A14. „am Anfang bitte nicht so dunkel“** macht das ganze Video heller, nicht nur den Anfang. **Erledigt:** Nach der Vorschau wird nur die erste Szene heller. Im allerersten Auftrag gibt es noch keine Szenen, dort meidet monk dunkle Stellen.
 - [x] **A15. „letzte Weihnachten“** bei der Suche meint jedes Jahr, und „letzte“ wird als Bildinhalt gesucht. „31. Februar“ sucht im ganzen Februar. **Erledigt:** „letzte Weihnachten“ meint die letzten, und einen 31. Februar meldet monk als falsches Datum.
 - [x] **A16. Lob wird als Tadel gelernt.** „Tempo perfekt zu dem Lied“ zählt als schlechte Note fürs Tempo, weil „zu “ als Kritik gilt. Stelle: `monk/gedaechtnis.py:32`. Vorschlag: „zu“ nur vor einem Eigenschaftswort wie „schnell“ oder „lang“ werten. **Erledigt:** Lob mit „zu“ zählt nicht mehr als Kritik.
 - [x] **A17. „quadratisch und hochkant“** wird ohne Hinweis zu hochkant. *Nachgestellt.* Bei zwei verschiedenen Formaten sollte monk nachfragen. **Erledigt:** monk meldet, dass zwei Formate genannt sind.
@@ -55,7 +55,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **B9.** Hinter `tailscale serve` kommen alle Anmeldungen von derselben Adresse. Vertippt sich ein Gerät zu oft, sind alle ausgesperrt. *Gelesen*, `monk/app.py`. **Erledigt.**
 - [x] **B10.** Beim Laden des Bildmodells erscheinen englische Warnungen des Anbieters. *Nachgestellt.* **Erledigt.**
 - [x] **B11.** `monk blick` verweist für `MONK_LLM_URL` auf die README, dort steht der Name nicht. *Nachgestellt*, `monk/urteil.py:22`. Besser auf `monk ki --einrichten` verweisen. **Erledigt.**
-- [x] **B12. Viele Clips machen jeden Befehl langsam.** *Nachgestellt* mit 500 kurzen Clips, alles schon gesichtet: Eine Suche dauert 30 Sekunden, davon 27 nur dafür, jede Datei erneut mit `ffprobe` zu vermessen. Stelle: `monk/ff.py:140`. Die Eckdaten gehören zum Zwischenspeicher (steht auch im Wegplan, ist hier aber der größte Hebel). Sonst lief es mit 500 Clips gut: höchstens 385 MB Arbeitsspeicher. Der Rechner war beim Messen durch Tests ausgelastet, allein wird es schneller sein. Aufwand klein. **Erledigt:** Die Eckdaten liegen im Zwischenspeicher. Mit 500 Clips noch nicht nachgemessen.
+- [x] **B12. Viele Clips machen jeden Befehl langsam.** *Nachgestellt* mit 500 kurzen Clips, alles schon gesichtet: Eine Suche dauert 30 Sekunden, davon 27 nur dafür, jede Datei erneut mit `ffprobe` zu vermessen. Stelle: `monk/ff.py:140`. Die Eckdaten gehören zum Zwischenspeicher (steht auch im Wegplan, ist hier aber der größte Hebel). Sonst lief es mit 500 Clips gut: höchstens 385 MB Arbeitsspeicher. Der Rechner war beim Messen durch Tests ausgelastet, allein wird es schneller sein. Aufwand klein. **Erledigt:** Die Eckdaten liegen im Zwischenspeicher. Mit 500 kleinen Clips nachgemessen: 2,3 statt 30 Sekunden je Suche, wenn alles schon gesichtet ist.
 - [x] **B13. Ein Dateiname im Wunsch trifft die falsche Datei.** Ohne Bildmodell nahm „am Anfang quer1“ ohne Hinweis `quer2.mp4`. Beim Umbau der Formate aufgefallen, noch nicht untersucht. **Erledigt:** Ein genauer Dateiname trifft jetzt genau diese Datei.
 - [ ] **B14. Ein Test scheitert manchmal.** `test_app.py::test_handlung_verdraengt_offene_frage` meldete in einem Lauf „h264 kann dieses FFmpeg nicht lesen“, in vier weiteren lief er durch. Eine mögliche Ursache ist abgesichert (eine leere Antwort von FFmpeg wird nicht mehr gemerkt), bewiesen ist sie nicht.
 
@@ -79,7 +79,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **D3. Handyseite: Format und Ziel wählen.** Beim Rendern gibt es nur Qualität und 4K. Der Knopf heißt „Videos und Musik hochladen“, obwohl Fotos auch gehen. **Erledigt:** Das Format ist unter „Rendern“ wählbar, der Knopf nennt jetzt auch Fotos.
 - [x] **D4. Weitere Formate:** 4:5 für den Instagram-Feed, 21:9, feste Bildrate wie 60 Bilder je Sekunde. **Erledigt:** 4:5, 21:9, 4:3 und 24, 25, 30, 50 oder 60 Bilder je Sekunde, im Satz und als `--format` und `--fps`.
 - [ ] **D5. Logo und eigene Schrift** einblenden, Größe und Platz der Titel ändern.
-- [ ] **D6. Lautstärke und Farbe nur für eine Stelle** ändern („am Ende leiser“, „am Anfang heller“). **Teilweise erledigt:** Lautstärke geht („Musik am Ende leiser“). Farbe geht je Szene („Szene 1 heller“), aber noch nicht als „am Anfang heller“.
+- [ ] **D6. Lautstärke und Farbe nur für eine Stelle** ändern („am Ende leiser“, „am Anfang heller“). **Teilweise erledigt:** Lautstärke geht („Musik am Ende leiser“). Farbe geht für die erste und die letzte Szene („am Anfang heller“) und je Szene. Im allerersten Auftrag lehnt monk das noch ab, weil es die Szenen erst danach gibt.
 - [x] **D7. `monk doktor` erweitern:** freier Platz, Grafikchip, KI-Server wirklich erreichbar, Version von FFmpeg. **Erledigt.**
 - [x] **D8. Speicherbedarf bei langer Musik.** Der Ton wird ganz in den Arbeitsspeicher geladen. *Gelesen*, `monk/rendern.py:151`. **Erledigt:** monk lädt nur noch den Ausschnitt, den das Video braucht. Bei mehreren gemischten Songs lädt es weiter ganze Lieder.
 - [ ] **D9. Mac und Windows.** Sperren, Prozesse und Installation setzen Linux voraus. Entweder so lassen und deutlich sagen oder Docker anbieten.
@@ -90,7 +90,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **E2. Eine Testreihe für Alltagssätze.** Aus A6 bis A16 eine Tabelle „Satz, erwartetes Ergebnis“ machen und laufend ergänzen. Aufwand klein. **Erledigt:** `tests/test_alltagssaetze.py`.
 - [x] **E3. Automatische Codeprüfung** (`ruff`) in die GitHub-Prüfung aufnehmen. Dort fehlen auch Läufe mit Python 3.13 und für Zweige, die mit `claude/` beginnen. **Erledigt:** Codeprüfung und Python 3.13 laufen mit. Zweige mit `claude/` prüft GitHub, sobald es einen Pull Request gibt.
 - [x] **E4. Gemeinsame Testhilfen** in eine `conftest.py`. Heute holen sich elf Testdateien ihre Bausteine aus `test_monk.py`. **Erledigt:** `tests/hilfen.py` und `tests/conftest.py`.
-- [ ] **E5. Tests schneller machen.** Mit drei Läufen gleichzeitig (`pytest-xdist`, `pytest -n 3`) brauchten alle Tests 24 Minuten statt der genannten Stunde, obwohl nebenher noch anderes rechnete. Allein `test_ausgabe_nach_wunsch` dauert fast fünf Minuten und ließe sich aufteilen.
+- [x] **E5. Tests schneller machen.** Mit drei Läufen gleichzeitig (`pytest-xdist`, `pytest -n 3`) brauchten alle Tests 24 Minuten statt der genannten Stunde, obwohl nebenher noch anderes rechnete. Allein `test_ausgabe_nach_wunsch` dauert fast fünf Minuten und ließe sich aufteilen. **Erledigt:** Auf GitHub laufen zwei Tests zugleich, der langsamste braucht noch 69 Sekunden statt fast fünf Minuten.
 - [x] **E6. Feste Versionen der Zusatzpakete.** Es gibt nur Mindestversionen. Ein neues Paket kann eine frische Installation brechen, ohne dass sich hier etwas ändert. **Erledigt:** Jedes Paket hat jetzt auch eine Obergrenze.
 - [ ] **E7. Lizenz festlegen.** Es gibt keine. Solange das Repo privat ist, eilt es nicht, vor einer Veröffentlichung ist es Pflicht. Die README setzt mit `git clone` schon jetzt voraus, dass jemand Zugriff hat.
 - [x] **E8. Versionsnummer und Änderungsliste.** Es steht seit Beginn 0.1.0 da. **Erledigt:** 0.2.0 und `CHANGELOG.md`.
@@ -100,7 +100,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 
 Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung würde ich dort vorziehen:
 
-1. „Kein Obst mehr“ nach der Vorschau. Heute sagt monk nur, dass es das nicht versteht. „Ohne Stuttgart“ und „keine Gesichter mehr“ gleich mit.
+1. ~~„Kein Obst mehr“ nach der Vorschau, „Ohne Stuttgart“ und „keine Gesichter mehr“.~~ **Erledigt.** Ist das Motiv in keiner Szene sicher zu sehen, sagt monk das und fragt nach der Nummer.
 2. Unverstandene Sätze sammeln, denn das füttert E2 von selbst.
 3. Export mit Zeitlupe, Originalton, Übergängen und Titeln. Heute kommen nur Bildspur und Musik im Schnittprogramm an.
 
@@ -114,9 +114,9 @@ Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung
 
 ## Vorschlag für die Reihenfolge
 
-1. Wegplan: „Kein Obst mehr“ nach der Vorschau und unverstandene Sätze sammeln.
-2. D6 zu Ende bringen („am Anfang heller“), dann D5 (Logo, Schrift).
+1. Wegplan: unverstandene Sätze sammeln, Export mit Zeitlupe, Ton und Titeln.
+2. D5 (Logo, Schrift), Rest von D6.
 3. C1 Rest und C3, bevor viel Neues ins Sprachverstehen kommt. C10 nebenbei.
-4. E5 und B14: schnellere und verlässliche Tests.
+4. B14: Ursache des wackligen Tests finden.
 
 **Das musst du entscheiden:** C5 (wer gewinnt beim Tempo), C8 (`labor/` behalten?), C9 (alte Zweige löschen), D9 (Mac und Windows), E7 (Lizenz).
