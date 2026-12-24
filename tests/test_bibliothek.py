@@ -431,3 +431,11 @@ def test_chip_nur_fuer_vorschau_und_fehler_bleiben_still(attrappe, tmp_path, mon
     v = max((o / "autovideomonk" / "fertig").glob("*.mp4"))
     assert len(bilder(v)) == plan_von(o)["bilder"]
     assert cli.main(["render", str(o)]) == 0 and attrappe.read_text().count("bau") == 1       # beste Qualität bleibt x264
+
+
+def test_gespraech_nimmt_die_einschraenkung_mit(reise):
+    from monk.gespraech import Gespraech
+    g = Gespraech.__new__(Gespraech)
+    g.au, g.wunsch, g._lieder = json.loads(json.dumps(auftrag.LEER)), [], lambda: []
+    assert g._uebernimm("nur Clips vom Samstag, 30 Sekunden") and g._uebernimm("alles aus Stuttgart")
+    assert g.au["nur"] == Z("wochentag:samstag") + O("Stuttgart") and "Auswahl: nur vom Samstag, aus Stuttgart" in g.zusammenfassung()

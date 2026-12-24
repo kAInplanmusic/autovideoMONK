@@ -1226,7 +1226,7 @@ Erfahrung mit diesem Menschen: {erfahrung}"""
         if phase == "klaeren":
             self._setze(d.get("setze"))
             gesagt, felder = at.regeln(letzte, self._lieder()), d.get("setze") if isinstance(d.get("setze"), dict) else {}
-            for k in ("dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik"):      # was eindeutig gesagt ist, darf das Modell nicht verschlucken
+            for k in ("dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik", "nur", "ohne", "fotos", "takes"):      # was eindeutig gesagt ist, darf das Modell nicht verschlucken
                 if k not in felder and gesagt[k] != at.LEER[k]:
                     self.au[k] = gesagt[k]
         if akt == "suche" and text:
