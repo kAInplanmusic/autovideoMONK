@@ -487,11 +487,13 @@ def _szenen_einheitlich(t):
 
 
 _WEG = r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders|doof\w*|blöd\w*|schlecht\w*|hässlich\w*|doppelt\w*|unscharf\w*|verwackelt\w*|langweilig\w*|nervt|stört|schneid\w* raus|verschwinden)\b"
+_RAUS = r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich\w*|verschwinden)\b"        # entfernen, das Video wird kürzer
+_ANDERS = r"\b(?:austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders)\b"
 _LOBWORT = r"\b(?:behalt\w*|bleib\w*|lass\w*|gefällt|gut|super|toll|passt|schön|stark|klasse|perfekt|mag|geil|drin|liebe)\b"
 _HOCH = r"schneller|flotter|dynamischer|zackiger|knackiger|kürzere|mehr (?:tempo|schnitte|power|action|schwung)|zu (?:langsam|lahm|ruhig|träge)|lahm\b|langweilig|zieht sich|nicht so (?:langsam|lahm|ruhig|träge)"
 _RUNTER = r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele schnitte)|nicht (?:ganz )?(?:so|zu) (?:schnell|hektisch|wild)|hektisch"
 _ANF, _END = r"\b(?:anfang\w*|beginn|einstieg|intro|start)\b", r"\b(?:ende|schluss|finale|outro)\b"
-LEER = {"weg": [], "tausche": [], "platz": [], "behalten": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "pegel": None,
+LEER = {"weg": [], "raus": [], "laengen": [], "tausche": [], "platz": [], "behalten": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "pegel": None,
         "uebergang": None, "effekt": [], "szene_wo": [], "laenge": None, "neu": False, "felder": {}, "offen": [], "rat": {}, "klar": []}
 NEUTRAL = ("eine Szene austauschen", "alles ruhiger")
 
@@ -523,7 +525,7 @@ def _rat(s):
         if re.search(r"\bhell\b|grell|überbelichtet", k):
             return None, f"{sz} dunkler", tausch
         if re.search(r"länger|kürzer|zu lang|zu kurz|kurz|lang\b", k):
-            return "Wie lang eine einzelne Szene steht, gibt die Musik vor.", "alles ruhiger" if re.search(r"länger|zu kurz", k) else "alles schneller", tausch
+            return None, f"{sz} {'länger' if re.search(r'länger|zu kurz', k) else 'kürzer'}", tausch
         if re.search(_HOCH + "|schnell|langsam|" + _RUNTER, k):
             schnell = re.search(r"schneller|flotter|zu langsam|lahm", k)
             return "Das Schnitttempo gilt fürs ganze Video, nicht für eine Szene.", f"{sz} in {'Zeitraffer' if schnell else 'Zeitlupe'}", "alles schneller" if schnell else "alles ruhiger"
@@ -577,6 +579,22 @@ def _tempo(k, hoch):
     return (1.2 if hoch else .8) if re.search(r"\b(?:bisschen|etwas|leicht|minimal|tick)\b|nicht (?:ganz )?(?:so|zu) ", k) else f
 
 
+def _szenenlaenge(k):
+    """"etwas länger", "zwei Sekunden kürzer", "auf 3 Sekunden", "zu lang" -> ("mal"|"um"|"auf", Wert), None oder False für eine Verneinung"""
+    k = re.sub(NR, " ", k, flags=re.I)
+    z = _zeiten(k)
+    mehr = re.search(r"\blänger\b|\bzu kurz\b|\bverlänger\w*|\bstrecke?n?\b|\bmehr zeit\b", k)
+    weniger = re.search(r"\bkürzer\b|\bzu lang\w*\b(?!sam)|\bkürzen\b|\bkürze?\b|\bverkürze?n?\b|\bnicht (?:so|ganz so) lang\w*\b|\bzieht sich\b", k)
+    if not (mehr or weniger):
+        return ("auf", z[0][2]) if len(z) == 1 and re.search(r"\b(?:lang|dauer\w*|auf|soll|nur|mach|zeig\w*|stehen)\b", k) else ("mal", .5) if re.search(r"\bhalb so lang", k) else ("mal", 2) if re.search(r"\b(?:doppelt|zweimal) so lang", k) else None
+    if re.search(r"\bnicht\s+(?:\w+\s+)?(?:länger|kürzer|kürzen|verlängern)\b", k):
+        return False
+    if z:
+        return ("auf", z[0][2]) if re.search(r"\bauf\b", k) else ("um", z[0][2] * (1 if mehr else -1))
+    f = 1.25 if re.search(r"\b(?:bisschen|etwas|leicht|minimal|tick|bissl|wenig)\b", k) else 2 if re.search(r"\b(?:viel|deutlich|wesentlich)\b", k) else 1.5
+    return "mal", f if mehr else 1 / f
+
+
 def _klausel(s, e, lieder):
     """Ein Teilsatz. Trägt Verstandenes in e ein und liefert True, sonst False oder (Grund, A, B)."""
     from . import auftrag, effekte as ef
@@ -617,11 +635,16 @@ def _klausel(s, e, lieder):
                 return True
             return False
         nein = re.search(r"\b(?:nicht|kein\w*|nie|ohne)\b", k)
+        ort = re.search(r"\b(ab|bis|nach|vor|zwischen|von)\s+szene", k)
+        if not ort and not ef.im_text(ef.SZENENEFFEKT, frei)[0] and (l := _szenenlaenge(k)) is not None:
+            if l is False:
+                return False
+            e["laengen"] += [(n, *l) for n in nrs]
+            return True
         fest = r"(?:raus\w*|weg\w*|entfern\w*|lösch\w*|austausch\w*|tausch\w*|ersetz\w*|änder\w*|anfass\w*|anrühr\w*|anders|schlecht\w*|doof|verkehrt|übel|langweilig)"
         if re.search(rf"\bnicht\s+(?:mehr\s+|wieder\s+|so\s+|an)?{fest}\b", k) or re.search(r"\bbleib\w*\b|\bbehalt\w*\b|\blass\w*\s+(?:so|drin|sie|die|wie)\b|\b(?:drin|so)\s*lass\w*", k) and not nein and not re.search(r"\braus|\bweg\b", k):
             e["behalten"] += nrs
             return True
-        ort = re.search(r"\b(ab|bis|nach|vor|zwischen|von)\s+szene", k)
         ue, _ = ef.im_text(ef.UEBERGANG, frei)
         hart = re.search(r"hart\w* (?:schnitt|übergang)|(?:keine?n?|ohne) (?:übergang|blende|überblend)", k)
         if ue or hart:
@@ -632,6 +655,9 @@ def _klausel(s, e, lieder):
             return True
         if ort:
             return False
+        if re.search(r"\b(?:brauch\w*|will|möchte|muss)\b[^,]*\bnicht\b(?! mehr so)|\bnicht\s+(?:gebraucht|nötig)|\b(?:unnötig|überflüssig)\b", k) and not re.search(_ANDERS, k):
+            e["raus"] += nrs
+            return True
         if re.search(r"(?:gefällt|passt|mag|gut|schön|stimmt|will|brauch\w*|muss|möchte)\b[^,]*\bnicht\b|\bnicht\s+(?:so\s+)?(?:gut|schön|toll|passend|mein ding|sein|gebraucht|nötig)", k):
             e["weg"] += nrs
             return True
@@ -651,7 +677,7 @@ def _klausel(s, e, lieder):
         if nein:
             return False
         if re.search(_WEG, k):
-            e["weg"] += nrs
+            e["raus" if re.search(_RAUS, k) and not re.search(_ANDERS, k) else "weg"] += nrs
             return True
         if f:
             e["filter"] += [(n, x, .5) for n in nrs for x in f]
@@ -672,8 +698,8 @@ def _klausel(s, e, lieder):
             return True
         return False
     # --- "Szene 3 raus, dafür die Drehbank"
-    if re.match(r"(?:dafür|stattdessen)\b", k) and e["weg"] and (motiv := _motiv(re.sub(r"^\w+", "", s.strip()))):
-        e["tausche"].append((e["weg"].pop(), motiv))
+    if re.match(r"(?:dafür|stattdessen)\b", k) and (e["weg"] or e["raus"]) and (motiv := _motiv(re.sub(r"^\w+", "", s.strip()))):
+        e["tausche"].append(((e["raus"] or e["weg"]).pop(), motiv))
         return True
     if re.search(r"\b(?:alles|komplett|ganz|nochmal|noch mal)\s+(?:\w+\s+)?neu\b(?!\w)|\b(?:ganz|lauter)\s+andere\s+(?:bilder|szenen|stellen)|\bneu\s+(?:würfeln|mischen|auswählen)", k) and not re.search(r"\bnicht\b|musik|titel", k):
         e["neu"] = True
@@ -891,21 +917,21 @@ def aenderung(text, lieder=()):
         if re.fullmatch(NR, s, re.I) and i + 2 < len(stuecke) and stuecke[i + 1].strip().lower() == "und" and re.search(r"\b(?:raus|weg|austauschen)\b", stuecke[i + 2], re.I):
             s += " austauschen"         # "Szene 3 und Titel weg"
         neu = copy.deepcopy(LEER)
-        neu["weg"], neu["tausche"] = list(e["weg"]), []
+        neu["weg"], neu["raus"] = list(e["weg"]), list(e["raus"])
         ok = _klausel(s, neu, lieder)
         if ok is not True and trenner == "und" and e["klar"] and (letzte := e.pop("_letzte", None)):
             satz = letzte[1] + " und " + s
             neu = copy.deepcopy(LEER)
             if _klausel(satz, neu, lieder) is True and (neu["tausche"] or neu["titel"] or neu["abspann"] or neu["szene_wo"]):
                 e, s, ok = letzte[0], satz, True
-                neu["weg"] = e["weg"] + neu["weg"]
+                neu["weg"], neu["raus"] = e["weg"] + neu["weg"], e["raus"] + neu["raus"]
             else:
-                neu["weg"] = list(e["weg"])
+                neu["weg"], neu["raus"] = list(e["weg"]), list(e["raus"])
         if ok is True:
             davor = copy.deepcopy({k: v for k, v in e.items() if k != "_letzte"})
-            e["weg"] = neu["weg"]
+            e["weg"], e["raus"] = neu["weg"], neu["raus"]
             for f, v in neu.items():
-                if f in ("weg", "offen", "rat", "klar"):
+                if f in ("weg", "raus", "offen", "rat", "klar"):
                     continue
                 if isinstance(v, list):
                     e[f] = e[f] + v

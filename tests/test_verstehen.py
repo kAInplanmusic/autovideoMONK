@@ -59,12 +59,12 @@ def test_fehlertabelle_auftrag(text, soll):
 
 # --- H3 und Design-Prüfung G8 bis G10: Änderungen ------------------------------------------
 @pytest.mark.parametrize("text,soll", [
-    ("Szene 3 soll weg", dict(weg=[3])),
-    ("Szene 3 soll raus", dict(weg=[3])),
-    ("Szene 3 soll länger sein", "offen"),
+    ("Szene 3 soll weg", dict(raus=[3])),
+    ("Szene 3 soll raus", dict(raus=[3])),
+    ("Szene 3 soll länger sein", dict(laengen=[(3, "mal", 1.5)])),
     ("Szene 4 soll in Zeitlupe laufen", dict(effekt=[(4, "zeitlupe")])),
-    ("Szenen 3 bis 5 raus", dict(weg=[3, 4, 5])),
-    ("3-6 raus", dict(weg=[3, 4, 5, 6])),
+    ("Szenen 3 bis 5 raus", dict(raus=[3, 4, 5])),
+    ("3-6 raus", dict(raus=[3, 4, 5, 6])),
     ("Szene 3 bitte nicht raus nehmen", dict(behalten=[3])),
     ("Szene 2 schneller", "offen"),
     ("Szene 4 ist zu schnell", "offen"),
@@ -73,7 +73,7 @@ def test_fehlertabelle_auftrag(text, soll):
     ("das Schwarzweiß wieder weg", dict(filter_weg=[(None, "schwarzweiss")])),
     ("weniger Korn", dict(filter_weg=[(None, "-korn")])),
     ("Tausch Szene 3 und 4", dict(platz=[(3, 4)])),
-    ("die szene vier kann raus", dict(weg=[4])),
+    ("die szene vier kann raus", dict(raus=[4])),
     ("titel weg", dict(titel="")),
     ("Titel Neubau", dict(titel="Neubau")),
     ("die schrift ist zu klein", "offen"),
@@ -133,15 +133,15 @@ def test_normale_saetze_bleiben_bildwuensche(text):
 
 
 @pytest.mark.parametrize("text,soll", [
-    ("super, aber Szene 2 raus", dict(weg=[2])),
+    ("super, aber Szene 2 raus", dict(raus=[2])),
     ("ok aber hochkant", dict(felder={"format": "9:16"})),
-    ("alles super nur szene 4 raus", dict(weg=[4])),
-    ("Szene 2, 3 und 5 raus", dict(weg=[2, 3, 5])),
-    ("die vierte Szene raus", dict(weg=[4])),
+    ("alles super nur szene 4 raus", dict(raus=[4])),
+    ("Szene 2, 3 und 5 raus", dict(raus=[2, 3, 5])),
+    ("die vierte Szene raus", dict(raus=[4])),
     ("letztes bild austauschen", dict(weg=[-1])),
     ("die letzten zwei Szenen austauschen", dict(weg=[-2, -1])),
-    ("Szene zwei und vier weg", dict(weg=[2, 4])),
-    ("mach 3 raus", dict(weg=[3])),
+    ("Szene zwei und vier weg", dict(raus=[2, 4])),
+    ("mach 3 raus", dict(raus=[3])),
     ("szene 3 und titel weg", dict(weg=[3], titel="")),
     ("statt Szene 3 die Drehbank und die Hände", dict(tausche=[(3, "Drehbank und die Hände")])),
     ("Szene 3 raus und dafür die Drehbank", dict(tausche=[(3, "Drehbank")])),
@@ -151,7 +151,7 @@ def test_normale_saetze_bleiben_bildwuensche(text):
     ("Szene 3 gefällt mir net", dict(weg=[3])),
     ("Szene 3 gefällt mir", dict(behalten=[3])),
     ("schneller aber szene 3 behalten", dict(tempo=1.4, behalten=[3])),
-    ("Szene 2 raus und alles ruhiger", dict(weg=[2], tempo=.65)),
+    ("Szene 2 raus und alles ruhiger", dict(raus=[2], tempo=.65)),
     ("am Ende lieber die Flaschen", dict(szene_wo=[("ende", "Flaschen")])),
     ("10 Sekunden kürzer", dict(laenge=("um", -10))),
     ("kann man das 15 sekunden machen", dict(laenge=("auf", 15))),
@@ -170,9 +170,9 @@ def test_normale_saetze_bleiben_bildwuensche(text):
     ("ohne filter", dict(filter_weg=[(None, "alle")])),
     ("alles nochmal neu", dict(neu=True)),
     # ohne Satzzeichen diktiert
-    ("szene 2 raus szene 5 in zeitlupe", dict(weg=[2], effekt=[(5, "zeitlupe")])),
-    ("titel weg szene 2 raus", dict(weg=[2], titel="")),
-    ("szene 2 raus hochkant", dict(weg=[2], felder={"format": "9:16"})),
+    ("szene 2 raus szene 5 in zeitlupe", dict(raus=[2], effekt=[(5, "zeitlupe")])),
+    ("titel weg szene 2 raus", dict(raus=[2], titel="")),
+    ("szene 2 raus hochkant", dict(raus=[2], felder={"format": "9:16"})),
     ("szene 4 raus dafür die drehbank", dict(tausche=[(4, "drehbank")])),
     ("stadt szene 3 die hände", dict(tausche=[(3, "hände")])),
     ("zeig am anfang die hände statt der flaschen", dict(szene_wo=[("anfang", "hände")])),
@@ -184,7 +184,7 @@ def test_alltag_aenderung(text, soll):
 
 
 @pytest.mark.parametrize("text", ["ist das hochkant?", "warum ist szene 3 so dunkel?", "ab Szene 5 alles raus", "Szene 5 an den Anfang", "anfang kürzer", "45", "mehr Funken", "viel lauter bitte", "die Übergänge nerven", "Titel größer", "Szene 3 im VHS-Look",
-                                  "alles in Zeitlupe", "im Stil von Kubrick", "in HDR", "mach es knuspriger", "irgendwie anders halt", "Szene 3 kürzer", "das ist zu leise", "Szene drei",
+                                  "alles in Zeitlupe", "im Stil von Kubrick", "in HDR", "mach es knuspriger", "irgendwie anders halt", "das ist zu leise", "Szene drei",
                                   "die autos sollen länger zu sehen sein", "die autos sollen schneller fahren", "szene 5 kommt zu früh", "der titel soll nicht neubau heißen", "das gelbe auto raus"])
 def test_unklares_wird_nachgefragt_mit_zwei_brauchbaren_vorschlaegen(text):
     e = deute_aenderung(text)

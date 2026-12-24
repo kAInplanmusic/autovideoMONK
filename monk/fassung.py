@@ -172,7 +172,7 @@ def _aufzaehlung(x):
 def _auftrag_aenderungen(alt, neu):
     a, b, t = alt["auftrag"], neu["auftrag"], []
     la, lb = alt["bilder"] / alt["fps"], neu["bilder"] / neu["fps"]
-    if abs(la - lb) >= .5:
+    if abs(la - lb) >= .5 and not neu.get("umbau"):
         t.append(f"{zeit(lb)} statt {zeit(la)}")
     if alt["format"] != neu["format"]:
         t.append(FORMAT[neu["format"]])
@@ -220,10 +220,38 @@ def _auftrag_aenderungen(alt, neu):
     return t
 
 
+def komma(s):
+    """2.0 -> '2', 1.64 -> '1,6'"""
+    return f"{s:.1f}".removesuffix(".0").replace(".", ",")
+
+
+def _effektwort(e):
+    return EFFEKT[e] if e == "rueckwaerts" else f"in {EFFEKT[e]}" if e in ("zeitlupe", "zeitraffer") else f"mit {EFFEKT[e]}" if e else "ohne Effekt"
+
+
 def satz(alt, neu):
     """Ein Satz: was neu ist und was gleich blieb. Alles ausgezählt, nichts behauptet."""
     A, B = alt["plaetze"], neu["plaetze"]
     t, kopf = _auftrag_aenderungen(alt, neu), f"Fassung {neu['version']}: "
+    if neu.get("umbau"):        # Szenen entfernt oder in der Länge geändert, siehe laenge.py
+        t, offen, neue, paar = t + neu["umbau"], list(A), [], {}
+        lang = lambda s, plan: (s["bis"] - s["von"]) / plan["fps"]
+        for nah in (True, False):       # erst die unveränderten Stellen, dann die, die sich mit der alten überlappen
+            for i, z in enumerate(B):
+                if i not in paar and (x := next((o for o in offen if o["quelle"] == z["quelle"] and (abs(o["ab_s"] - z["ab_s"]) < .02 if nah else z["ab_s"] - lang(o, alt) < o["ab_s"] < z["ab_s"] + lang(z, neu))), None)):
+                    paar[i] = x
+                    offen.remove(x)
+        for i, z in enumerate(B):
+            x = paar.get(i)
+            if x is None:
+                neue.append(z["nr"])
+                continue
+            t += [f"{nenne([z['nr']])} {_effektwort(z.get('effekt'))}"] if x.get("effekt") != z.get("effekt") else []
+            fa, fb = dict(map(tuple, x.get("filter") or [])), dict(map(tuple, z.get("filter") or []))
+            t += [f"{nenne([z['nr']])} {farbe(f)}" for f in fb if fa.get(f) != fb[f]] + [f"{nenne([z['nr']])} ohne {farbe(f)}" for f in set(fa) - set(fb)]
+        vorher, jetzt = alt["bilder"] / alt["fps"], neu["bilder"] / neu["fps"]
+        return (kopf + _aufzaehlung(t) + (f", {nenne(neue)} mit neuem Bild" if neue else "") + "."
+                + (f" Das Video ist jetzt {komma(jetzt)} statt {komma(vorher)} Sekunden lang." if abs(jetzt - vorher) >= .05 else ""))
     if [(s["von"], s["bis"]) for s in A] == [(s["von"], s["bis"]) for s in B]:
         n, blende = len(B), alt["auftrag"].get("uebergang", "schnitt") != neu["auftrag"].get("uebergang", "schnitt")
         anders = [i for i in range(n) if not _gleich(A[i], B[i])]
@@ -242,7 +270,7 @@ def satz(alt, neu):
                 continue
             ea, eb = A[i].get("effekt"), B[i].get("effekt")
             if ea != eb:
-                gruppen.setdefault(EFFEKT[eb] if eb == "rueckwaerts" else f"in {EFFEKT[eb]}" if eb in ("zeitlupe", "zeitraffer") else f"mit {EFFEKT[eb]}" if eb else "ohne Effekt", []).append(i + 1)
+                gruppen.setdefault(_effektwort(eb), []).append(i + 1)
             fa, fb = dict(map(tuple, A[i].get("filter") or [])), dict(map(tuple, B[i].get("filter") or []))
             for f in fb:
                 if fa.get(f) != fb[f]:

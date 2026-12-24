@@ -296,8 +296,8 @@ def _eingeschraenkt(clips, auftrag):
     return gut, s, [f"Eingeschränkt auf „{bib.satz(nur, ohne)}“: {len(gut)} von {len(clips)} Clips, {s:.0f} s Material."] + bib.begruende(clips, nur, ohne)
 
 
-def baue(clips, m, auftrag, augen=None, regel=None, melde=print):
-    """Kompletter Plan aus Material, Musikdaten und Auftrag."""
+def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None):
+    """Kompletter Plan aus Material, Musikdaten und Auftrag. slots: Schnittpunkte einer früheren Fassung, gelten bei gleicher Länge weiter."""
     regel = regel or {}
     if not auftrag.get("fotos"):
         clips = [c for c in clips if not c.info.get("foto")] or clips
@@ -324,15 +324,15 @@ def baue(clips, m, auftrag, augen=None, regel=None, melde=print):
     plan = {"schema": "autovideomonk/1", "auftrag": auftrag, "fps": fps, "format": fmt, "groesse": masse(fmt, auftrag.get("aufloesung")),
             "bilder": round(dauer * fps), "musik": {"ab_s": round(ab, 4), "bpm": m["bpm"], "takt_sicher": m["takt_sicher"]},
             "plaetze": [], "hinweise": hinweise}
-    return fuelle(plan, clips, m, auftrag, augen, regel)
+    return fuelle(plan, clips, m, auftrag, augen, regel, slots if slots and slots[-1][1] == plan["bilder"] else None)
 
 
-def fuelle(plan, clips, m, auftrag, augen, regel):
+def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
     ta, te = auftrag.get("tempo_anfang", 1), auftrag.get("tempo_ende", 1)
     fps, ab, dauer = plan["fps"], plan["musik"]["ab_s"], plan["bilder"] / plan["fps"]
     if auftrag.get("ein_take"):
         slots = [(0, plan["bilder"], "ruhig")]
-    else:
+    elif not slots:
         slots = raster(m, ab, dauer, fps, auftrag["tempo"], regel.get("tempo"),
                    lambda x: ta if x < .25 else te if x > .75 else 1)
     aw = Auswahl(clips, augen, list(auftrag["meiden"]) + list(regel.get("meiden", [])), auftrag["chronologisch"],

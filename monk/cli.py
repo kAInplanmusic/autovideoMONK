@@ -270,7 +270,7 @@ def mach(a):
             hinweise.append(("Ohne Musik gewünscht" if stumm else "Keine Musik im Ordner") + ", und die Clips haben keinen Ton: Das Video bleibt stumm.")
     notizen = _erfahrung(p, clips, m, au, a, text)
     print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], False) and (k[:6] != "tempo_" or v != 1)}, ensure_ascii=False))
-    plan = pl.baue(clips, m, au, augen, regel.lade())
+    plan = pl.baue(clips, m, au, augen, regel.lade(), slots=getattr(a, "slots", None))
     plan["text"] = text
     plan["erfahrung"] = notizen
     plan["musik"]["datei"] = p.rel(f) if f else None
@@ -501,18 +501,22 @@ def _neubau(a, p, plan, augen, war):
     ns.fest = {"tempo", "einstieg", "uebergang", "look"}        # steht alles schon fest, das Gedächtnis mischt sich nicht mehr ein
     ns.gewuenscht = (plan.get("erfahrung") or {}).get("gewuenscht", [])      # fest heißt nicht gewünscht: nur Gewünschtes bekommt später die Note
     ns.art = ((plan.get("erfahrung") or {}).get("kontext") or {}).get("art")
+    if not a.musik_neu:         # von Hand geänderte Längen überleben ein neues Format
+        ns.slots = [(s["von"], s["bis"], s.get("stufe", "mittel")) for s in plan["plaetze"]]
     ns.musik_ab = alt_ab if alt_ab is not None else None if a.musik_neu or plan["musik"].get("folge") or not plan["musik"].get("datei") else plan["musik"]["ab_s"]
 
     def uebernimm(neu, clips, m, augen):
         neu["auftrag"]["musik_ab"] = alt_ab
         fassung.uebernimm(plan, neu, clips, m, augen, regel.lade(), a.neu, war)
+        gleich = [(s["von"], s["bis"]) for s in neu["plaetze"]] == [(s["von"], s["bis"]) for s in plan["plaetze"]]
+        neu["umbau"] = [x for x in plan.get("umbau") or [] if gleich or x.endswith("entfernt")]
     ns.uebernimm = uebernimm
     return mach(ns)
 
 
 def aendere(a):
     import copy
-    from . import effekte as ef, fassung, material, plan as pl, regel, verstehen as vs
+    from . import effekte as ef, fassung, laenge, material, plan as pl, regel, verstehen as vs
     from .auftrag import LEER
     from .projekt import Projekt, schreibe_json
     p = Projekt(a.ordner)
@@ -525,8 +529,15 @@ def aendere(a):
         return n + 1 + anzahl if -anzahl <= n < 0 else n if 1 <= n <= anzahl else _keine_szene(n, plan)
     platz = lambda n: plan["plaetze"][nr_(n) - 1]
     e["weg"] += _nummern(a.weg)
+    e["raus"] += _nummern(getattr(a, "raus", None))
+    for n, x in getattr(a, "laenge", None) or []:
+        try:
+            e["laengen"].append((int(n), "um" if x[0] in "+-" else "auf", float(x.replace(",", "."))))
+        except ValueError:
+            raise MonkFehler("--laenge erwartet Szene und Sekunden, zum Beispiel: --laenge 3 2.5 oder --laenge 3 +1")
+    setzen = [(int(n) if n.isdigit() else _keine_szene(n, plan), x) for n, x in getattr(a, "setze", None) or []]
     e["tausche"] += [(int(n), t) for n, t in a.tausche or []]
-    for n in [*e["weg"], *e["behalten"], *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in [*e["filter"], *e["filter_weg"], *e["effekt"]] if n is not None)]:
+    for n in [*e["weg"], *e["raus"], *(n for n, *_ in [*e["laengen"], *setzen]), *e["behalten"], *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in [*e["filter"], *e["filter_weg"], *e["effekt"]] if n is not None)]:
         nr_(n)          # falsche Nummern melden, bevor etwas geändert ist
     au = plan["auftrag"] = {**json.loads(json.dumps(LEER)), **plan["auftrag"]}      # Pläne aus älteren Versionen ergänzen
     if a.tempo:
@@ -548,9 +559,10 @@ def aendere(a):
     for s in e["offen"]:
         grund, x, y = e["rat"][s]
         print(f"Das habe ich nicht verstanden und nicht geändert: „{vs.lesbar(s)}“." if not grund else grund, f"Meinst du „{x}“ oder „{y}“?")
-    if not (vs.verstanden({**e, "felder": felder}) or a.neu or look or getattr(a, "sprecher", None)):
+    if not (vs.verstanden({**e, "felder": felder}) or a.neu or look or getattr(a, "sprecher", None) or setzen):
         raise MonkFehler("Keine Änderung erkannt. Beispiele: Szene 7 raus, statt Szene 3 die Drehbank, Anfang ruhiger, 45 Sekunden lang, hochkant, Titel Neubau")
     alt = copy.deepcopy(plan)
+    plan.pop("umbau", None)
     # --- Was den ganzen Aufbau verschiebt
     sekunden = plan["bilder"] / plan["fps"]
     if e["laenge"]:
@@ -572,7 +584,7 @@ def aendere(a):
     if felder.get("ohne") and e["felder"].get("ohne"):              # "keine verwackelten Clips" kommt dazu, "nur vom Samstag" ersetzt
         felder["ohne"] = [x for x in au.get("ohne") or [] if x not in felder["ohne"]] + felder["ohne"]
     auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos"))
-    bauen = a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .5 or felder.get("format") and felder["format"] != plan["format"]
+    bauen = a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2 or felder.get("format") and felder["format"] != plan["format"]
     if "originalton" in felder:
         au["fest"] = sorted({*au["fest"], "originalton"})
     elif felder.get("ohne_musik") or felder.get("ohne_musik") is False and au["ohne_musik"] and "originalton" not in au["fest"]:
@@ -655,8 +667,15 @@ def aendere(a):
                 break
             ziele.append(n)
         pl.tausche(plan, ziele, clips, m, augen, suche=t, regel=r)
+    for n, x in setzen:
+        laenge.setze(plan, clips, nr_(n), x)
     for n in e["behalten"]:
         platz(n)["fest"] = True
+    if e["raus"] or e["laengen"]:           # als Letztes, danach gelten andere Nummern
+        doppelt = {nr_(n) for n in e["raus"]} & {nr_(n) for n in [*e["weg"], *(n for n, _ in e["tausche"])]}
+        laenge.aendere(plan, clips, m, [nr_(n) for n in e["raus"] if nr_(n) not in doppelt], [(nr_(n), *x) for n, *x in e["laengen"]])
+        if bauen and not e["laenge"] and not e["felder"].get("dauer_s"):
+            au["dauer_s"] = plan["bilder"] / plan["fps"]
     # --- Tempo: neues Raster, bekannte Szenen wieder einsetzen
     if e["tempo"] or e["anfang_tempo"] or e["ende_tempo"] or a.neu:
         if e["tempo"]:
@@ -671,8 +690,9 @@ def aendere(a):
             davor, plan["plaetze"] = copy.deepcopy(plan), []
             pl.fuelle(plan, clips, m, au, augen, r)
             fassung.uebernimm(davor, plan, clips, m, augen, r, a.neu)
+            plan["umbau"] = [x for x in plan.get("umbau") or [] if x.endswith("entfernt")]      # die Längen gibt jetzt das neue Tempo vor
         regel.speichere(r)
-    ohne = lambda x: {k: v for k, v in x.items() if k not in ("hinweise", "version", "erfahrung")}
+    ohne = lambda x: {k: v for k, v in x.items() if k not in ("hinweise", "version", "erfahrung", "umbau")}
     if not bauen and ohne(plan) == ohne(alt):
         print(" ".join(fehlt) or "Das ist schon so, ich ändere nichts.")
         return 0
@@ -806,6 +826,8 @@ def render(a):
     from .projekt import Projekt, lies_json
     p = Projekt(a.ordner)
     plan = lies_json(a.plan, "Plandatei") if a.plan else p.plan_laden(a.version)
+    if isinstance(plan, dict):
+        plan.pop("umbau", None)
     clips, _ = material.einlesen(p, None, melde, fotos=isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("fotos") or None)
     if a.aufloesung and isinstance(plan.get("auftrag"), dict):
         plan["auftrag"]["aufloesung"] = a.aufloesung
@@ -1016,7 +1038,10 @@ def parser():
     x = neu("aendere", aendere, "Letzten Schnitt ändern")
     x.add_argument("ordner")
     x.add_argument("wunsch", nargs="*", help='z. B. "Szene 7 raus, statt Szene 3 die Drehbank", "45 Sekunden lang", "hochkant", "Titel Neubau"')
-    x.add_argument("--weg", action="append", metavar="NR", help="Szene durch eine andere Stelle ersetzen")
+    x.add_argument("--weg", action="append", metavar="NR", help="Szene durch eine andere Stelle ersetzen, gleiche Länge")
+    x.add_argument("--raus", action="append", metavar="NR", help="Szene entfernen, das Video wird kürzer")
+    x.add_argument("--laenge", action="append", nargs=2, metavar=("NR", "SEKUNDEN"), help="Szene so lang zeigen, z. B. 3 2.5 oder 3 +1, einrastend auf den Takt")
+    x.add_argument("--setze", action="append", nargs=2, metavar=("NR", "CLIP@SEKUNDE"), help="genau diese Stelle in Szene NR zeigen")
     x.add_argument("--sprecher", metavar="DATEI", help="Tondatei im Projektordner über die Musik legen, \"aus\" nimmt sie weg")
     x.add_argument("--tausche", action="append", nargs=2, metavar=("NR", "BILD"))
     x.add_argument("--tempo", type=float, help="Faktor, z. B. 1.3 = schneller")
