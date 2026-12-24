@@ -68,3 +68,25 @@ def test_titel_im_fertigen_video(ordner, stil):
         v.append(bilder(max((ordner / "autovideomonk" / "fertig").glob("*.mp4"), key=lambda f: f.stat().st_mtime), 160, 90).astype(int))
     anders = lambda i: (np.abs(v[1][i] - v[0][i])[:40].max(axis=2) > 60).sum()
     assert anders(25) > 80 and anders(110) < 40          # oben steht der Titel, später nicht mehr
+
+
+@pytest.mark.parametrize("masse,zelle,breit", [("180x320", (180, 320), 5), ("320x180", (320, 180), 3)])
+def test_kontaktbogen_passt_zum_format(tmp_path, masse, zelle, breit):
+    for i in range(3):
+        ff("-f", "lavfi", "-i", f"color=0xC02020:s={masse}:r=25:d=14,noise=alls=12:allf=t", tmp_path / f"{i}.mp4")
+    assert cli.main(["mach", str(tmp_path), "12 Sekunden", "--vorschau"]) in (0, 3)
+    for name in ("schnitt_v001.jpg", cli.main(["zeig", str(tmp_path)]) or "material_01.jpg"):
+        x = np.asarray(Image.open(tmp_path / "autovideomonk" / "boegen" / name).convert("RGB"), int)
+        assert x.shape[1] == breit * (zelle[0] + 10) + 10
+        kachel = x[20:zelle[1], 20:zelle[0]]               # die erste Kachel ist ganz vom Bild gefüllt
+        assert (kachel[..., 0] - kachel[..., 1]).min() > 80
+
+
+def test_noir_meldet_eigene_schwarzblende_nicht(ordner):
+    assert cli.main(["mach", str(ordner), "12 Sekunden", "--stil", "noir", "--vorschau"]) == 0
+    assert any(s["uebergang"] == "schwarz" for s in plan_von(ordner)["plaetze"])
+
+
+def test_echte_schwarzbilder_werden_weiter_gemeldet(tmp_path):
+    ff("-f", "lavfi", "-i", "color=black:s=320x180:r=25:d=12", tmp_path / "a.mp4")
+    assert cli.main(["mach", str(tmp_path), "6 Sekunden", "--stil", "noir", "--vorschau"]) == 3

@@ -4,29 +4,48 @@ import re
 import subprocess
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
+from . import gestaltung as g
+from .effekte import UEBERGANG
 from .ff import ffmpeg, sonde
 from .rendern import lautheit
 
 
-def _bild(pfad, t, b=320):
-    roh = ffmpeg("-ss", max(0, t), "-i", pfad, "-frames:v", 1, "-vf", f"scale={b}:180:force_original_aspect_ratio=decrease,pad={b}:180:(ow-iw)/2:(oh-ih)/2",
+def _bild(pfad, t, b, h):
+    roh = ffmpeg("-ss", max(0, t), "-i", pfad, "-frames:v", 1, "-vf", f"scale={b}:{h}:force_original_aspect_ratio=decrease,pad={b}:{h}:(ow-iw)/2:(oh-ih)/2",
                  "-pix_fmt", "rgb24", "-f", "rawvideo", "-", roh=True)
-    return Image.frombytes("RGB", (b, 180), roh[:b * 180 * 3]) if len(roh) >= b * 180 * 3 else Image.new("RGB", (b, 180))
+    return Image.frombytes("RGB", (b, h), roh[:b * h * 3]) if len(roh) >= b * h * 3 else Image.new("RGB", (b, h))
 
 
-def bogen(bilder, ziel, spalten=5):
-    """bilder: Liste (Bild, Beschriftung)"""
+def bogenform(b, h):
+    return "hochkant" if h > b * 1.1 else "quer" if b > h * 1.1 else "quadrat"
+
+
+def _kurz(d, text, schrift, breite):
+    if d.textlength(text, font=schrift) <= breite:
+        return text
+    while len(text) > 1 and d.textlength(text + "…", font=schrift) > breite:
+        text = text[:-1]
+    return text + "…"
+
+
+def bogen(bilder, ziel, form="quer"):
+    """bilder: Liste (Bild, Nummer, Zeile daneben, Zeile darunter). Nummer und Zeit groß, damit es auch am Handy lesbar ist."""
+    (b, h), spalten = g.ZELLE[form], g.SPALTEN[form]
+    hoch = g.BOGEN_NUMMER + g.BOGEN_TEXT + 24
     z = (len(bilder) + spalten - 1) // spalten
-    aus, schrift = Image.new("RGB", (spalten * 330 + 10, z * 212 + 10), "#17191d"), ImageFont.load_default(size=15)
+    aus = Image.new("RGB", (spalten * (b + 10) + 10, z * (h + hoch) + 10), g.BOGEN_GRUND)
+    gross, klein = g.schrift(g.BOGEN_NUMMER), g.schrift(g.BOGEN_TEXT)
     d = ImageDraw.Draw(aus)
-    for i, (b, t) in enumerate(bilder):
-        x, y = 10 + i % spalten * 330, 10 + i // spalten * 212
-        aus.paste(b, (x, y))
-        while d.textlength(t, font=schrift) > 318 and len(t) > 4:
-            t = t[:-2]
-        d.text((x + 2, y + 182), t, fill="white", font=schrift)
+    for i, (bild, nr, zusatz, unten) in enumerate(bilder):
+        x, y = 10 + i % spalten * (b + 10), 10 + i // spalten * (h + hoch)
+        aus.paste(bild, (x, y))
+        grund = y + h + g.BOGEN_NUMMER
+        d.text((x + 2, grund), nr, fill=g.BOGEN_SCHRIFT, font=gross, anchor="ls")
+        nach = x + 2 + (d.textlength(nr, font=gross) + 12 if nr else 0)
+        d.text((nach, grund), _kurz(d, zusatz, klein, x + b - nach), fill=g.BOGEN_SCHRIFT, font=klein, anchor="ls")
+        d.text((x + 2, grund + g.BOGEN_TEXT + 10), _kurz(d, unten, klein, b - 4), fill=g.BOGEN_SCHRIFT, font=klein, anchor="ls")
     aus.save(ziel, quality=88)
     return ziel
 
@@ -36,9 +55,12 @@ def material_bogen(projekt, clips, augen=None, je_clip=3):
     for c in clips:
         n = min(je_clip, max(1, int(c.info["dauer"] // 2)))
         bilder += [(c, c.info["dauer"] * (k + .5) / n) for k in range(n)]
-    for s in range(0, len(bilder), 30):
-        ziel = projekt.pfad("boegen", f"material_{s // 30 + 1:02}.jpg")
-        ziele.append(bogen([(_bild(c.pfad, t), f"{c.name} @ {t:.0f}s") for c, t in bilder[s:s + 30]], ziel))
+    formen = [bogenform(c.info["breite"], c.info["hoehe"]) for c, _ in bilder]
+    form = max(g.ZELLE, key=formen.count)
+    je = g.SPALTEN[form] * 6
+    for s in range(0, len(bilder), je):
+        ziel = projekt.pfad("boegen", f"material_{s // je + 1:02}.jpg")
+        ziele.append(bogen([(_bild(c.pfad, t, *g.ZELLE[form]), "", f"ab {t:.0f} s", c.name) for c, t in bilder[s:s + je]], ziel, form))
     return ziele
 
 
@@ -67,7 +89,9 @@ def pruefe_video(projekt, plan, video, m):
         aus = sum(x > grenze for x in a)
         punkte.append(("Schnitte auf dem Schlag", aus == 0, f"größte Abweichung {max(a, default=0):.0f} ms, {aus} daneben"))
     t = ffmpeg("-i", video, "-vf", "blackdetect=d=0.25:pix_th=0.06,freezedetect=n=-55dB:d=1.2", "-an", "-f", "null", "-")
-    schwarz = [float(x) for x in re.findall(r"black_start:([\d.]+)", t) if float(x) < soll / fps - 1.2]
+    blenden = [(p["von"] / fps - .1, p["von"] / fps + UEBERGANG["schwarz"][1] + .1) for p in plan["plaetze"] if p.get("uebergang") == "schwarz"]      # gewolltes Schwarz
+    schwarz = [float(x) for x, y in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", t)
+               if float(x) < soll / fps - 1.2 and not any(a <= float(x) and float(y) <= b for a, b in blenden)]
     punkte.append(("Keine Schwarzbilder", not schwarz, "bei " + ", ".join(f"{x:.1f}s" for x in schwarz) if schwarz else "keine"))
     starr = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", t)]
     stand = [p["nr"] for p in plan["plaetze"] if any(p["von"] / fps - .05 <= x < p["bis"] / fps for x in starr)]
@@ -76,7 +100,10 @@ def pruefe_video(projekt, plan, video, m):
     else:
         stand_ton = []
     hinweise = stand_ton + [f"Szene {n} bewegt sich kaum (Standbild?)" for n in stand]
-    b = bogen([(_bild(video, (p["von"] + p["bis"]) / 2 / fps), f"{p['nr']}  {p['von'] / fps:.1f}s  {p['quelle']}") for p in plan["plaetze"]],
-              projekt.pfad("boegen", f"schnitt_v{plan['version']:03}.jpg"))
+    form = bogenform(*plan["groesse"])
+    b = bogen([(_bild(video, (p["von"] + p["bis"]) / 2 / fps, *g.ZELLE[form]), str(p["nr"]),
+                f"{p['von'] / fps:.1f} s" + (f" · {(p['bis'] - p['von']) / fps:.1f} s lang" if form == "quer" else ""),
+                (f"{(p['bis'] - p['von']) / fps:.1f} s · " if form != "quer" else "") + p["quelle"]) for p in plan["plaetze"]],
+              projekt.pfad("boegen", f"schnitt_v{plan['version']:03}.jpg"), form)
     return {"bestanden": all(p[1] for p in punkte), "punkte": [{"was": a, "ok": bool(o), "wert": w} for a, o, w in punkte],
             "hinweise": hinweise, "bogen": str(b)}
