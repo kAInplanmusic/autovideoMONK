@@ -254,6 +254,14 @@ def pruefe():
             versuch("Bilder erzeugen", lambda: bild("ein roter Kreis auf weißem Grund", groesse="1024x1024")[1])]
 
 
+def gespeichert(name):
+    """Wert aus der Einstellungsdatei, auch wenn im Terminal etwas anderes gesetzt ist"""
+    from pathlib import Path
+    p = Path(os.environ.get("MONK_EINSTELLUNGEN", Path.home() / ".config" / "autovideomonk" / "einstellungen.env"))
+    m = re.search(rf"^[ \t]*{name}[ \t]*=[ \t]*(.*?)[ \t\r]*$", p.read_text(encoding="utf-8"), re.M) if p.exists() else None
+    return m[1].strip("\"'") if m else ""
+
+
 def speichere(**werte):
     """Trägt Einstellungen ein, andere Zeilen bleiben stehen. Die Datei ist nur für den Nutzer lesbar."""
     from pathlib import Path

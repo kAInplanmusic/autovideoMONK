@@ -113,6 +113,13 @@ class Projekt:
     def bilder(self):
         return self._dateien(BILD)
 
+    def lut(self, name):
+        """Datei mit Farbtabelle. Fehlt sie, dann mit einem Weg heraus: Der Name steht in der Fassung und käme bei jeder Änderung wieder."""
+        f = self.wurzel / name
+        if not f.is_file():
+            raise MonkFehler(f"LUT-Datei fehlt: {name}. Leg sie in den Projektordner oder mach ohne sie weiter: monk aendere ORDNER --lut \"\"")
+        return f
+
     def rel(self, p):
         return str(Path(p).relative_to(self.wurzel))
 
@@ -134,9 +141,12 @@ class Projekt:
             raise MonkFehler(f"Plan v{version} gibt es nicht. Vorhanden: {', '.join(str(nummer(x)) for x in alle)}")
         return lies_json(p, "Schnittplan")
 
-    def plan_speichern(self, plan):
+    def naechste_nummer(self):
         alle = self.plaene()
-        plan["version"] = nummer(alle[-1]) + 1 if alle else 1
+        return nummer(alle[-1]) + 1 if alle else 1
+
+    def plan_speichern(self, plan):
+        plan["version"] = self.naechste_nummer()
         p = self.pfad("plaene", f"plan_v{plan['version']:03}.json")
         schreibe_json(p, plan)
         return p
