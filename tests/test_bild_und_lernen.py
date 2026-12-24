@@ -62,7 +62,9 @@ def test_zeichen_ohne_schrift_werden_kein_kaestchen():
 @pytest.mark.parametrize("stil", [None, "vhs"])
 def test_titel_im_fertigen_video(ordner, stil):
     extra = ["--stil", stil] if stil else []
-    assert cli.main(["mach", str(ordner), "6 Sekunden, am Anfang blau", "--titel", "NEUBAU", "--vorschau", *extra]) in (0, 3)
-    v = bilder(max((ordner / "autovideomonk" / "fertig").glob("*.mp4"), key=lambda f: f.stat().st_mtime), 160, 90).astype(int)
-    hell = lambda i: (v[i][:40, :, 1] > 130).sum()          # Hintergrund ist blau, der Titel hat Grünanteil
-    assert hell(25) > 40 and hell(110) < 10             # oben steht der Titel, später nicht mehr
+    v = []
+    for t in ("", "NEUBAU"):
+        assert cli.main(["mach", str(ordner), "6 Sekunden, am Anfang blau", "--titel", t, "--vorschau", "--sicher", "--ohne-erfahrung", *extra]) in (0, 3)
+        v.append(bilder(max((ordner / "autovideomonk" / "fertig").glob("*.mp4"), key=lambda f: f.stat().st_mtime), 160, 90).astype(int))
+    anders = lambda i: (np.abs(v[1][i] - v[0][i])[:40].max(axis=2) > 60).sum()
+    assert anders(25) > 80 and anders(110) < 40          # oben steht der Titel, später nicht mehr
