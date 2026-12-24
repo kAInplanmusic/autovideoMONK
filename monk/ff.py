@@ -1,10 +1,13 @@
 """Dünne Hülle um ffmpeg/ffprobe."""
 import functools
+import glob
 import json
+import os
 import shutil
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 from . import MonkFehler
 
@@ -83,6 +86,29 @@ def kodierer(name):
     return any(z.split()[1:2] == [name] for z in r.stdout.splitlines())
 
 
+@functools.lru_cache(maxsize=None)
+def entpacker():
+    """Namen aller Codecs, die dieses FFmpeg lesen kann"""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-codecs"], capture_output=True, text=True)
+    return frozenset(z.split()[1] for z in r.stdout.splitlines() if len(z.split()) > 2 and len(z.split()[0]) == 6 and z.split()[0][0] == "D")
+
+
+def lesbar(spur):
+    """Kann diese Spur entpackt werden? Apples Raumklang heißt zwar "apac", FFmpegs apac ist aber ein ganz anderes Format."""
+    return spur.get("codec_name") not in (None, "none", "unknown", "apac") and spur.get("codec_tag_string") != "apac" and spur["codec_name"] in entpacker()
+
+
+def _tonspur(spuren):
+    ton = [s for s in spuren if s.get("codec_type") == "audio"]
+    return next((i for i, s in enumerate(ton) if lesbar(s)), None)
+
+
+def tonspur(pfad):
+    """Nummer der ersten Tonspur, die sich entpacken lässt. Neue iPhones legen den Raumklang (APAC) davor."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(pfad)], capture_output=True, text=True)
+    return _tonspur(json.loads(r.stdout or "{}").get("streams", [])) or 0
+
+
 def _zahl(bruch):
     try:
         a, _, b = str(bruch).partition("/")
@@ -100,10 +126,12 @@ def sonde(pfad):
     d = json.loads(r.stdout or "{}")
     v = next((s for s in d.get("streams", []) if s.get("codec_type") == "video"
               and not s.get("disposition", {}).get("attached_pic")), None)
-    ton = any(s.get("codec_type") == "audio" for s in d.get("streams", []))
+    spur = _tonspur(d.get("streams", []))
     dauer = _zahl((v or {}).get("duration") or d.get("format", {}).get("duration") or 0)
     start = d.get("format", {}).get("start_time")
-    e = {"start": float(start) if start not in (None, "N/A") else 0.0, "dauer": dauer, "ton": ton, "video": v is not None}
+    e = {"start": float(start) if start not in (None, "N/A") else 0.0, "dauer": dauer, "ton": spur is not None, "tonspur": spur or 0, "video": v is not None,
+         "behaelter": d.get("format", {}).get("format_name", ""),
+         "tags": {k.lower(): str(w) for s in [*d.get("streams", [])[::-1], v or {}, d.get("format", {})] for k, w in (s.get("tags") or {}).items()}}
     if v:
         b, h = v.get("width", 0), v.get("height", 0)
         sar = _zahl(str(v.get("sample_aspect_ratio", "")).replace(":", "/"))
@@ -114,5 +142,61 @@ def sonde(pfad):
         if round(abs(float(dreh))) % 180 == 90:
             b, h, pixel = h, b, pixel[::-1]
         e.update(pixel=pixel, gestaucht=abs(sar - 1) > .01, breite=b, hoehe=h, dreh=round(float(dreh)) % 360, fps=_zahl(v.get("avg_frame_rate")) or _zahl(v.get("r_frame_rate")),
+                 codec=v.get("codec_name"), kennung=v.get("codec_tag_string", ""), lesbar=lesbar(v), halbbilder=v.get("field_order") in ("tt", "bb", "tb", "bt"),
+                 dolby=next((s["dv_profile"] for s in v.get("side_data_list", []) if "dv_profile" in s), None),
                  hdr=v.get("color_transfer") in ("smpte2084", "arib-std-b67"))
     return e
+
+
+# --- Grafikchip ----------------------------------------------------------------
+def _geraete():
+    """Was nach einem Grafikchip aussieht. Ohne so etwas lohnt kein Probelauf."""
+    return sorted(glob.glob("/dev/dri/renderD*") + glob.glob("/dev/nvidia[0-9]*"))
+
+
+def _varianten(geraete):
+    """(Art, Vorspann, Filter am Ende, Kodierer, Vorspann zum Entpacken) in der Reihenfolge, in der sie probiert werden"""
+    if any("nvidia" in g for g in geraete):
+        yield "nvenc", [], "", ["-c:v", "h264_nvenc", "-cq", 23, "-b:v", 0, "-bf", 0], ["-hwaccel", "cuda"]
+    for g in (g for g in geraete if "renderD" in g):
+        yield "qsv", ["-init_hw_device", f"qsv=q:hw,child_device={g}", "-filter_hw_device", "q"], ",format=nv12", ["-c:v", "h264_qsv", "-global_quality", 23, "-bf", 0], ["-hwaccel", "qsv", "-qsv_device", g]
+        yield "vaapi", ["-vaapi_device", g], ",format=nv12,hwupload", ["-c:v", "h264_vaapi", "-qp", 23, "-bf", 0], ["-hwaccel", "vaapi", "-hwaccel_device", g]
+
+
+def _probelauf(vor, nach, kod):
+    """Eine Sekunde wirklich kodieren und nachzählen. Die Liste der Kodierer sagt nur, was FFmpeg kennt, nicht was der Chip kann."""
+    with tempfile.TemporaryDirectory() as t:
+        z = Path(t) / "probe.mp4"
+        try:
+            subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", *map(str, vor), "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=25:d=1", "-vf", "format=yuv420p" + nach, *map(str, kod), str(z)],
+                           capture_output=True, timeout=30, check=True)
+            r = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", str(z)],
+                               capture_output=True, text=True, timeout=30)
+            return r.stdout.strip().strip(",") == "25"
+        except (OSError, subprocess.SubprocessError):
+            return False
+
+
+def hardware():
+    """Geprüfter Grafikchip zum Kodieren, sonst None. {"art", "vor", "nach", "kodierer", "entpacken"}. MONK_HARDWARE=aus schaltet ihn ab."""
+    if os.environ.get("MONK_HARDWARE", "").lower() in ("aus", "0", "nein"):
+        return None
+    geraete = _geraete()
+    if not geraete:
+        return None
+    merk = Path(os.environ.get("MONK_HARDWARE_MERK", Path.home() / ".cache" / "autovideomonk" / "hardware.json"))
+    r = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True)
+    stand = [r.stdout.split("\n")[0], *geraete]
+    try:
+        d = json.loads(merk.read_text(encoding="utf-8"))
+        if d["stand"] == stand:
+            return d["chip"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    chip = next((dict(art=a, vor=v, nach=n, kodierer=k, entpacken=e) for a, v, n, k, e in _varianten(geraete) if _probelauf(v, n, k)), None)
+    try:
+        merk.parent.mkdir(parents=True, exist_ok=True)
+        merk.write_text(json.dumps({"stand": stand, "chip": chip}), encoding="utf-8")
+    except OSError:
+        pass
+    return chip

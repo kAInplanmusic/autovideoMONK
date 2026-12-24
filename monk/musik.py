@@ -6,14 +6,14 @@ import warnings
 import numpy as np
 
 from . import MonkFehler
-from .ff import ffmpeg
+from .ff import ffmpeg, tonspur
 from .projekt import fest, schreibe_json
 
 SR = 22050
 
 
 def lade(pfad, sr=SR, kanaele=1):
-    roh = ffmpeg("-i", pfad, "-map", "0:a:0", "-ac", kanaele, "-ar", sr, "-f", "f32le", "-", roh=True)
+    roh = ffmpeg("-i", pfad, "-map", f"0:a:{tonspur(pfad)}", "-ac", kanaele, "-ar", sr, "-f", "f32le", "-", roh=True)
     x = np.frombuffer(roh, np.float32)
     if len(x) < sr * kanaele:
         raise MonkFehler(f"Musikdatei ist leer oder zu kurz: {pfad}")

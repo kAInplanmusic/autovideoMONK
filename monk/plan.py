@@ -3,7 +3,7 @@ import re
 
 import numpy as np
 
-from . import MonkFehler
+from . import MonkFehler, bibliothek as bib
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
 from .material import RAND, als_zeitlupe, ausschnitt
 from .musik import energie_bei, stufe
@@ -76,7 +76,7 @@ def _rang(x):
 class Auswahl:
     """Bewertet Fenster [t, t+d] im Material. Alle Werte liegen als Felder vor, daher schnell auch bei Stunden an Material."""
 
-    def __init__(self, clips, augen=None, meiden=(), chronologisch=False, wackeln_ok=False, schnittart=None):
+    def __init__(self, clips, augen=None, meiden=(), chronologisch=False, wackeln_ok=False, schnittart=None, nur=(), ohne=(), takes=False):
         self.clips, self.augen, self.chrono = clips, augen, chronologisch
         self.ci = np.concatenate([np.full(len(c.t), i) for i, c in enumerate(clips)])
         self.t = np.concatenate([c.t for c in clips]).astype(float)
@@ -106,8 +106,16 @@ class Auswahl:
             for z in c.gesprochen:
                 self.sprache[(self.ci == i) & (self.t >= z["von"] - .6) & (self.t < z["bis"])] = 1
         self.folge = []             # Clip-Reihenfolge
-        gesamt = np.cumsum([0] + [c.info["dauer"] for c in clips])
-        self.lauf = (gesamt[self.ci] + self.t) / max(gesamt[-1], 1e-6)
+        folge = bib.reihenfolge(clips)
+        start, gesamt = np.zeros(len(clips)), sum(c.info["dauer"] for c in clips)
+        start[folge] = np.cumsum([0] + [clips[i].info["dauer"] for i in folge[:-1]])
+        self.lauf = (start[self.ci] + self.t) / max(gesamt, 1e-6)
+        frei = bib.erlaubt(clips, nur, ohne)
+        self.erlaubt = np.array([frei[c][s] for c, s in zip(self.ci, self.sz)], bool)
+        # Dieselbe Einstellung mehrmals gefilmt: die schärfste bevorzugen, nie zwei nebeneinander
+        gruppe, beste, _ = bib.verwandte(clips) if not takes and schnittart not in ("jump", "match") else ({}, {}, {})
+        self.gruppe = np.array([gruppe.get((c, s), -1) for c, s in zip(self.ci, self.sz)])
+        self.zweite = np.array([g >= 0 and beste[g] != (c, s) for g, c, s in zip(self.gruppe, self.ci, self.sz)], bool)
 
     # --- Inhalt ---------------------------------------------------------
     def _sim(self, text):
@@ -173,8 +181,10 @@ class Auswahl:
         grenze = (s.mean() + np.sort(s)[-max(3, len(s) // 50):].mean()) / 2
         return np.where((s < grenze) & (self._name(text) == 0), -2.5, 0.0)
 
-    def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False, glatt=None):
-        ok = self.ab + d <= self.sb - RAND + 1e-6
+    def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False, glatt=None, neben=(), grenzen=None):
+        ok = (self.ab + d <= self.sb - RAND + 1e-6) & self.erlaubt
+        if grenzen and (enger := ok & (self.lauf >= grenzen[0]) & (self.lauf <= grenzen[1])).any():
+            ok = enger
         p = np.zeros(len(self.t))
         if wunsch is not None:
             p += 1.3 * wunsch
@@ -210,6 +220,12 @@ class Auswahl:
                 p[(self.ci == davor[0]) & (self.ab > davor[1] + .4) & (self.ab < davor[1] + 6)] += 7
         if glatt:       # Zeitlupe: lieber Clips mit genug Bildern
             p[np.array([c.info["fps"] >= glatt for c in self.clips])[self.ci]] += .5
+        p[self.zweite] -= 1.5
+        for c, ab in neben:
+            j = np.flatnonzero(self.ci == c)
+            g = self.gruppe[j[np.argmin(np.abs(self.t[j] - ab))]]
+            if g >= 0:
+                p[self.gruppe == g] -= 5
         for c in nachbarn:
             p[self.ci == c] -= 1.6 if wunsch is None else .8
         return p, ok
@@ -223,13 +239,13 @@ class Auswahl:
         return int(self.ci[i]), float(self.ab[i]), float(p[i])
 
     def suche(self, text, n=8, d=2.0):
-        p = self._fenster(self.passt(text), d) + .3 * self.scharf - .5 * self.wackel
-        aus, weg = [], np.zeros(len(p), bool)
+        p = (self._fenster(self.passt(text), d) if text else 0) + .3 * self.scharf - .5 * self.wackel
+        aus, weg, s = [], np.zeros(len(p), bool), self._sim(text) if text else np.zeros(len(p))
         for i in np.argsort(-p):
-            if weg[i] or self.unbrauchbar[i]:
+            if weg[i] or self.unbrauchbar[i] or not self.erlaubt[i]:
                 continue
             aus.append({"datei": self.clips[self.ci[i]].name, "ab_s": round(float(self.t[i]), 2),
-                        "treffer": round(float(self._sim(text)[i]), 3)})
+                        "treffer": round(float(s[i]), 3)})
             weg |= (self.ci == self.ci[i]) & (np.abs(self.t - self.t[i]) < 6)
             if len(aus) >= n:
                 break
@@ -251,11 +267,26 @@ def _wuensche(slots, szenen, parallel=False):
     return aus
 
 
+def _eingeschraenkt(clips, auftrag):
+    """(Clips, brauchbare Sekunden, Hinweise) nach "nur ..." und "ohne ..."."""
+    nur, ohne = auftrag.get("nur") or [], auftrag.get("ohne") or []
+    if not nur and not ohne:
+        return clips, sum(c.info["dauer"] for c in clips), []
+    frei = bib.erlaubt(clips, nur, ohne)
+    gut = [c for c, f in zip(clips, frei) if any(f)]
+    if not gut:
+        da = "\n".join(f"  {c.name}: {bib.beschreibe(c)}" for c in clips[:12] if c.merkmale)
+        raise MonkFehler(f"Kein Material passt zu „{bib.satz(nur, ohne)}“. Das weiß ich über die Clips:\n{da}" + (f"\n  und {len(clips) - 12} weitere" if len(clips) > 12 else ""))
+    s = sum(b - a for c, f in zip(clips, frei) for (a, b), ok in zip(c.szenen, f) if ok)
+    return gut, s, [f"Eingeschränkt auf „{bib.satz(nur, ohne)}“: {len(gut)} von {len(clips)} Clips, {s:.0f} s Material."] + bib.begruende(clips, nur, ohne)
+
+
 def baue(clips, m, auftrag, augen=None, regel=None, melde=print):
     """Kompletter Plan aus Material, Musikdaten und Auftrag."""
     regel = regel or {}
-    vorhanden = sum(c.info["dauer"] for c in clips)
-    hinweise = []
+    if not auftrag.get("fotos"):
+        clips = [c for c in clips if not c.info.get("foto")] or clips
+    clips, vorhanden, hinweise = _eingeschraenkt(clips, auftrag)
     dauer = auftrag["dauer_s"]
     if dauer is None:
         dauer = min(m["dauer"], 60.0, max(8.0, vorhanden * .8))
@@ -265,9 +296,11 @@ def baue(clips, m, auftrag, augen=None, regel=None, melde=print):
         dauer = m["dauer"]
     if dauer < 2:
         raise MonkFehler("Das Video muss mindestens 2 Sekunden lang sein.")
-    if vorhanden < dauer:
+    if vorhanden < dauer and (auftrag.get("nur") or auftrag.get("ohne")):
+        hinweise.append(f"Zu wenig Material: „{bib.satz(auftrag['nur'], auftrag['ohne'])}“ lässt nur {vorhanden:.0f} s übrig für {dauer:.0f} s Video, Stellen wiederholen sich. Kürzer wäre besser.")
+    elif vorhanden < dauer:
         hinweise.append(f"Nur {vorhanden:.0f} s Material für {dauer:.0f} s Video, Stellen wiederholen sich.")
-    fpsn = [c.info["fps"] for c in clips]
+    fpsn = [c.info["fps"] for c in clips if not c.info.get("foto")] or [c.info["fps"] for c in clips]
     fps = 30 if np.mean([dreissiger(f) for f in fpsn]) > .5 else 25
     from .musik import bester_start
     ab = auftrag.get("musik_ab") if auftrag.get("musik_ab") is not None else bester_start(m, dauer)
@@ -288,7 +321,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel):
         slots = raster(m, ab, dauer, fps, auftrag["tempo"], regel.get("tempo"),
                    lambda x: ta if x < .25 else te if x > .75 else 1)
     aw = Auswahl(clips, augen, list(auftrag["meiden"]) + list(regel.get("meiden", [])), auftrag["chronologisch"],
-                 auftrag.get("wackeln_ok", False), auftrag.get("schnittart"))
+                 auftrag.get("wackeln_ok", False), auftrag.get("schnittart"), auftrag.get("nur"), auftrag.get("ohne"), auftrag.get("takes"))
     aw.reden = bool(auftrag.get("untertitel"))
     parallel = auftrag.get("schnittart") == "parallel"
     allg = [aw.passt(s["suche"]) for s in auftrag["szenen"] if s["wo"] == "ueberall"]
@@ -322,7 +355,11 @@ def fuelle(plan, clips, m, auftrag, augen, regel):
         e = energie_bei(m, ab + a / fps)
         nb = [wahl[j][0] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]]
         w = aw.passt(grob[i][0]) + aw.strenge(grob[i][0]) if i in grob else None
-        f = aw.waehle(d, wunsch=w, energie=e, platz=i / max(1, len(slots) - 1), allgemein=allg, nachbarn=nb, davor=vor, glatt=1.96 * fps if eff[i] == "zeitlupe" else None,
+        zeit = None
+        if auftrag["chronologisch"]:        # zwischen dem, was davor und danach schon feststeht
+            lauf = lambda j: aw.lauf[np.argmin(np.where(aw.ci == wahl[j][0], np.abs(aw.t - wahl[j][1]), 1e9))]
+            zeit = max((lauf(j) for j in range(i) if wahl[j]), default=0), min((lauf(j) for j in range(i + 1, len(slots)) if wahl[j]), default=1)
+        f = aw.waehle(d, wunsch=w, energie=e, platz=i / max(1, len(slots) - 1), allgemein=allg, nachbarn=nb, neben=[wahl[j][:2] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]], grenzen=zeit, davor=vor, glatt=1.96 * fps if eff[i] == "zeitlupe" else None,
                       hook=i == 0 and (auftrag.get("hook") or (plan["format"] == "9:16" and dauer <= 60)))
         if f is None:       # alle Szenen kürzer als dieser Platz: längsten Clip nehmen, letztes Bild hält notfalls an
             c = max(range(len(clips)), key=lambda c: clips[c].info["dauer"])
@@ -475,7 +512,7 @@ def pruefe(plan, clips):
 def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
     """Ersetzt einzelne Plätze. Die bisherigen Stellen sind gesperrt, alles andere bleibt unverändert."""
     au = plan["auftrag"]
-    aw = Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False))
+    aw = Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False), nur=au.get("nur"), ohne=au.get("ohne"), takes=au.get("takes"))
     idx = {c.name: i for i, c in enumerate(clips)}
     for s in plan["plaetze"]:
         aw.belegt.append((idx[s["quelle"]], s["ab_s"], s["ab_s"] + quellzeit(s, clips[idx[s["quelle"]]].info, plan["fps"])))
@@ -489,7 +526,8 @@ def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
         d = (s["bis"] - s["von"]) / plan["fps"] * (SZENENEFFEKT[s["effekt"]][1] if s.get("effekt") else 1)
         w = suche or s["suche"]
         nb = [idx[plan["plaetze"][j]["quelle"]] for j in (nr - 2, nr) if 0 <= j < len(plan["plaetze"])]
-        f = aw.waehle(d, wunsch=aw.passt(w) + aw.strenge(w) if w else None, nachbarn=nb, glatt=1.96 * plan["fps"] if s.get("effekt") == "zeitlupe" else None,
+        neben = [(idx[plan["plaetze"][j]["quelle"]], plan["plaetze"][j]["ab_s"]) for j in (nr - 2, nr) if 0 <= j < len(plan["plaetze"])]
+        f = aw.waehle(d, wunsch=aw.passt(w) + aw.strenge(w) if w else None, nachbarn=nb, neben=neben, glatt=1.96 * plan["fps"] if s.get("effekt") == "zeitlupe" else None,
                       energie=energie_bei(m, plan["musik"]["ab_s"] + s["von"] / plan["fps"]))
         if f is None:
             raise MonkFehler(f"Für Szene {nr} ({d:.1f} s) gibt es keine andere Stelle, die lang genug ist.")

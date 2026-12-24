@@ -1,0 +1,4 @@
+orte.tsv.xz: Ortsnamen und Koordinaten von GeoNames (https://www.geonames.org/), Lizenz CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Bezogen über das Paket geonamescache 3.0.2 (cities500).
+Geändert: nur Name, Land, Breite und Länge übernommen, auf drei Stellen gerundet, nach Einwohnern sortiert,
+einige große Orte auf Deutsch benannt (z. B. Munich -> München).

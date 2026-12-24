@@ -28,4 +28,4 @@ monk = "monk.cli:main"
 [tool.setuptools]
 packages = ["monk"]
 [tool.setuptools.package-data]
-monk = ["katalog.txt", "app.html"]
+monk = ["katalog.txt", "app.html", "orte.tsv.xz", "ORTE_QUELLE.txt"]

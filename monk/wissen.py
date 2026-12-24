@@ -80,7 +80,7 @@ def schreibe_mit(projekt, clips, melde=print, sprache="de", neu=False):
         melde(f"höre {c.name} an ({i} von {len(offen)})")
         stellen, ab = [], 0.0
         while ab < c.info["dauer"]:
-            ton = ffmpeg("-v", "error", "-ss", ab, "-t", STUECK_S, "-i", c.pfad, "-map", "0:a:0", "-ac", 1, "-ar", 16000, "-b:a", "48k", "-f", "mp3", "-", roh=True)
+            ton = ffmpeg("-v", "error", "-ss", ab, "-t", STUECK_S, "-i", c.pfad, "-map", f"0:a:{c.info.get('tonspur', 0)}", "-ac", 1, "-ar", 16000, "-b:a", "48k", "-f", "mp3", "-", roh=True)
             bis = min(c.info["dauer"], ab + STUECK_S)
             if len(ton) > 500:
                 for s in router.hoere(ton, sprache=sprache):
