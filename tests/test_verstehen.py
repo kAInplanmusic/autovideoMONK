@@ -2,7 +2,7 @@
 import pytest
 
 from monk import auftrag, effekte as ef, verstehen as vs
-from monk.cli import deute_aenderung
+from monk.bau import deute_aenderung
 from monk.gespraech import Gespraech
 
 

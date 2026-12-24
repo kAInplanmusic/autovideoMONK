@@ -50,10 +50,12 @@ def _schluessel(p):
 
 
 def _schluessel_frueher(p):
+    """Kennung aus 0.1.0. Fällt mit Version 0.4.0 weg, dann wird Altes einmal neu gesichtet."""
     return hashlib.sha1(f"{STAND}|{eckdaten.frueher(p)}".encode()).hexdigest()[:20]
 
 
 def _schluessel_alt(p):
+    """Kennung von vor 0.1.0. Fällt mit Version 0.4.0 weg."""
     s = p.stat()
     return hashlib.sha1(f"{STAND}|{p}|{s.st_size}|{s.st_mtime_ns}".encode()).hexdigest()[:20]
 
@@ -317,10 +319,10 @@ def einlesen(projekt, augen=None, melde=print, fotos=None, nur_gesichtet=False):
 
     fotos: Fotos als kurze Clips dazunehmen. None: nur wenn es keine Videos gibt oder die letzte Fassung welche benutzt.
     nur_gesichtet: neue Dateien auslassen, für die schnelle Suche über viele Projekte."""
-    dateien = projekt.videos()
+    dateien, unlesbar = projekt.videos(), projekt.unlesbar         # gleich merken, jede weitere Suche füllt die Liste neu
     projekt.doppelt = eckdaten.doppelte([*dateien, *projekt.bilder()])
     eckdaten.lade(projekt, dateien)
-    infos, probleme = [], [f"{n}: Dateiname in alter Kodierung, übersprungen. Bitte die Datei einmal umbenennen." for n in projekt.unlesbar]
+    infos, probleme = [], [f"{n}: Dateiname in alter Kodierung, übersprungen. Bitte die Datei einmal umbenennen." for n in unlesbar]
     for p in dateien:
         if p.suffix.lower() == ".lrv":
             if not bib.kleine_kopie(p, dateien):

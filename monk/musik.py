@@ -74,7 +74,7 @@ def analysiere(pfad, ablage=None, rand=False):
     if ablage is not None:      # ohne Ordner im Schlüssel: gilt weiter, wenn die Platte woanders hängt
         name = lambda x: ablage / f"musik_{hashlib.sha1(x.encode()).hexdigest()[:16]}.json"
         f, alt = name(f"3|{pfad.name}|{st.st_size}|{st.st_mtime_ns // 2_000_000_000}"), name(f"2|{pfad}|{st.st_size}|{st.st_mtime_ns}")
-        if not f.exists() and alt.exists():
+        if not f.exists() and alt.exists():         # alter Name, fällt mit Version 0.4.0 weg
             alt.replace(f)
         e = _aus_ablage(f)
         if e and (not rand or "hoerbar" in e):

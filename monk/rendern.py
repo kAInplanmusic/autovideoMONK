@@ -17,7 +17,7 @@ from . import effekte as ef
 from . import gestaltung as g
 from . import wissen
 from . import titel
-from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, hardware, kodierer, option_da, xfades
+from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, hardware, hdr_filter, kodierer, option_da, xfades
 from .musik import lade
 from .projekt import fest
 
@@ -59,9 +59,7 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False):
     """Quelle -> fertiges Szenenbild: Zeit, HDR, Größe, Zuschnitt, Farbangleich, Szenenfilter."""
     vor, nach = ef.zeitfilter(s.get("effekt"), d, fps, info["fps"])
     f = (["bwdif=mode=send_frame:parity=auto:deint=interlaced"] if info.get("halbbilder") else []) + ([vor] if vor else []) + [f"fps={fps}:start_time=0"]
-    if info.get("hdr") and filter_da("zscale") and filter_da("tonemap"):
-        # Normales Weiß liegt in HDR bei 203 nits (BT.2408). Bis 70 % bleibt alles, wie es ist, nur die Lichter darüber werden zusammengeschoben.
-        f += ["zscale=t=linear:npl=203", "format=gbrpf32le", "zscale=p=bt709", "tonemap=mobius:param=0.7:desat=0:peak=4.93", "zscale=t=bt709:m=bt709:r=tv"]
+    f += hdr_filter(info)
     if info.get("gestaucht"):
         f += ["scale=trunc(iw*sar/2)*2:ih,setsar=1"]
     quelle, ziel = info["breite"] / max(1, info["hoehe"]), b / h

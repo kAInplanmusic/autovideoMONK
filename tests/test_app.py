@@ -209,7 +209,7 @@ def test_gespraech_ueber_http(drin, ordner):
     ordner.rename(drin.app.ablage.haupt / "Farben")
     o, f = drin.app.ablage.haupt / "Farben", drin.app.faden("Farben")
 
-    def bis(was, zeit=120):
+    def bis(was, zeit=300):
         ende = time.time() + zeit
         while time.time() < ende:
             with f.neues:

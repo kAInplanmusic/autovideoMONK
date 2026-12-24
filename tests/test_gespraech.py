@@ -6,7 +6,7 @@ import pytest
 from hilfen import plan_von
 
 from monk import cli, gedaechtnis as gd
-from monk.cli import deute_aenderung
+from monk.bau import deute_aenderung
 from monk.gespraech import Gespraech, ordner_aus
 
 

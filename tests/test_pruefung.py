@@ -131,7 +131,7 @@ def reise(tmp_path, monkeypatch):
     from test_bibliothek import clip
     from hilfen import klick
 
-    from monk import MonkFehler, cli
+    from monk import MonkFehler, bau
     from monk.plan import pruefe
 
     def fertig(p, clips, plan, vorschau, *a, **k):
@@ -139,7 +139,7 @@ def reise(tmp_path, monkeypatch):
             raise MonkFehler(str(f))
         p.plan_speichern(plan)
         return 0
-    monkeypatch.setattr(cli, "_fertig", fertig)
+    monkeypatch.setattr(bau, "fertig_rechnen", fertig)
     monkeypatch.setenv("MONK_EINSTELLUNGEN", str(tmp_path / "cfg" / "e.env"))
     o = tmp_path / "Reise"
     o.mkdir()

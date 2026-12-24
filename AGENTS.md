@@ -13,6 +13,7 @@
 | Datei | Zuständig für |
 |---|---|
 | `cli.py`, `gespraech.py`, `app.py` + `app.html` | Befehle, Gespräch, Oberfläche im Browser |
+| `bau.py` | Bauen, ändern, fertig rechnen. Alle drei Oberflächen rufen genau das auf |
 | `ablage.py` | Projekte und Dateien der Oberfläche: finden, benennen, löschen |
 | `auftrag.py`, `verstehen.py`, `klauseln.py` | Sprache verstehen. In `klauseln.py` steht je Änderungswunsch eine kleine Regel |
 | `fassung.py`, `laenge.py` | Was sich von Fassung zu Fassung ändert, einzelne Szenen verschieben, kürzen, ersetzen |

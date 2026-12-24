@@ -17,7 +17,8 @@ def _stat(pfad):
 
 
 def frueher(pfad):
-    """So hat monk Dateien früher unterschieden: Name, Größe, Zeit. FAT zählt in 2 Sekunden."""
+    """So hat monk Dateien früher unterschieden: Name, Größe, Zeit. FAT zählt in 2 Sekunden.
+    Bleibt Teil des Abdrucks, nur die Suche nach alten Zwischenspeichern fällt mit Version 0.4.0 weg."""
     s = os.stat(pfad)
     return f"{os.path.basename(pfad)}|{s.st_size}|{s.st_mtime_ns // 2_000_000_000}"
 

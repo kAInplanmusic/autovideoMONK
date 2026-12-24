@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from hilfen import bilder, ff, klick, plan_von
 
-from monk import MonkFehler, cli, effekte as ef, material, musik, plan as pl, rendern
+from monk import MonkFehler, bau as bauen, cli, effekte as ef, material, musik, plan as pl, rendern
 from monk.ff import Restzeit, sonde
 from monk.projekt import Projekt, lies_text, nummer
 
@@ -74,7 +74,7 @@ def test_der_richtige_song(tmp_path):
     for n in ("A Song.mp3", "Mix Vol.1.mp3", "Mix Vol.2.mp3", "Song.mp3", "AC_DC-Hells_Bells.ogg", "Eins + Zwei.mp3"):
         (tmp_path / n).write_bytes(b"x")
     p = Projekt(tmp_path)
-    w = lambda t: ([f.name for f in cli._musik_wahl(p, t)[0]], cli._musik_wahl(p, t)[1])
+    w = lambda t: ([f.name for f in bauen.musik_wahl(p, t)[0]], bauen.musik_wahl(p, t)[1])
     assert w("Mix Vol.2") == (["Mix Vol.2.mp3"], []) and w("Song") == (["Song.mp3"], []) and w("song.MP3") == (["Song.mp3"], [])
     assert w("hells bells") == (["AC_DC-Hells_Bells.ogg"], [])
     assert w("Eins + Zwei") == (["Eins + Zwei.mp3"], [])

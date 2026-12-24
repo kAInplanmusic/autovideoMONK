@@ -14,7 +14,7 @@ from PIL import Image
 from hilfen import ff, plan_von
 
 from monk import MonkFehler, auftrag, cli, router, wissen, zwischen
-from monk.cli import deute_aenderung
+from monk.bau import deute_aenderung
 from monk.projekt import Projekt
 
 

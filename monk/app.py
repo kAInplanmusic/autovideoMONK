@@ -27,7 +27,7 @@ from pathlib import Path
 from queue import Queue
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
-from . import MonkFehler, aufraeumen
+from . import MonkFehler, aufraeumen, grund
 from .ablage import Ablage, Nein, _hochgeladen, loesche_datei, merke_upload, ohne_pfade, saubere_datei, vom_handy
 from .bibliothek import falsches_datum
 from .router import speichere
@@ -41,7 +41,6 @@ TEIL, GROESSTE, RESERVE = 8 * MB, 100 * GB, 2 * GB     # Stück beim Hochladen, 
 GESPRAECHE, UNTAETIG, STROEME = 2, 2 * 3600, 24
 ANGEMELDET = 90 * 86400
 ARTEN = {"standard": "Beste Qualität", "ausgewogen": "Ausgewogen", "klein": "Klein", "schnell": "Schnell"}
-GRUND = {28: "Der Datenträger ist voll.", 13: "Keine Schreibrechte in diesem Ordner.", 30: "Der Datenträger ist schreibgeschützt."}
 
 
 def medien_url(name, rel, pfad, **mehr):
@@ -142,10 +141,10 @@ class Rechner:
                 self.stand.pop(z, None)
             except Exception as f:
                 print(f"Abspielfassung: {type(f).__name__}", file=sys.stderr)
-                self.stand[z] = {"stand": "fehler", "text": GRUND.get(getattr(f, "errno", None), "Diese Datei kann ich nicht lesen. Vielleicht ist sie beschädigt.")}
+                self.stand[z] = {"stand": "fehler", "text": grund(f, "Diese Datei kann ich nicht lesen. Vielleicht ist sie beschädigt.")}
 
     def rechne(self, z, d):
-        from .ff import ffmpeg_mit_stand, filter_da, sonde
+        from .ff import ffmpeg_mit_stand, hdr_filter, sonde
         i = sonde(d)
         if not i:
             raise MonkFehler("unlesbar")
@@ -154,7 +153,7 @@ class Rechner:
         a = ["-map", f"0:a:{i['tonspur']}", "-c:a", "aac", "-b:a", "160k", "-ac", 2, "-ar", 48000] if i["ton"] else ["-an"]
         v = ["-vn"]
         if z.suffix == ".mp4":
-            f = ["zscale=t=linear:npl=203", "format=gbrpf32le", "zscale=p=bt709", "tonemap=mobius:param=0.7:desat=0:peak=4.93", "zscale=t=bt709:m=bt709:r=tv"] if i.get("hdr") and filter_da("zscale") and filter_da("tonemap") else []
+            f = hdr_filter(i)
             b, h = i["breite"], i["hoehe"]
             k = min(1, 720 / max(1, min(b, h)), 1920 / max(1, b, h))
             f += [f"scale={max(2, round(b * k / 2) * 2)}:{max(2, round(h * k / 2) * 2)}", "setsar=1", f"fps={min(30, i['fps'] or 30):.5g}", "format=yuv420p"]
@@ -573,12 +572,12 @@ def kind(ordner, *wie):
         with schloss:
             aus.write(json.dumps({"typ": typ, **d}) + "\n")
             aus.flush()
-    from . import cli
+    from . import bau
     from .auftrag import lade_einstellungen
     from .gespraech import Direkt, Ende, Gespraech
     lade_einstellungen()
     stand = lambda *t: melde("stand", text=" ".join(map(str, t)).strip())
-    cli.melde = stand
+    bau.sag_an(stand)
 
     def ein(_):
         melde("frage", phase=g.phase, knoepfe=g.angebot["knoepfe"], leer=g.angebot["leer"])
@@ -596,7 +595,7 @@ def kind(ordner, *wie):
     except MonkFehler as f:
         melde("fehler", text=str(f))
     except OSError as f:
-        melde("fehler", text=GRUND.get(f.errno, "Der Rechner meldet einen Fehler beim Lesen oder Schreiben."))
+        melde("fehler", text=grund(f, "Der Rechner meldet einen Fehler beim Lesen oder Schreiben."))
     except Exception:
         melde("fehler", text="Da ist etwas schiefgegangen. Deine Fassungen sind noch da, du kannst weitermachen.")
         raise
@@ -891,7 +890,7 @@ class Bedienung(BaseHTTPRequestHandler):
         except (ConnectionError, TimeoutError, socket.timeout):
             self.close_connection = True
         except OSError as f:
-            self._fehler(500, GRUND.get(f.errno, "Der Rechner meldet einen Fehler beim Lesen oder Schreiben."))
+            self._fehler(500, grund(f, "Der Rechner meldet einen Fehler beim Lesen oder Schreiben."))
         except Exception as f:
             print(f"Fehler bei {self.command}: {type(f).__name__}: {f}", file=sys.stderr)
             self._fehler(500, "Das hat nicht geklappt.")

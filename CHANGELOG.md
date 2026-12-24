@@ -20,6 +20,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - Lesende Befehle wie `monk zeig` gehen auch, während monk rechnet
 - Ein hängendes Netzlaufwerk blockiert monk nicht mehr
 - `mach --nur-plan` zeigt jetzt alle Hinweise
+- Dateinamen in alter Kodierung meldet monk wieder, statt sie still auszulassen
 - Lange Musik braucht deutlich weniger Arbeitsspeicher
 
 ## 0.1.0 (23. Dezember 2026)

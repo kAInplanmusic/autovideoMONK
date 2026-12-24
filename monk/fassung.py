@@ -125,7 +125,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
             z["suche"] = s.get("suche")
             continue
         z.update(quelle=s["quelle"], ab_s=ab, suche=s.get("suche"), effekt=s.get("effekt"), grund=s.get("grund", ""),
-                 originalton=bool(au["originalton"] and idx[s["quelle"]].info["ton"] and s.get("effekt") in (None, "blitz")))
+                 originalton=pl.mit_ton(au, idx[s["quelle"]].info["ton"], s.get("effekt")))
         if au["uebergang"] == alt["auftrag"].get("uebergang"):
             z["uebergang"] = erlaubt(s["uebergang"], z, fps) if j else "schnitt"
         for k in ("filter", "fest"):
@@ -145,7 +145,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
             f = aw.waehle(d, wunsch=aw.passt(w) + aw.strenge(w) if w else None, energie=energie_bei(m, neu["musik"]["ab_s"] + z["von"] / fps),
                           nachbarn=[nr[N[k]["quelle"]] for k in (j - 1, j + 1) if 0 <= k < len(N)])
             if f:
-                z.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), originalton=bool(au["originalton"] and clips[f[0]].info["ton"] and z.get("effekt") in (None, "blitz")))
+                z.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), originalton=pl.mit_ton(au, clips[f[0]].info["ton"], z.get("effekt")))
                 c = f[0]
         aw.belegt.append((c, z["ab_s"], z["ab_s"] + d))
     if alt.get("groesse") == neu.get("groesse"):

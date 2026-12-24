@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import MonkFehler, auftrag as at, effekte as ef, gedaechtnis as gd, verstehen as vs
+from . import MonkFehler, auftrag as at, effekte as ef, gedaechtnis as gd, grund, verstehen as vs
 from .formate import LAGE, MASSE, absage, verhaeltnis
 from .projekt import nummer
 
@@ -117,9 +117,9 @@ class Sichtung:
         self._t.start()
 
     def _lauf(self):
-        from . import cli, material
+        from . import bau, material
         try:
-            self.augen = cli._augen(self.ohne, self._melde)
+            self.augen = bau.bildmodell(self.ohne, self._melde)
             self.clips, self.probleme = material.einlesen(self.p, self.augen, self._melde)
             self.tags = material.etiketten(self.clips, self.augen)
             material.speichere_uebersicht(self.p, self.clips, self.tags)
@@ -246,7 +246,7 @@ class Gespraech:
                                                           "wunsch": self.wunsch, "fassung": self.version, "neueste": max((nummer(x) for x in self.p.plaene()), default=0)})
             self.gesichert = True
         except OSError as f:
-            self.gesichert = {28: "Der Datenträger ist voll.", 13: "Keine Schreibrechte.", 30: "Der Datenträger ist schreibgeschützt."}.get(f.errno, str(f))
+            self.gesichert = grund(f)
 
     def _gemerkt(self):
         """Letzter gesicherter Stand, oder None"""
@@ -868,7 +868,7 @@ class Gespraech:
             return self._uebernimm(t)
         for x in e["schon"]:
             self.sage(x)
-        from .cli import _filter_dazu, _filter_weg
+        from .bau import filter_dazu, filter_weg
         if e["laenge"]:
             art, x = e["laenge"]
             basis = a["dauer_s"] or 60.0
@@ -884,9 +884,9 @@ class Gespraech:
             a.update(stil=None, filter=[], balken=None)
             ef.wende_stil_an(a, e["stil"])
         for _, n, v in e["filter"]:
-            a["filter"] = _filter_dazu(a["filter"], n, v)
+            a["filter"] = filter_dazu(a["filter"], n, v)
         for _, was in e["filter_weg"]:
-            _filter_weg(a, was, a)
+            filter_weg(a, was, a)
         if e["uebergang"]:
             a["uebergang"] = e["uebergang"][1]
             a["fest"] = sorted({*a["fest"], "uebergang"})

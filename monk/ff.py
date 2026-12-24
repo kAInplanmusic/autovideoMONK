@@ -131,6 +131,14 @@ def filter_da(name):
     return any(z.split()[1:2] == [name] for z in r.stdout.splitlines())
 
 
+def hdr_filter(info):
+    """HDR auf normales Bild umrechnen. Normales Weiß liegt in HDR bei 203 nits (BT.2408). Bis 70 % bleibt alles, wie es ist,
+    nur die Lichter darüber werden zusammengeschoben."""
+    if not (info.get("hdr") and filter_da("zscale") and filter_da("tonemap")):
+        return []
+    return ["zscale=t=linear:npl=203", "format=gbrpf32le", "zscale=p=bt709", "tonemap=mobius:param=0.7:desat=0:peak=4.93", "zscale=t=bt709:m=bt709:r=tv"]
+
+
 @functools.lru_cache(maxsize=None)
 def option_da(filter, option):
     r = lauf(["ffmpeg", "-hide_banner", "-h", f"filter={filter}"], text=True)
