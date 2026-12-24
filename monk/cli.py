@@ -181,9 +181,9 @@ def mach(a):
     plan["text"] = text
     plan["erfahrung"] = notizen
     plan["musik"]["datei"] = p.rel(f) if f else None
+    plan["hinweise"] = probleme + ([hinweis] if hinweis else []) + ([] if f else ["Keine Musik im Ordner, nutze den Originalton."]) + plan["hinweise"]
     if hasattr(a, "uebernimm"):         # Neubau nach einer Änderung: gute Szenen behalten
         a.uebernimm(plan, clips, m, augen)
-    plan["hinweise"] = probleme + ([hinweis] if hinweis else []) + ([] if f else ["Keine Musik im Ordner, nutze den Originalton."]) + plan["hinweise"]
     if f and not m["takt_sicher"]:
         plan["hinweise"].append("Kein klarer Takt in der Musik, schneide auf ein festes Raster.")
     if p.bilder():
