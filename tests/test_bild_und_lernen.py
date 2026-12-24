@@ -1,0 +1,68 @@
+"""Titel, Kontaktbogen, Film-Looks, ehrliches Lernen, gleichzeitige Läufe."""
+import numpy as np
+import pytest
+from PIL import Image
+from test_monk import bilder, ff, klick, ordner, plan_von, sauber  # noqa: F401
+
+from monk import cli, gestaltung as g, titel
+
+GROESSEN = {"quer": (1920, 1080), "hochkant": (1080, 1920), "quadrat": (1080, 1080)}
+LANG = "Tätowiermaschinenrahmenbefestigungsschraube"
+
+
+def plan_mit(b, h, text, stil=None, abspann=None, dauer=30):
+    return {"bilder": dauer * 25, "fps": 25, "groesse": [b, h], "auftrag": {"titel": text, "abspann": abspann, "stil": stil}}
+
+
+@pytest.mark.parametrize("fmt", GROESSEN)
+@pytest.mark.parametrize("text", [LANG, "Neubau", "Ein sehr langer Titel über ein Wochenende in der Werkstatt mit Ölgeruch, Funkenflug und viel zu viel Kaffee"])
+def test_titel_wird_nie_abgeschnitten(fmt, text):
+    b, h = GROESSEN[fmt]
+    zeilen, *_ = titel.setze(text, "klar", "titel", b, h)
+    assert 1 <= len(zeilen) <= 3
+    kern = lambda s: s.replace(" ", "").replace("\u00a0", "").replace("-", "")
+    assert kern("".join(zeilen)) == kern(text)          # kein Buchstabe fehlt
+    (_, bild, x, y, *_), = titel.schilder(plan_mit(b, h, text), b, h)
+    kasten = bild.getchannel("A").point(lambda v: 255 if v > 200 else 0).getbbox()
+    links, rechts, oben, unten = x + kasten[0], x + kasten[2], y + kasten[1], y + kasten[3]
+    if fmt == "hochkant":
+        assert links >= 115 and rechts <= 905 and oben >= 262 and unten <= 1248
+        assert (oben + unten) / 2 < 270 + 978 / 3        # oberes Drittel
+    else:
+        assert links >= .045 * b and rechts <= .955 * b and oben >= .045 * h and (oben + unten) / 2 < h * .42
+
+
+def test_titelgroesse_folgt_der_laenge_und_der_form():
+    gr = lambda t, form="klar", rolle="titel": titel.setze(t, form, rolle, 1080, 1920)[1]
+    assert gr("Neubau") == 140 and gr("Sommerfest am See") == 108 and gr("x " * 25) == 86
+    assert gr("Neubau", "laut") > gr("Neubau") > gr("Neubau", "kino") and gr("Neubau", rolle="abspann") < 140
+    assert titel.setze("Neubau", "kino", "titel", 1080, 1920)[0] == ["NEUBAU"]
+    assert [g.FORM_JE_STIL.get(s, "klar") for s in ("doku", "noir", "sport", "vhs")] == ["klar", "kino", "laut", "alt"]
+
+
+def test_standzeit_nach_textlaenge():
+    assert titel.standzeit("Neubau") == 2.0 and titel.standzeit("x" * 45) == pytest.approx(4.0) and titel.standzeit("x" * 200) == 6.0
+    (a, b) = titel.schilder(plan_mit(1920, 1080, "x " * 40, abspann="x " * 40, dauer=6), 1920, 1080)
+    assert a[5] <= b[4] + 1e-6                          # kurzes Video: nie beide gleichzeitig
+
+
+@pytest.mark.parametrize("text", [LANG, "Danke fürs Zuschauen"])
+def test_titel_sieht_in_1080_und_2160_gleich_aus(text):
+    a, b = (titel.schilder(plan_mit(1080 * k, 1920 * k, text), 1080 * k, 1920 * k)[0] for k in (1, 2))
+    assert abs(a[1].width * 2 - b[1].width) <= .01 * b[1].width and abs(a[2] * 2 - b[2]) <= 12 and abs(a[3] * 2 - b[3]) <= 6
+    klein = np.asarray(b[1].resize(a[1].size), float)
+    assert np.abs(klein - np.asarray(a[1], float)).mean() < 9
+
+
+def test_zeichen_ohne_schrift_werden_kein_kaestchen():
+    _, t = titel.waehle_schrift("Feuer \U0001F525\ufe0f los")
+    assert t in ("Feuer los", "Feuer \U0001F525 los")
+
+
+@pytest.mark.parametrize("stil", [None, "vhs"])
+def test_titel_im_fertigen_video(ordner, stil):
+    extra = ["--stil", stil] if stil else []
+    assert cli.main(["mach", str(ordner), "6 Sekunden, am Anfang blau", "--titel", "NEUBAU", "--vorschau", *extra]) in (0, 3)
+    v = bilder(max((ordner / "autovideomonk" / "fertig").glob("*.mp4"), key=lambda f: f.stat().st_mtime), 160, 90).astype(int)
+    hell = lambda i: (v[i][:40, :, 1] > 130).sum()          # Hintergrund ist blau, der Titel hat Grünanteil
+    assert hell(25) > 40 and hell(110) < 10             # oben steht der Titel, später nicht mehr
