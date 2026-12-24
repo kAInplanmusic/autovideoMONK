@@ -60,7 +60,8 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 | Sprecherstimme | `monk sprich ORDNER "Text"`, dann `monk aendere ORDNER --sprecher DATEI` (KI-Server) |
 | Fließender Übergang zwischen zwei Bildern | `monk zwischen ORDNER clipA@ende clipB@0` (lokal) |
 | Bild oder kurzen Film erfinden | `monk erzeuge ORDNER bild "..."` (KI-Server) |
-| 4K, anderes Format | `monk render ORDNER --aufloesung 4k --ziel youtube` |
+| 4K, anderer Dateityp | `monk render ORDNER --aufloesung 4k --ziel youtube` |
+| Anderes Bildformat | `monk aendere ORDNER "in 4:5" --vorschau` |
 | Fehlende Bilder vor dem Dreh | `monk shotlist ORDNER "Wünsche"` |
 | Speicherkarte sichern | `monk sichern KARTE ZIEL`, Karten löscht nur der Mensch |
 | Vom Handy bedienen | der Mensch startet `monk app --tailscale` |

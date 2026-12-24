@@ -7,17 +7,12 @@ import numpy as np
 
 from . import MonkFehler, bibliothek as bib
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
+from .formate import LAGE, MASSE, RATEN, masse
 from .material import RAND, als_zeitlupe, ausschnitt
 from .musik import energie_bei, stufe
 from .sehen import SCHWELLE
 
 ZIEL_S = {"ruhig": 4.0, "mittel": 2.3, "laut": 1.6}
-MASSE = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080)}
-
-
-def masse(fmt, aufloesung=None):
-    """aufloesung ist die kurze Seite: 1080 (Vorgabe) oder 2160 für 4K."""
-    return [x * (2 if aufloesung == 2160 else 1) for x in MASSE[fmt]]
 
 
 def dreissiger(f):
@@ -298,8 +293,8 @@ def _eingeschraenkt(clips, auftrag):
     return gut, s, [f"Eingeschränkt auf „{bib.satz(nur, ohne)}“: {len(gut)} von {len(clips)} Clips, {s:.0f} s Material."] + bib.begruende(clips, nur, ohne)
 
 
-def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None):
-    """Kompletter Plan aus Material, Musikdaten und Auftrag. slots: Schnittpunkte einer früheren Fassung, gelten bei gleicher Länge weiter."""
+def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None, slots_fps=None):
+    """Kompletter Plan aus Material, Musikdaten und Auftrag. slots: Schnittpunkte einer früheren Fassung (in Bildern bei slots_fps), gelten bei gleicher Länge weiter."""
     regel = regel or {}
     if not auftrag.get("fotos"):
         clips = [c for c in clips if not c.info.get("foto")] or clips
@@ -318,7 +313,7 @@ def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None):
     elif vorhanden < dauer:
         hinweise.append(f"Nur {vorhanden:.0f} s Material für {dauer:.0f} s Video, Stellen wiederholen sich.")
     fpsn = [c.info["fps"] for c in clips if not c.info.get("foto")] or [c.info["fps"] for c in clips]
-    fps = 30 if np.mean([dreissiger(f) for f in fpsn]) > .5 else 25
+    fps = auftrag.get("fps") or (30 if np.mean([dreissiger(f) for f in fpsn]) > .5 else 25)
     from .musik import bester_start
     ab = auftrag.get("musik_ab") if auftrag.get("musik_ab") is not None else bester_start(m, dauer)
     ab = max(0.0, min(float(m.get("ab", ab)), m["dauer"] - dauer))
@@ -326,7 +321,20 @@ def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None):
     plan = {"schema": "autovideomonk/1", "auftrag": auftrag, "fps": fps, "format": fmt, "groesse": masse(fmt, auftrag.get("aufloesung")),
             "bilder": round(dauer * fps), "musik": {"ab_s": round(ab, 4), "bpm": m["bpm"], "takt_sicher": m["takt_sicher"]},
             "plaetze": [], "hinweise": hinweise}
+    if slots and slots_fps and slots_fps != fps:
+        slots = umgerechnet(slots, slots_fps, fps, m, ab)
     return fuelle(plan, clips, m, auftrag, augen, regel, slots if slots and slots[-1][1] == plan["bilder"] else None)
+
+
+def umgerechnet(slots, alt, neu, m, ab):
+    """Schnittpunkte bei anderer Bildrate. Was auf einem Schlag lag, wird aus der Musikzeit neu gerundet, sonst läge es daneben."""
+    schlag = np.array(m["schlaege"]) - ab
+
+    def punkt(x):
+        t = x / alt
+        nah = schlag[np.argmin(np.abs(schlag - t))] if len(schlag) and 0 < x < slots[-1][1] else t
+        return round((nah if abs(nah - t) <= .51 / alt else t) * neu)
+    return [(punkt(a), punkt(b), s) for a, b, s in slots]
 
 
 def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
@@ -377,7 +385,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             lauf = lambda j: aw.lauf[np.argmin(np.where(aw.ci == wahl[j][0], np.abs(aw.t - wahl[j][1]), 1e9))]
             zeit = max((lauf(j) for j in range(i) if wahl[j]), default=0), min((lauf(j) for j in range(i + 1, len(slots)) if wahl[j]), default=1)
         f = aw.waehle(d, wunsch=w, energie=e, platz=i / max(1, len(slots) - 1), allgemein=allg, nachbarn=nb, neben=[wahl[j][:2] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]], grenzen=zeit, davor=vor, glatt=1.96 * fps if eff[i] == "zeitlupe" else None,
-                      hook=i == 0 and (auftrag.get("hook") or (plan["format"] == "9:16" and dauer <= 60)))
+                      hook=i == 0 and (auftrag.get("hook") or (LAGE.get(plan["format"]) == "hochkant" and dauer <= 60)))
         if f is None:       # alle Szenen kürzer als dieser Platz: längsten Clip nehmen, letztes Bild hält notfalls an
             c = max(range(len(clips)), key=lambda c: clips[c].info["dauer"])
             f = (c, 0.0, -9.0)
@@ -429,6 +437,11 @@ def _hinweise(plan, clips):
     """Sagt, was am Material auffällt. Ändert nichts."""
     _pixelhinweis(plan, clips)
     idx, pl = {c.name: c for c in clips}, plan["plaetze"]
+    fps = plan["fps"]
+    if plan["auftrag"].get("fps"):
+        wenig = sum(idx[s["quelle"]].info["fps"] < fps * .97 for s in pl)
+        if wenig > len(pl) / 2:
+            plan["hinweise"].append(f"Die meisten Aufnahmen haben weniger Bilder je Sekunde als die gewünschten {fps}. Bewegungen werden dadurch nicht flüssiger.")
     lupe = [s for s in pl if als_zeitlupe(idx[s["quelle"]].info) and not s.get("effekt")]
     if lupe:
         s = lupe[0]
@@ -506,7 +519,7 @@ def pruefe(plan, clips):
     if fehlt:
         return ["Es fehlt: " + ", ".join(fehlt)]
     zahl = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
-    if not isinstance(plan.get("plaetze"), list) or not plan["plaetze"] or not isinstance(plan.get("bilder"), int) or plan.get("fps") not in (24, 25, 30, 50, 60):
+    if not isinstance(plan.get("plaetze"), list) or not plan["plaetze"] or not isinstance(plan.get("bilder"), int) or plan.get("fps") not in RATEN:
         return ["Es fehlen Szenen, Bildzahl oder eine gültige Bildrate (24, 25, 30, 50, 60)"]
     for i, s in enumerate(plan["plaetze"], 1):
         if not isinstance(s, dict) or not isinstance(s.get("von"), int) or not isinstance(s.get("bis"), int) or not zahl(s.get("ab_s")) or not isinstance(s.get("quelle"), str):

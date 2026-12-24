@@ -133,6 +133,15 @@ legend { font: 600 20px/1.2 var(--schmal); padding: 0 0 8px; }
 .wahl label { display: flex; gap: 14px; align-items: center; min-height: 60px; border-bottom: 1px solid var(--linie); padding: 8px 2px; cursor: pointer; }
 .wahl input { width: 24px; height: 24px; flex: none; accent-color: var(--stift); margin: 0; }
 .wahl b { display: block; font-weight: 600; }
+.formen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wahl .formen label { flex-direction: column; justify-content: flex-end; gap: 6px; min-height: 108px; padding: 10px 4px; border: 1px solid var(--linie); border-radius: 6px; text-align: center; font-size: 14px; }
+.formen input { position: absolute; opacity: 0; }
+.formen i { border: 2px solid var(--leise); border-radius: 2px; }
+.formen b { font-size: 16px; }
+.f9x16 { width: 23px; height: 40px; } .f4x5 { width: 32px; height: 40px; } .f1x1 { width: 36px; height: 36px; } .f16x9 { width: 50px; height: 28px; } .f4x3 { width: 44px; height: 33px; } .f21x9 { width: 56px; height: 24px; }
+.wahl .formen label:has(:checked) { border-color: var(--stift); box-shadow: inset 0 0 0 1px var(--stift); }
+.formen label:has(:checked) i { border-color: var(--stift); }
+.formen label:has(:focus-visible) { outline: 3px solid var(--stift); outline-offset: 2px; }
 .noten { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .noten button { font: 600 24px/1 var(--schmal); min-height: 56px; }
 .noten button[aria-pressed=true] { background: var(--stift); color: var(--auf-stift); }
@@ -176,7 +185,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
 
   <section id="s-material" class="blatt stapel" hidden aria-label="Material">
     <input type="file" id="datei" multiple accept="video/*,image/*,audio/*,.heic,.mkv,.mts,.m2ts,.mov,.flac,.ogg,.opus" class="nurleser" tabindex="-1" aria-hidden="true">
-    <button class="haupt breit" id="hochladen">Videos und Musik hochladen</button>
+    <button class="haupt breit" id="hochladen">Videos, Fotos und Musik hochladen</button>
     <ul class="hoch" id="hochliste" aria-label="Wird hochgeladen"></ul>
     <p class="leise" id="platz"></p>
     <div id="materialsuche">
@@ -237,13 +246,24 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
   <section id="s-rendern" class="blatt stapel" hidden aria-label="Rendern">
     <div id="keinrendern" class="stapel" hidden><h2>Noch nichts zu rendern</h2><p>Erst braucht es eine Vorschau, die dir gefällt.</p><button class="haupt" data-geh="gespraech">Zum Gespräch</button></div>
     <form id="rendern" class="stapel">
-      <fieldset class="wahl"><legend id="renderfrage"></legend>
+      <fieldset class="wahl"><legend>Welches Format?</legend>
+        <div class="formen">
+          <label><input type="radio" name="format" value="9:16"><i class="f9x16" aria-hidden="true"></i><span><b>9:16</b><span class="leise">Handy</span></span></label>
+          <label><input type="radio" name="format" value="4:5"><i class="f4x5" aria-hidden="true"></i><span><b>4:5</b><span class="leise">Feed</span></span></label>
+          <label><input type="radio" name="format" value="1:1"><i class="f1x1" aria-hidden="true"></i><span><b>1:1</b><span class="leise">Quadrat</span></span></label>
+          <label><input type="radio" name="format" value="16:9"><i class="f16x9" aria-hidden="true"></i><span><b>16:9</b><span class="leise">Quer</span></span></label>
+          <label><input type="radio" name="format" value="4:3"><i class="f4x3" aria-hidden="true"></i><span><b>4:3</b><span class="leise">Klassisch</span></span></label>
+          <label><input type="radio" name="format" value="21:9"><i class="f21x9" aria-hidden="true"></i><span><b>21:9</b><span class="leise">Breitbild</span></span></label>
+        </div>
+      </fieldset>
+      <p class="leise" id="formathinweis" hidden></p>
+      <fieldset class="wahl" id="qualitaet"><legend id="renderfrage"></legend>
         <label><input type="radio" name="ziel" value="standard" checked><span><b>Beste Qualität</b><span class="leise">Größte Datei</span></span></label>
         <label><input type="radio" name="ziel" value="ausgewogen"><span><b>Ausgewogen</b><span class="leise">Gutes Bild, mittlere Datei</span></span></label>
         <label><input type="radio" name="ziel" value="klein"><span><b>Klein</b><span class="leise">Zum Verschicken</span></span></label>
         <label><input type="radio" name="ziel" value="schnell"><span><b>Schnell</b><span class="leise">Am ehesten fertig</span></span></label>
       </fieldset>
-      <div class="wahl"><label><input type="checkbox" id="vierk"><span><b>In 4K</b><span class="leise">Dauert deutlich länger, lohnt nur mit 4K-Aufnahmen</span></span></label></div>
+      <div class="wahl" id="groesse"><label><input type="checkbox" id="vierk"><span><b>In 4K</b><span class="leise">Dauert deutlich länger, lohnt nur mit 4K-Aufnahmen</span></span></label></div>
       <button class="haupt breit" id="losrendern"></button>
     </form>
     <div id="fertige" class="stapel"></div>
@@ -709,14 +729,30 @@ function zeigeRendern() {
   if (!l.length) { $("fertige").replaceChildren(); $("note").hidden = true; return; }
   if (!F(fassung)) { fassung = l[l.length - 1].nr; plan = null; }
   $("renderfrage").textContent = "Was zählt beim fertigen Video?";
-  $("losrendern").textContent = `Fassung ${fassung} rendern`;
+  if (formatVon !== name + fassung) { formatVon = name + fassung; for (const x of document.querySelectorAll("[name=format]")) x.checked = x.value === F(fassung).format; }
+  zeigeFormat();
   $("fertige").replaceChildren(...fertige.map((x, i) => el("div", { className: "fertiges stapel" },
     el("div", {}, i ? el("h3", { textContent: `Fassung ${x.nr}` }) : el("h2", { textContent: `Fertig: Fassung ${x.nr}` + (F(x.nr).von ? `, aus ${F(x.nr).von}` : "") }), el("p", { className: "leise", textContent: `${x.ziel}, ${mb(x.mb)}` })),
     el("div", { className: "reihe" }, el("button", { type: "button", textContent: "Abspielen", onclick: () => spiele(x.datei, x.direkt ? x.url : null) }), el("a", { className: "knopf" + (i ? "" : " haupt"), href: x.url + "&laden=1", download: x.name, textContent: "Herunterladen" })))));
   $("note").hidden = !fertige.length;
   if (fertige.length) { $("notenfrage").textContent = `Wie ist Fassung ${fertige[0].nr} geworden?`; $("note").dataset.nr = fertige[0].nr; }
 }
-$("rendern").onsubmit = e => { e.preventDefault(); tu({ was: "rendern", ziel: document.querySelector("[name=ziel]:checked").value, vierk: $("vierk").checked }); };
+// Ein anderes Format ist eine neue Fassung: erst ansehen, dann rendern
+let formatVon = null;
+const neuesFormat = () => { const f = document.querySelector("[name=format]:checked")?.value; return f && f !== F(fassung).format ? f : null; };
+function zeigeFormat() {
+  const f = neuesFormat();
+  $("qualitaet").hidden = $("groesse").hidden = !!f; $("formathinweis").hidden = !f;
+  $("formathinweis").textContent = f ? `Dafür mache ich eine neue Vorschau in ${f}. Fassung ${fassung} bleibt, wie sie ist.` : "";
+  $("losrendern").textContent = f ? `Vorschau in ${f} machen` : `Fassung ${fassung} rendern`;
+}
+for (const x of document.querySelectorAll("[name=format]")) x.onchange = zeigeFormat;
+$("rendern").onsubmit = async e => {
+  e.preventDefault();
+  const f = neuesFormat();
+  if (f) { if (await tu({ was: "aendern", text: `Format ${f}` })) geh("gespraech"); return; }
+  tu({ was: "rendern", ziel: document.querySelector("[name=ziel]:checked").value, vierk: $("vierk").checked });
+};
 for (let i = 1; i <= 5; i++) document.querySelector(".noten").append(el("button", { type: "button", textContent: i, "aria-pressed": "false", onclick: () => { note = i; zeigeNoten(); } }));
 const zeigeNoten = () => [...document.querySelectorAll(".noten button")].forEach((b, i) => b.setAttribute("aria-pressed", i + 1 === note));
 $("note").onsubmit = async e => {

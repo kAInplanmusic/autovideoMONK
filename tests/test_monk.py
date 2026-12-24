@@ -271,7 +271,7 @@ def _llm(antwort, status=200):
 
 
 def test_sprachmodell(monkeypatch):
-    s, H = _llm('<think>hm {x}</think>```json\n{"dauer_s": 45, "format": "4:3", "szenen": [{"wo": "vorne", "suche": "Funken"}, 7], "tempo": 99, "originalton": "ja"}\n```')
+    s, H = _llm('<think>hm {x}</think>```json\n{"dauer_s": 45, "format": "3:2", "szenen": [{"wo": "vorne", "suche": "Funken"}, 7], "tempo": 99, "originalton": "ja"}\n```')
     monkeypatch.setenv("MONK_LLM_URL", f"http://127.0.0.1:{s.server_port}/v1")
     monkeypatch.setenv("MONK_LLM_KEY", "test")
     a, wer = auftrag.verstehe("x", {"a.mp4": ["Werkstatt"]}, ["lied.mp3"])

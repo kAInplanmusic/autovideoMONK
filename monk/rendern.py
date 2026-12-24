@@ -256,9 +256,8 @@ def _abschluss(projekt, plan, arbeit, h, zeilen=()):
         shutil.copyfile(projekt.lut(lut), arbeit / "look.cube")
         liste.insert(0, ("lut", 1))
     f = [ef.filterkette(liste, skala=h * min(1, plan["groesse"][0] / plan["groesse"][1]) / 1080) + ",format=yuv420p"] if liste else []
-    balken, (gb, gh) = plan["auftrag"].get("balken"), plan["groesse"]
-    if balken and gb / gh < balken - .05 and gb > gh:
-        y = round(h * (1 - gb / gh / balken) / 2)
+    gb, gh = plan["groesse"]
+    if y := g.balken(plan, h):
         f.append(f"drawbox=0:0:iw:{y}:black:fill,drawbox=0:ih-{y}:iw:{y}:black:fill")
     schrift = titel.filter(plan, arbeit, round(gb * h / gh / 2) * 2, h)
     if schrift:     # "alt" liegt unter dem Look und bekommt Korn und Farbsaum ab
@@ -277,7 +276,7 @@ def _zeit(s):
 
 def _nummern(plan, ziel, b, h):
     """Untertiteldatei für die Vorschau: Szenennummer und laufende Zeit oben links. Damit lässt sich sagen, was gemeint ist."""
-    fps, gr, zeilen = plan["fps"], max(13, round(min(b, h) * .05)), []
+    fps, gr, zeilen = plan["fps"], max(13, round(min(b, h) * .05), round(b * .028)), []
     for s in plan["plaetze"]:
         punkte = [s["von"]] + [x for x in range(s["von"] // fps * fps + fps, s["bis"], fps) if x > s["von"]] + [s["bis"]]
         for a, e in zip(punkte, punkte[1:]):

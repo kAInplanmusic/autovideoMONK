@@ -122,7 +122,8 @@ def _umbruch(text, breite):
 def untertitel(plan, clips):
     """[(von_s, bis_s, Text)] auf der Zeitachse des fertigen Videos, nur wo der Originalton zu hören ist"""
     fps, idx, aus = plan["fps"], {c.name: c for c in clips}, []
-    breite = 24 if plan["groesse"][1] > plan["groesse"][0] else 40
+    b, h = plan["groesse"]
+    breite = 24 if h > b else min(40, int(30 * b / h))         # Zeichen je Zeile
     for s in plan["plaetze"]:
         c = idx.get(s["quelle"])
         if not s.get("originalton") or c is None:
@@ -154,7 +155,7 @@ def srt(zeilen):
 def ass(zeilen, b, h):
     """Eingebrannte Untertitel: weiß mit dunklem Rand, über den Knöpfen von Reels und TikTok"""
     z = lambda s: f"{int(s // 3600)}:{int(s // 60 % 60):02}:{s % 60:05.2f}"
-    kurz, hoch = min(b, h), h > b
+    kurz, hoch = min(b, h), h > b * 1.5       # nur dort liegen Knöpfe im Bild
     sauber = lambda t: re.sub(r"[{}\\]", "", t).replace("\n", r"\N")
     return (f"[Script Info]\nScriptType: v4.00+\nPlayResX: {b}\nPlayResY: {h}\nWrapStyle: 2\n\n[V4+ Styles]\n"
             "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"

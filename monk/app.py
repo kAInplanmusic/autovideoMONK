@@ -169,7 +169,7 @@ def projekt_stand(name, p):
             if not vor:         # volle Größe bekommt eine neue Nummer, zeigt aber dasselbe wie die Vorschau davor
                 von, vor = next(((n, v) for n, g, v in reversed(wie) if g == gleich and v), (None, []))
             wie.append((plan["version"], gleich, vor))
-            fassungen.append({"von": von, "nr": plan["version"], "dauer": round(plan["bilder"] / plan["fps"], 2), "szenen": len(plan["plaetze"]), "groesse": plan.get("groesse"),
+            fassungen.append({"von": von, "nr": plan["version"], "dauer": round(plan["bilder"] / plan["fps"], 2), "szenen": len(plan["plaetze"]), "groesse": plan.get("groesse"), "format": plan["format"],
                               "vorschau": medien_url(name, p.rel(vor[-1]), vor[-1]) if vor else None, "fertig": [_fertiges(name, p, f) for f in alle if "_vorschau" not in f.name][::-1]})
         except (MonkFehler, KeyError, TypeError, ZeroDivisionError, OSError):
             continue

@@ -253,14 +253,17 @@ def _einheit(wort, ziffer):
 
 def _zeiten(t):
     """Alle Zeitangaben als [Anfang, Ende, Sekunden]. 'Eine Minute dreißig' ist eine einzige."""
+    from .formate import stellen
     t = re.sub(r"(?i)\b([a-zäöüß]+?)(minütig|sekündig)(?=\w*)", lambda m: f"{m[1]}\0{m[2]}" if zahl(m[1], True) else m[0], t)   # zweiminütig
     w = [(m.start(), m.end(), m[0]) for m in re.finditer(r"\d{1,2}:\d{2}(?!\d)|\d+(?:[.,]\d+)?|[^\W\d_]+|[^\w\s\0]", t)]
-    aus = []
+    aus, verhaeltnis = [], [(m.start(), m.end()) for *_, m in stellen(t)]
     for i, (a, b, x) in enumerate(w):
+        if any(v <= a < e for v, e in verhaeltnis):
+            continue            # "4:5" ist ein Format, "4:05" eine Länge
         davor = w[i - 1][2].lower() if i else ""
         if re.fullmatch(r"\d{1,2}:\d{2}", x):
             n = tuple(map(int, x.split(":")))
-            if n[1] < 60 and n not in ((9, 16), (16, 9), (4, 5), (21, 9), (2, 39)) and davor not in ("um", "gegen") and not (i + 1 < len(w) and re.match(r"uhr|format", w[i + 1][2], re.I)):
+            if n[1] < 60 and davor not in ("um", "gegen") and not (i + 1 < len(w) and re.match(r"uhr|format", w[i + 1][2], re.I)):
                 aus.append([a, b, float(n[0] * 60 + n[1])])
             continue
         j = i - 1
@@ -637,7 +640,7 @@ def _szenenlaenge(k):
 
 def _klausel(s, e, lieder):
     """Ein Teilsatz. Trägt Verstandenes in e ein und liefert True, sonst False oder (Grund, A, B)."""
-    from . import auftrag, effekte as ef
+    from . import auftrag, effekte as ef, formate
     k = s.lower().strip()
     frei = re.sub(rf"(?:\b(?:bei|in|für|an|von)\s+(?:der\s+)?)?{NR}", " ", s, flags=re.I)
     nrs = _nummern(s)
@@ -646,6 +649,22 @@ def _klausel(s, e, lieder):
     if not nrs and (g := auftrag.ausgabe(s)[0]):
         e["felder"]["ausgabe"] = g
         return True
+    # --- Seitenverhältnis und Bildrate: vor der Länge, damit "30 Sekunden in 4:5" beides ändert
+    r = formate.bildrate(s)
+    v = formate.verhaeltnis(r.rest)
+    if nrs and (v.fmt or r.fps) and not re.search(r"[^\W\d_]{4,}", re.sub(NR, "", v.rest, flags=re.I)):
+        return "Format und Bildrate gelten immer fürs ganze Video.", f"Format {v.fmt}" if v.fmt else f"mit {r.fps} fps", f"{nrs[0]} austauschen"
+    if not nrs and not re.fullmatch(r"\W*(?:titel|abspann)\W*", v.rest, re.I):
+        if v.fremd or r.fremd:
+            return formate.rat(v, r, s)
+        if v.fmt or r.fps:
+            gilt = {x: y for x, y in (("format", v.fmt), ("fps", r.fps)) if y}
+            rest = " ".join(re.sub(rf"^(?:\W|\b(?:{_NEBENBEI})\b)+|\W+$", "", v.rest, flags=re.I).split())
+            if len(rest) > 2 and _klausel(rest, e, lieder) is not True and _fremd(rest, r"video|film|clip|ganze?s?|instagram|insta|facebook|wäre|besser|schöner|können|probier\w*|teste?n?|änder\w*|wechs\w*|umwandeln|umstellen|ausgeben|exportier\w*|version|fassung|variante|statt|größe|zu|von|auf"):
+                satz = f"Format {v.fmt}" if v.fmt else f"mit {r.fps} fps"
+                return f"{'Das Format' if v.fmt else 'Die Bildrate'} geht, aber „{lesbar(rest)}“ verstehe ich dabei nicht.", satz, "eine Szene austauschen"
+            e["felder"].update(gilt)
+            return True
     # --- welches Material überhaupt vorkommen darf
     if not nrs:
         from . import bibliothek as bib
@@ -840,6 +859,9 @@ def _klausel(s, e, lieder):
         if re.search(rf"{_ANF}|{_END}", k):
             return False
         e["laenge"] = ("um", d.relativ) if d.relativ else ("auf", d.wert)
+        laenge = e["laenge"]
+        _auch(d.text, e, lieder)
+        e["laenge"] = laenge            # "auf 12 Sekunden kürzen": die Zahl gilt
         return True
     if m := re.search(r"\b(halb|doppelt|dreimal)\s+so\s+(lang|kurz)", k):
         e["laenge"] = ("mal", {"halb": .5, "doppelt": 2.0 if m[2] == "lang" else .5, "dreimal": 3.0}[m[1]])
@@ -935,10 +957,10 @@ def _auch(rest, e, lieder):
     rest = re.sub(rf"^(?:\W|\b(?:{_NEBENBEI})\b)+|\W+$", "", rest, flags=re.I)
     if len(rest) > 2:
         neu = copy.deepcopy({**LEER, "felder": {}, "klar": e["klar"]})
-        if _klausel(rest, neu, lieder) is True and all(k in ("felder", "pegel", "laenge", "titel", "abspann", "klar") for k, v in neu.items() if v not in (None, [], {}, False)):
+        if _klausel(rest, neu, lieder) is True and all(k in ("felder", "pegel", "laenge", "titel", "abspann", "tempo", "stil", "klar") for k, v in neu.items() if v not in (None, [], {}, False)):
             e["felder"] = {**neu["felder"], **e["felder"]}
             e["pegel"] = (e["pegel"] or ()) + (neu["pegel"] or ()) or None
-            e.update({k: neu[k] for k in ("laenge", "titel", "abspann") if neu[k] is not None})
+            e.update({k: neu[k] for k in ("laenge", "titel", "abspann", "tempo", "stil") if neu[k] is not None})
     return True
 
 

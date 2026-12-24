@@ -102,7 +102,7 @@ def setze(text, form, rolle, b, h):
     datei, text = waehle_schrift(text.upper() if art["gross"] else text)
     stufe = 3 if len(text) <= g.KURZ else 2 if len(text) <= g.MITTEL else 1
     stufe = max(1, min(4, stufe + art["stufe"] - (rolle == "abspann")))
-    frei = g.FREI_HOCH if hh > bb * 1.1 else g.FREI_SONST
+    frei = g.freiraum(bb, hh)
     platz = bb * (1 - frei[2] - frei[3])
     start, klein = round(g.STUFEN[stufe] * 1080), round(g.STUFEN[0] * 1080)
     worte = re.sub(r" (?=[–—&|-](?: |$))", "\u00a0", text).split(" ")      # Gedankenstrich beginnt keine Zeile
@@ -184,11 +184,9 @@ def schilder(plan, b, h):
             plan.setdefault("hinweise", []).append(f"Der {rolle.title()} ist lang, kürzer wäre besser lesbar.")
         k = b / bb
         bild, pad = male(zeilen, max(1, round(gr * k)), datei, form)
-        frei = g.FREI_HOCH if hoch else g.FREI_SONST
+        frei = g.freiraum(b, h)
         oben, unten = h * frei[0], h * (1 - frei[1])
-        balken, (gb, gh) = au.get("balken"), plan["groesse"]
-        if balken and gb > gh and gb / gh < balken - .05:
-            rest = h * (1 - gb / gh / balken) / 2
+        if rest := g.balken(plan, h):
             oben, unten = max(oben, rest + .02 * h), min(unten, h - rest - .02 * h)
         text_h = bild.height - 2 * pad
         mitte = oben + (unten - oben) / (6 if rolle == "titel" else 2)

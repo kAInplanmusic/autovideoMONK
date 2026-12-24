@@ -3,6 +3,7 @@ import copy
 
 from . import MonkFehler, bibliothek as bib, plan as pl
 from .effekte import FILTER, STIL, SZENENEFFEKT, UEBERGANG
+from .formate import NAME as FORMAT, absage
 from .material import RAND
 from .musik import energie_bei
 from .verstehen import nenne
@@ -13,7 +14,6 @@ FARBE = {"belichtung": "heller", "dunkler": "dunkler", "kontrast": "mehr Kontras
 BLENDE = {"schnitt": "harte Schnitte", "weich": "weiche Blende", "schwarz": "Schwarzblende", "weiss": "Weißblende", "farbe": "Farbblende", "wischen": "Wischblende", "reissschwenk": "Reißschwenk", "reisszoom": "Reißzoom",
           "stoerung": "Bildstörung", "lichteinfall": "Lichteinfall", "filmbrand": "Filmbrand", "blitz": "Blitz", "zoom": "Zoom", "drehen": "Drehung"}
 EFFEKT = {"zeitlupe": "Zeitlupe", "zeitraffer": "Zeitraffer", "rampe": "Tempo-Rampe", "rueckwaerts": "rückwärts", "standbild": "Standbild", "haltebild": "angehaltenes Bild", "blitz": "Blitz"}
-FORMAT = {"9:16": "hochkant", "16:9": "Querformat", "1:1": "quadratisch"}
 
 
 def farbe(n):
@@ -76,9 +76,23 @@ def _zuordnung(alt, neu):
     return z
 
 
+def bei_fps(plan, fps):
+    """Derselbe Plan in Bildern einer anderen Bildrate, nur zum Vergleichen"""
+    if plan["fps"] == fps:
+        return plan
+    r = lambda x: round(x * fps / plan["fps"])
+    return {**plan, "fps": fps, "bilder": r(plan["bilder"]), "plaetze": [{**s, "von": r(s["von"]), "bis": r(s["bis"])} for s in plan["plaetze"]]}
+
+
+def gleich_geschnitten(alt, neu):
+    a, b, tol = bei_fps(alt, neu["fps"])["plaetze"], neu["plaetze"], 0 if alt["fps"] == neu["fps"] else 1 + neu["fps"] / alt["fps"]
+    return len(a) == len(b) and all(abs(x[k] - y[k]) <= tol for x, y in zip(a, b) for k in ("von", "bis"))
+
+
 def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=None):
     """Trägt die Szenen der alten Fassung in den neuen Plan ein, soweit sie hineinpassen. Gesperrte Stellen bleiben gesperrt. war: Auftrag vor der Änderung."""
     au, idx, fps = neu["auftrag"], {c.name: c for c in clips}, neu["fps"]
+    alt = bei_fps(alt, fps)
     neu["gesperrt"] = copy.deepcopy(alt.get("gesperrt", []))
     A, N = alt["plaetze"], neu["plaetze"]
     gemessen = [dict(s) for s in N]
@@ -186,6 +200,8 @@ def _auftrag_aenderungen(alt, neu):
         t.append("mit Originalton" if tb else "ohne Originalton")
     if (a.get("aufloesung") or 1080) != (b.get("aufloesung") or 1080):
         t.append("4K" if b["aufloesung"] == 2160 else "Full HD")
+    if alt["fps"] != neu["fps"]:
+        t.append(f"{neu['fps']} Bilder je Sekunde")
     if (a.get("ausgabe") or "standard") != (b.get("ausgabe") or "standard"):
         from .auftrag import AUSGABE
         t.append("fertiges Video: " + AUSGABE[b.get("ausgabe") or "standard"])
@@ -255,7 +271,7 @@ def satz(alt, neu):
         vorher, jetzt = alt["bilder"] / alt["fps"], neu["bilder"] / neu["fps"]
         return (kopf + _aufzaehlung(t) + (f", {nenne(neue)} mit neuem Bild" if neue else "") + "."
                 + (f" Das Video ist jetzt {komma(jetzt)} statt {komma(vorher)} Sekunden lang." if abs(jetzt - vorher) >= .05 else ""))
-    if [(s["von"], s["bis"]) for s in A] == [(s["von"], s["bis"]) for s in B]:
+    if gleich_geschnitten(alt, neu):
         n, blende = len(B), alt["auftrag"].get("uebergang", "schnitt") != neu["auftrag"].get("uebergang", "schnitt")
         anders = [i for i in range(n) if not _gleich(A[i], B[i])]
         beruehrt, paare = set(anders), []
@@ -337,4 +353,4 @@ def offen_geblieben(plan, sicher=lambda s: True):
     drin = {s.get("suche") for s in plan["plaetze"]}
     t = [f"„{s['suche']}“ hat keinen Platz gefunden" for s in plan["auftrag"]["szenen"] if s["wo"] != "ueberall" and s["suche"] not in drin]
     t += [f"„{s['suche']}“ ist nicht sicher im Material" for s in plan["auftrag"]["szenen"] if (s["suche"] in drin or s["wo"] == "ueberall") and not sicher(s["suche"])]
-    return t + [f"„{x}“ kann ich so nicht umsetzen" for x in plan["auftrag"].get("unklar") or []]
+    return t + [absage(x) or f"„{x}“ kann ich so nicht umsetzen" for x in plan["auftrag"].get("unklar") or []]

@@ -8,14 +8,14 @@ import os
 import re
 from pathlib import Path
 
-from . import bibliothek as bib, effekte as ef, verstehen as vs
+from . import bibliothek as bib, effekte as ef, formate as fo, verstehen as vs
 
 LEER = {"dauer_s": None, "format": None, "szenen": [], "meiden": [], "tempo": 1.0, "tempo_anfang": 1.0, "tempo_ende": 1.0, "titel": None, "abspann": None,
         "originalton": False, "uebergang": "schnitt", "chronologisch": False, "musik": None,
         "stil": None, "filter": [], "effekte": [], "schnittart": None, "tonschnitt": None, "farbangleich": False, "stimme_klar": False,
         "balken": None, "wackeln_ok": False, "ein_take": False, "hook": False, "stille": False, "regie": None,
         "musik_db": 0, "originalton_db": 0, "sprecher": None, "untertitel": False,
-        "aufloesung": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; musik: Name, mehrere mit " + " oder "alle"
+        "aufloesung": None, "fps": None, "ausgabe": None, "ohne_musik": False,       # aufloesung: 1080 oder 2160; fps: Bilder je Sekunde, None = passend zum Material; musik: Name, mehrere mit " + " oder "alle"
         "nur": [], "ohne": [], "fotos": False, "takes": False,       # nur, ohne: Listen von {"art", "wert"}, siehe bibliothek.deute; takes: gleiche Aufnahmen dürfen nebeneinander
         "fest": [], "unklar": []}       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind
 WO = ("anfang", "mitte", "ende", "ueberall")
@@ -32,7 +32,7 @@ ja also hätt so ne nen n brauch brauche bräuchte was du halt einfach irgendwie
 film filme wir uns dir mich dich euch ganz wär wäre könnte könnten können kannst kann könntest glaub glaube denke okay ok na ach äh ähm hm naja tja quasi eigentlich vielleicht danke gemacht würde würd wirds wird's
 gut super voll total halbwegs einigermaßen drin drauf rein sonst nichts nicht kein keine nochmal bild vom pro jede jeder jedes hält halten haben hat habe hab bin bist sag sagen fertig abspann egal gerade sofort gleich immer davor
 aber wieder machen macht gehen geschnitten hallo hi hey servus moin monk allen beste besten bestes außer ausser nimm nehmen nehme draus drunter drüber einblenden eingeblendet lauter leiser laute ausgabe gemütlich zusammen zusammenschneiden dass zwar gemischt gefilmt gedreht aufgenommen wurde wurden höchstens maximal mindestens hart sonst
-hauptsache unbedingt vor allem möglichst passend passt dafür dabei mehr weniger lied song songs lieder wünsche brauchst zeigst weiß weißt nein nee nö quatsch moment durchs ins flott flotter flotte reicht genügt langt""".split())
+hauptsache unbedingt vor allem möglichst passend passt dafür dabei mehr weniger lied song songs lieder wünsche brauchst zeigst weiß weißt nein nee nö quatsch moment durchs ins flott flotter flotte reicht genügt langt sondern""".split())
 
 
 WOERTLICH = r"[\"„“”»«]([^\"“”„«»]+)[\"“”„«»]|(?<!\w)['‚‘]([^'‚‘’\n]+)['‘’](?!\w)"
@@ -68,7 +68,7 @@ def beschriftung(t, feld="titel"):
         x = _kern(re.sub(r"^(?:mach|nimm|schreib)\w*\s+", "", m[1].strip(), flags=re.I))
         if x and not re.search(r"\b(?:sek\w*|min\w*)\b", x):
             return x, t[:m.start()] + " , " + t[m.end():]
-    ende = r"(?=\s+(?:am\s+(?:anfang|ende|schluss|beginn)|zu\s+beginn|zum\s+schluss|dann|danach|abspann|titel|und\s+(?:am|dann|zum|im|mit|abspann|titel|ohne|szene)|hochkant|querformat|\d+\s?(?:sek|min))\b)|\s*[,;.!?\n]|\s*$"
+    ende = r"(?=\s+(?:am\s+(?:anfang|ende|schluss|beginn)|zu\s+beginn|zum\s+schluss|dann|danach|abspann|titel|und\s+(?:am|dann|zum|im|mit|abspann|titel|ohne|szene)|hochkant|querformat|\d+\s?(?:sek|min)|(?:(?:in|mit)\s+)?\d+\s?(?:fps|bilde\w+\s+(?:pro|je)))\b|\s+(?:(?:in|im|mit)\s+)?(?:format\s+)?(?:16:9|9:16|1:1|4:5|4:3|21:9)(?!\d))|\s*[,;.!?\n]|\s*$"
     for m in re.finditer(rf"(?:\bmit\s+)?(?:\b(?:dem|der|den|einem|einen|als|neuer|neuen|anderer)\s+)*\b{wort}\b\s*(?::\s*)?(?P<verb>(?:(?:bitte|lieber|besser|jetzt|doch|da|dort|stehen|soll\w*|heißt|heißen|lautet|lauten|wird|ist|ändern|ändere|wechseln)\s+(?:in\s+|zu\s+|auf\s+)?)*)(?P<x>[^\s,;].*?)(?:{ende})", t, re.I):
         x = re.sub(r"\s+(?:heißen|lauten|sein|nennen|einblenden|einfügen|anzeigen|schreiben|bitte|haben|dazu|rein)$", "", m["x"].strip(), flags=re.I).strip(" .:\"'„“”")
         if x and (re.search(r"heiß|laut", m["verb"] + m["x"], re.I) and not re.match(r"nicht\b", x, re.I) or not re.match(_KEIN_TITEL + r"\b", x, re.I)):
@@ -99,19 +99,27 @@ def schrift_an_stelle(t):
     return (x, None, rest) if m[1].lower() == "anfang" else (None, x, rest)
 
 
-_FORMAT = (("9:16", 3, r"hochkant|hochformat|9:16|9 zu 16"), ("1:1", 3, r"quadratisch(?:es|em)?(?=\s+(?:video|format|bild|clip))|quadratisch(?!e)|quadratformat|im quadrat|1:1(?!\d)"), ("16:9", 3, r"querformat|breitbild|16:9|16 zu 9|\bquer\b(?=\s*(?:$|[,.;!?]|und|bitte|statt|video|format|lieber|machen|sein|drehen|haben|wäre))"),
-           ("9:16", 2, r"\breels?\b|tiktok|\bshorts?\b|\b(?:insta(?:gram)?|whatsapp|meine|für die)[ -]+(?:story|status)\b|\bstory\b(?!\s+(?:von|über|der|des|vom|hinter|zu))|\bfürs? (?:das )?handy\b"),
+_FEED = r"\b(?:insta(?:gram)?|facebook|fb)[- ]*(?:feed|post(?:ing)?|beitrag)\b|\b(?:für|in|im)\s+(?:den\s+|meinen\s+)?feed\b|\bbeitrag\s+(?:für|auf|bei)\s+insta(?:gram)?\b"
+_FORMAT = (("9:16", 3, r"hochkant|hochformat"), ("1:1", 3, r"quadratisch(?:es|em)?(?=\s+(?:video|format|bild|clip))|quadratisch(?!e)|quadratformat|im quadrat"), ("16:9", 3, r"querformat|\bquer\b(?=\s*(?:$|[,.;!?]|und|bitte|statt|video|format|lieber|machen|sein|drehen|haben|wäre))"),
+           ("21:9", 3, r"\b(?:breitbild|breitwand|cinemascope)[- ]?(?:format|video|film)\b|\bkino[- ]?format\b|\b(?:breitbild|breitwand|cinemascope|ultra[- ]?(?:wide|breit))\b(?![- ]?(?:tv|fernseh))"), ("16:9", 1, r"\bbreitbild[- ]?(?:tv|fernseh\w*)"),
+           ("4:5", 2, _FEED), ("9:16", 2, r"\breels?\b|tiktok|\bshorts?\b|\b(?:insta(?:gram)?|whatsapp|meine|für die)[ -]+(?:story|status)\b|\bstory\b(?!\s+(?:von|über|der|des|vom|hinter|zu))|\bfürs? (?:das )?handy\b"),
            ("16:9", 1, r"youtube|\bf(?:ür|ürs|ürn)\s+(?:den\s+|das\s+)?(?:fernseher|tv|beamer|fernsehen)\b"), ("9:16", 1, r"\binstagram\b"))
 
 
-def format_und_groesse(t):
-    """(Format, Auflösung, Rest). Verneintes zählt nicht, 'nicht hochkant' heißt quer."""
-    treffer, nein, groesse, weg = [], [], None, []
+def format_und_groesse(t, v=None):
+    """(Format, Auflösung, Rest). Verneintes zählt nicht, 'nicht hochkant' heißt quer. Ein genanntes Seitenverhältnis (v) geht vor allen Wörtern."""
+    if v is None:
+        v = fo.verhaeltnis(t)
+        t = v.rest
+    treffer, nein, groesse, weg = [], [(3, 0, f) for f in v.nein], None, []
     for f, rang, muster in _FORMAT:
         for m in re.finditer(muster, t, re.I):
             (nein if vs.verneint(t, m.start()) else treffer).append((rang, m.start(), f))
             weg.append(m.span())
     fmt = max(treffer)[2] if treffer else {"9:16": "16:9", "16:9": "9:16"}.get(nein[0][2]) if nein and max(nein)[0] > 1 else None
+    if fmt == "9:16" and max(treffer, default=(0,))[0] == 3 and any(x[2] == "4:5" for x in treffer):
+        fmt = "4:5"         # "hochkant für den Instagram-Feed"
+    fmt = v.fmt or v.fremd and fo.naechste(*fo._zahlen(v.fremd.replace("x", ":")))[0] or fmt
     for h, muster in ((1080, r"\b(?:full ?hd|fhd|1080p?|hd)\b"), (2160, r"\b(?:4\s?k|uhd|ultra ?hd|2160p?|vier k)\b")):
         for m in re.finditer(muster, t, re.I):
             quelle = re.match(r"[ -]?(?:material|aufnahmen|clips|videos|dateien|kamera|quellen)", t[m.end():], re.I) or re.search(r"\b(?:aus|meine[nm]?|vom)\s+$", t[:m.start()], re.I)
@@ -295,6 +303,10 @@ def regeln(text, lieder=()):
     if not a["titel"]:
         a["titel"], t = beschriftung(t)
     a["titel"], a["abspann"], t = *(x and x.replace("\u2024", ".") for x in (a["titel"], a["abspann"])), t.replace("\u2024", ".")
+    rate = fo.bildrate(t)           # vor Länge und Bildwünschen, sonst wird aus "60 fps" ein Bild und aus "4:5 - 30 Sekunden" ein Bereich
+    form = fo.verhaeltnis(rate.rest)
+    a["fps"], t = rate.fps, form.rest
+    a["unklar"] += [f"Format {form.fremd}"] * bool(form.fremd) + [rate.fremd] * bool(rate.fremd)
     if m := re.search(r"\b(?:ganz\s+)?stumm\b|\bton\s+(?:ganz\s+)?aus\b", t, re.I):
         a["unklar"].append(m[0].strip())
         t = t[:m.start()] + " , " + t[m.end():]
@@ -342,7 +354,7 @@ def regeln(text, lieder=()):
             a["untertitel"] = a["originalton"] = True
             a["fest"].append("originalton")
         t = t[:m.start()] + " , " + t[m.end():]
-    a["format"], a["aufloesung"], t = format_und_groesse(t)
+    a["format"], a["aufloesung"], t = format_und_groesse(t, form)
     t = re.sub(r"(?<=\w)\s+(?:statt|anstatt|anstelle)\s+[^,.;!?]+", " ", t, flags=re.I)        # "die Hände statt der Flaschen"
     if m := re.search(r"originalton|o-ton|original-ton|mit (?:dem )?ton(?: der videos)?\b", t, re.I):
         nein = vs.verneint(t, m.start()) or re.match(r"\s+(?:weg|raus|aus)\b", t[m.end():], re.I)
@@ -422,9 +434,9 @@ STIL_TEMPO = {k: v[2].get("tempo") for k, v in ef.STIL.items()}
 
 
 ANWEISUNG = """Du übersetzt einen Videoauftrag in JSON. Antworte NUR mit JSON, ohne Erklärung. Felder:
-dauer_s (Zahl oder null), format ("16:9","9:16","1:1" oder null), szenen (Liste aus {"wo":"anfang|mitte|ende|ueberall","suche":"kurze deutsche Bildbeschreibung, was man SIEHT"}, in Reihenfolge),
+dauer_s (Zahl oder null), format (""" + ",".join(f'"{f}"' for f in fo.MASSE) + """ oder null), szenen (Liste aus {"wo":"anfang|mitte|ende|ueberall","suche":"kurze deutsche Bildbeschreibung, was man SIEHT"}, in Reihenfolge),
 meiden (Liste kurzer Bildbeschreibungen), tempo (0.4 sehr ruhig bis 1 normal bis 2 sehr schnell), tempo_anfang und tempo_ende (Faktor nur für diesen Teil, sonst 1), titel, abspann (Text oder null), originalton (true/false),
-chronologisch (true/false), musik (Dateiname, mehrere mit " + " in Reihenfolge, "alle" oder null), ohne_musik (true bei Wunsch ohne Musik), aufloesung (2160 bei Wunsch nach 4K, 1080 oder null),
+chronologisch (true/false), musik (Dateiname, mehrere mit " + " in Reihenfolge, "alle" oder null), ohne_musik (true bei Wunsch ohne Musik), aufloesung (2160 bei Wunsch nach 4K, 1080 oder null), fps (24, 25, 30, 50, 60 oder null),
 uebergang ("schnitt" oder einer aus: """ + ", ".join(ef.UEBERGANG) + """),
 stil (null oder einer aus: """ + ", ".join(ef.STIL) + """), filter (Liste aus [name, staerke 0 bis 1], Namen: """ + ", ".join(ef.FILTER) + """),
 effekte (Liste aus {"wo":"anfang|mitte|ende|ueberall","name": einer aus: """ + ", ".join(ef.SZENENEFFEKT) + """}), farbangleich (true/false), hook (true bei Wunsch nach starkem Einstieg), stille (true bei Wunsch nach Stille vor dem Höhepunkt).
@@ -453,8 +465,9 @@ def pruefe(d):
     name = lambda x, tab: isinstance(x, str) and x in tab
     z = _zahl(d.get("dauer_s"), 0, 6 * 3600)
     a["dauer_s"] = z if z else vs.dauer(d["dauer_s"]).wert if isinstance(d.get("dauer_s"), str) else None
-    if d.get("format") in ("16:9", "9:16", "1:1"):
-        a["format"] = d["format"]
+    for k, tab in (("format", tuple(fo.MASSE)), ("fps", fo.RATEN)):
+        if d.get(k) in tab:
+            a[k] = d[k]
     for s in liste("szenen"):
         s = {"suche": s} if isinstance(s, str) else s
         if isinstance(s, dict) and isinstance(s.get("suche"), str) and s["suche"].strip():
@@ -514,7 +527,7 @@ def frage_llm(text, material, musik):
         {"role": "user", "content": f"Material: {json.dumps(material, ensure_ascii=False)[:6000]}\nMusik: {musik}\nAuftrag: {text}"}]))
 
 
-HANDFEST = ("untertitel", "musik_db", "originalton_db", "dauer_s", "format", "aufloesung", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
+HANDFEST = ("untertitel", "musik_db", "originalton_db", "dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "musik", "titel", "abspann", "szenen", "meiden", "nur", "ohne", "fotos", "takes")
 
 
 def ergaenze(a, text, lieder=()):
@@ -523,6 +536,9 @@ def ergaenze(a, text, lieder=()):
     for k in HANDFEST:
         if a[k] == LEER[k] and r[k] != LEER[k]:
             a[k] = r[k]
+    if r["format"] and fo.verhaeltnis(text)[:2] != (None, None):         # "4:5 für Instagram": die Zahl gilt, nicht das Wort
+        a["format"] = r["format"]
+    a["fps"] = r["fps"] or a["fps"]
     a["originalton"] = a["originalton"] or r["ohne_musik"] or r["untertitel"]
     a["fest"], a["unklar"] = r["fest"], r["unklar"]
     return a
@@ -538,5 +554,5 @@ def verstehe(text, material=None, musik=None, melde=print):
     if a is None:
         a, wer = regeln(text, musik or []), "eingebaute Regeln"
     for x in a["unklar"]:
-        melde(f"„{x}“ kann ich so nicht umsetzen, der Rest wird gebaut.")
+        melde((fo.absage(x) or f"„{x}“ kann ich so nicht umsetzen, der Rest wird gebaut") + ".")
     return a, wer

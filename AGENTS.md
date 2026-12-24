@@ -13,7 +13,7 @@
 | `cli.py`, `gespraech.py`, `app.py` + `app.html` | Befehle, Gespräch, Oberfläche im Browser |
 | `auftrag.py`, `verstehen.py`, `fassung.py` | Sprache verstehen, Änderungen, Zusammenfassung |
 | `material.py`, `sehen.py`, `bibliothek.py`, `wissen.py` | Sichten, Bildinhalt, Zeit, Ort, Farbe, Beschreibungen |
-| `musik.py`, `plan.py`, `effekte.py` | Takt, Szenenwahl, Looks |
+| `musik.py`, `plan.py`, `effekte.py`, `formate.py` | Takt, Szenenwahl, Looks, Bildformat und Bildrate |
 | `rendern.py`, `ff.py`, `pruefen.py` | Rendern, FFmpeg, Endprüfung |
 | `router.py`, `ki.py`, `zwischen.py` | KI-Server, Erzeugen, Zwischenbilder |
 | `gedaechtnis.py` | Noten und Merksätze |

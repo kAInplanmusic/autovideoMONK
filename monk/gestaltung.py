@@ -34,8 +34,8 @@ FORM_JE_STIL = {
 }
 
 # Kontaktbogen
-ZELLE = {"quer": (320, 180), "hochkant": (180, 320), "quadrat": (240, 240)}
-SPALTEN = {"quer": 3, "hochkant": 5, "quadrat": 4}
+ZELLE = {"quer": (320, 180), "hochkant": (180, 320), "quadrat": (240, 240), "4:5": (240, 300), "4:3": (320, 240), "21:9": (320, 138)}
+SPALTEN = {"quer": 3, "hochkant": 5, "quadrat": 4, "4:5": 4, "4:3": 3, "21:9": 3}
 BOGEN_NUMMER, BOGEN_TEXT = 40, 22
 BOGEN_GRUND, BOGEN_SCHRIFT = "#17191d", "#ffffff"
 
@@ -47,8 +47,15 @@ SCHRIFTEN = ("Inter-Bold.otf", "Inter-Bold.ttf", "DejaVuSans-Bold.ttf", "Liberat
 SCHRIFTORTE = ("~/.local/share/fonts", "~/.fonts", "/usr/local/share/fonts", "/usr/share/fonts")
 
 
-def form_von(format_):
-    return "quer" if format_ == "16:9" else "hochkant" if format_ == "9:16" else "quadrat"
+def freiraum(b, h):
+    """Freie Ränder für Schrift. Knöpfe liegen nur bei ganz hohen Videos (Reels, TikTok) im Bild, bei 4:5 stehen sie darunter."""
+    return FREI_HOCH if h > b * 1.5 else FREI_SONST
+
+
+def balken(plan, h):
+    """Höhe eines schwarzen Kinobalkens bei Bildhöhe h. 0, wenn das Bild schon breit genug ist oder fast nur Schwarz bliebe."""
+    will, (b, hoch) = plan["auftrag"].get("balken"), plan["groesse"]
+    return round(h * (1 - b / hoch / will) / 2) if will and 1.5 < b / hoch < will * .95 else 0
 
 
 @functools.lru_cache(maxsize=None)

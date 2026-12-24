@@ -10,6 +10,7 @@ import unicodedata
 from pathlib import Path
 
 from . import MonkFehler, __version__, ki
+from .formate import MASSE, RATEN, waehle, waehle_rate
 
 
 def melde(*a):
@@ -225,6 +226,8 @@ def mach(a):
         au["dauer_s"] = a.dauer
     if a.format:
         au["format"] = a.format
+    if a.fps:
+        au["fps"] = a.fps
     if a.aufloesung:
         au["aufloesung"] = a.aufloesung
     if a.ohne_musik:
@@ -273,7 +276,7 @@ def mach(a):
             hinweise.append(("Ohne Musik gewünscht" if stumm else "Keine Musik im Ordner") + ", und die Clips haben keinen Ton: Das Video bleibt stumm.")
     notizen = _erfahrung(p, clips, m, au, a, text)
     print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], False) and (k[:6] != "tempo_" or v != 1)}, ensure_ascii=False))
-    plan = pl.baue(clips, m, au, augen, regel.lade(), slots=getattr(a, "slots", None))
+    plan = pl.baue(clips, m, au, augen, regel.lade(), slots=getattr(a, "slots", None), slots_fps=getattr(a, "slots_fps", None))
     plan["text"] = text
     plan["erfahrung"] = notizen
     plan["musik"]["datei"] = p.rel(f) if f else None
@@ -508,12 +511,13 @@ def _neubau(a, p, plan, augen, war):
     ns.art = ((plan.get("erfahrung") or {}).get("kontext") or {}).get("art")
     if not a.musik_neu:         # von Hand geänderte Längen überleben ein neues Format
         ns.slots = [(s["von"], s["bis"], s.get("stufe", "mittel")) for s in plan["plaetze"]]
+        ns.slots_fps = plan["fps"]
     ns.musik_ab = alt_ab if alt_ab is not None else None if a.musik_neu or plan["musik"].get("folge") or not plan["musik"].get("datei") else plan["musik"]["ab_s"]
 
     def uebernimm(neu, clips, m, augen):
         neu["auftrag"]["musik_ab"] = alt_ab
         fassung.uebernimm(plan, neu, clips, m, augen, regel.lade(), a.neu, war)
-        gleich = [(s["von"], s["bis"]) for s in neu["plaetze"]] == [(s["von"], s["bis"]) for s in plan["plaetze"]]
+        gleich = fassung.gleich_geschnitten(plan, neu)
         neu["umbau"] = [x for x in plan.get("umbau") or [] if gleich or x.endswith("entfernt")]
     ns.uebernimm = uebernimm
     return mach(ns)
@@ -527,7 +531,7 @@ def aendere(a):
     p = Projekt(a.ordner)
     plan = p.plan_laden(a.version)
     e = deute_aenderung(" ".join(a.wunsch), [f.name for f in p.musik()])
-    felder = {**e["felder"], **getattr(a, "felder", {})}        # felder: geänderte Auftragsfelder aus dem freien Gespräch
+    felder = {**e["felder"], **{k: getattr(a, k) for k in ("format", "fps") if getattr(a, k)}, **getattr(a, "felder", {})}        # felder: geänderte Auftragsfelder aus dem freien Gespräch
     anzahl = len(plan["plaetze"])
 
     def nr_(n):
@@ -588,7 +592,7 @@ def aendere(a):
     a.musik_neu = felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"]
     felder.update(bib.auswahl_dazu(au, {k: v for k, v in e["felder"].items() if k in ("nur", "ohne", "fotos")}))
     auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos"))
-    bauen = a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2 or felder.get("format") and felder["format"] != plan["format"]
+    bauen = a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2 or felder.get("format") and felder["format"] != plan["format"] or felder.get("fps") and felder["fps"] != plan["fps"]
     if "originalton" in felder:
         au["fest"] = sorted({*au["fest"], "originalton"})
     elif felder.get("ohne_musik") or felder.get("ohne_musik") is False and au["ohne_musik"] and "originalton" not in au["fest"]:
@@ -998,6 +1002,18 @@ def _hoehe(t):
     return w
 
 
+def _geprueft(f):
+    def pruefe(t):
+        try:
+            return f(t)
+        except ValueError as x:
+            raise argparse.ArgumentTypeError(str(x))
+    return pruefe
+
+
+_format, _rate = _geprueft(waehle), _geprueft(waehle_rate)
+
+
 def parser():
     h = argparse.ArgumentParser(prog="monk", description="Ordner mit Videos und Musik + ein Satz = fertiges Video.")
     h.add_argument("--version", action="version", version=__version__)
@@ -1015,6 +1031,9 @@ def parser():
         x.add_argument("--filter", action="append", metavar="NAME[:STÄRKE]", help="Stärke 0 bis 1, mehrfach möglich; \"aus\" entfernt alle")
         x.add_argument("--lut", metavar="DATEI", help=".cube-Datei im Projektordner")
         x.add_argument("--angleichen", action="store_true", help="Helligkeit und Farbstich der Szenen angleichen")
+    def bildform(x):
+        x.add_argument("--format", type=_format, metavar="|".join(MASSE))
+        x.add_argument("--fps", type=_rate, metavar="|".join(map(str, RATEN)), help="Bilder je Sekunde, ohne Angabe passend zum Material")
     ohne = lambda x: x.add_argument("--ohne-bildmodell", action="store_true", help="nur Dateinamen, Schärfe und Bewegung nutzen")
     x = neu("start", start, "Im Gespräch ein Video machen: monk fragt nach und verbessert mit dir")
     x.add_argument("projekt", nargs="?", metavar="ordner")
@@ -1024,7 +1043,7 @@ def parser():
     x.add_argument("ordner")
     x.add_argument("auftrag", nargs="*", help="Auftrag in normaler Sprache, sonst aus auftrag.txt im Ordner")
     x.add_argument("--dauer", type=float, help="Länge in Sekunden")
-    x.add_argument("--format", choices=["16:9", "9:16", "1:1"])
+    bildform(x)
     x.add_argument("--tempo", type=float, help="1 = normal, 2 = doppelt so schnell geschnitten")
     x.add_argument("--anfang", action="append", metavar="BILD", help="was am Anfang zu sehen sein soll (mehrfach möglich)")
     x.add_argument("--mitte", action="append", metavar="BILD")
@@ -1055,6 +1074,7 @@ def parser():
     x.add_argument("--tausche", action="append", nargs=2, metavar=("NR", "BILD"))
     x.add_argument("--tempo", type=float, help="Faktor, z. B. 1.3 = schneller")
     x.add_argument("--titel")
+    bildform(x)
     x.add_argument("--effekt", action="append", nargs=2, metavar=("NR", "NAME"), help="z. B. 5 zeitlupe; \"aus\" entfernt")
     x.add_argument("--uebergang", nargs="+", metavar="[NR] NAME", help="für alle Szenen oder nur vor Szene NR")
     look(x)
