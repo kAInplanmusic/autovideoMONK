@@ -43,6 +43,19 @@ def anders(a, leer):
     ("Titel I love you, 20 Sekunden", {"titel": "I love you", "dauer_s": 20}),
     ("zum Schluss Danke fürs Zuschauen einblenden", {"abspann": "Danke fürs Zuschauen"}),
     ("am Ende soll stehen Danke fürs Zuschauen", {"abspann": "Danke fürs Zuschauen"}),
+    ("alles zeigen, nur das Obst nicht", {"meiden": ["Obst"]}),
+    ("bis auf die Flasche alles zeigen", {"meiden": ["Flasche"]}),
+    ("alles aus Italien außer Rom", {"nur": [{"art": "ort", "wert": "Italien"}], "ohne": [{"art": "ort", "wert": "Rom"}]}),
+    ("nur Clips mit Auto vom Samstag", {"nur": [SA], "szenen": [{"wo": "ueberall", "suche": "Auto"}]}),
+    ("nur vom Samstag und das Auto am Anfang", {"nur": [SA], "szenen": [{"wo": "anfang", "suche": "Auto"}]}),
+    ("zeig alles was wir gestern gemacht haben und mach Musik drunter", {"nur": [{"art": "zeit", "wert": (dt.date.today() - dt.timedelta(1)).isoformat()}]}),
+    ("die Musik soll zum Schluss lauter werden", {"unklar": ["die Musik soll zum Schluss lauter werden"]}),
+    ("kannst du das nicht hochkant machen", {"format": "9:16"}),
+    ("nur ein Titel, keine Musik", {"ohne_musik": True, "originalton": True}),
+    ("Video soll 20 sek gehen und in hochkant sein und das Auto soll zuerst kommen", {"dauer_s": 20, "format": "9:16", "szenen": [{"wo": "anfang", "suche": "Auto"}]}),
+    ("20 Sekunden, direkt mit dem Auto starten", {"dauer_s": 20, "szenen": [{"wo": "anfang", "suche": "Auto"}]}),
+    ("stumm, 20 Sekunden", {"dauer_s": 20, "unklar": ["stumm"]}),
+    ("Hallo monk, aus allen Clips das Beste, eine Minute", {"dauer_s": 60}),
     # Fotos
     ("ohne die Aufnahmen vom Sonntag, dafür die Fotos mit rein", {"ohne": [SO], "fotos": True}),
     ("die Fotos sollen auch rein", {"fotos": True}),
@@ -82,6 +95,15 @@ def test_auftrag_sagt_was_gemeint_war(satz, soll):
     ("Musik ein bisschen leiser und den Originalton lauter", {"pegel": ("musik_db", -3, "originalton_db", 6)}),
     ("Musik nicht so laut", {"pegel": ("musik_db", -6)}),
     ("kann man die Musik nicht etwas leiser machen", {"pegel": ("musik_db", -3)}),
+    ("Musik leiser hochkant", {"pegel": ("musik_db", -6), "felder": {"format": "9:16"}}),
+    ("hochkant Musik leiser Titel weg", {"pegel": ("musik_db", -6), "felder": {"format": "9:16"}, "titel": ""}),
+    ("nur vom Samstag Titel Hallo", {"felder": {"nur": [SA]}, "titel": "Hallo"}),
+    ("mach es hochkant und nimm nur die Clips aus Stuttgart", {"felder": {"nur": [S], "format": "9:16"}}),
+    ("kann man das nicht hochkant machen", {"felder": {"format": "9:16"}}),
+    ("kannst du das nicht etwas schneller machen", {"tempo": 1.2}),
+    ("ohne Musik und nur mit Fotos", {"felder": {"ohne_musik": True, "fotos": True, "nur": [FOTO]}}),
+    ("nur die vom Samstag, nicht die Fotos", {"felder": {"nur": [SA], "fotos": False}}),
+    ("jetzt noch der Titel Hallo Welt dazu", {"titel": "Hallo Welt"}),
     ("auf 12 Sekunden kürzen", {"laenge": ("auf", 12)}),
     ("mach es 5 Sekunden kürzer", {"laenge": ("um", -5)}),
     ("am Ende Danke einblenden", {"abspann": "Danke"}),
@@ -93,7 +115,7 @@ def test_aenderung_sagt_was_gemeint_war(satz, soll):
     assert anders(vs.aenderung(satz, LIEDER), vs.LEER) == soll
 
 
-@pytest.mark.parametrize("satz", ["alles wieder wie am Anfang", "die Musik bitte nicht leiser"])
+@pytest.mark.parametrize("satz", ["alles wieder wie am Anfang", "die Musik bitte nicht leiser", "die Musik soll am Ende leiser werden"])
 def test_im_zweifel_fragen(satz):
     e = vs.aenderung(satz, LIEDER)
     assert e["offen"] and not vs.verstanden(e)

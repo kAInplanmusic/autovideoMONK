@@ -318,7 +318,7 @@ _WORTE = {"farbe": {**{f: rf"{f}(?:e[nrsm]?)?" for f in FARBEN if f not in ("lil
                           "quadratisch": r"quadratische?[nrsm]?", "mit ton": r"mit\s+(?:original)?ton", "ohne ton": r"ohne\s+(?:original)?ton|stumme?[nrsm]?", "4k": r"(?:in\s+)?4k", "hdr": r"(?:in\s+)?hdr",
                           "dunkel": r"dunkel|dunkle[nrsm]?", "hell": r"helle?[nrsm]?", "ruhig": r"ruhige?[nrsm]?", "wild": r"wilde?[nrsm]?|verwackelte?[nrsm]?", "foto": r"fotos?|standbilder"}}
 _LEER = set("""clip clips video videos aufnahme aufnahmen material szene szenen bilder bild bildern stellen stelle film filme dateien sachen zeug alles nur von vom aus im in am an dem den der die das mit und oder bitte alle allen
-was wo ich mir zeig zeige zeigen such suche finde gefilmt gefilmte gefilmten gefilmtes gedreht gedrehte gedrehten gedrehtes zusammen zusammenschneiden aufgenommen geschossen entstanden gemacht habe hab haben wurde wurden sind ist war waren es noch auch halt mal zu sehen verwende verwenden nimm nehmen farben""".split())
+was wo ich wir mir uns zeig zeige zeigen such suche finde gefilmt gefilmte gefilmten gefilmtes gedreht gedrehte gedrehten gedrehtes zusammen zusammenschneiden aufgenommen geschossen entstanden gemacht habe hab haben wurde wurden sind ist war waren es noch auch halt mal zu sehen verwende verwenden nimm nehmen farben""".split())
 
 
 def _tag(t, m, j, heute):
@@ -546,6 +546,8 @@ def _umgestellt(t, heute=None):
         return f" ohne {m[1]}" if f and not rest else m[0]
     t = re.sub(rf"\b(?:(?:nimm|zeig|verwende|benutze?)\s+)?(?:bitte\s+)?(?:alles|alle(?:\s+{_NOMEN})?)\s+(?:(?:nehmen|verwenden|benutzen|bitte|rein)\s*)*,?\s*(?:außer|ausser|bis\s+auf)\s+({_FEST})(?=[,.;!?\n]|\s*$)", wenn, t, flags=re.I)
     t = re.sub(rf"\b((?:aus|vom|von|am|im)\s+{_FEST})\s+(?:bitte\s+)?nichts\b", wenn, t, flags=re.I)
+    t = re.sub(rf"\b((?:alles|alle|nur)\b[^,.;!?\n]*?\baus\s+[^,.;!?\n]+?)\s+(?:außer|ausser)\s+(?:aus\s+)?(?=(\w[^,.;!?\n]*))", lambda m: f"{m[1]} , ohne aus " if deute("aus " + m[2], heute, streng=True)[0] else m[0], t, flags=re.I)
+    t = re.sub(rf"\bnur\s+(?:die\s+)?({_NOMEN})\s+(mit\s+[^,.;!?\n]+?)\s+((?:vom|von|aus)\s+{_FEST})(?=[,.;!?\n]|\s*$)", lambda m: f"nur {m[1]} {m[3]} {m[2]}" if (f := deute(m[3], heute, streng=True))[0] and not f[1] else m[0], t, flags=re.I)
     return re.sub(rf"(?:\b(?:schmeiß|wirf|nimm|lass|hau|lösch)\w*\s+)?(?:bitte\s+)?\b(?:alles|alle|die)(?:\s+{_NOMEN})?\s+((?:vom|von|aus|am|im)\s+{_FEST})\s+(?:(?:bitte|wieder)\s+)*(?:raus|weg)\w*\b", wenn, t, flags=re.I)
 
 
@@ -553,12 +555,13 @@ def fotowunsch(t):
     """(True: Fotos dazu, False: ohne Fotos, "nur": Diashow, None: kein Wort davon, Rest)"""
     bei = r"(?:(?:sollen|können|dürfen|bitte|auch|noch|wieder|doch|mit|alle)\s+)*"
     for wert, muster in (("nur", r"\b(?:eine?\s+)?(?:diashow|fotoshow|slideshow)\b(?:\s+(?:aus|mit|von)\s+(?:(?:den|meinen|allen|unseren)\s+)*(?:fotos|bildern))?"),
-                         (False, rf"\b(?:ohne|keine)\s+(?:die\s+)?fotos\b(?:\s+mehr)?|\b(?:die\s+)?fotos\s+{bei}(?:raus|weg)\b"),
+                         (False, rf"\b(?:ohne|keine|nicht)\s+(?:mit\s+)?(?:die\s+|den\s+)?fotos\b(?:\s+mehr)?(?!\s+(?:an|auf|von|vom|in|über)\b)|\b(?:die\s+)?fotos\s+{bei}(?:raus|weg)\b"),
                          (True, rf"(?:\b(?:dafür|und|aber|bitte|nimm)\s+)*(?:\b(?:die|meine|auch|noch)\s+)*\b(?:fotos|standbilder)\s+{bei}(?:rein|dazu|dabei|ein|einbauen|nehmen|verwenden|benutzen)\b"
                                 r"|\bbau\w*\s+(?:(?:bitte|auch|noch|die|meine)\s+)*(?:fotos|bilder)\s+(?:mit\s+)?ein\b"
                                 r"|\b(?:mit|auch|und|samt|plus|inklusive|nimm|zeig\w*)\s+(?:(?:auch|die|den|meine[nm]?|alle[nm]?|noch)\s+)*(?:fotos|standbilder[n]?)\b(?:\s+(?:mit\s+)?(?:ein|rein|dazu|einbauen|verwenden|zeigen))?(?!\s+(?:an|auf|von|vom|in|über)\b)")):
         if m := re.search(muster, t, re.I):
-            return wert, t[:m.start()] + " , " + t[m.end():]
+            vorn = re.sub(r"\bnur\s*$", "", t[:m.start()], flags=re.I) if wert else t[:m.start()]
+            return "nur" if vorn != t[:m.start()] else wert, vorn + " , " + t[m.end():]
     return None, t
 
 
