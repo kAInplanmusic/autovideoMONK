@@ -537,7 +537,7 @@ def aendere(a):
             raise MonkFehler("--laenge erwartet Szene und Sekunden, zum Beispiel: --laenge 3 2.5 oder --laenge 3 +1")
     setzen = [(int(n) if n.isdigit() else _keine_szene(n, plan), x) for n, x in getattr(a, "setze", None) or []]
     e["tausche"] += [(int(n), t) for n, t in a.tausche or []]
-    for n in [*e["weg"], *e["raus"], *(n for n, *_ in [*e["laengen"], *setzen]), *e["behalten"], *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in [*e["filter"], *e["filter_weg"], *e["effekt"]] if n is not None)]:
+    for n in [*e["weg"], *e["raus"], *(n for n, *_ in [*e["laengen"], *setzen]), *(n for x in e["schieben"] for n in (x[0], x[2]) if n), *e["behalten"], *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in [*e["filter"], *e["filter_weg"], *e["effekt"]] if n is not None)]:
         nr_(n)          # falsche Nummern melden, bevor etwas geändert ist
     au = plan["auftrag"] = {**json.loads(json.dumps(LEER)), **plan["auftrag"]}      # Pläne aus älteren Versionen ergänzen
     if a.tempo:
@@ -671,9 +671,10 @@ def aendere(a):
         laenge.setze(plan, clips, nr_(n), x)
     for n in e["behalten"]:
         platz(n)["fest"] = True
-    if e["raus"] or e["laengen"]:           # als Letztes, danach gelten andere Nummern
+    if e["raus"] or e["laengen"] or e["schieben"]:           # als Letztes, danach gelten andere Nummern
         doppelt = {nr_(n) for n in e["raus"]} & {nr_(n) for n in [*e["weg"], *(n for n, _ in e["tausche"])]}
-        laenge.aendere(plan, clips, m, [nr_(n) for n in e["raus"] if nr_(n) not in doppelt], [(nr_(n), *x) for n, *x in e["laengen"]])
+        laenge.aendere(plan, clips, m, [nr_(n) for n in e["raus"] if nr_(n) not in doppelt], [(nr_(n), *x) for n, *x in e["laengen"]],
+                       [(nr_(n), wohin, z and nr_(z)) for n, wohin, z in e["schieben"]])
         if bauen and not e["laenge"] and not e["felder"].get("dauer_s"):
             au["dauer_s"] = plan["bilder"] / plan["fps"]
     # --- Tempo: neues Raster, bekannte Szenen wieder einsetzen

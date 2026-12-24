@@ -142,3 +142,18 @@ def test_neues_format_behaelt_handgemachte_laengen():
             assert gesehen["slots"] == soll
     finally:
         pl.fuelle = alt
+
+
+@pytest.mark.parametrize("schieben,soll", [([(4, "anfang", None)], "3012"), ([(1, "ende", None)], "1230"), ([(4, "vor", 2)], "0312"), ([(1, "nach", 3)], "1203")])
+def test_verschieben_nimmt_die_laenge_mit(schieben, soll):
+    plan, m, clips = fassung_1()
+    lang = {s["quelle"]: s["bis"] - s["von"] for s in plan["plaetze"]}
+    laenge.aendere(plan, clips, m, schieben=schieben)
+    assert "".join(s["quelle"][0] for s in plan["plaetze"]) == soll and all(abs(lang[s["quelle"]] - s["bis"] + s["von"]) <= 1 for s in plan["plaetze"])
+    assert auf_schlag(plan, m) and "verschoben" in plan["umbau"][0] and plan["plaetze"][0]["uebergang"] == "schnitt"
+
+
+@pytest.mark.parametrize("text,soll", [("Szene 5 an den Anfang", (5, "anfang", None)), ("die letzte Szene ganz nach vorne", (-1, "anfang", None)), ("schieb Szene 5 vor Szene 2", (5, "vor", 2)),
+                                       ("Szene 2 soll nach Szene 4 kommen", (2, "nach", 4)), ("Szene 3 als letztes", (3, "ende", None))])
+def test_schiebewunsch(text, soll):
+    assert vs.aenderung(text)["schieben"] == [soll]

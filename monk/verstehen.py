@@ -493,7 +493,7 @@ _LOBWORT = r"\b(?:behalt\w*|bleib\w*|lass\w*|gefällt|gut|super|toll|passt|schö
 _HOCH = r"schneller|flotter|dynamischer|zackiger|knackiger|kürzere|mehr (?:tempo|schnitte|power|action|schwung)|zu (?:langsam|lahm|ruhig|träge)|lahm\b|langweilig|zieht sich|nicht so (?:langsam|lahm|ruhig|träge)"
 _RUNTER = r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele schnitte)|nicht (?:ganz )?(?:so|zu) (?:schnell|hektisch|wild)|hektisch"
 _ANF, _END = r"\b(?:anfang\w*|beginn|einstieg|intro|start)\b", r"\b(?:ende|schluss|finale|outro)\b"
-LEER = {"weg": [], "raus": [], "laengen": [], "tausche": [], "platz": [], "behalten": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "pegel": None,
+LEER = {"weg": [], "raus": [], "laengen": [], "schieben": [], "tausche": [], "platz": [], "behalten": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "pegel": None,
         "uebergang": None, "effekt": [], "szene_wo": [], "laenge": None, "neu": False, "felder": {}, "offen": [], "rat": {}, "klar": []}
 NEUTRAL = ("eine Szene austauschen", "alles ruhiger")
 
@@ -533,7 +533,7 @@ def _rat(s):
             return "Ganze Abschnitte kann ich nicht auf einmal ändern.", tausch, "alles kürzer"
         if re.search(r"nach vorne?|nach hinten|\ban den\b|\bans\b|verschieb|vor szene|nach szene|zwischen|zu (?:früh|spät)", k):
             eins = _nummern(n[0])[0]
-            return "Verschieben kann ich nicht, nur zwei Szenen tauschen.", f"tausche {nenne([eins])} und Szene {2 if eins == 1 else 1}", tausch
+            return "Wohin genau?", f"{nenne([eins])} an den Anfang", f"{nenne([eins])} ans Ende"
         return None, tausch, f"{sz} heller"
     if re.search(r"lautst|leiser|lauter|\bleise\b|\blaut\b", k):
         return "Was soll lauter oder leiser werden?", *(("Musik lauter", "Originalton lauter") if re.search(r"lauter|zu leise", k) else ("Musik leiser", "Originalton leiser"))
@@ -652,6 +652,12 @@ def _klausel(s, e, lieder):
             if nein and not hart or len(ziel) > 1:
                 return False
             e["uebergang"] = (ziel[0], "schnitt" if hart else ue[0])
+            return True
+        if len(nrs) == 1 and (m := re.search(r"\b(?:(an den anfang|ganz nach vorne?|als erste[sr]?|ganz am anfang)|(ans ende|an den schluss|an das ende|ganz nach hinten|als letzte[sr]?))\b", k)) and not nein:
+            e["schieben"].append((nrs[0], "anfang" if m[1] else "ende", None))
+            return True
+        if len(nrs) == 2 and (m := re.search(rf"{NR}\s+(?:(?:bitte|lieber|soll|sollte|muss|kommt|gehört|noch|direkt|gleich)\s+)*(vor|nach|hinter)\s+(?:die\s+)?{NR}\s*(?:schieb\w*|verschieb\w*|setzen|stellen|packen|kommen|legen|ziehen|zeigen|haben)?\W*$", k)) and not nein:
+            e["schieben"].append((nrs[0], "vor" if m[2] == "vor" else "nach", nrs[1]))
             return True
         if ort:
             return False

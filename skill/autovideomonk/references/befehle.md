@@ -22,7 +22,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 - Länge, Format, Reihenfolge („am Anfang … dann … am Ende“), Titel und Abspann in Anführungszeichen, Tempo, Übergänge, Looks, „in 4K“
 - Auswahl: „nur vom Samstag“, „nur aus Schwäbisch Gmünd“, „ohne verwackelte Clips“, „keine Gesichter“, „mit Fotos“, „chronologisch“
 - Je Szene: „am Anfang das Auto aus Schwäbisch Gmünd“. Ort und Zeit gelten dann nur dort
-- Nach der Vorschau: „Szene 4 raus“, „Szene 4 austauschen“, „Szene 4 länger“, „Szene 4 zwei Sekunden lang“, „tausche Szene 3 und 5“
+- Nach der Vorschau: „Szene 4 raus“, „Szene 4 austauschen“, „Szene 4 länger“, „Szene 4 zwei Sekunden lang“, „tausche Szene 3 und 5“, „Szene 5 an den Anfang“, „Szene 5 vor Szene 2“
 - Ton: „ohne Musik“, „mit Originalton“, „Musik leiser“, „Originalton lauter“, „mit Untertiteln“
 
 ## Material

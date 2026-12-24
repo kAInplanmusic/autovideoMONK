@@ -1,4 +1,4 @@
-"""Einzelne Szenen entfernen, verlängern, kürzen oder durch eine bestimmte Stelle ersetzen. Die übrigen rücken nach, die Schnitte bleiben auf dem Schlag."""
+"""Einzelne Szenen entfernen, verschieben, verlängern, kürzen oder durch eine bestimmte Stelle ersetzen. Die übrigen rücken nach, die Schnitte bleiben auf dem Schlag."""
 import copy
 
 import numpy as np
@@ -13,8 +13,8 @@ def _platz_fuer(clip, s, bild, fps):
     return fassung._start(clip, s["ab_s"], bild / fps * pl.bedarf(s.get("effekt"), clip.info["fps"], fps))
 
 
-def aendere(plan, clips, m, raus=(), laengen=()):
-    """raus: Nummern. laengen: (Nummer, "auf"|"um"|"mal", Wert). Alle Nummern meinen die Fassung davor. Schreibt plan["umbau"], was geschah."""
+def aendere(plan, clips, m, raus=(), laengen=(), schieben=()):
+    """raus: Nummern. schieben: (Nummer, "anfang"|"ende"|"vor"|"nach", andere Nummer). laengen: (Nummer, "auf"|"um"|"mal", Wert). Alle Nummern meinen die Fassung davor. Schreibt plan["umbau"], was geschah."""
     plan.setdefault("hinweise", [])
     fps, alt, idx = plan["fps"], plan["plaetze"], {c.name: c for c in clips}
     raus, mit = set(raus), bool(plan["musik"].get("datei"))
@@ -27,12 +27,19 @@ def aendere(plan, clips, m, raus=(), laengen=()):
         s = alt[nr - 1]
         d = wunsch.get(nr, s["bis"] - s["von"])
         wunsch[nr] = max(mind, round(x * fps if art == "auf" else d + x * fps if art == "um" else d * x))
-    neu, pos, grenze = [], 0, []
-    for nr, s in enumerate(alt, 1):
+    folge = list(range(1, len(alt) + 1))
+    for nr, wohin, ziel in schieben:
+        if nr in raus or nr == ziel or wohin in ("vor", "nach") and ziel in raus:
+            raise MonkFehler("Verschieben und Entfernen passen hier nicht zusammen. Sag es bitte nacheinander.")
+        folge.remove(nr)
+        folge.insert(0 if wohin == "anfang" else len(folge) if wohin == "ende" else folge.index(ziel) + (wohin == "nach"), nr)
+    neu, pos, grenze, letzter = [], 0, [], [n for n in folge if n not in raus][-1]
+    for nr in folge:
+        s = alt[nr - 1]
         if nr in raus:
             plan.setdefault("gesperrt", []).append({"quelle": s["quelle"], "ab_s": s["ab_s"], "dauer_s": round(pl.quellzeit(s, idx[s["quelle"]].info, fps), 3)})
             continue
-        d, z, clip, letzte = s["bis"] - s["von"], copy.deepcopy(s), idx[s["quelle"]], all(n in raus for n in range(nr + 1, len(alt) + 1))
+        d, z, clip, letzte = s["bis"] - s["von"], copy.deepcopy(s), idx[s["quelle"]], nr == letzter
         ziel = pos + wunsch.get(nr, d)
         # Schnitte, die auf einem Schlag lagen, suchen sich nach dem Nachrücken den nächsten. Das Ende des Videos ist frei.
         moeglich = schlag[(schlag >= pos + mind) & (schlag <= ende)]
@@ -65,12 +72,14 @@ def aendere(plan, clips, m, raus=(), laengen=()):
                 raise MonkFehler(f"Szene {nr} ist mit {fassung.komma(d / fps)} Sekunden schon so kurz, wie es im Takt geht.")
             texte.append(f"Szene {nr} {'länger' if ziel - pos > d else 'kürzer'} ({fassung.komma((ziel - pos) / fps)} statt {fassung.komma(d / fps)} Sekunden)")
         z.update(nr=len(neu) + 1, von=pos, bis=ziel)
-        z["uebergang"] = fassung.erlaubt(z["uebergang"], z, fps) if neu else "schnitt"
+        z["uebergang"] = fassung.erlaubt(z["uebergang"] if nr > 1 else plan["auftrag"].get("uebergang") or "schnitt", z, fps) if neu else "schnitt"
         grenze.append((s["von"], pos))
         neu.append(z)
         pos = ziel
     if pos < 2 * fps:
         raise MonkFehler("Dann wäre das Video kürzer als 2 Sekunden.")
+    da = [n for n in folge if n not in raus]
+    texte += [f"Szene {nr} verschoben, jetzt Szene {da.index(nr) + 1}" for nr, *_ in schieben if da.index(nr) + 1 != nr]
     if raus:
         texte.insert(0, f"{fassung.nenne(sorted(raus))} entfernt")
     if plan.get("stille"):          # sitzt direkt vor einem Schnitt und wandert mit ihm

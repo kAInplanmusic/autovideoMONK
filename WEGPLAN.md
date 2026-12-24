@@ -105,7 +105,7 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 | „Raus“ kürzt wirklich; Szene länger, kürzer, genaue Stelle; Längen überleben ein neues Format | Handyseite | fertig, 24.12. |
 | Materialsuche in der Handyseite, gefundene Stelle gegen eine Szene tauschen | Handyseite | fertig, 24.12. |
 | Änderungen schneller zeigen: nur neu rechnen, was sich geändert hat | eigene Messung | fertig, 24.12. |
-| Szene verschieben („Szene 5 an den Anfang“) | Durchsprechen | als Nächstes |
+| Szene verschieben („Szene 5 an den Anfang“) | Durchsprechen | fertig, 24.12. |
 | Sprache lokal mitschreiben (faster-whisper, Parakeet), ohne KI-Server | Recherche | Etappe 4 |
 | Ordner über Nacht beobachten und morgens Vorschau liefern | Kaufprogramme | offen, klein |
 | Film mit Start- und Endbild über Hugging Face (LTX) | Recherche | ungetestet |
