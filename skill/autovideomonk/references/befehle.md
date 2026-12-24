@@ -38,6 +38,17 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 | `monk sichern KARTE ZIEL`, `monk archiv ORDNER ZIEL` | geprüft kopieren |
 | `monk messbild ORDNER --szene 5` | Farben und Helligkeit messen |
 
+## Aufräumen
+
+| Befehl | Tut |
+|---|---|
+| `monk aufraeumen ORDNER` | zeigt nur, was wegkann: Zwischenstände und Reste. Löscht nach Rückfrage oder mit `--ja` |
+| `... --alles` | auch die Sichtung und Musikanalyse. Der nächste Lauf dauert dann wieder so lange wie der erste |
+| `... --fassung 2 4` | nur diese Fassungen mit Videos, Untertiteln, Kontaktbogen, Bericht und Export |
+| `... --behalte 3` | alle Fassungen außer den letzten drei |
+
+`--ja` **nur, wenn der Mensch die gezeigte Liste gesehen und zugestimmt hat**, Gelöschtes kommt nicht zurück. Die letzte brauchbare Fassung geht nur mit `--fassung NR --auch-letzte`. Nummern gelöschter Fassungen werden nicht neu vergeben. Beschreibungen, Mitschriften und `KI_...` bleiben immer. Während ein Gespräch oder die Handyseite in diesem Ordner arbeitet, geht es nicht.
+
 ## Erzeugen
 
 | Befehl | Tut |
@@ -59,4 +70,4 @@ Alles Erzeugte heißt `KI_...`, damit es erkennbar bleibt.
 
 ## Wo was liegt
 
-`ORDNER/autovideomonk/`: `fertig/` Videos und `.srt`, `boegen/` Kontaktbögen, `plaene/` Schnittpläne (JSON), `export/` Timeline für DaVinci Resolve und Kdenlive, `cache/` darf gelöscht werden.
+`ORDNER/autovideomonk/`: `fertig/` Videos und `.srt`, `boegen/` Kontaktbögen, `plaene/` Schnittpläne (JSON), `export/` Timeline für DaVinci Resolve und Kdenlive, `cache/` Zwischenspeicher, aufräumen mit `monk aufraeumen ORDNER`.

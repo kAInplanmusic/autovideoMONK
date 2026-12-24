@@ -9,7 +9,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from . import MonkFehler, __version__, ki
+from . import MonkFehler, __version__, aufraeumen, ki
 
 
 def melde(*a):
@@ -1101,6 +1101,7 @@ def parser():
     x.add_argument("ordner")
     x.add_argument("ziel")
     x.add_argument("--version", type=int)
+    aufraeumen.melde_an(neu)
     x = neu("bewerte", bewerte, "Video bewerten, damit das nächste besser wird")
     x.add_argument("ordner")
     x.add_argument("urteil", nargs="+", help='z. B. 4 "Tempo super, Übergänge nerven"')

@@ -17,6 +17,7 @@
 | `rendern.py`, `ff.py`, `pruefen.py` | Rendern, FFmpeg, Endprüfung |
 | `router.py`, `ki.py`, `zwischen.py` | KI-Server, Erzeugen, Zwischenbilder |
 | `gedaechtnis.py` | Noten und Merksätze |
+| `aufraeumen.py` | Zwischenspeicher und alte Fassungen löschen |
 
 **Regeln**
 
