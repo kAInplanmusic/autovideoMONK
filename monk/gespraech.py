@@ -56,6 +56,14 @@ class Los(Exception):
     pass
 
 
+class Direkt(Exception):
+    """Getippt statt gesagt: Die Oberfläche verlangt eine bestimmte Handlung (siehe Gespraech._direkt). Eine offene Rückfrage entfällt."""
+
+    def __init__(self, was, **mehr):
+        super().__init__(was)
+        self.was, self.mehr = was, mehr
+
+
 def ordner_aus(text):
     """Eingetippter oder ins Terminal gezogener Pfad"""
     t = text.strip()
@@ -148,7 +156,9 @@ class Sichtung:
 
 
 class Gespraech:
-    def __init__(self, ordner=None, ohne_modell=False, gefuehrt=False, ein=None, aus=None, oeffne=None):
+    def __init__(self, ordner=None, ohne_modell=False, gefuehrt=False, ein=None, aus=None, oeffne=None, stand=None, knoepfe=False, weiter=False):
+        """knoepfe: Eine Oberfläche zeigt die Vorschläge selbst an. Sie stehen dann bei jeder Frage in self.angebot statt im Text,
+        Zeilen kommen ungebrochen und ohne Pfade. stand: bekommt den Fortschritt beim Sichten. weiter: an der letzten Fassung weiterarbeiten, ohne zu fragen."""
         self._ein = ein or self._eingabe
         bildschirm = sys.stdout     # fest merken: beim Bauen zeigt sys.stdout auf _Kurz, das wieder hierher schreibt
         self._aus = aus or (lambda t="": print(t, file=bildschirm, flush=True))
@@ -162,6 +172,9 @@ class Gespraech:
         self.offen = {"oeffnen": None}
         self.pannen, self.pause = 0, 1.5
         self.phase, self.schritt = "klaeren", 0
+        self._stand = stand or self.sage
+        self.knoepfe, self.weiter, self.vorgemerkt = knoepfe, weiter, None
+        self.angebot = {"knoepfe": [], "leer": None}        # knoepfe: (Aufschrift, Antwort), leer: was eine leere Antwort bedeutet
         self.gesichert = None       # None: nichts zu sichern, True: liegt auf der Platte, Text: Grund, warum nicht
 
     # --- Ein- und Ausgabe -------------------------------------------------
@@ -180,16 +193,22 @@ class Gespraech:
 
     def sage(self, *zeilen):
         for z in zeilen:
+            if self.knoepfe:
+                self._aus(z)
+                continue
             for x in re.sub(r"(\d) (s|min)\b", "\\1\u00a0\\2", z).split("\n"):
                 if len(x) > 70 and " /" not in x:      # Pfade bleiben am Stück
                     rand = re.match(r"\s*(?:\S\s{2})?", x)[0]
                     x = "\n".join(textwrap.wrap(x[len(rand):], 70, initial_indent=rand, subsequent_indent=" " * len(rand), break_long_words=False, break_on_hyphens=False))
                 self._aus(x)
 
-    def hoere(self, prompt="du> "):
+    def hoere(self, prompt="du> ", knoepfe=(), leer=None):
         """Liest eine Antwort. Allgemeine Befehle gehen an jeder Stelle."""
         while True:
             self._sichere()
+            self.angebot = {"knoepfe": [k if isinstance(k, tuple) else (k, k) for k in knoepfe], "leer": leer}
+            if self.knoepfe and (offen := re.sub(r"\(.*?\)|du> ?$", "", prompt).strip()):
+                self.sage("", offen)
             t = self._ein(prompt).strip()
             k = t.lower().rstrip("!.")
             if vs.ist(t, "schluss"):
@@ -250,17 +269,21 @@ class Gespraech:
         e = katalog.suche(begriff)[:4]
         self.sage(*([f"  {x['name']} [{x['art']}]: {x['text']}" for x in e] or [f"  Zu \"{begriff}\" habe ich nichts im Katalog."]))
 
+    def _liste(self, vorschlaege):
+        if not self.knoepfe:
+            for i, v in enumerate(vorschlaege, 1):
+                self.sage(f"  {i}  {v}")
+
     def frage(self, text, vorschlaege=(), standard=None, hinweis=None, frei=False):
         """Eine Frage mit nummerierten Vorschlägen. Liefert Text, gewählten Vorschlag, standard oder None (egal).
 
         frei: eigene Worte sind normal, nur ganze Einträge zählen als Auswahl ("Raum" ist nicht "leerer Raum")."""
         self.sage("", text)
         vorschlaege = list(vorschlaege)
-        for i, v in enumerate(vorschlaege, 1):
-            self.sage(f"  {i}  {v}")
+        self._liste(vorschlaege)
         zusatz = hinweis or (f"Enter = {standard}" if standard else "Enter = egal")
         for versuch in (1, 2):
-            t = self.hoere(f"({zusatz}) du> ")
+            t = self.hoere(f"({zusatz}) du> ", [(v, str(i)) for i, v in enumerate(vorschlaege, 1)], None if standard in vorschlaege else hinweis.split("= ")[-1] if hinweis else standard or "Egal, entscheide du")
             if not t.strip(" !.") and t != "-":
                 return standard
             if vs.ist(t, "egal", "nein"):
@@ -281,7 +304,7 @@ class Gespraech:
     def ja(self, text, standard=True):
         self.sage("", text)
         for _ in range(2):
-            t = self.hoere(f"({'Enter = ja' if standard else 'Enter = nein'}) du> ")
+            t = self.hoere(f"({'Enter = ja' if standard else 'Enter = nein'}) du> ", ["Ja", "Nein"])
             if not t.strip(" !."):
                 return standard
             if vs.ist(t, "nein") or vs.einleitung(t)[0] == "nein":
@@ -300,17 +323,17 @@ class Gespraech:
         kopf = grund if grund else f"Das habe ich nicht verstanden: {zitat(text)}."
         self.sage("", f"{kopf} Meinst du „{a}“ oder „{b}“?")
         try:
-            t = self.hoere("(1, 2 oder anders gesagt. Enter = nichts ändern) du> ")
+            t = self.hoere("(1, 2 oder anders gesagt. Enter = nichts ändern) du> ", [a, b], "Nichts ändern")
             if not t.strip(" !.") or vs.ist(t, "egal", "nein"):
                 return None
             treffer = vs.wahl(t, [a, b])[0] or ("beide" if re.fullmatch(r"\W*beides?\W*", t, re.I) else None)
             t = f"{a}, {b}" if treffer == "beide" else treffer or t
             if t.startswith("eine Szene austauschen"):
-                n = self.hoere("Welche Nummer? (Enter = doch nicht) du> ")
+                n = self.hoere("Welche Nummer? (Enter = doch nicht) du> ", leer="Doch nicht")
                 z = vs.zahl(re.sub(r"(?i)\b(?:szene|nummer|nr|die|bitte)\b\.?", " ", n).strip()) if n else None
                 t = f"Szene {int(z)} austauschen" if z else n and f"{n} austauschen"
             elif t == "ein anderer Titel":
-                n = self.hoere("Wie soll er heißen? (Enter = doch nicht) du> ")
+                n = self.hoere("Wie soll er heißen? (Enter = doch nicht) du> ", leer="Doch nicht")
                 t = f"Titel „{n.strip(chr(34) + '„“”')}“" if n and not vs.ist(n, "egal", "nein") else None
         except (Zurueck, Los):
             return None
@@ -348,6 +371,9 @@ class Gespraech:
     def _verabschiede(self):
         if hasattr(self, "p"):
             self._sichere()
+        if self.knoepfe and self.gesichert is not False and not isinstance(self.gesichert, str):
+            self.sage("", "Alles gespeichert. Du kannst jederzeit weitermachen.")
+            return
         wieder = "Weitermachen: monk start " + (json.dumps(str(self.ordner), ensure_ascii=False) if self.ordner else "")
         if self.gesichert is True:
             self.sage("", "Alles gespeichert.", wieder)
@@ -383,7 +409,7 @@ class Gespraech:
     def _weiterarbeiten(self):
         """True: es gibt schon eine Fassung, an der es weitergeht. False: Fragen stellen (vielleicht ab der Mitte)."""
         d = self._gemerkt()
-        if d and d.get("phase") == "klaeren":
+        if d and d.get("phase") == "klaeren" and not (self.weiter and self.p.plaene()):
             self.au, self.wunsch = d["auftrag"], d["wunsch"]
             self.sage("", "Letztes Mal waren wir mitten in den Fragen.", self.zusammenfassung())
             try:
@@ -399,17 +425,20 @@ class Gespraech:
             return False
         letzte = d["fassung"] if d and d.get("phase") == "verbessern" and d.get("neueste") == max(alle) and d.get("fassung") in alle else max(alle)
         plan = self.p.plan_laden(letzte)
-        self.sage("", f"Hier gibt es schon Fassung {plan['version']}: {zitat(plan.get('text') or 'ohne Beschreibung')}")
+        if not self.weiter:
+            self.sage("", f"Hier gibt es schon Fassung {plan['version']}: {zitat(plan.get('text') or 'ohne Beschreibung')}")
         try:
-            if not self.ja("Daran weiterarbeiten? Bei nein fangen wir ein neues Video an."):
+            if not self.weiter and not self.ja("Daran weiterarbeiten? Bei nein fangen wir ein neues Video an."):
                 return False
         except Zurueck:
             return False
+        except Direkt as d:
+            self.vorgemerkt = d
         self._lies_plan(plan)
         self.art = (plan.get("erfahrung") or {}).get("kontext", {}).get("art")
         self.wunsch = [plan.get("text") or ""]
         self.phase = "verbessern"
-        self.s.warte(self.sage)
+        self.s.warte(self._stand)
         return True
 
     def _lies_plan(self, plan):
@@ -427,7 +456,7 @@ class Gespraech:
         schritte = [self._f_idee, self._f_zweck, self._f_laenge, self._f_material, self._f_musik, self._f_anfang, self._f_ende, self._f_mitte, self._f_stimmung, self._f_titel, self._f_bestaetigen]
         i, verlauf = ab, [j for j in range(ab) if j != 3]
         if ab > 3:
-            self.s.warte(self.sage)
+            self.s.warte(self._stand)
         while i < len(schritte):
             self.schritt = i
             try:
@@ -569,7 +598,7 @@ class Gespraech:
         """Keine Frage: erzählt, was im Material steckt und was sich bewährt hat."""
         if not self.s.fertig():
             self.sage("", "Ich schaue mir noch den Rest an ...")
-        self.s.warte(self.sage)
+        self.s.warte(self._stand)
         c = self.s.clips
         self.sage("", f"Gesichtet: {len(c)} Clips, zusammen {sum(x.info['dauer'] for x in c) / 60:.1f} Minuten.")
         th = self._themen()
@@ -659,10 +688,9 @@ class Gespraech:
             return False
         namen = [f.rsplit(".", 1)[0] for f in m]
         self.sage("", "Welcher Song? Auch „alle“ oder „ohne Musik“ geht.")
-        for i, n in enumerate(namen[:9], 1):
-            self.sage(f"  {i}  {n}")
+        self._liste(namen[:9])
         for versuch in (1, 2):
-            t = self.hoere(f"(Enter = {namen[0]}) du> ")
+            t = self.hoere(f"(Enter = {namen[0]}) du> ", [(n, str(i)) for i, n in enumerate(namen[:9], 1)] + ["alle", "ohne Musik"], "Egal, entscheide du")
             if not t.strip(" !.") or vs.ist(t, "egal"):
                 break
             if vs.ist(t, "los"):
@@ -765,7 +793,7 @@ class Gespraech:
 
     def _titelantwort(self, prompt):
         """Titeltext, None für keinen, True für ein bloßes Ja"""
-        t = self.hoere(prompt).strip()
+        t = self.hoere(prompt, leer="Kein Titel").strip()
         if len(t) > 2 and t[0] in "\"„“'‚" and t[-1] in "\"“”'‘’":
             return t[1:-1].strip()[:120] or None
         if not t or vs.ist(t, "nein", "egal"):
@@ -790,11 +818,11 @@ class Gespraech:
         return t[:120]
 
     def _f_bestaetigen(self):
-        self.s.warte(self.sage)
+        self.s.warte(self._stand)
         self.sage("", self.zusammenfassung(), "", "Passt das? Sag mir sonst, was anders sein soll.")
         prompt = "(Enter = Vorschau bauen) du> "
         while True:
-            t = self.hoere(prompt)
+            t = self.hoere(prompt, leer="Vorschau bauen")
             if not t.strip(" !.") or vs.ist(t, "ja", "los", "fertig", "egal"):
                 return True
             if vs.ist(t, "nein"):
@@ -894,7 +922,7 @@ class Gespraech:
 
     def _baue(self):
         """Vorschau bauen. False, wenn es nicht ging: Das Gespräch geht mit allen Antworten weiter."""
-        self.s.warte(self.sage)
+        self.s.warte(self._stand)
         self._sichere()
         au = json.loads(json.dumps(self.au))
         for s in au["szenen"]:
@@ -933,6 +961,10 @@ class Gespraech:
         v = self._video(self.version)
         if v is None:
             return
+        if self.knoepfe:
+            self.sage("", f"Fassung {self.version} ist da.")
+            self._oeffne(v)
+            return
         self.sage("", f"Vorschau von Fassung {self.version}: {v.name}")
         if not self.offen.get("ort"):
             self.sage(f"Sie liegt in {v.parent}")
@@ -949,13 +981,45 @@ class Gespraech:
     def _verbessere(self):
         self.phase = "verbessern"
         while True:
+            try:
+                if self.vorgemerkt:
+                    d, self.vorgemerkt = self.vorgemerkt, None
+                    self._direkt(d)
+                return self._verbessere_im_gespraech()
+            except Direkt as d:
+                self.vorgemerkt = d
+
+    def _direkt(self, d):
+        """Handlungen aus der Oberfläche: aendern (text), rendern (ziel, hoehe), note (text), freigeben (nr). version: worauf sie sich beziehen."""
+        try:
+            if d.mehr.get("version") not in (None, self.version):
+                self._lies_plan(self.p.plan_laden(d.mehr["version"]))
+            if d.was == "aendern":
+                self._aendere(d.mehr["text"])
+            elif d.was == "rendern":
+                self._final(d.mehr["ziel"], d.mehr.get("hoehe"))
+            elif d.was == "note":
+                self._bewerte(d.mehr["text"])
+            elif d.was == "freigeben":
+                from .projekt import schreibe_json
+                s = next((x for x in self.plan["plaetze"] if x["nr"] == d.mehr["nr"]), None)
+                if s and s.pop("fest", None):
+                    schreibe_json(self.p.eigen / "plaene" / f"plan_v{self.version:03}.json", self.plan)
+                    self.sage(f"Szene {s['nr']} darf sich wieder ändern.")
+        except MonkFehler as f:
+            self.sage("", str(f))
+        except (Zurueck, Los):
+            self.sage("Es bleibt, wie es ist.")
+
+    def _verbessere_im_gespraech(self):
+        while True:
             if self.frei:
                 self.sage("", "Was meinst du dazu?")
                 if self._freies_gespraech("verbessern"):
                     return
             self.sage("", "Was soll anders werden? Zum Beispiel: Anfang ruhiger, Szene 4 austauschen, 45 Sekunden lang, Titel Neubau.")
             try:
-                t = self.hoere("(fertig = so nehmen, zurück = vorige Fassung) du> ")
+                t = self.hoere("(fertig = so nehmen, zurück = vorige Fassung) du> ", [("Fertig, volle Größe", "fertig"), ("Vorige Fassung", "zurück")])
             except Zurueck:
                 self._vorige()
                 continue
@@ -1036,7 +1100,7 @@ class Gespraech:
         try:
             self.sage("", "Welche Note gibst du, 1 (schlecht) bis 5 (super)? Und warum? Daraus lerne ich für das nächste Mal.")
             for _ in range(2):
-                t = self.hoere("(Enter = überspringen) du> ")
+                t = self.hoere("(Enter = überspringen) du> ", ["1", "2", "3", "4", "5"], "Überspringen")
                 if not t or vs.ist(t, "egal", "nein"):
                     break
                 if vs.note(t)[0] is None and re.match(r"\W*(?:note\s*)?(?:\d+|sechs|sieben|acht|neun|zehn|null)\b", t, re.I):
@@ -1049,17 +1113,17 @@ class Gespraech:
         self.sage("", "Fertig. Bis zum nächsten Video!")
         return True
 
-    def _final(self, ziel=None):
+    def _final(self, ziel=None, hoehe=None):
         try:
-            self._fuehre_aus(["render", self.ordner, "--version", str(self.version)] + (["--ziel", ziel] if ziel else []))
+            self._fuehre_aus(["render", self.ordner, "--version", str(self.version)] + (["--ziel", ziel] if ziel else []) + (["--aufloesung", str(hoehe)] if hoehe else []))
         except (MonkFehler, OSError) as f:
             self.sage("", f"Das hat nicht geklappt. {f}", "Deine Fassung ist noch da.")
             return False
         self._lies_plan(self.p.plan_laden())
         self._sichere()
         v = self._video(self.version, False)
-        self.sage("", f"Dein Video: {v}")
-        if self.offen["oeffnen"]:
+        self.sage("", f"Dein Video: {v.name if self.knoepfe else v}")
+        if self.offen["oeffnen"] or self.knoepfe:
             self._oeffne(v)
         return True
 
@@ -1227,7 +1291,7 @@ Erfahrung mit diesem Menschen: {erfahrung}"""
                 if k not in felder and gesagt[k] != at.LEER[k]:
                     self.au[k] = gesagt[k]
         if akt == "suche" and text:
-            self.s.warte(self.sage)
+            self.s.warte(self._stand)
             if self.s.augen is None:
                 return f"Suche nach \"{text}\": ohne Bildmodell nicht möglich, nur Dateinamen: {[c.name for c in self.s.clips][:40]}"
             t = self._sucher().suche(text, 4)
