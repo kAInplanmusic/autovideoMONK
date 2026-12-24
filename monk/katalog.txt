@@ -197,6 +197,20 @@ Minimalist | befehl | --stil minimal: wenige, lange Einstellungen.
 Handheld/Verité | befehl | --stil handkamera: Wackeln erlaubt, Originalton.
 One-Take | befehl | --stil onetake: eine einzige Einstellung, wenn eine lang genug ist.
 
+# Filmmaterial und Kameras (angenähert)
+Porträtfilm | befehl | --stil portraetfilm: warm und weich wie Farbnegativfilm. Annäherung aus eigenen Kurven, Korn und Lichthof.
+Diafilm | befehl | --stil diafilm: kräftige Farben, tiefe Schatten. Annäherung, kein bestimmtes Material.
+Kinofilm Tageslicht | befehl | --stil kinofilm_tag: sanfter Kontrast, warme Lichter, kühle Schatten. Annäherung.
+Kinofilm Kunstlicht | befehl | --stil kinofilm_kunstlicht: kühl, rötlicher Lichthof um Lampen. Annäherung.
+Körniger Schwarzweißfilm | befehl | --stil koernig_sw: grobes Korn, harter Kontrast. Annäherung.
+Digitalkamera um 2005 | befehl | --stil digicam: überschärft, bunt, ausgefressene Lichter. Annäherung, die Auflösung bleibt.
+Camcorder der 90er | befehl | --stil camcorder: weich, verlaufende Farben, Rauschen. Annäherung ohne Bandfehler und Datumseinblendung.
+16-mm-Film | befehl | --stil film16mm: Korn, Lichthof, Vignette. Annäherung ohne Bildstandsschwankung und Kratzer.
+Sofortbild | befehl | --stil sofortbild: matte Schwärzen, cremige Lichter. Annäherung.
+Lichthof (Halation) | befehl | --filter lichthof: rötlicher Schein um helle Stellen.
+Grobes Korn | befehl | --filter grobkorn: Korn in Klumpen wie bei empfindlichem Film.
+Farbbluten | befehl | --filter farbverlaufen: Farben laufen seitlich aus wie auf Videoband.
+
 # Überblendungen
 Cross Dissolve | befehl | --uebergang weich
 Dip to Black | befehl | --uebergang schwarz

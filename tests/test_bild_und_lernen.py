@@ -4,7 +4,7 @@ import pytest
 from PIL import Image
 from test_monk import bilder, ff, klick, ordner, plan_von, sauber  # noqa: F401
 
-from monk import cli, gestaltung as g, titel
+from monk import cli, effekte as ef, gestaltung as g, titel
 
 GROESSEN = {"quer": (1920, 1080), "hochkant": (1080, 1920), "quadrat": (1080, 1080)}
 LANG = "Tätowiermaschinenrahmenbefestigungsschraube"
@@ -90,3 +90,40 @@ def test_noir_meldet_eigene_schwarzblende_nicht(ordner):
 def test_echte_schwarzbilder_werden_weiter_gemeldet(tmp_path):
     ff("-f", "lavfi", "-i", "color=black:s=320x180:r=25:d=12", tmp_path / "a.mp4")
     assert cli.main(["mach", str(tmp_path), "6 Sekunden", "--stil", "noir", "--vorschau"]) == 3
+
+
+FILM = ("portraetfilm", "diafilm", "kinofilm_tag", "kinofilm_kunstlicht", "koernig_sw", "digicam", "camcorder", "film16mm", "sofortbild")
+
+
+def test_filmlooks_unterscheidbar_und_haut_bleibt_haut(tmp_path):
+    import colorsys
+    haut = [(233, 190, 160), (198, 134, 96), (120, 80, 60)]
+    bild = np.zeros((180, 320, 3), np.uint8)
+    bild[:90] = np.linspace(0, 255, 320, dtype=np.uint8)[None, :, None]
+    for i, f in enumerate(haut + [(40, 90, 200), (40, 150, 60), (200, 40, 40)]):
+        bild[90:, i * 53:(i + 1) * 53] = f
+    Image.fromarray(bild).save(tmp_path / "ref.png")
+    aus = {}
+    for n in FILM:
+        ff("-i", tmp_path / "ref.png", "-filter_complex", f"[0:v]format=yuv420p,{ef.filterkette(ef.STIL[n][2]['filter'])}[a]", "-map", "[a]", "-frames:v", 1, tmp_path / f"{n}.png")
+        aus[n] = np.asarray(Image.open(tmp_path / f"{n}.png").convert("RGB"), float)
+    for i, a in enumerate(FILM):
+        for b in FILM[i + 1:]:
+            assert np.abs(aus[a] - aus[b]).mean() > 4, (a, b)
+        if a == "koernig_sw":
+            continue
+        for k in range(2):      # helle und mittlere Haut, Mitte der Fläche, ohne Vignette
+            feld = aus[a][120:150, k * 53 + 15:k * 53 + 40].mean((0, 1))
+            h = colorsys.rgb_to_hsv(*feld / 255)[0] * 360
+            assert h < 45 or h > 350, (a, k, h)
+
+
+def test_filmlooks_aus_text_und_im_katalog():
+    from monk import auftrag, katalog
+    for text, stil in (("im Diafilm-Look, 20 Sekunden", "diafilm"), ("Kinofilm Kunstlicht Look", "kinofilm_kunstlicht"), ("Camcorder-Look, die Werkstatt", "camcorder"),
+                       ("körniger Schwarzweißfilm", "koernig_sw"), ("16 mm Look", "film16mm"), ("Stil Porträtfilm", "portraetfilm")):
+        assert auftrag.regeln(text)["stil"] == stil, text
+    assert auftrag.regeln("der alte Camcorder liegt auf dem Tisch")["stil"] is None
+    k = katalog.suche("Filmmaterial")
+    assert {s for s in FILM} <= {e["text"].split("--stil ")[1].split(":")[0] for e in k if "--stil" in e["text"]}
+    assert all("Annäherung" in e["text"] for e in k if "--stil" in e["text"])

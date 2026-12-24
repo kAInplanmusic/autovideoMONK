@@ -15,6 +15,14 @@ def _wert(k):
     return "/".join(str(round(min(1, max(0, x)), 3)) for x in k)
 
 
+def _film(r, g, b, satt=1.0):
+    """Eigene Farbkurven je Kanal: Punkte bei 0, .25, .5, .75 und 1. Stärke v blendet von unverändert zur Kurve."""
+    def kette(v):
+        k = [" ".join(f"{x}/{round(min(1, max(0, x + v * (y - x))), 3)}" for x, y in zip((0, .25, .5, .75, 1), c)) for c in (r, g, b)]
+        return "curves=r='{}':g='{}':b='{}',hue=s={}".format(*k, _k(v, 1, satt))
+    return kette
+
+
 # Name: (Suchwörter, Kette aus Stärke v). {i} wird durch eine laufende Nummer ersetzt, damit Marken eindeutig bleiben.
 FILTER = {
     "kurven": (["rgb curves", "kurven", "s-kurve"], lambda v: f"curves=master='0/0 {_wert((.25, .25 - .12 * v))} {_wert((.75, .75 + .12 * v))} 1/1'"),
@@ -44,6 +52,21 @@ FILTER = {
     "entflackern": (["deflicker", "entflackern", "flackern entfernen"], lambda v: f"deflicker=size={round(_k(v, 3, 15))}:mode=pm"),
     "dunst_weg": (["dehaze", "dunst entfernen", "nebel entfernen"], lambda v: f"colorlevels=" + ":".join(f"{c}imin={_k(v, 0, .14)}" for c in "rgb") + f",unsharp=13:13:{_k(v, .1, .8)}:5:5:0,vibrance=intensity={_k(v, 0, .35)}"),
     "duoton": (["duotone", "duotone/gradient map", "gradient map", "duoton", "verlaufsumsetzung"], lambda v: "hue=s=0,format=gbrp,curves=r='0/0.1 0.5/0.75 1/1':g='0/0.05 0.5/0.25 1/0.87':b='0/0.35 0.5/0.45 1/0.55',format=yuv420p"),
+    # Filmmaterial und Kameras, angenähert mit eigenen Kurven
+    "film_portraet": (["porträtkurve", "warmes negativ"], _film((.045, .27, .545, .785, .97), (.04, .26, .515, .76, .965), (.05, .25, .475, .715, .93), .92)),
+    "film_dia": (["diakurve"], _film((0, .18, .515, .83, 1), (0, .18, .505, .82, .995), (.01, .2, .515, .82, .99), 1.22)),
+    "film_tag": (["tageslichtkurve"], _film((.015, .225, .51, .775, .97), (.03, .245, .505, .76, .965), (.065, .275, .49, .725, .925), .93)),
+    "film_kunstlicht": (["kunstlichtkurve"], _film((0, .2, .45, .73, .975), (.025, .25, .5, .76, .975), (.085, .325, .56, .8, .99), .95)),
+    "film_sw": (["schwarzweißkurve"], _film(*[(.035, .17, .5, .82, .97)] * 3)),
+    "film_digicam": (["digicamkurve"], _film((0, .225, .535, .855, 1), (0, .23, .535, .85, 1), (0, .24, .55, .865, 1), 1.28)),
+    "film_video": (["videokurve"], _film((.07, .29, .535, .8, 1), (.075, .3, .545, .805, 1), (.085, .29, .52, .77, .97), 1.12)),
+    "film_16": (["16er kurve"], _film((.05, .265, .545, .79, .97), (.055, .265, .515, .755, .945), (.045, .215, .43, .66, .855), .9)),
+    "film_sofort": (["sofortbildkurve"], _film((.065, .265, .53, .785, .975), (.125, .32, .545, .775, .95), (.17, .345, .525, .72, .86), .8)),
+    "lichthof": (["halation", "lichthof"], lambda v: f"format=gbrp,split=2[h{{i}}a][h{{i}}b];[h{{i}}b]curves=r='0/0 0.75/0 1/1':g='0/0 0.82/0 1/0.3':b='0/0 0.9/0 1/0.08',"
+                                                   f"gblur=sigma=14[h{{i}}c];[h{{i}}a][h{{i}}c]blend=all_mode=screen:all_opacity={_k(v, .2, 1)},format=yuv420p"),
+    "grobkorn": (["grobes korn", "grobkorn"], lambda v: f"split=2[k{{i}}a][k{{i}}b];[k{{i}}b]lutyuv=y=128:u=128:v=128,noise=c0s={round(_k(v, 6, 60))}:c0f=t+u,gblur=sigma=0.7:planes=1[k{{i}}c];"
+                                                        f"[k{{i}}a][k{{i}}c]blend=all_mode=grainmerge,format=yuv420p"),
+    "farbverlaufen": (["farbbluten", "farben verlaufen"], lambda v: f"gblur=sigma={_k(v, 1, 8)}:planes=6,gblur=sigma={_k(v, .2, 1.6)}:planes=1,chromashift=cbh={round(_k(v, 1, 6))}:crh={round(_k(v, 1, 4))}"),
     # Bausteine für Stile
     "kino": (["teal and orange", "teal & orange", "kinofarben"], lambda v: f"colorbalance=rs={_k(v, 0, -.22)}:bs={_k(v, 0, .2)}:rh={_k(v, 0, .2)}:bh={_k(v, 0, -.2)}"),
     "warm": (["wärmer", "warme farben"], lambda v: f"colorbalance=rm={_k(v, 0, .17)}:gm={_k(v, 0, .03)}:bm={_k(v, 0, -.2)}"),
@@ -114,6 +137,16 @@ STIL = {
     "experimentell": (["experimental", "experimentell", "experimentalfilm"], False, dict(filter=[("farbsaum", .5), ("crossprocess", .7)], tempo=1.6, uebergang="stoerung")),
     "minimal": (["minimalist", "minimalistisch", "minimal"], False, dict(filter=[("entsaettigt", .25)], tempo=.45)),
     "handkamera": (["handheld/verité", "handheld", "handkamera", "cinéma vérité", "verité"], True, dict(tempo=.7, originalton=True, wackeln_ok=True)),
+    # Filmmaterial und Kameracharakter: Annäherungen, keine Nachbildung eines bestimmten Produkts
+    "portraetfilm": (["porträtfilm", "portraetfilm", "warmer negativfilm"], False, dict(filter=[("film_portraet", 1), ("lichthof", .15), ("grobkorn", .1)])),
+    "diafilm": (["diafilm", "dia-film"], False, dict(filter=[("film_dia", 1), ("schaerfe", .15), ("vignette", .15)])),
+    "kinofilm_tag": (["kinofilm tageslicht", "tageslicht-kinofilm"], False, dict(filter=[("film_tag", 1), ("lichthof", .2), ("grobkorn", .18)])),
+    "kinofilm_kunstlicht": (["kinofilm kunstlicht", "kunstlicht-kinofilm"], False, dict(filter=[("film_kunstlicht", 1), ("lichthof", .55), ("grobkorn", .22)])),
+    "koernig_sw": (["körniger schwarzweißfilm", "körniges schwarzweiß", "körniger film"], True, dict(filter=[("schwarzweiss", 1), ("film_sw", 1), ("grobkorn", .65), ("vignette", .35)])),
+    "digicam": (["digicam", "alte digitalkamera", "digitalkamera von 2005"], False, dict(filter=[("film_digicam", 1), ("schaerfe", .8), ("farbsaum", .08), ("korn", .15)])),
+    "camcorder": (["camcorder", "90er camcorder"], False, dict(filter=[("film_video", 1), ("farbverlaufen", .55), ("schaerfe", .3), ("korn", .22)])),
+    "film16mm": (["16 mm", "16mm", "16-mm-film", "schmalfilm"], False, dict(filter=[("film_16", 1), ("unschaerfe", .03), ("lichthof", .3), ("grobkorn", .45), ("vignette", .5)])),
+    "sofortbild": (["sofortbild"], False, dict(filter=[("film_sofort", 1), ("lichthof", .2), ("grobkorn", .15), ("vignette", .25)])),
     "onetake": (["one-take", "one take", "onetake", "ohne schnitt", "eine einstellung"], True, dict(ein_take=True)),
 }
 
