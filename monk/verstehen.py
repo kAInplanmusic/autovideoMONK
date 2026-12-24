@@ -754,6 +754,11 @@ def _klausel(s, e, lieder):
             e["tausche"] += [(n, motiv) for n in nrs]
             return True
         return False
+    if re.search(r"\bchronologisch\w*|\bder reihe nach\b|\bnach (?:der )?(?:aufnahme)?zeit (?:ordnen|sortieren|sortiert|geordnet)\b", k) and not nrs:
+        if re.search(r"\bnicht\b", k):
+            return False
+        e["felder"]["chronologisch"] = True
+        return True
     # --- "Szene 3 raus, aber die Länge soll gleich bleiben"
     if e["raus"] and re.search(r"\b(?:länge|dauer|video|gleich lang|genauso lang|so lang)\b", k) and re.search(r"\b(?:gleich|genauso|bleib\w*|behalt\w*|nicht kürzer)\b", k):
         e["weg"], e["raus"] = e["weg"] + e["raus"], []

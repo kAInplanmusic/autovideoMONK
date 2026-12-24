@@ -168,6 +168,13 @@ def test_alte_letzte_szene_landet_vorn_auf_dem_schlag_und_saetze_bleiben_getrenn
     assert e["schieben"] == [(-1, "anfang", None), (3, "vor", 2)] and e["raus"] == [4] and not e["offen"]
 
 
+def test_chronologisch_nach_der_vorschau():
+    plan, m, clips = fassung_1()
+    laenge.aendere(plan, clips, m, folge=[3, 1, 4, 2])
+    assert "".join(s["quelle"][0] for s in plan["plaetze"]) == "2031" and plan["umbau"] == ["chronologisch geordnet"] and auf_schlag(plan, m)
+    assert vs.aenderung("bitte chronologisch")["felder"] == {"chronologisch": True} and vs.aenderung("nicht chronologisch")["offen"]
+
+
 def test_alltagssaetze_zu_laenge_und_platz():
     a = vs.aenderung
     assert a("Szene 3 raus aber die Länge soll gleich bleiben")["weg"] == [3] and not a("Szene 3 raus, die Länge soll gleich bleiben")["raus"]

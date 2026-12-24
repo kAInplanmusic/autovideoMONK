@@ -670,10 +670,14 @@ def aendere(a):
         laenge.setze(plan, clips, nr_(n), x)
     for n in e["behalten"]:
         platz(n)["fest"] = True
-    if e["raus"] or e["laengen"] or e["schieben"]:           # als Letztes, danach gelten andere Nummern
+    zeitlich = None
+    if felder.get("chronologisch"):         # dieselben Bilder, nur nach Aufnahmezeit geordnet
+        rang = {clips[i].name: r for r, i in enumerate(bib.reihenfolge(clips))}
+        zeitlich = [s["nr"] for s in sorted(plan["plaetze"], key=lambda s: (rang.get(s["quelle"], 0), s["ab_s"]))]
+    if e["raus"] or e["laengen"] or e["schieben"] or zeitlich:           # als Letztes, danach gelten andere Nummern
         doppelt = {nr_(n) for n in e["raus"]} & {nr_(n) for n in [*e["weg"], *(n for n, _ in e["tausche"])]}
         laenge.aendere(plan, clips, m, [nr_(n) for n in e["raus"] if nr_(n) not in doppelt], [(nr_(n), *x) for n, *x in e["laengen"]],
-                       [(nr_(n), wohin, z and nr_(z)) for n, wohin, z in e["schieben"]])
+                       [(nr_(n), wohin, z and nr_(z)) for n, wohin, z in e["schieben"]], folge=zeitlich)
         if bauen and not e["laenge"] and not e["felder"].get("dauer_s"):
             au["dauer_s"] = plan["bilder"] / plan["fps"]
     # --- Tempo: neues Raster, bekannte Szenen wieder einsetzen

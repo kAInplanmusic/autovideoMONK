@@ -41,7 +41,7 @@ Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alle
 
 - Es fragt nur, was noch offen ist. Enter nimmt den Vorschlag, `egal` überlässt es monk, `los` beendet die Fragen.
 - Rede normal, auch diktiert: „dreißig Sekunden“, „eins“, „brauch ich nicht“, „ok, aber hochkant“.
-- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel weg`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
+- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel weg`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
 - Danach sagt monk in einem Satz, was neu ist und was gleich blieb. Szenennummer und Zeit stehen oben links in der Vorschau.
 - `zurück` stellt die vorige Frage neu, bei der Vorschau holt es die vorige Fassung zurück.
 - `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Antworten werden laufend gesichert.
@@ -56,7 +56,7 @@ Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit
 monk app --ordner ~/Videos --tailscale      # Adresse und Zugangscode stehen im Terminal
 ```
 
-Im Browser legst du Projekte an, lädst Videos hoch, durchsuchst und siehst dein Material an, redest mit monk, vergleichst Fassungen, renderst und lädst herunter. Im Schnitt tippst du auf eine Szene: raus, länger, kürzer, Zeitlupe, anderes Bild. „Anderes Bild suchen“ zeigt Fundstellen, „Hier einsetzen“ übernimmt eine davon.
+Im Browser legst du Projekte an, lädst Videos, Fotos und Musik hoch, durchsuchst und siehst dein Material an, redest mit monk, vergleichst Fassungen, renderst und lädst herunter. Im Schnitt tippst du auf eine Szene: raus, länger, kürzer, Zeitlupe, anderes Bild. „Anderes Bild suchen“ zeigt Fundstellen, „Hier einsetzen“ übernimmt eine davon.
 
 - Ohne `--tailscale` ist die Seite nur auf dem Rechner selbst erreichbar. Mit https: `tailscale serve --bg 8420`.
 - Code zeigen: `monk app --code`. Beim Einschalten von selbst starten: `monk app --dienst`.

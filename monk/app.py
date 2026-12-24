@@ -28,7 +28,7 @@ from queue import Queue
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from . import MonkFehler
-from .projekt import EIGEN, MUSIK, VIDEO, Projekt, fest, nummer, schreibe_json
+from .projekt import BILD, EIGEN, MUSIK, VIDEO, Projekt, fest, nummer, schreibe_json
 
 TYP = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".mkv": "video/x-matroska", ".avi": "video/x-msvideo", ".webm": "video/webm", ".mts": "video/mp2t", ".m2ts": "video/mp2t",
        ".mpg": "video/mpeg", ".mpeg": "video/mpeg", ".3gp": "video/3gpp", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac", ".ogg": "audio/ogg", ".m4a": "audio/mp4", ".aac": "audio/aac",
@@ -61,8 +61,8 @@ def saubere_datei(name):
     n = unicodedata.normalize("NFC", str(name)).replace("\\", "/").rsplit("/", 1)[-1]
     n = "".join("_" if c in '<>:"|?*' else c for c in n if unicodedata.category(c)[0] != "C").strip(" .")
     stamm, punkt, endung = n.rpartition(".")
-    if not punkt or not stamm.strip() or "." + endung.lower() not in VIDEO | MUSIK:
-        raise Nein(415, "Das geht nicht: Nur Videos und Musik.")
+    if not punkt or not stamm.strip() or "." + endung.lower() not in VIDEO | MUSIK | BILD:
+        raise Nein(415, "Das geht nicht: Nur Videos, Fotos und Musik.")
     while len(stamm.encode()) > 150:
         stamm = stamm[:-1]
     return f"{stamm.strip()}.{endung}"
@@ -173,7 +173,7 @@ def projekt_stand(name, p):
                               "vorschau": medien_url(name, p.rel(vor[-1]), vor[-1]) if vor else None, "fertig": [_fertiges(name, p, f) for f in alle if "_vorschau" not in f.name][::-1]})
         except (MonkFehler, KeyError, TypeError, ZeroDivisionError, OSError):
             continue
-    return {"name": name, "videos": [datei(f) for f in p.videos()], "musik": [datei(f) for f in p.musik()], "fassungen": fassungen, "frei_gb": round(shutil.disk_usage(p.wurzel).free / 1e9)}
+    return {"name": name, "videos": [datei(f) for f in p.videos()], "musik": [datei(f) for f in p.musik()], "fotos": len(p.bilder()), "fassungen": fassungen, "frei_gb": round(shutil.disk_usage(p.wurzel).free / 1e9)}
 
 
 def fassung_stand(name, p, nr):

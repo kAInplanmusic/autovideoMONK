@@ -13,7 +13,7 @@ def _platz_fuer(clip, s, bild, fps):
     return fassung._start(clip, s["ab_s"], bild / fps * pl.bedarf(s.get("effekt"), clip.info["fps"], fps))
 
 
-def aendere(plan, clips, m, raus=(), laengen=(), schieben=()):
+def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
     """raus: Nummern. schieben: (Nummer, "anfang"|"ende"|"vor"|"nach", andere Nummer). laengen: (Nummer, "auf"|"um"|"mal", Wert). Alle Nummern meinen die Fassung davor. Schreibt plan["umbau"], was geschah."""
     plan.setdefault("hinweise", [])
     fps, alt, idx = plan["fps"], plan["plaetze"], {c.name: c for c in clips}
@@ -27,7 +27,7 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=()):
         s = alt[nr - 1]
         d = wunsch.get(nr, s["bis"] - s["von"])
         wunsch[nr] = max(mind, round(x * fps if art == "auf" else d + x * fps if art == "um" else d * x))
-    folge = list(range(1, len(alt) + 1))
+    geordnet, folge = folge, list(folge or range(1, len(alt) + 1))
     for nr, wohin, ziel in schieben:
         if nr in raus or nr == ziel or wohin in ("vor", "nach") and ziel in raus:
             raise MonkFehler("Verschieben und Entfernen passen hier nicht zusammen. Sag es bitte nacheinander.")
@@ -80,6 +80,8 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=()):
         raise MonkFehler("Dann wäre das Video kürzer als 2 Sekunden.")
     da = [n for n in folge if n not in raus]
     texte += [f"Szene {nr} verschoben, jetzt Szene {da.index(nr) + 1}" for nr, *_ in schieben if da.index(nr) + 1 != nr]
+    if geordnet:
+        texte.append("chronologisch geordnet" if folge != list(range(1, len(alt) + 1)) else "war schon chronologisch")
     if raus:
         texte.insert(0, f"{fassung.nenne(sorted(raus))} entfernt")
     if plan.get("stille"):          # sitzt direkt vor einem Schnitt und wandert mit ihm

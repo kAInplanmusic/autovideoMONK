@@ -1284,7 +1284,7 @@ Erfahrung mit diesem Menschen: {erfahrung}"""
         alt = json.loads(json.dumps(self.au))
         self._setze(d.get("setze"))
         neu, self.au = self.au, alt
-        erlaubt = ("dauer_s", "format", "aufloesung", "ausgabe", "musik", "ohne_musik", "originalton", "titel", "abspann", "untertitel", "musik_db", "originalton_db", "fotos")
+        erlaubt = ("dauer_s", "format", "aufloesung", "ausgabe", "musik", "ohne_musik", "originalton", "titel", "abspann", "untertitel", "musik_db", "originalton_db", "fotos", "chronologisch")
         felder = {k: neu[k] for k in erlaubt if neu[k] != alt[k]}
         if felder.get("untertitel"):
             felder["originalton"] = True
@@ -1301,8 +1301,8 @@ Erfahrung mit diesem Menschen: {erfahrung}"""
                 teile += [f"am {wo.capitalize()} {s['suche']}" for s in neu["szenen"] if s["wo"] == wo and s["suche"] not in [x["suche"] for x in alt["szenen"] if x["wo"] == wo]]
             if neu["uebergang"] != alt["uebergang"]:
                 teile.append("harte Schnitte" if neu["uebergang"] == "schnitt" else ef.UEBERGANG[neu["uebergang"]][0][-1])
-        if any(neu[k] != alt[k] for k in ("meiden", "chronologisch")):
-            self.sage("Ausschlüsse und Reihenfolge ändere ich nur Szene für Szene. Sag zum Beispiel: Szene 3 austauschen.")
+        if any(neu[k] != alt[k] for k in ("meiden",)):
+            self.sage("Ausschlüsse ändere ich nur Szene für Szene. Sag zum Beispiel: Szene 3 austauschen.")
             return bool(teile or felder) and self._aendere(", ".join(teile), felder) is None
         if not teile and not felder:
             return False

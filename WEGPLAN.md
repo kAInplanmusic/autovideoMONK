@@ -105,6 +105,9 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 | „Raus“ kürzt wirklich; Szene länger, kürzer, genaue Stelle; Längen überleben ein neues Format | Handyseite | fertig, 24.12. |
 | Materialsuche in der Handyseite, gefundene Stelle gegen eine Szene tauschen | Handyseite | fertig, 24.12. |
 | Änderungen schneller zeigen: nur neu rechnen, was sich geändert hat | eigene Messung | fertig, 24.12. |
+| Fotos vom Handy hochladen, „chronologisch“ nach der Vorschau | Prüfer | fertig, 24.12. |
+| „Kein Obst mehr“ nach der Vorschau findet die Szenen selbst | Prüfer | als Nächstes |
+| „Ohne Stuttgart“ als Ortsfilter, Abspielfassungen aufräumen, Speicher bei mehrstündigen Clips, Test mit 500 Clips | Prüfer | offen, klein bis mittel |
 | Szene verschieben („Szene 5 an den Anfang“) | Durchsprechen | fertig, 24.12. |
 | Sprache lokal mitschreiben (faster-whisper, Parakeet), ohne KI-Server | Recherche | Etappe 4 |
 | Ordner über Nacht beobachten und morgens Vorschau liefern | Kaufprogramme | offen, klein |
