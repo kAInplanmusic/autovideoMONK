@@ -2,7 +2,7 @@
 
 Geprüft: Idee, alte Reste, Umsetzung, Aufbau, Fehler, Lücken und Ausbau. Stand des Programms: `c7e572e`. Alle 936 Tests liefen dabei durch (Python 3.13, FFmpeg 6.1). Die Fehler unten deckte also noch kein Test ab.
 
-**Stand jetzt:** A1 bis A3, A5 bis A10, D1, D3 und D4 sind erledigt, jeweils mit Tests. Alle Tests zusammen sind grün (Python 3.13, FFmpeg 6.1). Neu dazugekommen sind A17 und A18, B13 und B14.
+**Stand jetzt:** A1 bis A3, A5 bis A10, D1, D3 und D4 sind erledigt, jeweils mit Tests. Im gemeinsamen Lauf waren 1435 Tests grün und 2 rot (Python 3.13, FFmpeg 6.1). Beide scheiterten an Einstellungen, die ältere Tests zurückließen, nicht am Programm. Das ist behoben. Neu dazugekommen sind A17 und A18, B13 und B14.
 
 **Kurz gesagt:** Die Idee trägt und der Kern läuft. Am dringendsten ist Etappe A: Dort geht Arbeit verloren, oder monk tut still etwas anderes, als gesagt wurde. Danach lohnt das Aufteilen der vier großen Dateien, sonst wird jede Änderung am Sprachverstehen riskanter.
 
