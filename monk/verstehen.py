@@ -116,7 +116,7 @@ SATZ = {
             "ich brauch keinen titel|ich brauche keinen titel|brauch keinen titel|weglassen|lass weg|lass es weg|lass weg das|nicht nötig|unnötig|eher nicht|weg damit",
     "egal": "egal|ist mir egal|ist egal|mir egal|mir ist egal|mir ist es egal|ist mir wurscht|mir wurscht|wurscht|wurst|weiß nicht|weiss nicht|weiß ich nicht|weiss ich nicht|weiß ich noch nicht|weiß noch nicht|"
             "ich weiß nicht|ich weiß es nicht|keine ahnung|kein plan|ka|k a|du entscheidest|entscheide du|entscheid du|du darfst entscheiden|kannst du entscheiden|such du aus|such dir was aus|such was aus|such du was aus|"
-            "mach du|mach du was|mach wie du meinst|mach wie du willst|wie du meinst|wie du willst|was du willst|was du meinst|irgendwas|irgendetwas|irgendwie|irgendeins|irgendeinen|irgendeiner|irgendeine|"
+            "mach du|mach du was|mach wie du meinst|mach wie du willst|wie du meinst|wie du willst|was du willst|irgendwas|irgendetwas|irgendwie|irgendeins|irgendeinen|irgendeiner|irgendeine|"
             "überrasch mich|weiter|skip|überspringen|überspring|also pass|pass|ich passe|passe|dir überlassen|überlass ich dir|das überlass ich dir|nimm was passt|was passt|was gut ist|"
             "nichts bestimmtes|nichts besonderes|noch nicht|überleg ich mir noch|später|schnuppe|beliebig|-",
     "los": "los|los gehts|los geht es|mach einfach|mach mal|mach schon|mach los|leg los|leg einfach los|fang an|fang einfach an|start|starte|vorschau|bau die vorschau|bau eine vorschau|mach die vorschau|mach eine vorschau|"
