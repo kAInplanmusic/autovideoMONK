@@ -24,8 +24,20 @@ def ist_video(pfad):
             k = f.read(400)
     except OSError:
         return False
-    return len(k) > 16 and (k[4:8] in (b"ftyp", b"moov", b"mdat", b"wide") or k[:4] in (b"\x1aE\xdf\xa3", b"\0\0\1\xba", b"\0\0\1\xb3", b"0&\xb2u", b"ARRI", b"nut/") or k[:4] == b"RIFF" and k[8:11] == b"AVI"
-                            or k[:3] == b"FLV" or k[:4] == b"\x1f\x07\x00\x3f" or k[0] == 0x47 and k[188:189] == b"G" and k[376:377] == b"G" or k[4] == 0x47 and k[196:197] == b"G" and k[388:389] == b"G")
+    return len(k) > 16 and (
+        k[4:8] in (b"ftyp", b"moov", b"mdat", b"wide")
+        or k[:4] in (b"\x1aE\xdf\xa3", b"\0\0\1\xba", b"\0\0\1\xb3", b"0&\xb2u", b"ARRI", b"nut/")
+        or k[:4] == b"RIFF"
+        and k[8:11] == b"AVI"
+        or k[:3] == b"FLV"
+        or k[:4] == b"\x1f\x07\x00\x3f"
+        or k[0] == 0x47
+        and k[188:189] == b"G"
+        and k[376:377] == b"G"
+        or k[4] == 0x47
+        and k[196:197] == b"G"
+        and k[388:389] == b"G"
+    )
 
 
 def einstellungsdatei():

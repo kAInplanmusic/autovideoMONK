@@ -41,8 +41,11 @@ Bildrate = namedtuple("Bildrate", "fps fremd rest")
 _WORT = r"(?:(?:bild|video|seiten)?format|(?:seiten|bild)?verhältnis)"
 _VOR = re.compile(rf"(?:\b(?:im|in|als|mit|auf|das|ein|einem)\s+)*(?:\b{_WORT}\s*(?:von\s+|in\s+|ist\s+|auf\s+|:\s*|=\s*)?)?$", re.I)
 _NACH = re.compile(rf"[\s-]*{_WORT}\b", re.I)
-_STELLE = re.compile(r"(?<![\w:/])(?<!\d[.,])(?:(?P<a>\d{1,2}(?:[.,]\d{1,2})?)(?P<z>\s:\s|:|\s?[x×/]\s?|\szu\s)(?P<b>\d{1,2})(?![\d:])|(?P<pb>\d{4})\s?[x×]\s?(?P<ph>\d{3,4})(?!\d)(?:\s?(?:px|pixel)\b)?"
-                     r"|(?P<wa>[a-zäöüß]{3,16})\s+zu\s+(?P<wb>[a-zäöüß]{3,8})\b)", re.I)
+_STELLE = re.compile(
+    r"(?<![\w:/])(?<!\d[.,])(?:(?P<a>\d{1,2}(?:[.,]\d{1,2})?)(?P<z>\s:\s|:|\s?[x×/]\s?|\szu\s)(?P<b>\d{1,2})(?![\d:])|(?P<pb>\d{4})\s?[x×]\s?(?P<ph>\d{3,4})(?!\d)(?:\s?(?:px|pixel)\b)?"
+    r"|(?P<wa>[a-zäöüß]{3,16})\s+zu\s+(?P<wb>[a-zäöüß]{3,8})\b)",
+    re.I,
+)
 _ZEIT_VOR = r"\b(?:um|gegen|ab|bis|seit|nach|vor|bei|minute|szenen?|von|tausch\w*)\s+$"
 _ZEIT_NACH = r"\s*(?:uhr|h|s|sek\w*|min\w*|std|stunden?|lang)\b"
 _KEIN_BILD = r"\b(?:tor|treffer|sieg|spiel|spielstand|endstand|ergebnis|elfmeter|gewonnen|verloren|gewinn\w*|maßstab|mischung|tausch\w*)\b"       # "das Tor zum 3:2", "im Maßstab 1:5"
@@ -102,8 +105,12 @@ def verhaeltnis(t):
 
 _ZAHL = r"(?P<{}>\d{{1,3}}(?:[.,]\d{{1,3}})?|[a-zäöüß]{{4,}})"
 _JE_S = r"(?:fps\b|(?:frames?|bilde?r?n?)\s*(?:pro|je|per|/|in\s+der)\s*(?:sekunde|second|sek|sec|s)\b)"
-_RATE = re.compile(rf"(?:\b(?:in|mit|bei|auf)\s+)?(?:(?<![\w.,:]){_ZAHL.format('n')}[\s-]*{_JE_S}|\b(?:bildrate|framerate|frame\s?rate|bildfrequenz)\s*(?:(?:von|auf|ist|soll|bitte)\s+|:\s*|=\s*)*{_ZAHL.format('m')}(?![\w:])(?:\s*{_JE_S})?"
-                   r"|\b(?P<h>1080|2160)p(?P<p>24|25|30|50|60)\b|\b4k\s?(?P<k>24|25|30|50|60)(?:p\b|\b(?!\s*(?:sek|min|\w)))|\b(?:\w+\s+)?(?:fps|bildrate|framerate)\b)", re.I)
+_RATE = re.compile(
+    rf"(?:\b(?:in|mit|bei|auf)\s+)?(?:(?<![\w.,:]){_ZAHL.format('n')}[\s-]*{_JE_S}|\b(?:bildrate|framerate|frame\s?rate|bildfrequenz)\s*(?:(?:von|auf|ist"
+    rf"|soll|bitte)\s+|:\s*|=\s*)*{_ZAHL.format('m')}(?![\w:])(?:\s*{_JE_S})?"
+    r"|\b(?P<h>1080|2160)p(?P<p>24|25|30|50|60)\b|\b4k\s?(?P<k>24|25|30|50|60)(?:p\b|\b(?!\s*(?:sek|min|\w)))|\b(?:\w+\s+)?(?:fps|bildrate|framerate)\b)",
+    re.I,
+)
 _QUELLE_NACH = r"\s*-?(?:gefilmt|gedreht|aufgenommen|material|aufnahmen|kamera)\b"
 _QUELLE_VOR = r"\b(?:aufnahmen|clips|videos|material|kamera|dateien)\s+(?:sind|ist|haben|hat|laufen|läuft)\s+(?:alle\s+)?$|\b(?:aus|von)\s+$"
 

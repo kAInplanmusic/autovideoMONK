@@ -123,7 +123,15 @@ def seitenverhaeltnis_und_bildrate(x):
         if v.fmt or r.fps:
             gilt = {x: y for x, y in (("format", v.fmt), ("fps", r.fps)) if y}
             rest = " ".join(re.sub(rf"^(?:\W|\b(?:{_NEBENBEI})\b)+|\W+$", "", v.rest, flags=re.I).split())
-            if len(rest) > 2 and verstehe(rest, e, lieder) is not True and _fremd(rest, r"video|film|clip|ganze?s?|instagram|insta|facebook|wäre|besser|schöner|können|probier\w*|teste?n?|änder\w*|wechs\w*|umwandeln|umstellen|ausgeben|exportier\w*|version|fassung|variante|statt|größe|zu|von|auf"):
+            if (
+                len(rest) > 2
+                and verstehe(rest, e, lieder) is not True
+                and _fremd(
+                    rest,
+                    r"video|film|clip|ganze?s?|instagram|insta|facebook|wäre|besser|schöner|können|probier\w*|teste?n?|änder\w*|wechs\w*|umwandeln|umstellen|ausgeben"
+                    r"|exportier\w*|version|fassung|variante|statt|größe|zu|von|auf",
+                )
+            ):
                 satz = f"Format {v.fmt}" if v.fmt else f"mit {r.fps} fps"
                 return f"{'Das Format' if v.fmt else 'Die Bildrate'} geht, aber „{lesbar(rest)}“ verstehe ich dabei nicht.", satz, "eine Szene austauschen"
             e["felder"].update(gilt)
@@ -138,7 +146,11 @@ def auswahl_des_materials(x):
         return f"Den {x} gibt es nicht.", *NEUTRAL
     if re.search(r"\bwieder\b.*\bwie\s+(?:\w+\s+)?(?:anfang|vorher|davor|zuerst|zuvor|vorhin)\b|\bwie\s+(?:am\s+anfang|vorher|vorhin|zuvor)\b.*\bwar", k):
         return "Für eine frühere Fassung sag „zurück“, sobald ich frage, was anders werden soll.", *NEUTRAL
-    if re.search(r"\bauswahl\s+(?:weg|aufheben|raus|zurücksetzen)|\bwieder\s+(?:alles|alle|das ganze|das gesamte)(?:\s+(?:material|clips|videos|aufnahmen|tage|szenen))?(?:\s+(?:nehmen|benutzen|verwenden|erlauben))?$|\balles\s+material\b|\balle\s+clips\s+(?:nehmen|benutzen|verwenden|erlauben)", k):
+    if re.search(
+        r"\bauswahl\s+(?:weg|aufheben|raus|zurücksetzen)|\bwieder\s+(?:alles|alle|das ganze|das gesamte)(?:\s+(?:material|clips|videos|aufnahmen|tage"
+        r"|szenen))?(?:\s+(?:nehmen|benutzen|verwenden|erlauben))?$|\balles\s+material\b|\balle\s+clips\s+(?:nehmen|benutzen|verwenden|erlauben)",
+        k,
+    ):
         e["felder"].update(nur=[], ohne=[])
         return True
     if (m := re.search(r"\bnicht\s+(?:mehr\s+)?(?:bloß\s+)?nur\s+(.+)", s, re.I)) and (f := bib.deute(m[1], streng=True))[0] and not f[1]:
@@ -210,7 +222,12 @@ def szene_behalten(x):
     """'Szene 3 so lassen', 'Szene 3 nicht anfassen'"""
     k, nrs, e, nein = x.k, x.nrs, x.e, x.nein_szene
     fest = r"(?:raus\w*|weg\w*|entfern\w*|lösch\w*|austausch\w*|tausch\w*|ersetz\w*|änder\w*|anfass\w*|anrühr\w*|anders|schlecht\w*|doof|verkehrt|übel|langweilig)"
-    if re.search(rf"\bnicht\s+(?:mehr\s+|wieder\s+|so\s+|an)?{fest}\b", k) or re.search(r"\bbleib\w*\b|\bbehalt\w*\b|\blass\w*\s+(?:so|drin|sie|die|wie)\b|\b(?:drin|so)\s*lass\w*", k) and not nein and not re.search(r"\braus|\bweg\b", k):
+    if (
+        re.search(rf"\bnicht\s+(?:mehr\s+|wieder\s+|so\s+|an)?{fest}\b", k)
+        or re.search(r"\bbleib\w*\b|\bbehalt\w*\b|\blass\w*\s+(?:so|drin|sie|die|wie)\b|\b(?:drin|so)\s*lass\w*", k)
+        and not nein
+        and not re.search(r"\braus|\bweg\b", k)
+    ):
         e["behalten"] += nrs
         return True
 
@@ -250,10 +267,31 @@ def etwas_aus_dem_bild(x):
 def szene_verschieben(x):
     """'Szene 3 an den Anfang', 'Szene 3 vor Szene 1'"""
     k, nrs, e, nein = x.k, x.nrs, x.e, x.nein_szene
-    if len(nrs) == 1 and (m := re.search(r"\b(?:(an den anfang|ganz nach vorne?|als erste[sr]?|am anfang|zuerst)|(ans ende|an den schluss|an das ende|ganz nach hinten|als letzte[sr]?|am (?:ende|schluss)|zum schluss|zuletzt))\b", k)) and not nein and not re.search(r"schneid|abgeschnitten|kürz|ruckel|wackel|\b(?:anfang|ende|schluss) (?:von|der|in) (?:der )?szene", k):
+    if (
+        len(nrs) == 1
+        and (
+            m := re.search(
+                r"\b(?:(an den anfang|ganz nach vorne?|als erste[sr]?|am anfang|zuerst)|(ans ende|an den schluss|an das ende|ganz nach hinten|als letzte[sr]?|am (?:ende"
+                r"|schluss)|zum schluss|zuletzt))\b",
+                k,
+            )
+        )
+        and not nein
+        and not re.search(r"schneid|abgeschnitten|kürz|ruckel|wackel|\b(?:anfang|ende|schluss) (?:von|der|in) (?:der )?szene", k)
+    ):
         e["schieben"].append((nrs[0], "anfang" if m[1] else "ende", None))
         return True
-    if len(nrs) == 2 and (m := re.search(rf"{NR}\s+(?:(?:bitte|lieber|soll|sollte|muss|kommt|gehört|noch|direkt|gleich)\s+)*(vor|nach|hinter)\s+(?:die\s+)?{NR}\s*(?:schieb\w*|verschieb\w*|setzen|stellen|packen|kommen|legen|ziehen|zeigen|haben)?\W*$", k)) and not nein:
+    if (
+        len(nrs) == 2
+        and (
+            m := re.search(
+                rf"{NR}\s+(?:(?:bitte|lieber|soll|sollte|muss|kommt|gehört|noch|direkt|gleich)\s+)*(vor|nach|hinter)\s+(?:die\s+)?{NR}\s*(?:schieb\w*|verschieb\w*|setzen"
+                rf"|stellen|packen|kommen|legen|ziehen|zeigen|haben)?\W*$",
+                k,
+            )
+        )
+        and not nein
+    ):
         e["schieben"].append((nrs[0], "vor" if m[2] == "vor" else "nach", nrs[1]))
         return True
 
@@ -324,7 +362,10 @@ def stil_und_tempo_der_szene(x):
     a = auftrag.regeln(frei)
     if a["stil"]:
         return "Einen Stil gebe ich nur dem ganzen Video.", f"im Stil {a['stil']}", f"{nenne(nrs)} austauschen"
-    if re.search(r"schneller|langsamer|ruhiger|flotter|länger|kürzer|zu (?:schnell|langsam|lang|kurz|ruhig|hektisch)|dunkel|\bhell\b|nach vorn|nach hinten|\ban den\b|\bans\b|verschieb|leiser|lauter", k):
+    if re.search(
+        r"schneller|langsamer|ruhiger|flotter|länger|kürzer|zu (?:schnell|langsam|lang|kurz|ruhig|hektisch)|dunkel|\bhell\b|nach vorn|nach hinten|\ban den\b|\bans\b|verschieb|leiser|lauter",
+        k,
+    ):
         return False
 
 
@@ -394,7 +435,10 @@ def dafuer(x):
 def alles_neu(x):
     """'alles nochmal neu'"""
     k, e = x.k, x.e
-    if re.search(r"\b(?:alles|komplett|ganz|nochmal|noch mal)\s+(?:\w+\s+)?neu\b(?!\w)|\b(?:ganz|lauter)\s+andere\s+(?:bilder|szenen|stellen)|\bneu\s+(?:würfeln|mischen|auswählen)", k) and not re.search(r"\bnicht\b|musik|titel", k):
+    if re.search(
+        r"\b(?:alles|komplett|ganz|nochmal|noch mal)\s+(?:\w+\s+)?neu\b(?!\w)|\b(?:ganz|lauter)\s+andere\s+(?:bilder|szenen|stellen)|\bneu\s+(?:würfeln|mischen|auswählen)",
+        k,
+    ) and not re.search(r"\bnicht\b|musik|titel", k):
         e["neu"] = True
         return True
 
@@ -571,7 +615,10 @@ def farbe(x):
     if g := _gegenteil(k):
         e["filter"].append((stelle, g, .2 if "nicht zu" in k else .3 if re.search(r"bisschen|etwas|leicht", k) else .4))
         return True
-    if re.search(r"\b(?:alle\s+)?(?:filter|effekte|farbfilter)\s+(?:weg|raus|aus)\b|\b(?:ohne|keine)\s+(?:filter|effekte|farbfilter)\b|farben? (?:wieder )?(?:normal|natürlich)|\bnatürliche farben", k):
+    if re.search(
+        r"\b(?:alle\s+)?(?:filter|effekte|farbfilter)\s+(?:weg|raus|aus)\b|\b(?:ohne|keine)\s+(?:filter|effekte|farbfilter)\b|farben? (?:wieder )?(?:normal|natürlich)|\bnatürliche farben",
+        k,
+    ):
         e["filter_weg"].append((None, "alle"))
         return True
     if re.search(r"\bwieder (?:in |mit )?farbe?(?:ig)?\b|\bnicht (?:mehr )?schwarzweiß|\bfarbig\b", k):
@@ -604,18 +651,24 @@ def tempo(x):
         return False
     runter = re.search(_RUNTER, k)
     if runter or re.search(_HOCH, k):
-        if _fremd(s, r"schnell\w*|langsam\w*|ruhig\w*|flott\w*|dynamisch\w*|zackig\w*|knackig\w*|gemütlich\w*|entspannt\w*|sanft\w*|hektisch\w*|hektik|wild\w*|lahm\w*|träge|langweilig\w*|zieht|sich|tempo|power|action|schwung|geschnitten|"
-                     r"schnitt\w*|szenen|einstellung\w*|zu|insgesamt|läng\w*|kürz\w*|anfang\w*|einstieg|intro|beginn|start|ende|schluss|finale|outro|musik|rhythmus|teil|drittel|hälfte|wirkt"):
+        if _fremd(
+            s,
+            r"schnell\w*|langsam\w*|ruhig\w*|flott\w*|dynamisch\w*|zackig\w*|knackig\w*|gemütlich\w*|entspannt\w*|sanft\w*|hektisch\w*|hektik|wild\w*|lahm\w*|träge"
+            r"|langweilig\w*|zieht|sich|tempo|power|action|schwung|geschnitten|"
+            r"schnitt\w*|szenen|einstellung\w*|zu|insgesamt|läng\w*|kürz\w*|anfang\w*|einstieg|intro|beginn|start|ende|schluss|finale|outro|musik|rhythmus|teil|drittel|hälfte|wirkt",
+        ):
             return False            # "die Autos sollen schneller fahren"
         e[wo] = _tempo(k, not runter)
         return True
 
 
 # Was kein Bildinhalt ist, sondern Handwerk oder Redensart
-_KEIN_MOTIV = (r"szene\w*|clips?|videos?|film\w*|bild\w*|aufnahme\w*|einstellung\w*|stelle\w*|schnitt\w*|übergäng\w*|übergang\w*|effekt\w*|filter\w*|farbe\w*|look|stil|musik\w*|lied\w*|song\w*|ton|töne|"
-               r"stimme\w*|sprecher\w*|titel\w*|text\w*|schrift\w*|abspann|untertitel\w*|nummern?|logo|format\w*|rand|ränder\w*|balken|qualität|zoom\w*|\w*wackel\w*|ruckel\w*|korn|rauschen|"
-               r"zeitlupe\w*|zeitraffer\w*|blende\w*|pausen?|stille|tempo|hektik|länge|sekunden?|minuten?|anfang|ende|schluss|mitte|hälfte|teil\w*|drittel|rest|schnickschnack|"
-               r"ahnung|lust|problem\w*|stress|sorge\w*|zeit|änderung\w*|frage\w*|idee\w*|damit|alles|vorschau|fassung\w*|wiederholung\w*|doppelt\w*")
+_KEIN_MOTIV = (
+    r"szene\w*|clips?|videos?|film\w*|bild\w*|aufnahme\w*|einstellung\w*|stelle\w*|schnitt\w*|übergäng\w*|übergang\w*|effekt\w*|filter\w*|farbe\w*|look|stil|musik\w*|lied\w*|song\w*|ton|töne|"
+    r"stimme\w*|sprecher\w*|titel\w*|text\w*|schrift\w*|abspann|untertitel\w*|nummern?|logo|format\w*|rand|ränder\w*|balken|qualität|zoom\w*|\w*wackel\w*|ruckel\w*|korn|rauschen|"
+    r"zeitlupe\w*|zeitraffer\w*|blende\w*|pausen?|stille|tempo|hektik|länge|sekunden?|minuten?|anfang|ende|schluss|mitte|hälfte|teil\w*|drittel|rest|schnickschnack|"
+    r"ahnung|lust|problem\w*|stress|sorge\w*|zeit|änderung\w*|frage\w*|idee\w*|damit|alles|vorschau|fassung\w*|wiederholung\w*|doppelt\w*"
+)
 
 
 @regel
@@ -629,7 +682,14 @@ def motiv_nicht_mehr(x):
     hinten = r"(?:\s+(?:bitte|mehr|ganz|komplett|alle|zeigen|zu\s+sehen|sehen|haben|drin|dabei|im\s+(?:video|film)|vorkommen|nehmen|verwenden))*"
     m = (re.fullmatch(rf"\W*{vorn}(kein\w*|ohne|weniger)\s+(.+?){hinten}\W*", ohne_ort, re.I)
          or re.fullmatch(rf"\W*{vorn}(?:(?:nimm|lass|tu|mach|lösch\w*|entfern\w*)\s+(?:bitte\s+)?)?(die|das|den|alle)\s+(.+?){hinten}\s+(?:raus|weg|rausnehmen|weglassen)\W*", ohne_ort, re.I))
-    if not m or not (motiv := _motiv(m[2])) or len(motiv.split()) > 4 or re.fullmatch(r"das|es|so|zu|sie|ihn|dies\w*", motiv, re.I) or re.search(rf"\b(?:{_KEIN_MOTIV})\b|\d", m[2], re.I) or re.search(r"\bnicht\b|\bmit\b|\bso\b|\bzu\b", m[2], re.I):
+    if (
+        not m
+        or not (motiv := _motiv(m[2]))
+        or len(motiv.split()) > 4
+        or re.fullmatch(r"das|es|so|zu|sie|ihn|dies\w*", motiv, re.I)
+        or re.search(rf"\b(?:{_KEIN_MOTIV})\b|\d", m[2], re.I)
+        or re.search(r"\bnicht\b|\bmit\b|\bso\b|\bzu\b", m[2], re.I)
+    ):
         return False
     if m[1].lower() == "weniger":
         return "Wie viel weniger, kann ich nicht wissen. Ganz ohne geht.", f"kein {motiv} mehr", "eine Szene austauschen"

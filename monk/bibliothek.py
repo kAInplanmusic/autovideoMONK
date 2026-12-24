@@ -24,11 +24,65 @@ TAGE = ("montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "s
 MONATE = ("januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember")
 ZEITEN = {"morgens": (5, 11), "mittags": (11, 17), "abends": (17, 22), "nachts": (22, 5)}
 JAHRESZEIT = {"frühling": (3, 4, 5), "sommer": (6, 7, 8), "herbst": (9, 10, 11), "winter": (12, 1, 2)}
-LAENDER = dict(DE="Deutschland", AT="Österreich", CH="Schweiz", IT="Italien", FR="Frankreich", ES="Spanien", PT="Portugal", NL="Niederlande", BE="Belgien", LU="Luxemburg", GB="Großbritannien",
-               IE="Irland", DK="Dänemark", SE="Schweden", NO="Norwegen", FI="Finnland", IS="Island", PL="Polen", CZ="Tschechien", SK="Slowakei", HU="Ungarn", SI="Slowenien", HR="Kroatien", RS="Serbien",
-               BA="Bosnien", ME="Montenegro", AL="Albanien", GR="Griechenland", TR="Türkei", BG="Bulgarien", RO="Rumänien", UA="Ukraine", RU="Russland", MT="Malta", CY="Zypern", LI="Liechtenstein",
-               US="USA", CA="Kanada", MX="Mexiko", BR="Brasilien", AR="Argentinien", EG="Ägypten", MA="Marokko", TN="Tunesien", ZA="Südafrika", IN="Indien", TH="Thailand", VN="Vietnam", JP="Japan", CN="China",
-               ID="Indonesien", AU="Australien", NZ="Neuseeland", AE="Emirate", IL="Israel", CU="Kuba", KR="Südkorea")
+LAENDER = dict(
+    DE="Deutschland",
+    AT="Österreich",
+    CH="Schweiz",
+    IT="Italien",
+    FR="Frankreich",
+    ES="Spanien",
+    PT="Portugal",
+    NL="Niederlande",
+    BE="Belgien",
+    LU="Luxemburg",
+    GB="Großbritannien",
+    IE="Irland",
+    DK="Dänemark",
+    SE="Schweden",
+    NO="Norwegen",
+    FI="Finnland",
+    IS="Island",
+    PL="Polen",
+    CZ="Tschechien",
+    SK="Slowakei",
+    HU="Ungarn",
+    SI="Slowenien",
+    HR="Kroatien",
+    RS="Serbien",
+    BA="Bosnien",
+    ME="Montenegro",
+    AL="Albanien",
+    GR="Griechenland",
+    TR="Türkei",
+    BG="Bulgarien",
+    RO="Rumänien",
+    UA="Ukraine",
+    RU="Russland",
+    MT="Malta",
+    CY="Zypern",
+    LI="Liechtenstein",
+    US="USA",
+    CA="Kanada",
+    MX="Mexiko",
+    BR="Brasilien",
+    AR="Argentinien",
+    EG="Ägypten",
+    MA="Marokko",
+    TN="Tunesien",
+    ZA="Südafrika",
+    IN="Indien",
+    TH="Thailand",
+    VN="Vietnam",
+    JP="Japan",
+    CN="China",
+    ID="Indonesien",
+    AU="Australien",
+    NZ="Neuseeland",
+    AE="Emirate",
+    IL="Israel",
+    CU="Kuba",
+    KR="Südkorea",
+)
 TAKE, AEHNLICH = .96, .86       # Vektorähnlichkeit, gemessen: dieselbe Szene noch einmal gefilmt ab 0,97, verschiedene Szenen am selben Ort bis 0,94
 
 
@@ -95,7 +149,11 @@ def aufnahme(pfad, tags):
     if vom_namen and genau == "sekunde" and not welt and zeit is utc and utc is not None and not gopro and abs(vom_namen - utc.replace(tzinfo=None)) < dt.timedelta(hours=26):
         zeit = vom_namen                    # Handys schreiben die Ortszeit in den Namen und nur die Weltzeit in die Datei
     elif not zeit and vom_namen:
-        zeit, quelle, sicher = vom_namen.replace(tzinfo=dt.timezone.utc) if welt else vom_namen, "Dateiname", genau == "sekunde" and "whatsapp" not in pfad.stem.lower()      # dort steht, wann es ankam
+        zeit, quelle, sicher = (
+            vom_namen.replace(tzinfo=dt.timezone.utc) if welt else vom_namen,
+            "Dateiname",
+            genau == "sekunde" and "whatsapp" not in pfad.stem.lower(),
+        )  # dort steht, wann es ankam
     elif not zeit:
         zeit, quelle, sicher = dt.datetime.fromtimestamp(pfad.stat().st_mtime), "Dateidatum", False
     if quelle != "Dateiname":
@@ -289,7 +347,15 @@ def uebersicht(clips, tags):
         farben = list(dict.fromkeys(f for s in m["szenen"] for f in s["farben"]))
         takes = sorted({clips[k].name for (k, j), g in gruppe.items() if k != i and g in {gruppe.get((i, n)) for n in range(len(c.szenen))} - {None}})
         eigen = eigenschaften(c)
-        worte = [*tags.get(c.name, []), *farben, *eigen, m["tageszeit"], TAGE[m["zeit"].weekday()] if m["zeit_quelle"] != "Dateidatum" else None, *(o and (o[0], LAENDER.get(o[1], o[1])) or ()), m["kamera"]]
+        worte = [
+            *tags.get(c.name, []),
+            *farben,
+            *eigen,
+            m["tageszeit"],
+            TAGE[m["zeit"].weekday()] if m["zeit_quelle"] != "Dateidatum" else None,
+            *(o and (o[0], LAENDER.get(o[1], o[1])) or ()),
+            m["kamera"],
+        ]
         aus.append({"aufgenommen": m["zeit"].isoformat(" ") if m["genau"] == "sekunde" else m["zeit"].date().isoformat(), "zeit_aus": m["zeit_quelle"], "zeit_unsicher": not m["zeit_sicher"],
                     "ort": o and o[0], "land": o and LAENDER.get(o[1], o[1]), "kamera": m["kamera"], "tageszeit": m["tageszeit"], "ausrichtung": m["ausrichtung"], "foto": m["foto"], "farben": farben,
                     "stichworte": list(dict.fromkeys(w for w in worte if w)), "aehnlich": [clips[k].name for k in nah.get(i, [])], "gleiche_aufnahme": takes,
@@ -301,7 +367,13 @@ def uebersicht(clips, tags):
 def eigenschaften(clip, j=None):
     from .material import als_zeitlupe
     i, m = clip.info, clip.merkmale
-    w = [m["ausrichtung"], "mit ton" if i["ton"] else "ohne ton"] + ["zeitlupe"] * als_zeitlupe(i) + ["foto"] * m["foto"] + ["4k"] * (min(i["breite"], i["hoehe"]) >= 2100) + ["hdr"] * bool(i.get("hdr"))
+    w = (
+        [m["ausrichtung"], "mit ton" if i["ton"] else "ohne ton"]
+        + ["zeitlupe"] * als_zeitlupe(i)
+        + ["foto"] * m["foto"]
+        + ["4k"] * (min(i["breite"], i["hoehe"]) >= 2100)
+        + ["hdr"] * bool(i.get("hdr"))
+    )
     for s in m["szenen"] if j is None else m["szenen"][j:j + 1]:
         w += [x for x in (s["licht"], s["bewegung"]) if x]
     return list(dict.fromkeys(w))
@@ -312,15 +384,43 @@ _TZ = {"morgen": "morgens", "früh": "morgens", "vormittag": "morgens", "mittag"
 _MON = "|".join([*MONATE, "jan", "feb", "mär", "apr", "jun", "jul", "aug", "sept?", "okt", "nov", "dez"])
 _VOR = r"(?:\b(?:vom|von|am|im|in|aus|an|den|dem|der|zu|über|seit)\s+)*"
 _NOMEN = r"(?:clips?|videos?|aufnahmen?|material|szenen?|bilder[n]?|stellen|filme?|dateien)"
-_WORTE = {"farbe": {**{f: rf"{f}(?:e[nrsm]?)?" for f in FARBEN if f not in ("lila", "orange")}, "lila": r"(?:lila|violett)(?:e[nrsm]?|farbene[nrsm]?)?", "orange": r"orange(?:ne?[nrsm]?|farbene[nrsm]?|[nrsm])?",
-                    "bunt": r"bunte?[nrsm]?", "warm": r"warme?[nrsm]?(?:\s+farben)?", "kühl": r"kühle?[nrsm]?(?:\s+farben)?"},
-          "tageszeit": {"morgens": r"(?:früh)?morgens|vormittags|am (?:frühen )?(?:morgen|vormittag)|morgendliche[nrsm]?", "mittags": r"(?:nach)?mittags|am (?:nach)?mittag", "abends": r"abends|am (?:späten )?abend|abendliche[nrsm]?",
-                        "nachts": r"nachts|in der nacht|nächtliche[nrsm]?|nachtaufnahmen?"},
-          "eigenschaft": {"zeitlupe": r"(?:in\s+)?zeitlupen?(?:[- ]?" + _NOMEN + r")?|slow[- ]?mo(?:tion)?|slomos?", "hochkant": r"hochkant(?:e[nrsm]?)?(?:[- ]" + _NOMEN + r")?|hochformat", "quer": r"quer(?:format)?|querformatige[nrsm]?",
-                          "quadratisch": r"quadratische?[nrsm]?", "mit ton": r"mit\s+(?:original)?ton", "ohne ton": r"ohne\s+(?:original)?ton|stumme?[nrsm]?", "4k": r"(?:in\s+)?4k", "hdr": r"(?:in\s+)?hdr",
-                          "dunkel": r"dunkel|dunkle[nrsm]?", "hell": r"helle?[nrsm]?", "ruhig": r"ruhige?[nrsm]?", "wild": r"wilde?[nrsm]?|verwackelte?[nrsm]?", "foto": r"fotos?|standbilder"}}
-_LEER = set("""clip clips video videos aufnahme aufnahmen material szene szenen bilder bild bildern stellen stelle film filme dateien sachen zeug alles nur von vom aus im in am an dem den der die das mit und oder bitte alle allen
-was wo ich wir mir uns zeig zeige zeigen such suche finde gefilmt gefilmte gefilmten gefilmtes gedreht gedrehte gedrehten gedrehtes zusammen zusammenschneiden aufgenommen geschossen entstanden gemacht habe hab haben wurde wurden sind ist war waren es noch auch halt mal zu sehen verwende verwenden nimm nehmen farben""".split())
+_WORTE = {
+    "farbe": {
+        **{f: rf"{f}(?:e[nrsm]?)?" for f in FARBEN if f not in ("lila", "orange")},
+        "lila": r"(?:lila|violett)(?:e[nrsm]?|farbene[nrsm]?)?",
+        "orange": r"orange(?:ne?[nrsm]?|farbene[nrsm]?|[nrsm])?",
+        "bunt": r"bunte?[nrsm]?",
+        "warm": r"warme?[nrsm]?(?:\s+farben)?",
+        "kühl": r"kühle?[nrsm]?(?:\s+farben)?",
+    },
+    "tageszeit": {
+        "morgens": r"(?:früh)?morgens|vormittags|am (?:frühen )?(?:morgen|vormittag)|morgendliche[nrsm]?",
+        "mittags": r"(?:nach)?mittags|am (?:nach)?mittag",
+        "abends": r"abends|am (?:späten )?abend|abendliche[nrsm]?",
+        "nachts": r"nachts|in der nacht|nächtliche[nrsm]?|nachtaufnahmen?",
+    },
+    "eigenschaft": {
+        "zeitlupe": r"(?:in\s+)?zeitlupen?(?:[- ]?" + _NOMEN + r")?|slow[- ]?mo(?:tion)?|slomos?",
+        "hochkant": r"hochkant(?:e[nrsm]?)?(?:[- ]" + _NOMEN + r")?|hochformat",
+        "quer": r"quer(?:format)?|querformatige[nrsm]?",
+        "quadratisch": r"quadratische?[nrsm]?",
+        "mit ton": r"mit\s+(?:original)?ton",
+        "ohne ton": r"ohne\s+(?:original)?ton|stumme?[nrsm]?",
+        "4k": r"(?:in\s+)?4k",
+        "hdr": r"(?:in\s+)?hdr",
+        "dunkel": r"dunkel|dunkle[nrsm]?",
+        "hell": r"helle?[nrsm]?",
+        "ruhig": r"ruhige?[nrsm]?",
+        "wild": r"wilde?[nrsm]?|verwackelte?[nrsm]?",
+        "foto": r"fotos?|standbilder",
+    },
+}
+_LEER = set(
+    """clip clips video videos aufnahme aufnahmen material szene szenen bilder bild bildern stellen stelle film filme dateien sachen zeug alles nur von vom
+aus im in am an dem den der die das mit und oder bitte alle allen was wo ich wir mir uns zeig zeige zeigen such suche finde gefilmt gefilmte gefilmten
+gefilmtes gedreht gedrehte gedrehten gedrehtes zusammen zusammenschneiden aufgenommen geschossen entstanden gemacht habe hab haben wurde wurden sind
+ist war waren es noch auch halt mal zu sehen verwende verwenden nimm nehmen farben""".split()
+)
 
 
 def _tag(t, m, j, heute):
@@ -420,13 +520,30 @@ def _zeitworte(t, heute):
     ref = rf"(?:{L}|(diese[nrsm]?))\s+"
     for wort, von, bis in feste:
         nimm(ref + wort, lambda m: zuletzt(m[1], lambda j: dt.date.fromisoformat(f"{j}-{von}"), lambda a: dt.date.fromisoformat(f"{a.year}-{bis}")))
-    nimm(ref + rf"({'|'.join(JAHRESZEIT)}|frühjahr)s?", lambda m: zuletzt(m[1], lambda j: dt.date(j, JAHRESZEIT[m[2].lower().replace("frühjahr", "frühling")][0], 1), lambda a: monat_ende(a.year + (a.month == 12), (a.month + 1) % 12 + 1)))
+    nimm(
+        ref + rf"({'|'.join(JAHRESZEIT)}|frühjahr)s?",
+        lambda m: zuletzt(
+            m[1],
+            lambda j: dt.date(j, JAHRESZEIT[m[2].lower().replace("frühjahr", "frühling")][0], 1),
+            lambda a: monat_ende(a.year + (a.month == 12), (a.month + 1) % 12 + 1),
+        ),
+    )
     nimm(ref + rf"({'|'.join(MONATE)})", lambda m: zuletzt(m[1], lambda j: dt.date(j, _monat(m[2]), 1), lambda a: monat_ende(a.year, a.month)))
     nimm(rf"({L}\s+)?({'|'.join(TAGE)}|sonnabend)s?[- ]?(morgen|früh|vormittag|mittag|nachmittag|abend|nacht)?s?", tagname)
     nimm(r"wochenenden?", lambda m: f.extend({"art": "zeit", "wert": f"wochentag:{x}"} for x in ("samstag", "sonntag")))
     for wort, von, bis in feste:
-        nimm(wort + r"(?:\s+((?:19|20)\d\d))?", lambda m: spanne(dt.date.fromisoformat(f"{m[1]}-{von}"), dt.date.fromisoformat(f"{m[1]}-{bis}")) if m[1] else f.append({"art": "zeit", "wert": f"tag:{von}..{bis}"}))
-    nimm(rf"({'|'.join(MONATE)})(?:\s+((?:19|20)\d\d))?", lambda m: spanne(dt.date(int(m[2]), _monat(m[1]), 1), monat_ende(int(m[2]), _monat(m[1]))) if m[2] else f.append({"art": "zeit", "wert": f"monat:{_monat(m[1])}"}))
+        nimm(
+            wort + r"(?:\s+((?:19|20)\d\d))?",
+            lambda m: (
+                spanne(dt.date.fromisoformat(f"{m[1]}-{von}"), dt.date.fromisoformat(f"{m[1]}-{bis}")) if m[1] else f.append({"art": "zeit", "wert": f"tag:{von}..{bis}"})
+            ),
+        )
+    nimm(
+        rf"({'|'.join(MONATE)})(?:\s+((?:19|20)\d\d))?",
+        lambda m: (
+            spanne(dt.date(int(m[2]), _monat(m[1]), 1), monat_ende(int(m[2]), _monat(m[1]))) if m[2] else f.append({"art": "zeit", "wert": f"monat:{_monat(m[1])}"})
+        ),
+    )
     nimm(rf"({'|'.join(JAHRESZEIT)}|frühjahr)", lambda m: f.append({"art": "zeit", "wert": "jahreszeit:" + m[1].lower().replace("frühjahr", "frühling")}))
     nimm(r"(?:jahr\s+)?((?:19[89]|20[0-4])\d)(?!\s*(?:sek|min|bild|x))", lambda m: spanne(dt.date(int(m[1]), 1, 1), dt.date(int(m[1]), 12, 31)))
     return f, t
@@ -547,7 +664,12 @@ def erlaubt(clips, nur=(), ohne=()):
     gruppen = {}
     for x in nur or ():
         gruppen.setdefault((x["art"], x["wert"].split(":")[0] if x["art"] == "zeit" and ":" in x["wert"] else x["wert"] if x["art"] == "eigenschaft" else ""), []).append(x)
-    return [[all(any(passt(x, c, j) for x in g) for g in gruppen.values()) and not any(passt(x, c, j) for x in ohne or ()) for j in range(len(c.szenen))] if c.merkmale else [not gruppen] * len(c.szenen) for c in clips]
+    return [
+        [all(any(passt(x, c, j) for x in g) for g in gruppen.values()) and not any(passt(x, c, j) for x in ohne or ()) for j in range(len(c.szenen))]
+        if c.merkmale
+        else [not gruppen] * len(c.szenen)
+        for c in clips
+    ]
 
 
 def begruende(clips, nur, ohne):
@@ -586,21 +708,52 @@ def _umgestellt(t, heute=None):
     def wenn(m):
         f, rest = deute(m[1], heute, streng=True)
         return f" ohne {m[1]}" if f and not rest else m[0]
-    t = re.sub(rf"\b(?:(?:nimm|zeig|verwende|benutze?)\s+)?(?:bitte\s+)?(?:alles|alle(?:\s+{_NOMEN})?)\s+(?:(?:nehmen|verwenden|benutzen|bitte|rein)\s*)*,?\s*(?:außer|ausser|bis\s+auf)\s+({_FEST})(?=[,.;!?\n]|\s*$)", wenn, t, flags=re.I)
+
+    t = re.sub(
+        rf"\b(?:(?:nimm|zeig|verwende|benutze?)\s+)?(?:bitte\s+)?(?:alles|alle(?:\s+{_NOMEN})?)\s+(?:(?:nehmen|verwenden|benutzen|bitte|rein)\s*)*,?\s*(?:außer"
+        rf"|ausser|bis\s+auf)\s+({_FEST})(?=[,.;!?\n]|\s*$)",
+        wenn,
+        t,
+        flags=re.I,
+    )
     t = re.sub(rf"\b((?:aus|vom|von|am|im)\s+{_FEST})\s+(?:bitte\s+)?nichts\b", wenn, t, flags=re.I)
-    t = re.sub(r"\b((?:alles|alle|nur)\b[^,.;!?\n]*?\baus\s+[^,.;!?\n]+?)\s+(?:außer|ausser)\s+(?:aus\s+)?(?=(\w[^,.;!?\n]*))", lambda m: f"{m[1]} , ohne aus " if deute("aus " + m[2], heute, streng=True)[0] else m[0], t, flags=re.I)
-    t = re.sub(rf"\bnur\s+(?:die\s+)?({_NOMEN})\s+(mit\s+[^,.;!?\n]+?)\s+((?:vom|von|aus)\s+{_FEST})(?=[,.;!?\n]|\s*$)", lambda m: f"nur {m[1]} {m[3]} {m[2]}" if (f := deute(m[3], heute, streng=True))[0] and not f[1] else m[0], t, flags=re.I)
-    return re.sub(rf"(?:\b(?:schmeiß|wirf|nimm|lass|hau|lösch)\w*\s+)?(?:bitte\s+)?\b(?:alles|alle|die)(?:\s+{_NOMEN})?\s+((?:vom|von|aus|am|im)\s+{_FEST})\s+(?:(?:bitte|wieder)\s+)*(?:raus|weg)\w*\b", wenn, t, flags=re.I)
+    t = re.sub(
+        r"\b((?:alles|alle|nur)\b[^,.;!?\n]*?\baus\s+[^,.;!?\n]+?)\s+(?:außer|ausser)\s+(?:aus\s+)?(?=(\w[^,.;!?\n]*))",
+        lambda m: f"{m[1]} , ohne aus " if deute("aus " + m[2], heute, streng=True)[0] else m[0],
+        t,
+        flags=re.I,
+    )
+    t = re.sub(
+        rf"\bnur\s+(?:die\s+)?({_NOMEN})\s+(mit\s+[^,.;!?\n]+?)\s+((?:vom|von|aus)\s+{_FEST})(?=[,.;!?\n]|\s*$)",
+        lambda m: f"nur {m[1]} {m[3]} {m[2]}" if (f := deute(m[3], heute, streng=True))[0] and not f[1] else m[0],
+        t,
+        flags=re.I,
+    )
+    return re.sub(
+        rf"(?:\b(?:schmeiß|wirf|nimm|lass|hau|lösch)\w*\s+)?(?:bitte\s+)?\b(?:alles|alle|die)(?:\s+{_NOMEN})?\s+((?:vom|von|aus|am|im)\s+{_FEST})\s+(?:(?:bitte|wieder)\s+)*(?:raus|weg)\w*\b",
+        wenn,
+        t,
+        flags=re.I,
+    )
 
 
 def fotowunsch(t):
     """(True: Fotos dazu, False: ohne Fotos, "nur": Diashow, None: kein Wort davon, Rest)"""
     bei = r"(?:(?:sollen|können|dürfen|bitte|auch|noch|wieder|doch|mit|alle)\s+)*"
-    for wert, muster in (("nur", r"\b(?:eine?\s+)?(?:diashow|fotoshow|slideshow)\b(?:\s+(?:aus|mit|von)\s+(?:(?:den|meinen|allen|unseren)\s+)*(?:fotos|bildern))?"),
-                         (False, rf"\b(?:ohne|keine|nicht)\s+(?:mit\s+)?(?:die\s+|den\s+)?fotos\b(?:\s+mehr)?(?!\s+(?:an|auf|von|vom|in|über)\b)|\b(?:die\s+)?fotos\s+{bei}(?:raus|weg)\b"),
-                         (True, rf"(?:\b(?:dafür|und|aber|bitte|nimm)\s+)*(?:\b(?:die|meine|auch|noch)\s+)*\b(?:fotos|standbilder)\s+{bei}(?:rein|dazu|dabei|ein|einbauen|nehmen|verwenden|benutzen)\b"
-                                r"|\bbau\w*\s+(?:(?:bitte|auch|noch|die|meine)\s+)*(?:fotos|bilder)\s+(?:mit\s+)?ein\b"
-                                r"|\b(?:mit|auch|und|samt|plus|inklusive|nimm|zeig\w*)\s+(?:(?:auch|die|den|meine[nm]?|alle[nm]?|noch)\s+)*(?:fotos|standbilder[n]?)\b(?:\s+(?:mit\s+)?(?:ein|rein|dazu|einbauen|verwenden|zeigen))?(?!\s+(?:an|auf|von|vom|in|über)\b)")):
+    for wert, muster in (
+        ("nur", r"\b(?:eine?\s+)?(?:diashow|fotoshow|slideshow)\b(?:\s+(?:aus|mit|von)\s+(?:(?:den|meinen|allen|unseren)\s+)*(?:fotos|bildern))?"),
+        (
+            False,
+            rf"\b(?:ohne|keine|nicht)\s+(?:mit\s+)?(?:die\s+|den\s+)?fotos\b(?:\s+mehr)?(?!\s+(?:an|auf|von|vom|in|über)\b)|\b(?:die\s+)?fotos\s+{bei}(?:raus|weg)\b",
+        ),
+        (
+            True,
+            rf"(?:\b(?:dafür|und|aber|bitte|nimm)\s+)*(?:\b(?:die|meine|auch|noch)\s+)*\b(?:fotos|standbilder)\s+{bei}(?:rein|dazu|dabei|ein|einbauen|nehmen|verwenden|benutzen)\b"
+            r"|\bbau\w*\s+(?:(?:bitte|auch|noch|die|meine)\s+)*(?:fotos|bilder)\s+(?:mit\s+)?ein\b"
+            r"|\b(?:mit|auch|und|samt|plus|inklusive|nimm|zeig\w*)\s+(?:(?:auch|die|den|meine[nm]?|alle[nm]?|noch)\s+)*(?:fotos"
+            r"|standbilder[n]?)\b(?:\s+(?:mit\s+)?(?:ein|rein|dazu|einbauen|verwenden|zeigen))?(?!\s+(?:an|auf|von|vom|in|über)\b)",
+        ),
+    ):
         if m := re.search(muster, t, re.I):
             vorn = re.sub(r"\bnur\s*$", "", t[:m.start()], flags=re.I) if wert else t[:m.start()]
             return "nur" if vorn != t[:m.start()] else wert, vorn + " , " + t[m.end():]
@@ -613,7 +766,10 @@ def wuensche(t, heute=None, ersatz=None):
     ersatz: Funktion, die für jede Fundstelle einen Platzhalter liefert, damit sie beim Zerlegen des Satzes ganz bleibt"""
     nur, ohne = [], []
     t = _umgestellt(t, heute)
-    ende = r"(?=[,.;!?\n]|\s+(?:aber|dann|danach|sondern|hochkant(?!e)|querformat|mit\s+(?!ton)|am\s+(?:anfang|ende|schluss)|zum\s+schluss|\d+\s*(?:sek|min)|ohne|kein\w*|und\s+(?:am\s+(?:anfang|ende)|dann|mit|zum|ohne|kein))\b|\s*$)"
+    ende = (
+        r"(?=[,.;!?\n]|\s+(?:aber|dann|danach|sondern|hochkant(?!e)|querformat|mit\s+(?!ton)|am\s+(?:anfang|ende|schluss)|zum\s+schluss|\d+\s*(?:sek|min)|ohne"
+        r"|kein\w*|und\s+(?:am\s+(?:anfang|ende)|dann|mit|zum|ohne|kein))\b|\s*$)"
+    )
 
     def region(m, kopf=None):
         kopf, x, dahinter = (kopf or m[1]).lower(), m[2], ""
@@ -645,7 +801,12 @@ def wuensche(t, heute=None, ersatz=None):
         x = region(m, "clips")
         return "reel " + x if x != m[0] and "reel" in m[1].lower() else x
     t = re.sub(rf"\b(nur|ausschließlich|bloß|lediglich|alles|alle|keine?[nrsm]?|ohne|nichts|nicht)\s+(?:die\s+|noch\s+)?((?:\d{{1,2}}\.|[^,.;!?\n])+?){ende}", region, t, flags=re.I)
-    t = re.sub(rf"((?:\b(?:mit|aus|von)\s+)?(?:\b(?:den|die|meinen|allen)\s+)?\b(?:clips|videos?|film|reel|aufnahmen|material|szenen))\s+((?:vom|von|aus|am|im)\s+(?:\d{{1,2}}\.|[^,.;!?\n])+?){ende}", schluss, t, flags=re.I)
+    t = re.sub(
+        rf"((?:\b(?:mit|aus|von)\s+)?(?:\b(?:den|die|meinen|allen)\s+)?\b(?:clips|videos?|film|reel|aufnahmen|material|szenen))\s+((?:vom|von|aus|am|im)\s+(?:\d{{1,2}}\.|[^,.;!?\n])+?){ende}",
+        schluss,
+        t,
+        flags=re.I,
+    )
     eins = lambda l: [x for i, x in enumerate(l) if x not in l[:i]]
     return eins(nur), eins(ohne), t
 
@@ -872,9 +1033,46 @@ def foto_clip(projekt, pfad, fps):
     n, rein = FOTO_S * fps, int(k, 16) % 2
     tmp = ziel.with_name("tmp_" + ziel.name)
     # Bild für Bild auf Bruchteile von Bildpunkten genau, sonst zittert die langsame Fahrt
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-nostdin", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{zb}x{zh}", "-r", str(fps), "-i", "pipe:0", "-vf", "scale=out_color_matrix=bt709:out_range=tv",
-                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-g", str(fps), "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(tmp)],
-                         stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    p = subprocess.Popen(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-y",
+            "-nostdin",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-s",
+            f"{zb}x{zh}",
+            "-r",
+            str(fps),
+            "-i",
+            "pipe:0",
+            "-vf",
+            "scale=out_color_matrix=bt709:out_range=tv",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "12",
+            "-g",
+            str(fps),
+            "-pix_fmt",
+            "yuv420p",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+            str(tmp),
+        ],
+        stdin=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
     try:
         for i in range(n):
             z = 1 + .06 * (i / (n - 1) if rein else 1 - i / (n - 1))

@@ -96,7 +96,8 @@ def _ausgewogen(worte, f, sperrung, breite, trenne):
 
 
 def setze(text, form, rolle, b, h, mal=1, eigene=None):
-    """mal: gewünschte Größe gegenüber der üblichen. eigene: Schriftdatei des Projekts. Umbruch und Größe in Bezugsmaßen (kurze Seite 1080). Liefert (Zeilen, Schriftgröße, Datei, breite, höhe des Bezugsbilds)."""
+    """mal: gewünschte Größe gegenüber der üblichen. eigene: Schriftdatei des Projekts.
+    Umbruch und Größe in Bezugsmaßen (kurze Seite 1080). Liefert (Zeilen, Schriftgröße, Datei, breite, höhe des Bezugsbilds)."""
     k = 1080 / min(b, h)
     bb, hh = round(b * k), round(h * k)
     art = g.FORMEN[form]

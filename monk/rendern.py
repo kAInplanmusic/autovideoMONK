@@ -367,11 +367,36 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     elif max(b, h) > 1920 and "-b:v" in vc:       # feste Datenrate gilt für 1080, 4K braucht mehr
         vc = [re.sub(r"^(\d+)M$", lambda m: f"{int(m[1]) * 3}M", str(x)) for x in vc]
     rest = Restzeit(plan["bilder"], melde)
-    bau = lambda vor, nach, vc: ffmpeg_mit_stand(lambda n: rest.stand(n, f"Zusammenbau {n * 100 // plan['bilder']} %"), "-v", "error", *vor, "-f", "concat", "-safe", 0, "-i", "liste.txt", *(["-i", "ton.wav"] if audio else []),
-           "-filter_complex", f"[0:v:0]trim=end_frame={plan['bilder']},{f}{nach}[aus]", "-map", "[aus]", *(["-map", "1:a:0", *ac] if audio else []),
-           "-r", fps, *vc,      # kein -frames:v: FFmpeg 4 bricht damit auch die Tonspur zu früh ab
-           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-           *(["-movflags", "+faststart"] if endung in ("mp4", "mov") else []), tmp, ein=arbeit)
+    bau = lambda vor, nach, vc: ffmpeg_mit_stand(
+        lambda n: rest.stand(n, f"Zusammenbau {n * 100 // plan['bilder']} %"),
+        "-v",
+        "error",
+        *vor,
+        "-f",
+        "concat",
+        "-safe",
+        0,
+        "-i",
+        "liste.txt",
+        *(["-i", "ton.wav"] if audio else []),
+        "-filter_complex",
+        f"[0:v:0]trim=end_frame={plan['bilder']},{f}{nach}[aus]",
+        "-map",
+        "[aus]",
+        *(["-map", "1:a:0", *ac] if audio else []),
+        "-r",
+        fps,
+        *vc,  # kein -frames:v: FFmpeg 4 bricht damit auch die Tonspur zu früh ab
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        *(["-movflags", "+faststart"] if endung in ("mp4", "mov") else []),
+        tmp,
+        ein=arbeit,
+    )
     try:
         bau(chip["vor"], chip["nach"], chip["kodierer"]) if chip else bau([], "", vc)
     except MonkFehler:

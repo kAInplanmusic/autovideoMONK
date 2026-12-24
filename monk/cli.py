@@ -214,7 +214,23 @@ def bibliothek(a):
         except (OSError, ValueError):
             m = []
         zeiten, orte = sorted(x["aufgenommen"][:10] for x in m if x.get("aufgenommen") and x.get("zeit_aus") != "Dateidatum"), sorted({x["ort"] for x in m if x.get("ort")})
-        print(f"{o}: " + ("nicht erreichbar" if not o.is_dir() else ", ".join(x for x in (f"{len(m)} Clips", f"{sum(x['dauer_s'] for x in m) / 60:.0f} min", " bis ".join(dict.fromkeys((zeiten[0], zeiten[-1]))) if zeiten else "", ", ".join(orte[:4])) if x)))
+        print(
+            f"{o}: "
+            + (
+                "nicht erreichbar"
+                if not o.is_dir()
+                else ", ".join(
+                    x
+                    for x in (
+                        f"{len(m)} Clips",
+                        f"{sum(x['dauer_s'] for x in m) / 60:.0f} min",
+                        " bis ".join(dict.fromkeys((zeiten[0], zeiten[-1]))) if zeiten else "",
+                        ", ".join(orte[:4]),
+                    )
+                    if x
+                )
+            )
+        )
     print("Überall suchen: monk bibliothek --alle \"rote Autos vom Samstag\"")
     return 0
 

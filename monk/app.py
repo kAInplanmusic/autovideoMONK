@@ -33,9 +33,30 @@ from .bibliothek import falsches_datum
 from .router import speichere
 from .projekt import BILD, EIGEN, MUSIK, VIDEO, fest, nummer, schreibe_json
 
-TYP = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".mkv": "video/x-matroska", ".avi": "video/x-msvideo", ".webm": "video/webm", ".mts": "video/mp2t", ".m2ts": "video/mp2t",
-       ".mpg": "video/mpeg", ".mpeg": "video/mpeg", ".3gp": "video/3gpp", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac", ".ogg": "audio/ogg", ".m4a": "audio/mp4", ".aac": "audio/aac",
-       ".opus": "audio/ogg", ".wma": "audio/x-ms-wma", ".aif": "audio/aiff", ".aiff": "audio/aiff", ".jpg": "image/jpeg"}
+TYP = {
+    ".mp4": "video/mp4",
+    ".m4v": "video/mp4",
+    ".mov": "video/quicktime",
+    ".mkv": "video/x-matroska",
+    ".avi": "video/x-msvideo",
+    ".webm": "video/webm",
+    ".mts": "video/mp2t",
+    ".m2ts": "video/mp2t",
+    ".mpg": "video/mpeg",
+    ".mpeg": "video/mpeg",
+    ".3gp": "video/3gpp",
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".flac": "audio/flac",
+    ".ogg": "audio/ogg",
+    ".m4a": "audio/mp4",
+    ".aac": "audio/aac",
+    ".opus": "audio/ogg",
+    ".wma": "audio/x-ms-wma",
+    ".aif": "audio/aiff",
+    ".aiff": "audio/aiff",
+    ".jpg": "image/jpeg",
+}
 MB, GB = 1 << 20, 1 << 30
 TEIL, GROESSTE, RESERVE = 8 * MB, 100 * GB, 2 * GB     # Stück beim Hochladen, größte Datei, so viel Platz bleibt immer frei
 GESPRAECHE, UNTAETIG, STROEME = 2, 2 * 3600, 24
@@ -59,7 +80,12 @@ def _fertiges(name, p, f):
 
 
 def _bilder_wie(plan):
-    return [(s["quelle"], s["ab_s"], s["von"], s["bis"], s.get("effekt"), s.get("filter")) for s in plan["plaetze"]], [plan["auftrag"].get(k) for k in ("titel", "abspann", "filter", "stil", "balken")], plan["musik"].get("datei"), plan["format"]
+    return (
+        [(s["quelle"], s["ab_s"], s["von"], s["bis"], s.get("effekt"), s.get("filter")) for s in plan["plaetze"]],
+        [plan["auftrag"].get(k) for k in ("titel", "abspann", "filter", "stil", "balken")],
+        plan["musik"].get("datei"),
+        plan["format"],
+    )
 
 
 def projekt_stand(name, p):
@@ -75,11 +101,28 @@ def projekt_stand(name, p):
             if not vor:         # volle Größe bekommt eine neue Nummer, zeigt aber dasselbe wie die Vorschau davor
                 von, vor = next(((n, v) for n, g, v in reversed(wie) if g == gleich and v), (None, []))
             wie.append((plan["version"], gleich, vor))
-            fassungen.append({"von": von, "nr": plan["version"], "dauer": round(plan["bilder"] / plan["fps"], 2), "szenen": len(plan["plaetze"]), "groesse": plan.get("groesse"), "format": plan["format"],
-                              "vorschau": medien_url(name, p.rel(vor[-1]), vor[-1]) if vor else None, "fertig": [_fertiges(name, p, f) for f in alle if "_vorschau" not in f.name][::-1]})
+            fassungen.append(
+                {
+                    "von": von,
+                    "nr": plan["version"],
+                    "dauer": round(plan["bilder"] / plan["fps"], 2),
+                    "szenen": len(plan["plaetze"]),
+                    "groesse": plan.get("groesse"),
+                    "format": plan["format"],
+                    "vorschau": medien_url(name, p.rel(vor[-1]), vor[-1]) if vor else None,
+                    "fertig": [_fertiges(name, p, f) for f in alle if "_vorschau" not in f.name][::-1],
+                }
+            )
         except (MonkFehler, KeyError, TypeError, ZeroDivisionError, OSError):
             continue
-    return {"name": name, "videos": [datei(f) for f in p.videos()], "musik": [datei(f) for f in p.musik()], "fotos": [datei(f) for f in p.bilder()], "fassungen": fassungen, "frei_gb": round(shutil.disk_usage(p.wurzel).free / 1e9)}
+    return {
+        "name": name,
+        "videos": [datei(f) for f in p.videos()],
+        "musik": [datei(f) for f in p.musik()],
+        "fotos": [datei(f) for f in p.bilder()],
+        "fassungen": fassungen,
+        "frei_gb": round(shutil.disk_usage(p.wurzel).free / 1e9),
+    }
 
 
 def fassung_stand(name, p, nr):
@@ -157,7 +200,30 @@ class Rechner:
             b, h = i["breite"], i["hoehe"]
             k = min(1, 720 / max(1, min(b, h)), 1920 / max(1, b, h))
             f += [f"scale={max(2, round(b * k / 2) * 2)}:{max(2, round(h * k / 2) * 2)}", "setsar=1", f"fps={min(30, i['fps'] or 30):.5g}", "format=yuv420p"]
-            v = ["-map", "0:v:0", "-vf", ",".join(f), "-c:v", "libx264", "-preset", "veryfast", "-crf", 23, "-maxrate", "5M", "-bufsize", "10M", "-g", 60, "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
+            v = [
+                "-map",
+                "0:v:0",
+                "-vf",
+                ",".join(f),
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-crf",
+                23,
+                "-maxrate",
+                "5M",
+                "-bufsize",
+                "10M",
+                "-g",
+                60,
+                "-colorspace",
+                "bt709",
+                "-color_primaries",
+                "bt709",
+                "-color_trc",
+                "bt709",
+            ]
         bilder = max(1, i["dauer"] * min(30, i.get("fps") or 30))
 
         def melde(n):
@@ -181,7 +247,21 @@ class Rechner:
                 z.parent.mkdir(parents=True, exist_ok=True)
                 tmp = z.with_name(f"tmp_{secrets.token_hex(4)}.jpg")
                 try:
-                    ffmpeg("-v", "error", "-ss", i["dauer"] * .3 if t is None else min(t, max(0, i["dauer"] - .2)), "-i", d, "-map", "0:v:0", "-frames:v", 1, "-vf", "scale=320:320:force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuvj420p", tmp)
+                    ffmpeg(
+                        "-v",
+                        "error",
+                        "-ss",
+                        i["dauer"] * 0.3 if t is None else min(t, max(0, i["dauer"] - 0.2)),
+                        "-i",
+                        d,
+                        "-map",
+                        "0:v:0",
+                        "-frames:v",
+                        1,
+                        "-vf",
+                        "scale=320:320:force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuvj420p",
+                        tmp,
+                    )
                     if tmp.is_file():
                         tmp.replace(z)
                 finally:
@@ -905,9 +985,30 @@ class Bedienung(BaseHTTPRequestHandler):
         except (OSError, ValueError):
             self.close_connection = True
 
-    WEGE = {"/api/projekte": "g_projekte", "/api/projekt": "g_projekt", "/api/fassung": "g_fassung", "/api/spiel": "g_spiel", "/api/strom": "g_strom", "/medien": "g_medien", "/spiel": "g_spieldatei", "/bild": "g_bild"}
-    TATEN = {"/api/anmelden": "p_anmelden", "/api/abmelden": "p_abmelden", "/api/projekte": "p_projekt", "/api/hoch": "p_hoch_beginn", "/api/start": "p_start", "/api/sag": "p_sag", "/api/tu": "p_tu", "/api/suche": "p_suche", "/api/abbrechen": "p_abbrechen",
-             "/api/hochweg": "p_hochweg", "/api/umbenennen": "p_umbenennen", "/api/loeschen": "p_loeschen"}
+    WEGE = {
+        "/api/projekte": "g_projekte",
+        "/api/projekt": "g_projekt",
+        "/api/fassung": "g_fassung",
+        "/api/spiel": "g_spiel",
+        "/api/strom": "g_strom",
+        "/medien": "g_medien",
+        "/spiel": "g_spieldatei",
+        "/bild": "g_bild",
+    }
+    TATEN = {
+        "/api/anmelden": "p_anmelden",
+        "/api/abmelden": "p_abmelden",
+        "/api/projekte": "p_projekt",
+        "/api/hoch": "p_hoch_beginn",
+        "/api/start": "p_start",
+        "/api/sag": "p_sag",
+        "/api/tu": "p_tu",
+        "/api/suche": "p_suche",
+        "/api/abbrechen": "p_abbrechen",
+        "/api/hochweg": "p_hochweg",
+        "/api/umbenennen": "p_umbenennen",
+        "/api/loeschen": "p_loeschen",
+    }
 
     def _projekt(self, name=None):
         return self.app.ablage.projekt(self.q.get("p") if name is None else name)
@@ -974,7 +1075,11 @@ class Bedienung(BaseHTTPRequestHandler):
             if "v" not in self.q and Path(self.q.get("d") or "").suffix.lower() in BILD:
                 d = self.app.ablage.datei(p, self.q["d"], BILD)
                 return self._datei(self.app.rechner.foto(p, d, self.q.get("gross") == "1"), typ="image/jpeg")
-            z = self.app.rechner.szene(p, _nr(self.q["v"]), _nr(self.q.get("nr"))) if "v" in self.q else self.app.rechner.bild(p, self.app.ablage.datei(p, self.q.get("d")), None if t is None else float(t))
+            z = (
+                self.app.rechner.szene(p, _nr(self.q["v"]), _nr(self.q.get("nr")))
+                if "v" in self.q
+                else self.app.rechner.bild(p, self.app.ablage.datei(p, self.q.get("d")), None if t is None else float(t))
+            )
         except MonkFehler:
             raise Nein(404, "Kein Bild.")
         self._datei(z, typ="image/jpeg")

@@ -62,7 +62,10 @@ def ordnungspunkte(t):
     """Der Punkt in "Omas 80. Geburtstag" beendet keinen Satz. Er wird ersetzt und nach dem Zerlegen zurückgetauscht."""
     if not re.search(r"\b(?:titel|abspann|überschrift|schriftzug|schreib\w*|heißen|nenn\w*|stehen)\b", t, re.I):
         return t
-    neu = r"am|im|in|zum|zu|dann|danach|und|bitte|die|der|das|den|mit|ohne|nur|musik|szene|titel|abspann|hochkant|quer\w*|mach\w*|nimm|kein\w*|auch|alles|wir|ich|es|schnell\w*|ruhig\w*|kürzer|länger|als|erst|zuerst"
+    neu = (
+        r"am|im|in|zum|zu|dann|danach|und|bitte|die|der|das|den|mit|ohne|nur|musik|szene|titel|abspann|hochkant|quer\w*|mach\w*|nimm|kein\w*|auch|alles|wir|ich"
+        r"|es|schnell\w*|ruhig\w*|kürzer|länger|als|erst|zuerst"
+    )
     return re.sub(rf"\b(\d{{1,3}})\.(?=\s+(?!(?:{neu})\b)[^\W\d_])", "\\1\u2024", t, flags=re.I)
 
 
@@ -115,32 +118,50 @@ def glatt(text):
 # --- Zustimmen, ablehnen, egal --------------------------------------------------
 SATZ = {
     "ja": "j ja jo jup jep joa jawohl jau jaa jap yo klar|na klar|passt|passt so|ok|okay|okey|oke|gern|gerne|genau|yes|y|sicher|gut|sehr gut|perfekt|stimmt|stimmt so|mhm|machen wir|"
-          "mach das|mach es|mach|mach so|so machen wir es|so machen wirs|richtig|alles klar|in ordnung|super|einverstanden|auf jeden fall|logo|von mir aus|freilich|natürlich|prima|top|los|"
-          "alles richtig|alles gut|so ist es|haut hin|bau|bau es|baus|will ich|find ich gut|finde ich gut|das passt|ist gut|gut so",
+    "mach das|mach es|mach|mach so|so machen wir es|so machen wirs|richtig|alles klar|in ordnung|super|einverstanden|auf jeden fall|logo|von mir aus|freilich|natürlich|prima|top|los|"
+    "alles richtig|alles gut|so ist es|haut hin|bau|bau es|baus|will ich|find ich gut|finde ich gut|das passt|ist gut|gut so",
     "nein": "n nein nö ne nee nope no nicht nichts ohne keine keinen keiner kein keins|gar nicht|gar nichts|gar keine|gar keinen|lieber nicht|lieber keinen|lieber keine|nein danke|"
-            "brauch ich nicht|brauche ich nicht|brauch nicht|brauche nicht|brauchen wir nicht|braucht es nicht|brauchts nicht|brauch ma nicht|brauch keinen|brauch keine|brauch ich keinen|brauch ich keine|"
-            "brauche keinen|brauche keine|brauche ich keinen|brauch nichts|brauch ich nichts|brauchen wir keinen|brauchen wir keine|muss nicht|muss nicht sein|will ich nicht|will keinen|will keine|ich will keinen|"
-            "ich will keine|ich brauch keinen|ich brauch keine|ich brauche keinen|ich brauche keine|möchte ich nicht|auf keinen fall|kein bedarf|keinen titel|kein titel|ohne titel|titel brauch ich nicht|"
-            "ich brauch keinen titel|ich brauche keinen titel|brauch keinen titel|weglassen|lass weg|lass es weg|lass weg das|nicht nötig|unnötig|eher nicht|weg damit",
-    "egal": "egal|ist mir egal|ist egal|mir egal|mir ist egal|mir ist es egal|ist mir wurscht|mir wurscht|wurscht|wurst|weiß nicht|weiss nicht|weiß ich nicht|weiss ich nicht|weiß ich noch nicht|weiß noch nicht|"
-            "ich weiß nicht|ich weiß es nicht|keine ahnung|kein plan|ka|k a|du entscheidest|entscheide du|entscheid du|du darfst entscheiden|kannst du entscheiden|such du aus|such dir was aus|such was aus|such du was aus|"
-            "mach du|mach du was|mach wie du meinst|mach wie du willst|wie du meinst|wie du willst|was du willst|irgendwas|irgendetwas|irgendwie|irgendeins|irgendeinen|irgendeiner|irgendeine|"
-            "überrasch mich|weiter|skip|überspringen|überspring|also pass|pass|ich passe|passe|dir überlassen|überlass ich dir|das überlass ich dir|nimm was passt|was passt|was gut ist|"
-            "nichts bestimmtes|nichts besonderes|noch nicht|überleg ich mir noch|später|schnuppe|beliebig|-",
-    "los": "los|los gehts|los geht es|mach einfach|mach mal|mach schon|mach los|leg los|leg einfach los|fang an|fang einfach an|start|starte|vorschau|bau die vorschau|bau eine vorschau|mach die vorschau|mach eine vorschau|"
-           "zeig die vorschau|genug gefragt|genug fragen|genug|keine fragen mehr|bau los|bau|ab gehts|ab geht es|fertig|mach fertig|zeig mal|passt schon mach|hau rein",
-    "fertig": "fertig|ja|jo|passt|passt so|passt alles|das passt|so lassen|lass so|lass es so|lass das so|so lassen wir es|kann so bleiben|bleibt so|das ist gut|ist gut|gut so|gefällt mir|gefällt mir so|gefällt mir gut|gefällt mir sehr|"
-              "perfekt|super|nichts mehr|nichts|genau so|genau|final|nehmen wir|den nehmen wir|das nehmen wir|die nehmen wir|nehm ich|nehme ich|ok|okay|gut|sehr gut|top|geil|mega|klasse|toll|prima|schön|sehr schön|alles gut|alles super|sieht gut aus|"
-              "sieht super aus|gut gemacht|super gemacht|mach fertig|mach es fertig|fertig machen|kannst fertig machen|kannst du fertig machen|in voller größe|volle größe|rechne es in voller größe|rechne in voller größe|"
-              "nichts ändern|nichts zu ändern|ich bin zufrieden|zufrieden|bin zufrieden|so ist es gut|so ist gut|wunderbar|einwandfrei|sauber",
-    "zurück": "zurück|geh zurück|einen schritt zurück|einmal zurück|eins zurück|noch mal zurück|nochmal zurück|vorige frage|zurück zur vorigen frage|zurück zur vorigen fassung|zurück zur letzten fassung|vorige fassung|letzte fassung|"
-              "rückgängig|mach das rückgängig|mach rückgängig|mach es rückgängig|rückgängig machen|undo|die vorige war besser|vorher war besser|vorher war es besser|davor war besser|die davor war besser",
+    "brauch ich nicht|brauche ich nicht|brauch nicht|brauche nicht|brauchen wir nicht|braucht es nicht|brauchts nicht|brauch ma nicht|brauch keinen|brauch keine|brauch ich keinen|brauch ich keine|"
+    "brauche keinen|brauche keine|brauche ich keinen|brauch nichts|brauch ich nichts|brauchen wir keinen|brauchen wir keine|muss nicht|muss nicht sein|will "
+    "ich nicht|will keinen|will keine|ich will keinen|"
+    "ich will keine|ich brauch keinen|ich brauch keine|ich brauche keinen|ich brauche keine|möchte ich nicht|auf keinen fall|kein bedarf|keinen titel|kein titel|ohne titel|titel brauch ich nicht|"
+    "ich brauch keinen titel|ich brauche keinen titel|brauch keinen titel|weglassen|lass weg|lass es weg|lass weg das|nicht nötig|unnötig|eher nicht|weg damit",
+    "egal": "egal|ist mir egal|ist egal|mir egal|mir ist egal|mir ist es egal|ist mir wurscht|mir wurscht|wurscht|wurst|weiß nicht|weiss nicht|weiß ich nicht|weiss "
+            "ich nicht|weiß ich noch nicht|weiß noch nicht|"
+    "ich weiß nicht|ich weiß es nicht|keine ahnung|kein plan|ka|k a|du entscheidest|entscheide du|entscheid du|du darfst entscheiden|kannst du entscheiden"
+    "|such du aus|such dir was aus|such was aus|such du was aus|"
+    "mach du|mach du was|mach wie du meinst|mach wie du willst|wie du meinst|wie du willst|was du willst|irgendwas|irgendetwas|irgendwie|irgendeins|irgendeinen|irgendeiner|irgendeine|"
+    "überrasch mich|weiter|skip|überspringen|überspring|also pass|pass|ich passe|passe|dir überlassen|überlass ich dir|das überlass ich dir|nimm was passt|was passt|was gut ist|"
+    "nichts bestimmtes|nichts besonderes|noch nicht|überleg ich mir noch|später|schnuppe|beliebig|-",
+    "los": "los|los gehts|los geht es|mach einfach|mach mal|mach schon|mach los|leg los|leg einfach los|fang an|fang einfach an|start|starte|vorschau|bau die "
+           "vorschau|bau eine vorschau|mach die vorschau|mach eine vorschau|"
+    "zeig die vorschau|genug gefragt|genug fragen|genug|keine fragen mehr|bau los|bau|ab gehts|ab geht es|fertig|mach fertig|zeig mal|passt schon mach|hau rein",
+    "fertig": "fertig|ja|jo|passt|passt so|passt alles|das passt|so lassen|lass so|lass es so|lass das so|so lassen wir es|kann so bleiben|bleibt so|das ist gut|ist "
+              "gut|gut so|gefällt mir|gefällt mir so|gefällt mir gut|gefällt mir sehr|"
+    "perfekt|super|nichts mehr|nichts|genau so|genau|final|nehmen wir|den nehmen wir|das nehmen wir|die nehmen wir|nehm ich|nehme ich|ok|okay|gut|sehr gut"
+    "|top|geil|mega|klasse|toll|prima|schön|sehr schön|alles gut|alles super|sieht gut aus|"
+    "sieht super aus|gut gemacht|super gemacht|mach fertig|mach es fertig|fertig machen|kannst fertig machen|kannst du fertig machen|in voller größe|volle "
+    "größe|rechne es in voller größe|rechne in voller größe|"
+    "nichts ändern|nichts zu ändern|ich bin zufrieden|zufrieden|bin zufrieden|so ist es gut|so ist gut|wunderbar|einwandfrei|sauber",
+    "zurück": "zurück|geh zurück|einen schritt zurück|einmal zurück|eins zurück|noch mal zurück|nochmal zurück|vorige frage|zurück zur vorigen frage|zurück zur "
+              "vorigen fassung|zurück zur letzten fassung|vorige fassung|letzte fassung|"
+    "rückgängig|mach das rückgängig|mach rückgängig|mach es rückgängig|rückgängig machen|undo|die vorige war besser|vorher war besser|"
+    "vorher war es besser|davor war besser|die davor war besser",
     "hilfe": "hilfe|help|hilf mir|hilf|was kann ich sagen|was kann ich machen|was geht alles|was kannst du",
     "stand": "stand|zeig den stand|zeig stand|was haben wir|was haben wir bisher|wie ist der stand|was steht bisher fest",
     "schluss": "ende|exit|quit|tschüss|tschüs|ciao|aufhören|beenden|abbrechen|stop|stopp|feierabend|ich hör auf|ich höre auf|hör auf|bis später|bis morgen|schluss für heute|programm beenden",
 }
-SATZ = {k: {tuple(p.split()) for p in (v.split("|") if k in ("egal", "los", "fertig", "zurück", "hilfe", "stand", "schluss") else [x for i, t in enumerate(v.split("|")) for x in (t.split() if i == 0 else [t])])}
-        for k, v in SATZ.items()}
+SATZ = {
+    k: {
+        tuple(p.split())
+        for p in (
+            v.split("|")
+            if k in ("egal", "los", "fertig", "zurück", "hilfe", "stand", "schluss")
+            else [x for i, t in enumerate(v.split("|")) for x in (t.split() if i == 0 else [t])]
+        )
+    }
+    for k, v in SATZ.items()
+}
 FLOSKEL = set("bitte danke mal halt so also jetzt doch dann erst schon na ach äh ähm hm naja du ey aber wirklich ganz monk einfach das es eigentlich gerade erstmal nur eben".split())
 
 
@@ -180,7 +201,12 @@ def einleitung(text):
     """'super, aber Szene 2 raus' -> ('ja', 'Szene 2 raus'). Ohne Einleitung (None, text)."""
     t, art = glatt(text).strip(), None
     while True:
-        m = re.match(rf"(?:(?:{_STARK})\b(?:[\s,.!;:–-]+(?:aber|nur|bloß|allerdings|jedoch)\b)?|(?:{_LOB})(?:\s*[,.!;:–]|\s+(?=(?:aber|nur|bloß|allerdings|jedoch|außer)\b))(?:\s*(?:aber|nur|bloß|allerdings|jedoch)\b)?)[\s,.!;:–-]*(?=\S)", t, re.I)
+        m = re.match(
+            rf"(?:(?:{_STARK})\b(?:[\s,.!;:–-]+(?:aber|nur|bloß|allerdings|jedoch)\b)?|(?:{_LOB})(?:\s*[,.!;:–]|\s+(?=(?:aber|nur|bloß|allerdings|jedoch"
+            rf"|außer)\b))(?:\s*(?:aber|nur|bloß|allerdings|jedoch)\b)?)[\s,.!;:–-]*(?=\S)",
+            t,
+            re.I,
+        )
         if not m:
             return art, t
         art = art or ("nein" if re.match(r"nein|nee|nö|ne\b", m[0], re.I) else "ja")
@@ -189,7 +215,12 @@ def einleitung(text):
 
 def note(text):
     """(1 bis 5 oder None, Begründung). Eine Zahl mitten im Satz ist keine Note."""
-    m = re.match(r"\s*(?:(?:ich gebe?|ich würde|das ist|gebe?|eine?|ne|von mir|na|so|also|ja|klare?|gute|glatte|die)\s+)*(?:note\s*:?\s*)?(?:eine?\s+)?(\d+|[a-zäöü]+)\b(?:\s*(?:/|von)\s*(?:5|fünf))?[\s,.:;!-]*(.*)", glatt(text), re.I | re.S)
+    m = re.match(
+        r"\s*(?:(?:ich gebe?|ich würde|das ist|gebe?|eine?|ne|von mir|na|so|also|ja|klare?|gute|glatte|die)\s+)*(?:note\s*:?\s*)?(?:eine?\s+)?(\d+"
+        r"|[a-zäöü]+)\b(?:\s*(?:/|von)\s*(?:5|fünf))?[\s,.:;!-]*(.*)",
+        glatt(text),
+        re.I | re.S,
+    )
     if m:
         n = zahl(m[1], True) if m[1].lower() not in _EIN else None
         if n in (1, 2, 3, 4, 5) and not re.match(r"(?:szenen?|sekunden?|minuten?|mal|videos?|bilder|stellen)\b", m[2], re.I):
@@ -198,7 +229,10 @@ def note(text):
 
 
 # --- Auswahl aus einer Liste -------------------------------------------------------
-_WAHL_FUELL = set("nummer nr die der das den dem bitte nehm nehme ich nimm würde option variante vorschlag punkt möglichkeit lieber wohl mal also ja gern gerne dann so am besten vielleicht eher bild song lied".split())
+_WAHL_FUELL = set(
+    "nummer nr die der das den dem bitte nehm nehme ich nimm würde option variante vorschlag punkt möglichkeit lieber wohl mal also ja gern gerne dann so "
+    "am besten vielleicht eher bild song lied".split()
+)
 
 
 def _norm(s):
@@ -346,13 +380,21 @@ def dauer(text):
         elif m := re.search(r"\b(?:in\s+)?(?:die|den)\s+(erst|letzt)en\s+$", satz_v, re.I):
             stelle = m[0].strip() + " " + t[a:b].strip()
             weg.append((len(vor) - len(satz_v) + m.start(), b, " am Anfang " if m[1].lower() == "erst" else " am Ende "))
-        elif m := re.match(r"\s*(?:zu\s+)?(kürzer|weniger|kürzen|länger|mehr|dazu|dran|lang|kurz)\b", satz_n, re.I) if not re.match(r"\s*lang\b", satz_n, re.I) and not re.search(r"\bauf\s+(?:\w+\s+)?$", satz_v, re.I) else None:
+        elif (
+            m := re.match(r"\s*(?:zu\s+)?(kürzer|weniger|kürzen|länger|mehr|dazu|dran|lang|kurz)\b", satz_n, re.I)
+            if not re.match(r"\s*lang\b", satz_n, re.I) and not re.search(r"\bauf\s+(?:\w+\s+)?$", satz_v, re.I)
+            else None
+        ):
             rel = s * (-1 if m[1].lower() in ("kürzer", "weniger", "kürzen", "lang") else 1)
             weg.append((a, b + m.end(), " "))
         elif re.search(r"\bum\s+(?:\w+\s+)?$", satz_v, re.I) and (m := re.search(r"\b(kürz\w*|verkürz\w*|läng\w*|verläng\w*)\b", satz_n + " " + satz_v, re.I)):
             rel = s * (-1 if "kürz" in m[1].lower() else 1)
             weg.append((a, b, " "))
-        elif re.search(r"\b(?:nach|ab|bei|vor|erst)\s+(?:\w+\s+)?$", satz_v, re.I) or re.search(r"\b(?:am|zum|zu)\s+(?:anfang|ende|schluss|beginn)\s+(?:(?:lieber|noch|so|etwa|ca|circa|für)\s+)*$", satz_v, re.I) and re.search(r"\w", re.sub(r"\b(?:lang|bitte|insgesamt)\b", "", satz_n)):
+        elif (
+            re.search(r"\b(?:nach|ab|bei|vor|erst)\s+(?:\w+\s+)?$", satz_v, re.I)
+            or re.search(r"\b(?:am|zum|zu)\s+(?:anfang|ende|schluss|beginn)\s+(?:(?:lieber|noch|so|etwa|ca|circa|für)\s+)*$", satz_v, re.I)
+            and re.search(r"\w", re.sub(r"\b(?:lang|bitte|insgesamt)\b", "", satz_n))
+        ):
             stelle = (satz_v.strip() + " " + t[a:b]).strip()
             weg.append((a, b, " "))
         else:
@@ -394,12 +436,22 @@ _NEG = r"(?:nicht|kein(?:e[nrsm]?)?|ohne|statt|anstatt|weder|nie)"
 
 def verneint(text, stelle):
     """Steht direkt vor dieser Stelle eine Verneinung, höchstens durch kleine Wörter getrennt?"""
-    return bool(re.search(rf"\b{_NEG}(?:\s+(?:mehr|so|zu|unbedingt|immer|in|im|als|mit|die|der|das|den|dem|diese[nrs]?|solche[nr]?|irgendwelche|ein(?:e[nmr]?)?|weiche[nr]?|harte[nr]?|sanfte[nr]?|bitte|für|auf|noch|alles|wieder))*\s*$", text[:stelle], re.I))
+    return bool(
+        re.search(
+            rf"\b{_NEG}(?:\s+(?:mehr|so|zu|unbedingt|immer|in|im|als|mit|die|der|das|den|dem|diese[nrs]?|solche[nr]?|irgendwelche|ein(?:e[nmr]?)?|weiche[nr]?"
+            rf"|harte[nr]?|sanfte[nr]?|bitte|für|auf|noch|alles|wieder))*\s*$",
+            text[:stelle],
+            re.I,
+        )
+    )
 
 
 # --- Musik ----------------------------------------------------------------------------
 _LIED = r"(?:songs?|lied(?:er)?|tracks?|musikstücke?|musik)"
-_SCHNITT = r"(?=\s+(?:am\s+(?:anfang|ende|schluss|beginn)|zu\s+beginn|zum\s+schluss|dann|danach|abspann|titel|und\s+(?:am|dann|zum|im|mit|abspann|titel|der|die|das|ohne)|hochkant|querformat|quadratisch|ohne|in\s+4k|\d+\s?(?:sek|min))\b|\s*[,;.!?\n]|\s*$)"
+_SCHNITT = (
+    r"(?=\s+(?:am\s+(?:anfang|ende|schluss|beginn)|zu\s+beginn|zum\s+schluss|dann|danach|abspann|titel|und\s+(?:am|dann|zum|im|mit|abspann|titel|der|die|das"
+    r"|ohne)|hochkant|querformat|quadratisch|ohne|in\s+4k|\d+\s?(?:sek|min))\b|\s*[,;.!?\n]|\s*$)"
+)
 
 
 def _liedname(s):
@@ -426,12 +478,16 @@ _PEGEL = re.compile(r"(?:\b(?:die|den|das|der|mit|und|aber|mach\w*|kann|kannst|k
                     r"|\b(?P<adj>keine?\s+(?:so\s+|zu\s+)?laute|(?:etwas\s+|ganz\s+|viel\s+|deutlich\s+|eher\s+)?(?:leise[rnm]?|leisere[rnm]?|lautere[rnm]?))\s+(?:hintergrund)?musik\b)", re.I)
 
 
-TEILPEGEL = (r"\b(?:die\s+)?(?:musik|der\s+song|das\s+lied|originalton)\s+(?:(?:soll\w*|bitte|ist|kann|muss|wird)\s+)*(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\b[^,.;!?\n]*?\b(?:leiser|lauter|leise|laut)\b"
-             r"(?:\s+werden)?(?:\s+und\s+(?:dann|danach|später)\s+(?:wieder\s+)?(?:leiser|lauter|leise|laut)\b)?"
-             r"|\b(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\s+(?:(?:bitte|die|der|das|den|soll|etwas|bisschen|viel)\s+)*(?:musik|song|lied|originalton|ton)\s+(?:(?:soll|bitte|etwas|ein|bisschen|viel|deutlich)\s+)*(?:leiser|lauter|leise|laut|aus|weg|raus|stopp)\b(?:\s+(?:werden|sein|machen))?"
-             r"|\b(?:musik|song|lied|originalton|ton)\s+(?:bitte\s+|soll\s+)?(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\s+(?:bitte\s+)?(?:aus|weg|raus|stopp)\b"
-             r"|\b(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\s+(?:bitte\s+)?(?:ohne|keine?n?)\s+(?:musik|ton|originalton)\b"
-             r"|\b(?:ohne|keine?n?)\s+(?:musik|ton|originalton)\s+(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)(?=\s*(?:$|[,.;!?\n]))")
+TEILPEGEL = (
+    r"\b(?:die\s+)?(?:musik|der\s+song|das\s+lied|originalton)\s+(?:(?:soll\w*|bitte|ist|kann|muss|wird)\s+)*(?:am|zum|zu)\s+(?:anfang|beginn|ende"
+    r"|schluss)\b[^,.;!?\n]*?\b(?:leiser|lauter|leise|laut)\b"
+    r"(?:\s+werden)?(?:\s+und\s+(?:dann|danach|später)\s+(?:wieder\s+)?(?:leiser|lauter|leise|laut)\b)?"
+    r"|\b(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\s+(?:(?:bitte|die|der|das|den|soll|etwas|bisschen|viel)\s+)*(?:musik|song|lied|originalton"
+    r"|ton)\s+(?:(?:soll|bitte|etwas|ein|bisschen|viel|deutlich)\s+)*(?:leiser|lauter|leise|laut|aus|weg|raus|stopp)\b(?:\s+(?:werden|sein|machen))?"
+    r"|\b(?:musik|song|lied|originalton|ton)\s+(?:bitte\s+|soll\s+)?(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\s+(?:bitte\s+)?(?:aus|weg|raus|stopp)\b"
+    r"|\b(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)\s+(?:bitte\s+)?(?:ohne|keine?n?)\s+(?:musik|ton|originalton)\b"
+    r"|\b(?:ohne|keine?n?)\s+(?:musik|ton|originalton)\s+(?:am|zum|zu)\s+(?:anfang|beginn|ende|schluss)(?=\s*(?:$|[,.;!?\n]))"
+)
 
 
 STUMM = -60
@@ -473,16 +529,34 @@ def pegel(text):
 def musik(text, lieder=()):
     """(Musikwunsch, ohne Musik True/False/None, Text ohne diese Worte). Musikwunsch: Name, 'A + B', 'alle' oder '?andere'."""
     t = text
-    m = re.search(rf"\b(?:ohne|keine?n?)\s+(?:(?:jegliche|irgendeine|irgendwelche|eine)\s+)?(?:hintergrund)?{_LIED}\b|\b(?:die\s+)?musik\s+(?:bitte\s+|ganz\s+|soll\s+|kann\s+|muss\s+)?(?:weg|raus|aus)\b(?!\s+dem)|\bmusik\s+brauch\w*(?:\s+\w+)?\s+nicht|\bnur\s+(?:mit\s+)?(?:(?:den|dem)\s+)?(?:originalton|o-ton)\b", t, re.I)
+    m = re.search(
+        rf"\b(?:ohne|keine?n?)\s+(?:(?:jegliche|irgendeine|irgendwelche|eine)\s+)?(?:hintergrund)?{_LIED}\b|\b(?:die\s+)?musik\s+(?:bitte\s+|ganz\s+|soll\s+"
+        rf"|kann\s+|muss\s+)?(?:weg|raus|aus)\b(?!\s+dem)|\bmusik\s+brauch\w*(?:\s+\w+)?\s+nicht|\bnur\s+(?:mit\s+)?(?:(?:den|dem)\s+)?(?:originalton|o-ton)\b",
+        t,
+        re.I,
+    )
     if m:
         return None, True, t[:m.start()] + (" originalton " if re.search(r"o-ton|originalton", m[0], re.I) else " , ") + t[m.end():]
-    m = re.search(r"\b(?:mit\s+)?alle[nr]?\s+(?:(?:meine[nr]?|die|den|der)\s+)?(?:songs?|lieder[n]?|musikstücke[n]?|tracks?|musikdateien)\b(?:\s+(?:hintereinander|nacheinander|der reihe nach))?|\b(?:die\s+)?ganze\s+musik\b", t, re.I)
+    m = re.search(
+        r"\b(?:mit\s+)?alle[nr]?\s+(?:(?:meine[nr]?|die|den|der)\s+)?(?:songs?|lieder[n]?|musikstücke[n]?|tracks?|musikdateien)\b(?:\s+(?:hintereinander"
+        r"|nacheinander|der reihe nach))?|\b(?:die\s+)?ganze\s+musik\b",
+        t,
+        re.I,
+    )
     if m and not verneint(t, m.start()):
         return "alle", False, t[:m.start()] + " , " + t[m.end():]
-    m = re.search(rf"\bandere[nrs]?\s+{_LIED}\b|\b(?:nächste[nrs]?|neue[nrs]?)\s+(?:song|lied|musik)\b|\b{_LIED}\s+(?:wechseln|austauschen|tauschen|ändern|gefällt\s+mir\s+nicht|passt\s+nicht)\b", t, re.I)
+    m = re.search(
+        rf"\bandere[nrs]?\s+{_LIED}\b|\b(?:nächste[nrs]?|neue[nrs]?)\s+(?:song|lied|musik)\b|\b{_LIED}\s+(?:wechseln|austauschen|tauschen|ändern|gefällt\s+mir\s+nicht|passt\s+nicht)\b",
+        t,
+        re.I,
+    )
     if m:
         return "?andere", False, t[:m.start()] + " , " + t[m.end():]
-    folge = re.search(rf"\b(?:erst|zuerst)\s+(?:mit\s+)?(?:(?:den|das|der|dem)\s+)?({_LIED}\s+[^,;.\n]+?)((?:\s*,?\s*(?:und\s+)?(?:dann|danach)\s+(?:(?:den|das|der|dem)\s+)?{_LIED}\s+[^,;.\n]+?)+){_SCHNITT}", t, re.I)
+    folge = re.search(
+        rf"\b(?:erst|zuerst)\s+(?:mit\s+)?(?:(?:den|das|der|dem)\s+)?({_LIED}\s+[^,;.\n]+?)((?:\s*,?\s*(?:und\s+)?(?:dann|danach)\s+(?:(?:den|das|der|dem)\s+)?{_LIED}\s+[^,;.\n]+?)+){_SCHNITT}",
+        t,
+        re.I,
+    )
     if folge:
         teile = [folge[1]] + [x for x in re.split(r"\s*,?\s*(?:\bund\s+)?\b(?:dann|danach)\s+", folge[2], flags=re.I) if x.strip()]
         return " + ".join(_liedname(x) for x in teile), False, t[:folge.start()] + " , " + t[folge.end():]
@@ -515,9 +589,13 @@ _BLENDET = r"\b(?:aus|ab)(?:zu)?(?:blend|fad)\w*|\b(?:aus|ab)ge(?:blend|fad)et\w
 _SCHWARZ = r"\b(?:ins?|im|zu|zum|nach|auf|über)\s+schwarze?[nms]?\b|\bschwarze[rnsm]?\s+(?:bild\w*|ende|schluss|abschluss)\b|\bschwarz\b|\bschwarzblenden?\b|\bdunkel\s+werden\b"
 _HART = r"\babrupt\w*|\bhart\w*|\bplötzlich\w*|\bschlagartig\w*"
 _AUF = r"\b(?:ein|auf)(?:zu)?(?:blend|fad)\w*|\b(?:ein|auf)ge(?:blend|fad)et\w*|\bfade[ -]?in\w*"
-_DABEI = set("es das die der den dem des ein eine einen einer eines soll sollen sollte wird werden würde lassen lass lasst mach mache machen alles ganz ganze ganzes ganzen bild bilder bildschirm video videos film films ton musik lied song originalton und mit dann "
-             "so schön ruhig sanft weich leise leiser leicht noch auch mal bitte einfach doch lieber man kann könnte könntest kannst du ich wir will möchte hätte gern gerne wäre gut ist sein komplett ins in im zu zum nach auf über am an gehen geht enden endet kommt kommen "
-             "schnitt schluss ende abschluss finale outro anfang beginn start aus vom von wieder erst bis hin langsam langsamer länger kürzer schneller lang schnell nicht kein keine keinen ohne".split())
+_DABEI = set(
+    "es das die der den dem des ein eine einen einer eines soll sollen sollte wird werden würde lassen lass lasst mach mache machen alles ganz ganze ganzes "
+    "ganzen bild bilder bildschirm video videos film films ton musik lied song originalton und mit dann "
+    "so schön ruhig sanft weich leise leiser leicht noch auch mal bitte einfach doch lieber man kann könnte könntest kannst du ich wir will möchte hätte "
+    "gern gerne wäre gut ist sein komplett ins in im zu zum nach auf über am an gehen geht enden endet kommt kommen "
+    "schnitt schluss ende abschluss finale outro anfang beginn start aus vom von wieder erst bis hin langsam langsamer länger kürzer schneller lang schnell nicht kein keine keinen ohne".split()
+)
 
 
 def bild_und_ton(t):
@@ -526,7 +604,8 @@ def bild_und_ton(t):
 
 
 def schlussblende(s):
-    """'am Ende ausblenden', 'am Ende abrupt', 'am Anfang einblenden': ein Satz, der das schon Eingebaute meint (Text), ein Wunsch, der nicht geht (Grund, A, B), sonst None. 'Am Ende schwarze Autos' ist ein Bild."""
+    """'am Ende ausblenden', 'am Ende abrupt', 'am Anfang einblenden': ein Satz, der das schon Eingebaute meint (Text),
+    ein Wunsch, der nicht geht (Grund, A, B), sonst None. 'Am Ende schwarze Autos' ist ein Bild."""
     k = re.sub(r"\b(?:szene ~1|(?:die|der|das)?\s*letzte[nsr]?\s+(?:szene|bild))\b", " am ende ", s.lower()) if re.search(_BLENDET, s, re.I) else s.lower()
     ende, anfang = re.search(_END, k), re.search(_ANF, k)
     if ende:
@@ -556,9 +635,16 @@ def schlussblende(s):
 _SCHRIFTORT = r"(?:am\s+(?:anfang|ende|schluss|beginn)|zu\s+beginn|zum\s+schluss)"
 _SCHRIFTDING = r"\b(?:untertiteln?|titels?|überschrift|schriftzug|abspanns?|schrift|text)\b"
 _FARBE = r"(?:hell|dunkel)?(?:weiß|schwarz|rot|gelb|blau|grün|orange|pink|rosa|lila|violett|grau|braun|golden|türkis)(?:e[nrsm]?)?"
-_GESTALT = (rf"(?:{_FARBE}|(?:andere[nrsm]?|neue[nrsm]?)\s+(?:farbe|größe|stelle|position|schrift\w*)|(?:zu\s+)?(?:klein|groß|gross)(?:e[nrsm]?)?|klein(?:er|ere[nrsm]?)|größ(?:er|ere[nrsm]?)|riesig\w*|winzig\w*|fett\w*|dick\w*|dünn\w*|kursiv\w*|bunt\w*|farbig\w*|"
-            r"(?:(?:nach|weiter|ganz|mehr)\s+)*(?:oben|unten|links|rechts|höher|tiefer)|(?:in\s+(?:der|die)\s+)?mitte|mittig|zentriert|lesbar\w*|leserlich\w*|länger|kürzer|zu\s+(?:lang|kurz)|später|früher)\b")
-_ZWISCHEN = rf"(?:{_SCHRIFTORT}|bitte|soll\w*|muss|müssen|kann|können|könnte\w*|sind|ist|wäre\w*|mir|noch|etwas|ein|bisschen|viel|deutlich|ganz|sehr|lieber|besser|weiter|nicht|so|in|nach|mach\w*|mal|doch|auch|du)"
+_GESTALT = (
+    rf"(?:{_FARBE}|(?:andere[nrsm]?|neue[nrsm]?)\s+(?:farbe|größe|stelle|position|schrift\w*)|(?:zu\s+)?(?:klein|groß|gross)(?:e[nrsm]?)?|klein(?:er"
+    rf"|ere[nrsm]?)|größ(?:er|ere[nrsm]?)|riesig\w*|winzig\w*|fett\w*|dick\w*|dünn\w*|kursiv\w*|bunt\w*|farbig\w*|"
+    r"(?:(?:nach|weiter|ganz|mehr)\s+)*(?:oben|unten|links|rechts|höher|tiefer)|(?:in\s+(?:der|die)\s+)?mitte|mittig|zentriert|"
+    r"lesbar\w*|leserlich\w*|länger|kürzer|zu\s+(?:lang|kurz)|später|früher)\b"
+)
+_ZWISCHEN = (
+    rf"(?:{_SCHRIFTORT}|bitte|soll\w*|muss|müssen|kann|können|könnte\w*|sind|ist|wäre\w*|mir|noch|etwas|ein|bisschen|viel|deutlich|ganz|sehr|lieber|besser"
+    rf"|weiter|nicht|so|in|nach|mach\w*|mal|doch|auch|du)"
+)
 _SCHLUSSWORT = r"(?:\s+(?:machen|sein|werden|haben|schreiben|setzen|zeigen|stehen|lassen|anzeigen|bitte|ändern|gemacht|geht))*"
 _SATZENDE = rf"(?=\s*(?:$|[,.;!?\n]|\d|(?:und|mit|ohne|hochkant|querformat|{_SCHRIFTORT})\b))"
 SCHRIFTWUNSCH = re.compile(rf"(?:\b(?:mit|die|den|der|das|dem|in|eine[rnm]?|mach\w*|etwas|ein|bisschen|viel|sehr|bitte)\s+)*(?:"
@@ -566,7 +652,11 @@ SCHRIFTWUNSCH = re.compile(rf"(?:\b(?:mit|die|den|der|das|dem|in|eine[rnm]?|mach
                            rf"|{_SCHRIFTDING}(?:\s+{_ZWISCHEN}){{0,7}}\s+{_GESTALT}(?:\s+und\s+{_GESTALT})?"
                            rf"|\b(?:andere\s+|neue\s+)?schrift(?:art|größe|grösse|farbe)\b(?:\s+[\w-]+){{0,3}}?"
                            rf"){_SCHLUSSWORT}{_SATZENDE}", re.I)
-_FREMDSPRACHE = re.compile(r"\b(?:mit\s+)?(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\w*\s+untertiteln?\b|\buntertiteln?\s+(?:bitte\s+)?(?:auf|in)\s+(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\b", re.I)
+_FREMDSPRACHE = re.compile(
+    r"\b(?:mit\s+)?(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\w*\s+untertiteln?\b"
+    r"|\buntertiteln?\s+(?:bitte\s+)?(?:auf|in)\s+(?:englisch|spanisch|französisch|italienisch|türkisch|russisch|polnisch|arabisch)\b",
+    re.I,
+)
 
 
 SCHRIFT_FEST = "Farbe und Dauer der Schrift kann ich nicht einstellen, das wähle ich passend zum Bild. Es gehen: Titel größer, Titel kleiner, Titel oben, Titel in die Mitte, Titel unten."
@@ -575,7 +665,10 @@ SCHRIFT_FEST = "Farbe und Dauer der Schrift kann ich nicht einstellen, das wähl
 def schild(s):
     """'Titel größer', 'Schrift nach unten' -> {"mal": 1.3} oder {"lage": "unten"}. {} wenn etwas anderes gemeint ist, etwa eine Farbe."""
     k, neu = s.lower(), {}
-    if re.search(r"untertitel", k) or re.search(rf"\b{_FARBE}\b|\b(?:links|rechts|länger|kürzer|lang|kurz|später|früher|andere\w*|neue\w*|farbig\w*|bunt\w*|kursiv\w*|fett\w*|dick\w*|dünn\w*|lesbar\w*|leserlich\w*)\b", k):
+    if re.search(r"untertitel", k) or re.search(
+        rf"\b{_FARBE}\b|\b(?:links|rechts|länger|kürzer|lang|kurz|später|früher|andere\w*|neue\w*|farbig\w*|bunt\w*|kursiv\w*|fett\w*|dick\w*|dünn\w*|lesbar\w*|leserlich\w*)\b",
+        k,
+    ):
         return neu
     if m := re.search(r"\b(?:(?:zu|so)\s+)?(größ\w*|gross\w*|groß\w*|riesig\w*|klein\w*|winzig\w*)\b", k):
         gross, zu = m[1][0] in "gr", re.match(r"zu|so", m[0])        # "zu klein" will es größer
@@ -587,8 +680,12 @@ def schild(s):
     return neu
 
 
-_LOGO = re.compile(r"(?:\b(?:und|mit|ohne|kein\w*|bitte|das|dem|unser\w*|mein\w*|ein\w*|blende|setz\w*|zeig\w*|pack\w*|mach\w*)\s+)*\b(?:firmen|vereins|marken)?logo\b(?:\s+(?:bitte|klein|in|die|der|nach|ecke|oben|unten|links|rechts|einblenden|drauf|rein|"
-                   r"zeigen|dazu|weg|weglassen|raus|nicht|mehr|dauerhaft|immer|ein|soll|kommt|hin)\b)*(?=\s*(?:$|[,.;!?\n]|(?:und|mit|ohne|hochkant|querformat|am|titel|\d+)\b))", re.I)
+_LOGO = re.compile(
+    r"(?:\b(?:und|mit|ohne|kein\w*|bitte|das|dem|unser\w*|mein\w*|ein\w*|blende|setz\w*|zeig\w*|pack\w*|mach\w*)\s+)*\b(?:firmen|vereins"
+    r"|marken)?logo\b(?:\s+(?:bitte|klein|in|die|der|nach|ecke|oben|unten|links|rechts|einblenden|drauf|rein|"
+    r"zeigen|dazu|weg|weglassen|raus|nicht|mehr|dauerhaft|immer|ein|soll|kommt|hin)\b)*(?=\s*(?:$|[,.;!?\n]|(?:und|mit|ohne|hochkant|querformat|am|titel|\d+)\b))",
+    re.I,
+)
 
 
 def logo(t):
@@ -631,7 +728,10 @@ def untertitel(s):
     rest, k = s[:m.start()] + " , " + s[m.end():], s.lower()
     if re.search(r"\bnicht\s+(?:weg|raus|aus|entfern|lösch)", k):
         return None, rest
-    weg = r"\b(?:ohne|keine?r?|weg\w*|raus\w*|aus|ausblend\w*|ausschalt\w*|abschalt\w*|entfern\w*|lösch\w*)\b|\bnicht\s+(?:mehr|nötig|anzeigen|einblenden|zeigen|haben)\b|\b(?:brauch\w*|will|möchte|mag)\b.*\bnicht\b"
+    weg = (
+        r"\b(?:ohne|keine?r?|weg\w*|raus\w*|aus|ausblend\w*|ausschalt\w*|abschalt\w*|entfern\w*|lösch\w*)\b|\bnicht\s+(?:mehr|nötig|anzeigen|einblenden|zeigen"
+        r"|haben)\b|\b(?:brauch\w*|will|möchte|mag)\b.*\bnicht\b"
+    )
     if re.search(weg, k):
         return False, " , ".join(re.split(weg, rest, flags=re.I))
     from . import auftrag
@@ -697,8 +797,36 @@ def _nimm_aus(t):
 
 def _szenen_einheitlich(t, ur=None):
     """'die Szenen drei bis fünf', 'die vierte Szene', '3-6 raus' -> 'szene 3+4+5 ...'"""
-    z = r"(?:\d+|" + "|".join(sorted((w for w in [*map(str, _EINER), *_ZEHNER.values(), "eins", "zehn", "elf", "zwölf", "dreizehn", "vierzehn", "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn"]
-                                      + [f"{e}und{w}" for w in _ZEHNER.values() for e in _EINER if e] if w and w != "ein"), key=len, reverse=True)) + r")(?![\wäöüß])"
+    z = (
+        r"(?:\d+|"
+        + "|".join(
+            sorted(
+                (
+                    w
+                    for w in [
+                        *map(str, _EINER),
+                        *_ZEHNER.values(),
+                        "eins",
+                        "zehn",
+                        "elf",
+                        "zwölf",
+                        "dreizehn",
+                        "vierzehn",
+                        "fünfzehn",
+                        "sechzehn",
+                        "siebzehn",
+                        "achtzehn",
+                        "neunzehn",
+                    ]
+                    + [f"{e}und{w}" for w in _ZEHNER.values() for e in _EINER if e]
+                    if w and w != "ein"
+                ),
+                key=len,
+                reverse=True,
+            )
+        )
+        + r")(?![\wäöüß])"
+    )
     zeichen = lambda n: f"~{-n}" if n < 0 else str(n)
     vz = lambda s: int(zahl(s))
 
@@ -723,12 +851,22 @@ def _szenen_einheitlich(t, ur=None):
     t = re.sub(rf"\b(?:die|der|das)\s+({kette})(?=\s+{tun}\b)", lambda m: liste(m[1], ordnungszahl), t, flags=re.I)
     t = re.sub(rf"\b((?:ver)?tausche?n?|wechsle?)\s+(?:die\s+)?({z})\s+(?:und|mit)\s+(?:die\s+|der\s+)?({z})(?!\s*(?:sek|min))", lambda m: f"{m[1]} Szene {vz(m[2])}+{vz(m[3])}", t, flags=re.I)
     for _ in range(4):
-        t, n = re.subn(rf"(?<!vor )(?<!nach )(?<!hinter )\b(szene\s+{z}(?:\s*(?:,|\bund\b|\bbis\b|&|\+|-|–)\s*{z})*)\s*(,|\bund\b|&|\bbis\b)\s*(?:die\s+|der\s+)?szene\s+(?={z})", r"\1 \2 ", t, flags=re.I)
+        t, n = re.subn(
+            rf"(?<!vor )(?<!nach )(?<!hinter )\b(szene\s+{z}(?:\s*(?:,|\bund\b|\bbis\b|&|\+|-|–)\s*{z})*)\s*(,|\bund\b|&|\bbis\b)\s*(?:die\s+|der\s+)?szene\s+(?={z})",
+            r"\1 \2 ",
+            t,
+            flags=re.I,
+        )
         if not n:
             break
     t = re.sub(rf"\bszene\s+({z}(?:\s*(?:,|\bund\b|&|\+|\bbis\b|-|–)\s*{z})*)(?!\s*(?:sek|min))", lambda m: liste(m[1], vz), t, flags=re.I)
-    t = re.sub(rf"(^|[,.;!]\s*|\b(?:und|aber|die|der|das|nimm|nehme?|mach|schmeiß|wirf|hau|tausche?|lösche?)\s+)({z}(?:\s*(?:,|\bund\b|\bbis\b|-|–)\s*(?:die\s+)?{z})*)(?=\s+(?:kann\s+|soll\s+|muss\s+|bitte\s+)*(?:raus|weg|austausch\w*|rausnehmen|lösch\w*|entfern\w*)\b)",
-               lambda m: re.sub(r"\b(?:die|der|das)\s+$", "", m[1], flags=re.I) + liste(m[2], vz), t, flags=re.I)
+    t = re.sub(
+        rf"(^|[,.;!]\s*|\b(?:und|aber|die|der|das|nimm|nehme?|mach|schmeiß|wirf|hau|tausche?|lösche?)\s+)({z}(?:\s*(?:,|\bund\b|\bbis\b|-"
+        rf"|–)\s*(?:die\s+)?{z})*)(?=\s+(?:kann\s+|soll\s+|muss\s+|bitte\s+)*(?:raus|weg|austausch\w*|rausnehmen|lösch\w*|entfern\w*)\b)",
+        lambda m: re.sub(r"\b(?:die|der|das)\s+$", "", m[1], flags=re.I) + liste(m[2], vz),
+        t,
+        flags=re.I,
+    )
     def usw(m):             # "Szene 2, 4, 6 und so weiter"
         n = [int(x) for x in m[1].split("+")]
         s = n[1] - n[0]
@@ -741,16 +879,54 @@ def _szenen_einheitlich(t, ur=None):
     return _nimm_aus(t.replace("\x02", ""))
 
 
-_WEG = r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders|doof\w*|blöd\w*|schlecht\w*|hässlich\w*|doppelt\w*|unscharf\w*|verwackelt\w*|langweilig\w*|nervt|stört|schneid\w* raus|verschwinden)\b"
+_WEG = (
+    r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders|doof\w*|blöd\w*|schlecht\w*|hässlich\w*"
+    r"|doppelt\w*|unscharf\w*|verwackelt\w*|langweilig\w*|nervt|stört|schneid\w* raus|verschwinden)\b"
+)
 _RAUS = r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich\w*|verschwinden)\b"        # entfernen, das Video wird kürzer
 _UNNOETIG = r"\b(?:brauch\w*|will|möchte|muss)\b[^,]*\bnicht\b(?! mehr so)|\bnicht\s+(?:gebraucht|nötig)|\b(?:unnötig|überflüssig)\b"
 _ANDERS = r"\b(?:austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders)\b"
 _LOBWORT = r"\b(?:behalt\w*|bleib\w*|lass\w*|gefällt|gut|super|toll|passt|schön|stark|klasse|perfekt|mag|geil|drin|liebe)\b"
-_HOCH = r"schneller|flotter|dynamischer|zackiger|knackiger|kürzere|mehr (?:tempo|schnitte|power|action|schwung)|zu (?:langsam|lahm|ruhig|träge)|lahm\b|langweilig|zieht sich|nicht so (?:langsam|lahm|ruhig|träge)"
-_RUNTER = r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele schnitte)|nicht (?:ganz )?(?:so|zu) (?:schnell|hektisch|wild)|hektisch"
+_HOCH = (
+    r"schneller|flotter|dynamischer|zackiger|knackiger|kürzere|mehr (?:tempo|schnitte|power|action|schwung)|zu (?:langsam|lahm|ruhig|träge)|lahm\b"
+    r"|langweilig|zieht sich|nicht so (?:langsam|lahm|ruhig|träge)"
+)
+_RUNTER = (
+    r"ruhiger|langsamer|gemütlicher|entspannter|sanfter|längere|weniger (?:schnitte|hektik|hektisch|schnell|wild|tempo)|zu (?:schnell|hektisch|wild|viele "
+    r"schnitte)|nicht (?:ganz )?(?:so|zu) (?:schnell|hektisch|wild)|hektisch"
+)
 _ANF, _END = r"\b(?:anfang\w*|beginn|einstieg|intro|start)\b", r"\b(?:ende|schluss|finale|outro)\b"
-LEER = {"weg": [], "raus": [], "laengen": [], "schieben": [], "tausche": [], "platz": [], "behalten": [], "nicht_mehr": [], "tempo": None, "anfang_tempo": None, "ende_tempo": None, "titel": None, "abspann": None, "stil": None, "filter": [], "filter_weg": [], "schild": {}, "pegel": None,
-        "uebergang": None, "effekt": [], "szene_wo": [], "laenge": None, "neu": False, "felder": {}, "jede": [], "schon": [], "offen": [], "rat": {}, "klar": []}
+LEER = {
+    "weg": [],
+    "raus": [],
+    "laengen": [],
+    "schieben": [],
+    "tausche": [],
+    "platz": [],
+    "behalten": [],
+    "nicht_mehr": [],
+    "tempo": None,
+    "anfang_tempo": None,
+    "ende_tempo": None,
+    "titel": None,
+    "abspann": None,
+    "stil": None,
+    "filter": [],
+    "filter_weg": [],
+    "schild": {},
+    "pegel": None,
+    "uebergang": None,
+    "effekt": [],
+    "szene_wo": [],
+    "laenge": None,
+    "neu": False,
+    "felder": {},
+    "jede": [],
+    "schon": [],
+    "offen": [],
+    "rat": {},
+    "klar": [],
+}
 # jede: Sätze wie "jede zweite Szene raus", solange die Szenenzahl nicht bekannt ist. schon: Hinweise auf das, was monk ohnehin tut
 NEUTRAL = ("eine Szene austauschen", "alles ruhiger")
 
@@ -848,7 +1024,15 @@ def _szenenlaenge(k):
     weniger = re.search(r"\bkürzer\b|\bzu lang\w*\b(?!sam)|\bkürzen\b|\bkürze?\b|\bverkürze?n?\b|\bnicht (?:so|ganz so) lang\w*\b|\bzieht sich\b", k)
     if not (mehr or weniger):
         allein = len(z) == 1 and not re.sub(r"\b(?:bitte|nur|genau|etwa|ca)\b|\W", "", k[:z[0][0]] + k[z[0][1]:])
-        return ("auf", z[0][2]) if allein or len(z) == 1 and re.search(r"\b(?:lang|dauer\w*|auf|soll|nur|mach|zeig\w*|stehen)\b", k) else ("mal", .5) if re.search(r"\bhalb so lang", k) else ("mal", 2) if re.search(r"\b(?:doppelt|zweimal) so lang", k) else None
+        return (
+            ("auf", z[0][2])
+            if allein or len(z) == 1 and re.search(r"\b(?:lang|dauer\w*|auf|soll|nur|mach|zeig\w*|stehen)\b", k)
+            else ("mal", 0.5)
+            if re.search(r"\bhalb so lang", k)
+            else ("mal", 2)
+            if re.search(r"\b(?:doppelt|zweimal) so lang", k)
+            else None
+        )
     if re.search(r"\bnicht\s+(?:\w+\s+)?(?:länger|kürzer|kürzen|verlängern)\b", k):
         return False
     if z:
@@ -858,8 +1042,12 @@ def _szenenlaenge(k):
 
 
 _SZENENWORT = r"(?:clips?|szenen?|bild(?:er)?|aufnahmen?|einstellung(?:en)?|stellen?|videos?|dinge?|sachen?)"
-_TUWORT = (r"(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich\w*|verschwinden|schneid\w*|nimm|nehm\w*|mach\w*|hau\w*|schmeiß\w*|wirf|werf\w*|tu|tun|kann\w*|könn\w*|soll\w*|muss|müss\w*|will|möcht\w*|brauch\w*|lass\w*|retuschier\w*|radier\w*|nicht|kein\w*|ohne|"
-           r"sehen|unbedingt|komplett|getrost|ruhig|sofort|mehr|doof\w*|blöd\w*|schlecht\w*|hässlich\w*|langweilig\w*|unscharf\w*|verwackelt\w*|doppelt\w*|unnötig|überflüssig|nötig|gebraucht|gefällt|passt|gut|schön|werden|gehört|dort|drin|drauf|sie|dieser?|~?\d+)")
+_TUWORT = (
+    r"(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich\w*|verschwinden|schneid\w*|nimm|nehm\w*|mach\w*|hau\w*|schmeiß\w*|wirf|werf\w*|tu|tun|kann\w*|könn\w*"
+    r"|soll\w*|muss|müss\w*|will|möcht\w*|brauch\w*|lass\w*|retuschier\w*|radier\w*|nicht|kein\w*|ohne|"
+    r"sehen|unbedingt|komplett|getrost|ruhig|sofort|mehr|doof\w*|blöd\w*|schlecht\w*|hässlich\w*|langweilig\w*|unscharf\w*|verwackelt\w*|doppelt\w*|unnötig"
+    r"|überflüssig|nötig|gebraucht|gefällt|passt|gut|schön|werden|gehört|dort|drin|drauf|sie|dieser?|~?\d+)"
+)
 
 
 def _aus_dem_bild(s, frei, nrs, e):
@@ -873,20 +1061,28 @@ def _aus_dem_bild(s, frei, nrs, e):
     if drin:
         text = davor[:drin.start()] + " " + danach
         if re.match(rf"\W*(?:{_TUWORT}\s+|(?:bitte|mal|den|die|das|dem|der|ganzen?|ganzes?|diese[nsr]?)\s+)*{_SZENENWORT}\b(?=\s*(?:$|(?:mit|wo|von|vom|{_TUWORT})\b))", text, re.I):
-            return None             # "den Clip mit dem Auto in Szene 4 raus"
-    elif x := re.search(r"\b(?:ohne|kein\w*)\b(.*)", danach, re.I) or re.match(r"\s*:(.*)", danach) or re.match(r"\s*((?:den|das|die|der|dem|diese\w*|ein\w*|alle|mein\w*)\s+(?!(?:mit|wo|von|vom|in|auf|an|aus)\b).*)", danach, re.I) \
-            or re.search(r"\b((?:den|das|ein|einen|diesen|dieses|meinen?)\s+[^,]+)$", davor, re.I):
+            return None  # "den Clip mit dem Auto in Szene 4 raus"
+    elif (
+        x := re.search(r"\b(?:ohne|kein\w*)\b(.*)", danach, re.I)
+        or re.match(r"\s*:(.*)", danach)
+        or re.match(r"\s*((?:den|das|die|der|dem|diese\w*|ein\w*|alle|mein\w*)\s+(?!(?:mit|wo|von|vom|in|auf|an|aus)\b).*)", danach, re.I)
+        or re.search(r"\b((?:den|das|ein|einen|diesen|dieses|meinen?)\s+[^,]+)$", davor, re.I)
+    ):
         text = x[1]
     else:
         return None                 # "Szene 4 mit dem Auto raus"
     text = re.sub(rf"\b{_TUWORT}(?!\w)", " ", text, flags=re.I)
     if re.search(r"\b(?:nummern?|szenennummern?)\b", text, re.I):
         return "Die Nummern stehen nur in der Vorschau, im fertigen Video sind sie weg.", f"{sz} austauschen", f"{sz} raus"
-    if re.search(r"\b(?:anfang|ende|schluss|hälfte|sekunden?|stück|rest|teil)\b", text, re.I) and not auftrag._kern(re.sub(r"\b(?:hälfte|stück|rest|teil|erste[nsr]?|letzte[nsr]?|vordere[nsr]?|hintere[nsr]?|von)\b", " ", text, flags=re.I)):
+    if re.search(r"\b(?:anfang|ende|schluss|hälfte|sekunden?|stück|rest|teil)\b", text, re.I) and not auftrag._kern(
+        re.sub(r"\b(?:hälfte|stück|rest|teil|erste[nsr]?|letzte[nsr]?|vordere[nsr]?|hintere[nsr]?|von)\b", " ", text, flags=re.I)
+    ):
         return "Ein Stück aus einer Szene herausschneiden kann ich nicht, sie aber kürzer machen.", f"{sz} kürzer", f"{sz} austauschen"
     kern = auftrag._kern(text)
     if re.search(r"\b(?:originalton|o-ton|ton|stimmen?|geräusche?|sprache|gerede|musik|lied|song)\b", text, re.I):
-        return "Den Ton kann ich nur im ganzen Video ausschalten, nicht in einer einzelnen Szene.", *(("ohne Musik", "Musik leiser") if re.search(r"musik|lied|song", text, re.I) else ("ohne Originalton", "Originalton leiser"))
+        return "Den Ton kann ich nur im ganzen Video ausschalten, nicht in einer einzelnen Szene.", *(
+            ("ohne Musik", "Musik leiser") if re.search(r"musik|lied|song", text, re.I) else ("ohne Originalton", "Originalton leiser")
+        )
     if m := re.search(r"\b(untertitel|titel|abspann|überschrift|schriftzug|schrift|text)\w*\b", text, re.I):
         return "Schrift kann ich nicht nur in einer einzelnen Szene entfernen.", {"untertitel": "ohne Untertitel", "abspann": "ohne Abspann"}.get(m[1].lower(), "Titel weg"), f"{sz} austauschen"
     if not kern and re.search(r"\beffekte?\b", text, re.I):
@@ -912,7 +1108,9 @@ def _auch(rest, e, lieder):
     rest = re.sub(rf"^(?:\W|\b(?:{_NEBENBEI})\b)+|\W+$", "", rest, flags=re.I)
     if len(rest) > 2:
         neu = copy.deepcopy({**LEER, "felder": {}, "klar": e["klar"]})
-        if _klausel(rest, neu, lieder) is True and all(k in ("felder", "pegel", "laenge", "titel", "abspann", "tempo", "stil", "schon", "klar") for k, v in neu.items() if v not in (None, [], {}, False)):
+        if _klausel(rest, neu, lieder) is True and all(
+            k in ("felder", "pegel", "laenge", "titel", "abspann", "tempo", "stil", "schon", "klar") for k, v in neu.items() if v not in (None, [], {}, False)
+        ):
             e["felder"], e["schon"] = {**neu["felder"], **e["felder"]}, e["schon"] + neu["schon"]
             e["pegel"] = (e["pegel"] or ()) + (neu["pegel"] or ()) or None
             e.update({k: neu[k] for k in ("laenge", "titel", "abspann", "tempo", "stil") if neu[k] is not None})
@@ -922,13 +1120,47 @@ def _auch(rest, e, lieder):
 def _fremd(s, erlaubt):
     """Bleibt nach den erlaubten Wörtern ein eigenes Motiv übrig?"""
     from . import auftrag
-    dazu = {"ganze", "ganzen", "deutlich", "wesentlich", "leicht", "tick", "minimal", "finde", "find", "findet", "mir", "nochmal", "noch", "mal", "davon", "wird", "wirkt", "gern", "könntest", "ganzes", "lassen", "lass", "irgendwie", "schon", "nur"}
+
+    dazu = {
+        "ganze",
+        "ganzen",
+        "deutlich",
+        "wesentlich",
+        "leicht",
+        "tick",
+        "minimal",
+        "finde",
+        "find",
+        "findet",
+        "mir",
+        "nochmal",
+        "noch",
+        "mal",
+        "davon",
+        "wird",
+        "wirkt",
+        "gern",
+        "könntest",
+        "ganzes",
+        "lassen",
+        "lass",
+        "irgendwie",
+        "schon",
+        "nur",
+    }
     return [w for w in re.findall(r"[^\W\d_]+", s.lower()) if w not in auftrag.FUELL and w not in dazu and not re.fullmatch(erlaubt, w)]
 
 
 def _gegenteil(k):
     """'zu dunkel', 'nicht so dunkel' -> heller"""
-    for wort, f in ((r"dunkel|finster|düster", "belichtung"), (r"hell|grell", "dunkler"), (r"bunt|knallig|kräftig", "entsaettigt"), (r"blass|grau|farblos", "saettigung"), (r"kalt|kühl|blau", "warm"), (r"warm|gelb", "kuehl")):
+    for wort, f in (
+        (r"dunkel|finster|düster", "belichtung"),
+        (r"hell|grell", "dunkler"),
+        (r"bunt|knallig|kräftig", "entsaettigt"),
+        (r"blass|grau|farblos", "saettigung"),
+        (r"kalt|kühl|blau", "warm"),
+        (r"warm|gelb", "kuehl"),
+    ):
         if re.search(rf"\b(?:zu|nicht so|nicht ganz so|weniger)\s+(?:\w+\s+)?(?:{wort})\b", k):
             return f
     return None
@@ -937,14 +1169,26 @@ def _gegenteil(k):
 def _motiv(s):
     """Bildinhalt aus einem Teilsatz, "" wenn keiner drin ist, None bei 'was anderes'."""
     from . import auftrag
-    if re.fullmatch(r"\W*(?:(?:etwas|was|irgendwas|irgendetwas|ein|eine|einen|nimm|lieber|ganz|bitte|zeig)\W+)*(?:andere[sn]?|irgendwas|irgendetwas|anders)?(?:\s+(?:bild|szene|stelle|clip))?(?:\s+(?:nehmen|zeigen|rein))?\W*", s, re.I) and s.strip():
+
+    if (
+        re.fullmatch(
+            r"\W*(?:(?:etwas|was|irgendwas|irgendetwas|ein|eine|einen|nimm|lieber|ganz|bitte|zeig)\W+)*(?:andere[sn]?|irgendwas|irgendetwas|anders)?(?:\s+(?:bild"
+            r"|szene|stelle|clip))?(?:\s+(?:nehmen|zeigen|rein))?\W*",
+            s,
+            re.I,
+        )
+        and s.strip()
+    ):
         return None
     s = re.sub(r"(?<=\w)\s+(?:statt|anstatt|anstelle)\s.*$", "", s, flags=re.I | re.S)
     s = re.sub(r"\s+(?:ersetzen|tauschen|austauschen|zeigen|sein|nehmen|sehen|haben|rein|zu sehen|kommen|hin|machen)\W*$", "", s.strip(), flags=re.I)
     return auftrag._kern(s)
 
 
-_BINDE = set("statt anstatt anstelle und mit in bei zwischen vor nach ab bis gegen durch für an von die der das den dem tausche tausch vertausche vertausch wechsle lösche entferne ersetze austauschen aus auch nur aber bitte mach lass".split())
+_BINDE = set(
+    "statt anstatt anstelle und mit in bei zwischen vor nach ab bis gegen durch für an von die der das den dem tausche tausch vertausche vertausch wechsle "
+    "lösche entferne ersetze austauschen aus auch nur aber bitte mach lass".split()
+)
 
 
 def _trenne(t):
@@ -957,11 +1201,18 @@ def _trenne(t):
             return m[0]             # "ab Szene 3 jede zweite raus" bleibt beisammen
         return m[0] if not wort or wort[1].lower() in _BINDE and not re.match(r"\s*(?:an)?statt", m[0], re.I) or not re.search(befehl, t[:m.start()], re.I) else ", " + m[0].lstrip()
     t = re.sub(r"\s+(?:(?:an)?statt\s+)?Szene (?=[~\d])", davor, t)
-    return re.sub(r"\b(raus|weg|austauschen|löschen|entfernen)\s+(?!(?:und|nehmen|machen|bitte|lassen|werfen|schneiden|tun|haben|damit|aber|oder|mit|sofort|danke|gehen|das|die|der|den|sein|ist)\b)(?=\w)",
-                  lambda m: m[1] + ", " if re.search(befehl, t[:m.start()], re.I) else m[0], t, flags=re.I)
+    return re.sub(
+        r"\b(raus|weg|austauschen|löschen|entfernen)\s+(?!(?:und|nehmen|machen|bitte|lassen|werfen|schneiden|tun|haben|damit|aber|oder|mit|sofort|danke|gehen|das|die|der|den|sein|ist)\b)(?=\w)",
+        lambda m: m[1] + ", " if re.search(befehl, t[: m.start()], re.I) else m[0],
+        t,
+        flags=re.I,
+    )
 
 
-_LOBSATZ = set("ich finds finde find das es ist is sonst schon alles mir gefällt voll echt richtig ganz sehr so war gut super toll schön klasse geil mega top passt soweit eigentlich insgesamt wirklich prima ok okay fast".split())
+_LOBSATZ = set(
+    "ich finds finde find das es ist is sonst schon alles mir gefällt voll echt richtig ganz sehr so war gut super toll schön klasse geil mega top passt "
+    "soweit eigentlich insgesamt wirklich prima ok okay fast".split()
+)
 
 
 def _alle_paar(s, e, lieder, anzahl):
@@ -1012,19 +1263,38 @@ def aenderung(text, lieder=(), anzahl=None):
         t = t.replace(z[0], halte([z[0]]), 1)
     if x := bibliothek.falsches_datum(t):
         t = t.replace(x, halte([x]), 1)
-    t = re.sub(TEILPEGEL, lambda m: re.sub(r"\s+und\s+(?:dann|danach|später)\s.*", "", m[0], flags=re.I), t, flags=re.I)        # "am Anfang leiser und dann lauter": danach ist es ohnehin wieder normal
+    t = re.sub(
+        TEILPEGEL, lambda m: re.sub(r"\s+und\s+(?:dann|danach|später)\s.*", "", m[0], flags=re.I), t, flags=re.I
+    )  # "am Anfang leiser und dann lauter": danach ist es ohnehin wieder normal
     t = bild_und_ton(t)
-    t = re.sub(r"(\bszene\s+\S+\s+(?:ist|sind|steht|stehen|sieht man|gibt es)\s+[^,;.!?\n]+),\s*(?=(?:der|die|das|den)\s+(?:(?:muss|müssen|soll|sollen|kann|können|bitte|will ich|möchte ich)\s+)+(?:raus|weg|nicht)\b)", r"\1 ", t, flags=re.I)
+    t = re.sub(
+        r"(\bszene\s+\S+\s+(?:ist|sind|steht|stehen|sieht man|gibt es)\s+[^,;.!?\n]+),\s*(?=(?:der|die|das|den)\s+(?:(?:muss|müssen|soll|sollen|kann|können"
+        r"|bitte|will ich|möchte ich)\s+)+(?:raus|weg|nicht)\b)",
+        r"\1 ",
+        t,
+        flags=re.I,
+    )
     ur, paar = {}, set()        # paar: Nummern, die nur aus "jede zweite" kommen
     t = ordnungspunkte(_trenne(_szenen_einheitlich(t, ur)))
     zurueck = lambda s: re.sub(r"\x01(\d+)\x01", lambda m: halter[int(m[1])], s).replace("\u2024", ".")
-    wortlaut = lambda s: re.sub(JEDE, lambda m: ur.get(f"{m[1]}%{m[2]}") + (f" außer {nenne(_nummern('Szene ' + m[3]))}" if m[3] else ""), re.sub(r"(\bjede[nrsm]? )szene (~?)1\b(?!\+)", lambda m: f"{m[1]}{'letzte' if m[2] else 'erste'} Szene", s, flags=re.I), flags=re.I)
+    wortlaut = lambda s: re.sub(
+        JEDE,
+        lambda m: ur.get(f"{m[1]}%{m[2]}") + (f" außer {nenne(_nummern('Szene ' + m[3]))}" if m[3] else ""),
+        re.sub(r"(\bjede[nrsm]? )szene (~?)1\b(?!\+)", lambda m: f"{m[1]}{'letzte' if m[2] else 'erste'} Szene", s, flags=re.I),
+        flags=re.I,
+    )
     deute = lambda s, e: _alle_paar(s, e, lieder, anzahl) if re.search(JEDE, s, re.I) else _klausel(s, e, lieder)
     # "und" und Komma trennen nur vorläufig: Gehört das Stück zum Motiv davor, wird es wieder angehängt
     stuecke = re.split(r"(\s*(?:[;!?\n]|,(?!\d)|\.(?!\d)|\b(?:aber|sondern|außerdem|dann|dazu noch)\b)\s*|\s+und\s+)", t, flags=re.I)
     for i in range(0, len(stuecke), 2):
         s, trenner = zurueck(stuecke[i]).strip(), stuecke[i - 1].strip().lower() if i else ""
-        if not s or ist(s, "ja", "fertig") or all(w in FLOSKEL for w in _woerter(s)) or all(w in _LOBSATZ for w in _woerter(s)) or re.fullmatch(r"(?:nein|nee|nö|sonst (?:passt|gut|super|alles gut|ist alles gut|passt alles))", s, re.I):
+        if (
+            not s
+            or ist(s, "ja", "fertig")
+            or all(w in FLOSKEL for w in _woerter(s))
+            or all(w in _LOBSATZ for w in _woerter(s))
+            or re.fullmatch(r"(?:nein|nee|nö|sonst (?:passt|gut|super|alles gut|ist alles gut|passt alles))", s, re.I)
+        ):
             continue
         if re.fullmatch(NR, s, re.I) and i + 2 < len(stuecke) and stuecke[i + 1].strip().lower() == "und" and re.search(r"\b(?:raus|weg|austauschen)\b", stuecke[i + 2], re.I):
             s += " raus" if re.search(JEDE, stuecke[i + 2], re.I) and re.search(_RAUS, stuecke[i + 2], re.I) else " austauschen"         # "Szene 3 und Titel weg"

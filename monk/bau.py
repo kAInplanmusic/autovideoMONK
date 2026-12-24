@@ -352,8 +352,16 @@ def _erfahrung(p, clips, m, au, a, text):
     fmt = au["format"] or ("9:16" if sum(c.info["hoehe"] > c.info["breite"] for c in clips) > .6 * len(clips) else "16:9")
     dauer = min(au["dauer_s"] or 60, m["dauer"])
     k, g = gd.kontext(au, dauer, fmt, a.art, text), gd.lade()
-    gesetzt = {d for d, ja in (("tempo", au["tempo"] != 1 or au["ein_take"]), ("einstieg", au["tempo_anfang"] != 1 or au["ein_take"]),
-                               ("uebergang", au["uebergang"] != "schnitt" or a.uebergang or (not getattr(a, "fertiger_auftrag", None) and "schnitt" in text.lower())), ("look", au["filter"] or au["stil"] or au.get("lut") or a.filter)) if ja}
+    gesetzt = {
+        d
+        for d, ja in (
+            ("tempo", au["tempo"] != 1 or au["ein_take"]),
+            ("einstieg", au["tempo_anfang"] != 1 or au["ein_take"]),
+            ("uebergang", au["uebergang"] != "schnitt" or a.uebergang or (not getattr(a, "fertiger_auftrag", None) and "schnitt" in text.lower())),
+            ("look", au["filter"] or au["stil"] or au.get("lut") or a.filter),
+        )
+        if ja
+    }
     if au["stil"] or au["regie"]:
         gesetzt |= {"tempo", "uebergang"}
     gesetzt |= set(au.get("fest") or []) | set(getattr(a, "fest", ()))        # ausdrücklich verlangt, auch wenn es der Standard ist
@@ -394,7 +402,16 @@ def deute_aenderung(text, lieder=(), anzahl=None):
     return aenderung(text, lieder, anzahl)
 
 
-GEGEN = {"belichtung": "dunkler", "dunkler": "belichtung", "warm": "kuehl", "kuehl": "warm", "saettigung": "entsaettigt", "entsaettigt": "saettigung", "schaerfe": "unschaerfe", "unschaerfe": "schaerfe"}
+GEGEN = {
+    "belichtung": "dunkler",
+    "dunkler": "belichtung",
+    "warm": "kuehl",
+    "kuehl": "warm",
+    "saettigung": "entsaettigt",
+    "entsaettigt": "saettigung",
+    "schaerfe": "unschaerfe",
+    "unschaerfe": "schaerfe",
+}
 
 
 def filter_dazu(liste, n, v):
@@ -499,7 +516,11 @@ class _Aenderung:
         self.plan = self.p.plan_laden(a.version)
         self.anzahl = len(self.plan["plaetze"])
         self.e = deute_aenderung(" ".join(a.wunsch), [f.name for f in self.p.musik()], self.anzahl)
-        self.felder = {**self.e["felder"], **{k: getattr(a, k) for k in ("format", "fps") if getattr(a, k)}, **getattr(a, "felder", {})}        # felder: geänderte Auftragsfelder aus dem freien Gespräch
+        self.felder = {
+            **self.e["felder"],
+            **{k: getattr(a, k) for k in ("format", "fps") if getattr(a, k)},
+            **getattr(a, "felder", {}),
+        }  # felder: geänderte Auftragsfelder aus dem freien Gespräch
         self._schalter()
         self.au = self.plan["auftrag"] = {**json.loads(json.dumps(LEER)), **self.plan["auftrag"]}      # Pläne aus älteren Versionen ergänzen
         self.fehlt = []         # was nicht ging, für den Bericht
@@ -550,7 +571,18 @@ class _Aenderung:
         a.stil, a.angleichen, a.neu = a.stil or e["stil"], a.angleichen or e.get("angleichen", False), a.neu or e["neu"]
         if a.regie:
             raise MonkFehler("Eine Handschrift ändert den ganzen Schnitt. Bitte neu bauen: monk mach ORDNER \"...\" --regie " + a.regie)
-        self.look = bool(a.stil or a.filter or a.lut is not None or getattr(a, "logo", None) is not None or getattr(a, "schrift", None) is not None or a.angleichen or e["filter"] or e["filter_weg"] or e["uebergang"] or e["effekt"])
+        self.look = bool(
+            a.stil
+            or a.filter
+            or a.lut is not None
+            or getattr(a, "logo", None) is not None
+            or getattr(a, "schrift", None) is not None
+            or a.angleichen
+            or e["filter"]
+            or e["filter_weg"]
+            or e["uebergang"]
+            or e["effekt"]
+        )
 
     def rueckmeldung(self):
         """Sagt, was monk nicht verstanden hat. False, wenn es nichts zu tun gibt."""

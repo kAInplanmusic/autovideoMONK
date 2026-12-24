@@ -40,7 +40,33 @@ def _streifen(clip, nr):
     """Vier Bilder eines Clips nebeneinander, mit Nummer"""
     from PIL import Image, ImageDraw
     d = clip.info["dauer"]
-    teile = [Image.open(io.BytesIO(ffmpeg("-v", "error", "-ss", max(0, d * x), "-i", clip.pfad, "-map", "0:v:0", "-frames:v", 1, "-vf", "scale=-2:300", "-f", "image2pipe", "-c:v", "mjpeg", "-", roh=True))) for x in (.1, .37, .63, .88)]
+    teile = [
+        Image.open(
+            io.BytesIO(
+                ffmpeg(
+                    "-v",
+                    "error",
+                    "-ss",
+                    max(0, d * x),
+                    "-i",
+                    clip.pfad,
+                    "-map",
+                    "0:v:0",
+                    "-frames:v",
+                    1,
+                    "-vf",
+                    "scale=-2:300",
+                    "-f",
+                    "image2pipe",
+                    "-c:v",
+                    "mjpeg",
+                    "-",
+                    roh=True,
+                )
+            )
+        )
+        for x in (0.1, 0.37, 0.63, 0.88)
+    ]
     b = Image.new("RGB", (sum(t.width for t in teile) + 6 * len(teile), 300), "black")
     x = 0
     for t in teile:

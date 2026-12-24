@@ -150,8 +150,12 @@ class Auswahl:
         """Mit Nummer ist genau diese Datei gemeint: "quer1" ist nicht quer2.mp4, "GoPro 3" nicht GoPro 4."""
         worte = lambda t: re.findall(r"[^\W_]+", t.lower())
         t = worte(text)
-        if len(t) == 1 and t[0].isdigit():       # aus "clip 77" bleibt nur die 77 übrig, "Clip" zählt sonst nicht als Bildinhalt
-            return [re.sub(r"[^\W\d_](?=\d)", r"\g<0> ", Path(n).name.lower()).replace("_", " ").replace("-", " ").split() in ([w, t[0]] for w in ("clip", "video", "film", "datei", "aufnahme")) for n in namen]
+        if len(t) == 1 and t[0].isdigit():  # aus "clip 77" bleibt nur die 77 übrig, "Clip" zählt sonst nicht als Bildinhalt
+            return [
+                re.sub(r"[^\W\d_](?=\d)", r"\g<0> ", Path(n).name.lower()).replace("_", " ").replace("-", " ").split()
+                in ([w, t[0]] for w in ("clip", "video", "film", "datei", "aufnahme"))
+                for n in namen
+            ]
         zahl = {x for x in t if re.search(r"\d", x) and re.search(r"[^\W\d_]{2}|^[a-z]\d{3}", x)}
         ganz = lambda n: len(n) > 1 and re.search(r"\d", "".join(n)) and any(t[i:i + len(n)] == n for i in range(len(t)))
         return [bool(zahl & set(worte(n)) or ganz(worte(Path(n).name))) for n in namen]
@@ -349,7 +353,8 @@ def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None, slo
     if dauer < 2:
         raise MonkFehler("Das Video muss mindestens 2 Sekunden lang sein.")
     if vorhanden < dauer and (auftrag.get("nur") or auftrag.get("ohne")):
-        hinweise.append(f"Zu wenig Material: „{bib.satz(auftrag['nur'], auftrag['ohne'])}“ lässt nur {vorhanden:.0f} s übrig für {dauer:.0f} s Video, Stellen wiederholen sich. Kürzer wäre besser.")
+        rest = f"„{bib.satz(auftrag['nur'], auftrag['ohne'])}“ lässt nur {vorhanden:.0f} s übrig für {dauer:.0f} s Video"
+        hinweise.append(f"Zu wenig Material: {rest}, Stellen wiederholen sich. Kürzer wäre besser.")
     elif vorhanden < dauer:
         hinweise.append(f"Nur {vorhanden:.0f} s Material für {dauer:.0f} s Video, Stellen wiederholen sich.")
     fpsn = [c.info["fps"] for c in clips if not c.info.get("foto")] or [c.info["fps"] for c in clips]
@@ -424,8 +429,19 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
         if auftrag["chronologisch"]:        # zwischen dem, was davor und danach schon feststeht
             lauf = lambda j: aw.lauf[np.argmin(np.where(aw.ci == wahl[j][0], np.abs(aw.t - wahl[j][1]), 1e9))]
             zeit = max((lauf(j) for j in range(i) if wahl[j]), default=0), min((lauf(j) for j in range(i + 1, len(slots)) if wahl[j]), default=1)
-        f = aw.waehle(d, wunsch=w, energie=e, platz=i / max(1, len(slots) - 1), allgemein=allg, nachbarn=nb, neben=[wahl[j][:2] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]], grenzen=zeit, davor=vor, glatt=1.96 * fps if eff[i] == "zeitlupe" else None,
-                      hook=i == 0 and (auftrag.get("hook") or (LAGE.get(plan["format"]) == "hochkant" and dauer <= 60)))
+        f = aw.waehle(
+            d,
+            wunsch=w,
+            energie=e,
+            platz=i / max(1, len(slots) - 1),
+            allgemein=allg,
+            nachbarn=nb,
+            neben=[wahl[j][:2] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]],
+            grenzen=zeit,
+            davor=vor,
+            glatt=1.96 * fps if eff[i] == "zeitlupe" else None,
+            hook=i == 0 and (auftrag.get("hook") or (LAGE.get(plan["format"]) == "hochkant" and dauer <= 60)),
+        )
         if f is None:       # alle Szenen kürzer als dieser Platz: längsten Clip nehmen, letztes Bild hält notfalls an
             c = max(range(len(clips)), key=lambda c: clips[c].info["dauer"])
             f = (c, 0.0, -9.0)
@@ -470,7 +486,9 @@ def _pixelhinweis(plan, clips):
     if max(plan["groesse"]) > 1920:
         gut = sum(vergroesserung(idx[s["quelle"]].info, *plan["groesse"]) <= 1.05 for s in pl if s["quelle"] in idx)
         if gut < len(pl) / 2:
-            plan["hinweise"].append(f"Nur {gut} von {len(pl)} Szenen haben genug Bildpunkte für 4K, der Rest wird hochgerechnet und bleibt weich. In 1080 sieht es genauso aus und ist schneller fertig.")
+            plan["hinweise"].append(
+                f"Nur {gut} von {len(pl)} Szenen haben genug Bildpunkte für 4K, der Rest wird hochgerechnet und bleibt weich. In 1080 sieht es genauso aus und ist schneller fertig."
+            )
 
 
 def _hinweise(plan, clips):

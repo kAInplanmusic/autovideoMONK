@@ -14,7 +14,8 @@ def _platz_fuer(clip, s, bild, fps):
 
 
 def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
-    """raus: Nummern. schieben: (Nummer, "anfang"|"ende"|"vor"|"nach", andere Nummer). laengen: (Nummer, "auf"|"um"|"mal", Wert). Alle Nummern meinen die Fassung davor. Schreibt plan["umbau"], was geschah."""
+    """raus: Nummern. schieben: (Nummer, "anfang"|"ende"|"vor"|"nach", andere Nummer). laengen: (Nummer, "auf"|"um"|"mal", Wert).
+    Alle Nummern meinen die Fassung davor. Schreibt plan["umbau"], was geschah."""
     plan.setdefault("hinweise", [])
     fps, alt, idx = plan["fps"], plan["plaetze"], {c.name: c for c in clips}
     raus, mit = set(raus), bool(plan["musik"].get("datei"))
@@ -60,7 +61,10 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
                                  f"Die Aufnahme gibt an dieser Stelle nicht mehr her. Sag zum Beispiel: Szene {nr} austauschen, oder Szene {nr} in Zeitlupe."))
             z["ab_s"] = ab
             if wunsch[nr] - (ziel - pos) > max(.6 * fps, .2 * wunsch[nr]):
-                plan["hinweise"].append(f"Szene {nr} steht {fassung.komma((ziel - pos) / fps)} statt der gewünschten {fassung.komma(wunsch[nr] / fps)} Sekunden, mehr gibt {'der Song' if ziel >= ende else 'die Aufnahme'} nicht her.")
+                plan["hinweise"].append(
+                    f"Szene {nr} steht {fassung.komma((ziel - pos) / fps)} statt der gewünschten {fassung.komma(wunsch[nr] / fps)} Sekunden, mehr gibt "
+                    f"{'der Song' if ziel >= ende else 'die Aufnahme'} nicht her."
+                )
         elif ziel - pos > d and (ab := _platz_fuer(clip, s, ziel - pos, fps)) is not None:
             z["ab_s"] = ab          # durchs Einrasten ein paar Bilder länger
         elif ziel - pos > d:

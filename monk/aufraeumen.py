@@ -216,7 +216,25 @@ def aufraeumen(a):
         namen = [f.name for f in videos if f.suffix != ".srt"]
         voll |= any("_vorschau" not in x for x in namen)
         zeilen.append(f"  Fassung {n}: {_platz(summe(videos + mehr + pl))}, {', '.join(namen) or 'ohne Video'}")
-    verknuepft = [x for x in ("cache", "cache/szenen", "cache/bau", "cache/spiel", "cache/sicht", "cache/fotos", "fertig", "plaene", "boegen", "berichte", "export", "musik", "hochladen") if (p.eigen / x).is_symlink()]
+    verknuepft = [
+        x
+        for x in (
+            "cache",
+            "cache/szenen",
+            "cache/bau",
+            "cache/spiel",
+            "cache/sicht",
+            "cache/fotos",
+            "fertig",
+            "plaene",
+            "boegen",
+            "berichte",
+            "export",
+            "musik",
+            "hochladen",
+        )
+        if (p.eigen / x).is_symlink()
+    ]
     if verknuepft:
         print(f"Übersprungen, weil es nur Verknüpfungen an einen anderen Ort sind: {', '.join(verknuepft)}")
     mehr_platz = 0 if a.alles or nur_fassungen else summe(teuer[0][1])

@@ -8,11 +8,42 @@ from .material import RAND
 from .musik import energie_bei
 from .verstehen import nenne
 
-FARBE = {"belichtung": "heller", "dunkler": "dunkler", "kontrast": "mehr Kontrast", "warm": "wärmer", "kuehl": "kühler", "saettigung": "sattere Farben", "dynamik": "lebendigere Farben", "entsaettigt": "blassere Farben",
-         "schwarzweiss": "schwarzweiß", "korn": "Filmkorn", "sepia": "Sepia", "vignette": "dunkle Ränder", "schaerfe": "schärfer", "unschaerfe": "weichgezeichnet", "gluehen": "weiches Leuchten", "kino": "Kinofarben",
-         "verblasst": "verblasste Farben", "farbsaum": "Farbsäume"}
-BLENDE = {"schnitt": "harte Schnitte", "weich": "weiche Blende", "schwarz": "Schwarzblende", "weiss": "Weißblende", "farbe": "Farbblende", "wischen": "Wischblende", "reissschwenk": "Reißschwenk", "reisszoom": "Reißzoom",
-          "stoerung": "Bildstörung", "lichteinfall": "Lichteinfall", "filmbrand": "Filmbrand", "blitz": "Blitz", "zoom": "Zoom", "drehen": "Drehung"}
+FARBE = {
+    "belichtung": "heller",
+    "dunkler": "dunkler",
+    "kontrast": "mehr Kontrast",
+    "warm": "wärmer",
+    "kuehl": "kühler",
+    "saettigung": "sattere Farben",
+    "dynamik": "lebendigere Farben",
+    "entsaettigt": "blassere Farben",
+    "schwarzweiss": "schwarzweiß",
+    "korn": "Filmkorn",
+    "sepia": "Sepia",
+    "vignette": "dunkle Ränder",
+    "schaerfe": "schärfer",
+    "unschaerfe": "weichgezeichnet",
+    "gluehen": "weiches Leuchten",
+    "kino": "Kinofarben",
+    "verblasst": "verblasste Farben",
+    "farbsaum": "Farbsäume",
+}
+BLENDE = {
+    "schnitt": "harte Schnitte",
+    "weich": "weiche Blende",
+    "schwarz": "Schwarzblende",
+    "weiss": "Weißblende",
+    "farbe": "Farbblende",
+    "wischen": "Wischblende",
+    "reissschwenk": "Reißschwenk",
+    "reisszoom": "Reißzoom",
+    "stoerung": "Bildstörung",
+    "lichteinfall": "Lichteinfall",
+    "filmbrand": "Filmbrand",
+    "blitz": "Blitz",
+    "zoom": "Zoom",
+    "drehen": "Drehung",
+}
 EFFEKT = {"zeitlupe": "Zeitlupe", "zeitraffer": "Zeitraffer", "rampe": "Tempo-Rampe", "rueckwaerts": "rückwärts", "standbild": "Standbild", "haltebild": "angehaltenes Bild", "blitz": "Blitz"}
 
 
@@ -269,7 +300,17 @@ def satz(alt, neu):
         lang = lambda s, plan: (s["bis"] - s["von"]) / plan["fps"]
         for nah in (True, False):       # erst die unveränderten Stellen, dann die, die sich mit der alten überlappen
             for i, z in enumerate(B):
-                if i not in paar and (x := next((o for o in offen if o["quelle"] == z["quelle"] and (abs(o["ab_s"] - z["ab_s"]) < .02 if nah else z["ab_s"] - lang(o, alt) < o["ab_s"] < z["ab_s"] + lang(z, neu))), None)):
+                if i not in paar and (
+                    x := next(
+                        (
+                            o
+                            for o in offen
+                            if o["quelle"] == z["quelle"]
+                            and (abs(o["ab_s"] - z["ab_s"]) < 0.02 if nah else z["ab_s"] - lang(o, alt) < o["ab_s"] < z["ab_s"] + lang(z, neu))
+                        ),
+                        None,
+                    )
+                ):
                     paar[i] = x
                     offen.remove(x)
         for i, z in enumerate(B):
@@ -288,7 +329,18 @@ def satz(alt, neu):
         anders = [i for i in range(n) if not _gleich(A[i], B[i])]
         beruehrt, paare = set(anders), []
         for i in list(anders):
-            j = next((j for j in anders if j > i and B[i]["quelle"] == A[j]["quelle"] and B[j]["quelle"] == A[i]["quelle"] and abs(B[i]["ab_s"] - A[j]["ab_s"]) < 3 and abs(B[j]["ab_s"] - A[i]["ab_s"]) < 3), None)
+            j = next(
+                (
+                    j
+                    for j in anders
+                    if j > i
+                    and B[i]["quelle"] == A[j]["quelle"]
+                    and B[j]["quelle"] == A[i]["quelle"]
+                    and abs(B[i]["ab_s"] - A[j]["ab_s"]) < 3
+                    and abs(B[j]["ab_s"] - A[i]["ab_s"]) < 3
+                ),
+                None,
+            )
             if j is not None and not any(i in x or j in x for x in paare) and B[i].get("suche") == A[j].get("suche"):
                 paare.append((i, j))
         t += [f"Szene {i + 1} und {j + 1} getauscht" for i, j in paare]

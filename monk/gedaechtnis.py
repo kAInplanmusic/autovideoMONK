@@ -31,8 +31,11 @@ WORTE = {"tempo": r"tempo|schnell|langsam|hektisch|lahm|rhythmus|schnittfolge|zi
          "uebergang": r"übergang|übergäng|überblend|blende", "look": r"farb|look|filter|kontrast|bild(?:stil|wirkung)|optik|stimmung"}
 GUT = r"super|gut|gute[rnsm]?|geil|toll|top|perfekt|stark|passt|passen\w*|mag|liebe|klasse|schön|genau richtig|gefällt|treffer|mega|richtig"
 # "zu schnell" ist Kritik, "passt zu dem Lied" nicht
-ZU = (r"\bzu\s+(?:\w+ig(?:e[nrs]?)?|\w+(?:lich|isch|haft|iert)|viele?[nrs]?|wenige?[nrs]?|sehr|oft|selten|schnell|langsam|lahm|lang|kurz|früh|spät|laut|leise|dunkel|hell|bunt|blass|grau|grell|kalt|warm|kühl|rot|gelb|grün|blau|"
-      r"hart|weich|scharf|unscharf|stark|schwach|krass|wild|abrupt|glatt|nah|weit|groß|klein|eng|platt|matt|düster|sanft|zahm|fad|öde|träge|flach|extrem|simpel|brav|orange|rosa|lila)\b")
+ZU = (
+    r"\bzu\s+(?:\w+ig(?:e[nrs]?)?|\w+(?:lich|isch|haft|iert)|viele?[nrs]?|wenige?[nrs]?|sehr|oft|selten|schnell|langsam|lahm|lang|kurz|früh|spät|laut|leise"
+    r"|dunkel|hell|bunt|blass|grau|grell|kalt|warm|kühl|rot|gelb|grün|blau|"
+    r"hart|weich|scharf|unscharf|stark|schwach|krass|wild|abrupt|glatt|nah|weit|groß|klein|eng|platt|matt|düster|sanft|zahm|fad|öde|träge|flach|extrem|simpel|brav|orange|rosa|lila)\b"
+)
 SCHLECHT = rf"schlecht|nerv\w*|doof|blöd|{ZU}|nicht|kein|mies|langweilig|hektisch|lahm|störend|stört|schrecklich|unpassend|hass\w*|übertrieben|zieht sich"
 VORWISSEN, NEUTRAL = 2.0, 3.0      # so viele gedachte neutrale Belege hat jede Option am Anfang
 BEWAEHRT = 3.35

@@ -267,7 +267,13 @@ def _varianten(geraete):
     if any("nvidia" in g for g in geraete):
         yield "nvenc", [], "", ["-c:v", "h264_nvenc", "-cq", 23, "-b:v", 0, "-bf", 0], ["-hwaccel", "cuda"]
     for g in (g for g in geraete if "renderD" in g):
-        yield "qsv", ["-init_hw_device", f"qsv=q:hw,child_device={g}", "-filter_hw_device", "q"], ",format=nv12", ["-c:v", "h264_qsv", "-global_quality", 23, "-bf", 0], ["-hwaccel", "qsv", "-qsv_device", g]
+        yield (
+            "qsv",
+            ["-init_hw_device", f"qsv=q:hw,child_device={g}", "-filter_hw_device", "q"],
+            ",format=nv12",
+            ["-c:v", "h264_qsv", "-global_quality", 23, "-bf", 0],
+            ["-hwaccel", "qsv", "-qsv_device", g],
+        )
         yield "vaapi", ["-vaapi_device", g], ",format=nv12,hwupload", ["-c:v", "h264_vaapi", "-qp", 23, "-bf", 0], ["-hwaccel", "vaapi", "-hwaccel_device", g]
 
 
