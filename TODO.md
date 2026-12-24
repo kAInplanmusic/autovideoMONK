@@ -1,6 +1,8 @@
 # To-do aus der Prüfung vom 24. Dezember 2026
 
-Geprüft: Idee, alte Reste, Umsetzung, Aufbau, Fehler, Lücken und Ausbau. Stand des Programms: `c7e572e`. Alle 936 Tests liefen dabei durch (Python 3.13, FFmpeg 6.1). Die Fehler unten deckt also noch kein Test ab.
+Geprüft: Idee, alte Reste, Umsetzung, Aufbau, Fehler, Lücken und Ausbau. Stand des Programms: `c7e572e`. Alle 936 Tests liefen dabei durch (Python 3.13, FFmpeg 6.1). Die Fehler unten deckte also noch kein Test ab.
+
+**Stand jetzt:** A1 bis A3, A5 bis A10, D1, D3 und D4 sind erledigt, jeweils mit Tests. Neu dazugekommen sind A17 und A18, B13 und B14.
 
 **Kurz gesagt:** Die Idee trägt und der Kern läuft. Am dringendsten ist Etappe A: Dort geht Arbeit verloren, oder monk tut still etwas anderes, als gesagt wurde. Danach lohnt das Aufteilen der vier großen Dateien, sonst wird jede Änderung am Sprachverstehen riskanter.
 
@@ -13,27 +15,29 @@ Geprüft: Idee, alte Reste, Umsetzung, Aufbau, Fehler, Lücken und Ausbau. Stand
 
 ## A. Zuerst: Arbeit geht verloren oder es passiert still das Falsche
 
-- [ ] **A1. Nach einem Fehlschlag hängt das Projekt fest.** *Nachgestellt.* `monk aendere P --lut fehlt.cube` meldet richtig, dass die Datei fehlt, hat die Fassung aber schon gespeichert. Danach scheitert auch „Szene 1 raus“ mit derselben Meldung, weil jede Änderung auf der letzten Fassung aufbaut. Ebenso legt `MONK_AUSGABE=quatsch monk render P` bei jedem Versuch eine leere Fassung an. Stelle: `monk/cli.py:181`. Vorschlag: Ziel, LUT und Musik vor dem Speichern prüfen. Scheitert das Rendern trotzdem, die neue Fassung wieder wegnehmen oder als „nicht fertig“ kennzeichnen und beim Weiterarbeiten überspringen. Aufwand klein bis mittel.
-- [ ] **A2. Ein falscher KI-Schlüssel lässt sich nicht ersetzen.** *Nachgestellt.* monk sagt „Neu eintragen: monk ki --einrichten“. Dieser Befehl nimmt aber immer den alten Schlüssel und scheitert wieder. Stelle: `monk/ki.py:50`. Vorschlag: Beim Einrichten den alten Schlüssel nur als Vorschlag anbieten und nach einer Ablehnung neu fragen. Aufwand klein.
-- [ ] **A3. Der alte Schlüssel geht an eine fremde Adresse.** *Nachgestellt.* `monk ki --einrichten --url http://anderer-server` schickt den gespeicherten Schlüssel ungefragt dorthin. Stelle: `monk/ki.py:50`. Vorschlag: Bei neuer Adresse immer neu fragen. Aufwand klein, zusammen mit A2.
+- [x] **A1. Nach einem Fehlschlag hängt das Projekt fest.** *Nachgestellt.* `monk aendere P --lut fehlt.cube` meldet richtig, dass die Datei fehlt, hat die Fassung aber schon gespeichert. Danach scheitert auch „Szene 1 raus“ mit derselben Meldung, weil jede Änderung auf der letzten Fassung aufbaut. Ebenso legt `MONK_AUSGABE=quatsch monk render P` bei jedem Versuch eine leere Fassung an. Stelle: `monk/cli.py:181`. Vorschlag: Ziel, LUT und Musik vor dem Speichern prüfen. Scheitert das Rendern trotzdem, die neue Fassung wieder wegnehmen oder als „nicht fertig“ kennzeichnen und beim Weiterarbeiten überspringen. Aufwand klein bis mittel. **Erledigt:** Eine Fassung wird erst gespeichert, wenn ihr Video fertig ist.
+- [x] **A2. Ein falscher KI-Schlüssel lässt sich nicht ersetzen.** *Nachgestellt.* monk sagt „Neu eintragen: monk ki --einrichten“. Dieser Befehl nimmt aber immer den alten Schlüssel und scheitert wieder. Stelle: `monk/ki.py:50`. Vorschlag: Beim Einrichten den alten Schlüssel nur als Vorschlag anbieten und nach einer Ablehnung neu fragen. Aufwand klein. **Erledigt:** Nach einer Ablehnung fragt monk neu, bis zu dreimal.
+- [x] **A3. Der alte Schlüssel geht an eine fremde Adresse.** *Nachgestellt.* `monk ki --einrichten --url http://anderer-server` schickt den gespeicherten Schlüssel ungefragt dorthin. Stelle: `monk/ki.py:50`. Vorschlag: Bei neuer Adresse immer neu fragen. Aufwand klein, zusammen mit A2. **Erledigt:** Ein gespeicherter Schlüssel geht nur noch an seinen eigenen Server.
 - [ ] **A4. Zwei verschiedene Videos werden verwechselt.** *Nachgestellt.* Gleicher Name, gleiche Größe und gleiche Zeit in zwei Unterordnern: Beim zweiten Lauf hielt monk den roten Clip für den blauen. Selten, aber möglich bei mehreren Karten mit `C0001`. Betrifft auch Beschreibungen, Mitschriften und Fotos. Stellen: `monk/material.py:47`, `monk/bibliothek.py:698`. Vorschlag: Ein kleines Stück vom Anfang und Ende der Datei mitrechnen, wie es die Handyseite beim Hochladen schon tut. Aufwand mittel, weil alte Zwischenspeicher gültig bleiben sollen.
-- [ ] **A5. Alter Übergang nach getauschtem Clip.** *Nachgestellt.* Wird ein Clip durch einen gleich großen ersetzt, bemerkt das zwar seine eigene Szene, nicht aber der Übergang danach. Stelle: `monk/rendern.py:103`, dort fehlt die Änderungszeit. Aufwand klein.
+- [x] **A5. Alter Übergang nach getauschtem Clip.** *Nachgestellt.* Wird ein Clip durch einen gleich großen ersetzt, bemerkt das zwar seine eigene Szene, nicht aber der Übergang danach. Stelle: `monk/rendern.py:103`, dort fehlt die Änderungszeit. Aufwand klein. **Erledigt:** Die Änderungszeit zählt jetzt mit.
 
 ### Sätze, die monk still falsch versteht
 
 Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am besten zuerst als Tests in `tests/begriffe.txt` oder `tests/test_verstehen.py`.
 
-- [ ] **A6. „jede zweite Szene raus“** entfernt nur Szene 2, „jede dritte Szene austauschen“ tauscht nur Szene 3.
-- [ ] **A7. „das Auto in Szene 4 weg“** und „den Mann in Szene 2 raus“ werfen die ganze Szene raus. monk sollte sagen, dass es nichts aus einem Bild entfernen kann, und Austauschen anbieten.
-- [ ] **A8. „am Ende ausblenden“, „am Ende schwarz“, „am Ende abrupt“, „am Ende Musik ausblenden“** suchen ein Bildmotiv mit diesem Namen. Dabei blendet monk am Schluss ohnehin aus.
-- [ ] **A9. „Untertitel kleiner“, „Untertitel gelb“** schalten Untertitel samt Originalton ein. „Text am Anfang kleiner“ sucht ein Bild namens „kleiner“.
-- [ ] **A10. „4:5 für Instagram“** wird ohne Hinweis zu 9:16, „im Format 4:5“ und „21:9“ verschwinden ganz. Mindestens melden, besser gleich können (siehe D4).
+- [x] **A6. „jede zweite Szene raus“** entfernt nur Szene 2, „jede dritte Szene austauschen“ tauscht nur Szene 3. **Erledigt:** Gilt jetzt bis zum Ende des Videos, auch mit „außer 4“.
+- [x] **A7. „das Auto in Szene 4 weg“** und „den Mann in Szene 2 raus“ werfen die ganze Szene raus. monk sollte sagen, dass es nichts aus einem Bild entfernen kann, und Austauschen anbieten. **Erledigt:** monk sagt, dass es aus einem Bild nichts entfernen kann, und bietet zwei Wege an.
+- [x] **A8. „am Ende ausblenden“, „am Ende schwarz“, „am Ende abrupt“, „am Ende Musik ausblenden“** suchen ein Bildmotiv mit diesem Namen. Dabei blendet monk am Schluss ohnehin aus. **Erledigt:** Ausblenden erkennt monk als etwas, das es immer tut. Ein hartes Ende lehnt es ehrlich ab.
+- [x] **A9. „Untertitel kleiner“, „Untertitel gelb“** schalten Untertitel samt Originalton ein. „Text am Anfang kleiner“ sucht ein Bild namens „kleiner“. **Erledigt:** monk sagt, dass sich die Schrift nicht einstellen lässt, und schaltet nichts um.
+- [x] **A10. „4:5 für Instagram“** wird ohne Hinweis zu 9:16, „im Format 4:5“ und „21:9“ verschwinden ganz. Mindestens melden, besser gleich können (siehe D4). **Erledigt:** 4:5, 21:9 und 4:3 gehen. Andere Formate lehnt monk ab und nimmt das nächstliegende.
 - [ ] **A11. „2 Minuten 30 im Kino-Look“** ergibt 2:00 statt 2:30. „2 Minuten 30, hochkant“ stimmt dagegen.
 - [ ] **A12. „mit Titel Sommer 2026 und Abspann Danke“** ergibt den Titel „Sommer 2026 und“.
 - [ ] **A13. „Musik von Queen, 1 Minute“** sucht am Satzanfang ein Bild von „Queen“. Mit „mit“ davor klappt es.
 - [ ] **A14. „am Anfang bitte nicht so dunkel“** macht das ganze Video heller, nicht nur den Anfang.
 - [ ] **A15. „letzte Weihnachten“** bei der Suche meint jedes Jahr, und „letzte“ wird als Bildinhalt gesucht. „31. Februar“ sucht im ganzen Februar.
 - [ ] **A16. Lob wird als Tadel gelernt.** „Tempo perfekt zu dem Lied“ zählt als schlechte Note fürs Tempo, weil „zu “ als Kritik gilt. Stelle: `monk/gedaechtnis.py:32`. Vorschlag: „zu“ nur vor einem Eigenschaftswort wie „schnell“ oder „lang“ werten.
+- [ ] **A17. „quadratisch und hochkant“** wird ohne Hinweis zu hochkant. *Nachgestellt.* Bei zwei verschiedenen Formaten sollte monk nachfragen.
+- [ ] **A18. „Titel Neubau größer“** macht „Neubau größer“ zum Titel. „Szene 2 raus“ im allerersten Auftrag sucht ein Bild mit diesem Namen, „am Ende der Text Danke“ ein Bild namens „Text“. *Nachgestellt.*
 
 ## B. Kleinere Fehler
 
@@ -49,6 +53,8 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [ ] **B10.** Beim Laden des Bildmodells erscheinen englische Warnungen des Anbieters. *Nachgestellt.*
 - [ ] **B11.** `monk blick` verweist für `MONK_LLM_URL` auf die README, dort steht der Name nicht. *Nachgestellt*, `monk/urteil.py:22`. Besser auf `monk ki --einrichten` verweisen.
 - [ ] **B12. Viele Clips machen jeden Befehl langsam.** *Nachgestellt* mit 500 kurzen Clips, alles schon gesichtet: Eine Suche dauert 30 Sekunden, davon 27 nur dafür, jede Datei erneut mit `ffprobe` zu vermessen. Stelle: `monk/ff.py:140`. Die Eckdaten gehören zum Zwischenspeicher (steht auch im Wegplan, ist hier aber der größte Hebel). Sonst lief es mit 500 Clips gut: höchstens 385 MB Arbeitsspeicher. Der Rechner war beim Messen durch Tests ausgelastet, allein wird es schneller sein. Aufwand klein.
+- [ ] **B13. Ein Dateiname im Wunsch trifft die falsche Datei.** Ohne Bildmodell nahm „am Anfang quer1“ ohne Hinweis `quer2.mp4`. Beim Umbau der Formate aufgefallen, noch nicht untersucht.
+- [ ] **B14. Ein Test scheitert manchmal.** `test_app.py::test_handlung_verdraengt_offene_frage` meldete in einem Lauf „h264 kann dieses FFmpeg nicht lesen“, in vier weiteren lief er durch. Eine mögliche Ursache ist abgesichert (eine leere Antwort von FFmpeg wird nicht mehr gemerkt), bewiesen ist sie nicht.
 
 ## C. Aufbau und alte Reste
 
@@ -65,10 +71,10 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 
 ## D. Was fehlt und was man ausbauen kann
 
-- [ ] **D1. Aufräumen.** Der Zwischenspeicher wächst ohne Grenze. In meinem kleinen Versuch lagen für Videos von 10 bis 20 Sekunden schon über 400 MB. Vorschlag: `monk aufraeumen ORDNER` und eine Obergrenze. Fassungen und fertige Videos sollten sich auch löschen lassen. Aufwand mittel.
+- [x] **D1. Aufräumen.** Der Zwischenspeicher wächst ohne Grenze. In meinem kleinen Versuch lagen für Videos von 10 bis 20 Sekunden schon über 400 MB. Vorschlag: `monk aufraeumen ORDNER` und eine Obergrenze. Fassungen und fertige Videos sollten sich auch löschen lassen. Aufwand mittel. **Erledigt:** `monk aufraeumen ORDNER`, alte Fassungen mit `--behalte 3` oder `--fassung 2 4`. Eine feste Obergrenze gibt es bewusst nicht, auf der Handyseite fehlt das Löschen noch (D2).
 - [ ] **D2. Handyseite: löschen, umbenennen, abbrechen.** Projekte, Dateien und Fassungen lassen sich dort nicht entfernen, laufende Uploads nicht anhalten. Hochgeladene Fotos werden nur gezählt, nicht gezeigt. Aufwand mittel.
-- [ ] **D3. Handyseite: Format und Ziel wählen.** Beim Rendern gibt es nur Qualität und 4K. Der Knopf heißt „Videos und Musik hochladen“, obwohl Fotos auch gehen.
-- [ ] **D4. Weitere Formate:** 4:5 für den Instagram-Feed, 21:9, feste Bildrate wie 60 Bilder je Sekunde.
+- [x] **D3. Handyseite: Format und Ziel wählen.** Beim Rendern gibt es nur Qualität und 4K. Der Knopf heißt „Videos und Musik hochladen“, obwohl Fotos auch gehen. **Erledigt:** Das Format ist unter „Rendern“ wählbar, der Knopf nennt jetzt auch Fotos.
+- [x] **D4. Weitere Formate:** 4:5 für den Instagram-Feed, 21:9, feste Bildrate wie 60 Bilder je Sekunde. **Erledigt:** 4:5, 21:9, 4:3 und 24, 25, 30, 50 oder 60 Bilder je Sekunde, im Satz und als `--format` und `--fps`.
 - [ ] **D5. Logo und eigene Schrift** einblenden, Größe und Platz der Titel ändern.
 - [ ] **D6. Lautstärke und Farbe nur für eine Stelle** ändern („am Ende leiser“, „am Anfang heller“).
 - [ ] **D7. `monk doktor` erweitern:** freier Platz, Grafikchip, KI-Server wirklich erreichbar, Version von FFmpeg.
@@ -105,8 +111,8 @@ Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung
 
 ## Vorschlag für die Reihenfolge
 
-1. A1 bis A3, dann A5 und B1: wenig Arbeit, große Wirkung.
-2. E2 mit A6 bis A16: erst die Sätze als Tests, dann die Korrekturen.
-3. B12, B2, A4, D1.
-4. C1 und C2, bevor neue Wünsche ins Sprachverstehen kommen.
-5. Danach der Wegplan ab „Kein Obst mehr“.
+1. A16 und B1: wenig Arbeit, und falsch Gelerntes wirkt lange nach.
+2. A11 bis A15, A17, A18: weitere Sätze, die monk falsch versteht.
+3. B12, B2, A4: schneller bei vielen Clips, Lesen trotz laufender Arbeit, keine verwechselten Dateien.
+4. C1 und C2, bevor weitere Wünsche ins Sprachverstehen kommen. `verstehen.py` ist durch A6 bis A9 noch einmal gewachsen.
+5. Danach D2 und der Wegplan ab „Kein Obst mehr“.
