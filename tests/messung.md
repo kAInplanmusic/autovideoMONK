@@ -18,6 +18,19 @@ Die Stichprobe ist klein. Die Schwelle 0,07 für „unsicher“ ist ein Erfahrun
 
 10 Clips mit neutralen Namen, zusammen 15 Minuten, 40-Sekunden-Video in 1080p: 451 s beim ersten Mal. Zwei Szenen austauschen als Vorschau: 15 s.
 
+## Sichten: grob nach fein (24. Dezember 2026)
+
+Zeit ohne Bildmodell, gegen das gründliche Verfahren, gleiche Dateien:
+
+| Material | gründlich | grob nach fein | Faktor |
+|---|---|---|---|
+| 4K, eine ruhige Einstellung, 7 s | 9,0 s | 2,1 s | 4,4 |
+| 4K, Schnitt etwa alle 7 s, 24 s | 27,7 s | 11,4 s | 2,4 |
+| 4K, viel Wackeln und Schwenk, 60 s | 71,4 s | 37,6 s | 1,9 |
+| Full HD, 76 s | 14,5 s | 2,3 s | 6,3 |
+
+Alle sechs echten Schnitte im 60-s-Film gefunden, höchstens ein Bild daneben. Die 4K-Dateien sind hochgerechnet und mit Rauschen versehen, kein echtes Handymaterial.
+
 ## Genauigkeit (automatische Tests)
 
 - Jedes einzelne Bild stammt aus der geplanten Quelle, gemischte Bildraten 25, 30, 29,97 und 60.

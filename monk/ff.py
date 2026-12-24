@@ -67,6 +67,6 @@ def sonde(pfad):
         dreh = next((s.get("rotation", 0) for s in v.get("side_data_list", []) if "rotation" in s), 0)
         if round(abs(float(dreh))) % 180 == 90:
             b, h = h, b
-        e.update(breite=b, hoehe=h, fps=_zahl(v.get("avg_frame_rate")) or _zahl(v.get("r_frame_rate")),
+        e.update(breite=b, hoehe=h, dreh=round(float(dreh)) % 360, fps=_zahl(v.get("avg_frame_rate")) or _zahl(v.get("r_frame_rate")),
                  hdr=v.get("color_transfer") in ("smpte2084", "arib-std-b67"))
     return e

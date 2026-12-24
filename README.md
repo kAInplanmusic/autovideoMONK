@@ -129,7 +129,7 @@ Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du 
 
 | Schritt | Womit |
 |---|---|
-| Szenen, Schärfe, Wackeln, Bewegung | PySceneDetect, OpenCV |
+| Szenen, Schärfe, Wackeln, Bewegung | PyAV, OpenCV, PySceneDetect |
 | Bildinhalt, deutsche Suche | SigLIP 2 (Google) als ONNX |
 | Schläge, Takteins, Dynamik | librosa |
 | Szenenwahl | Bewertung aus Inhalt, Schärfe, Bewegung passend zur Musik, Abwechslung |
@@ -147,7 +147,8 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 - Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
 - Reden und Interviews schneidet es nicht nach Sinn. Für Sprechpausen liegt ein Versuch in `labor/regula.py`.
 - Fotos werden noch nicht eingebaut.
-- Der erste Durchlauf dauert: rund eine halbe Minute je Minute Material auf zwei CPU-Kernen. Danach kommt alles aus dem Zwischenspeicher.
+- Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K vom Handy rund 40 s, eine Minute Full HD rund 25 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher.
+- Schnell geht es, weil monk erst grob schaut: Es springt von Vollbild zu Vollbild (Kameras speichern meist eines je Sekunde) und entpackt nur dort alles, wo sich über die Hälfte des Bildes ändert. Bei Dateien mit seltenen Vollbildern nimmt es den gründlichen, langsameren Weg. `MONK_GRUENDLICH=1` erzwingt ihn.
 - Musikrechte klärst du selbst, bevor du etwas veröffentlichst.
 
 Messwerte: [tests/messung.md](tests/messung.md). Tests: `pip install -e ".[test]" && pytest`.

@@ -15,8 +15,11 @@ from . import MonkFehler
 from .ff import ffmpeg, sonde
 from .sehen import ETIKETTEN, Augen
 
-STAND = 5          # erhöhen, wenn sich die Sichtung ändert: alter Cache wird dann verworfen
+STAND = 6          # erhöhen, wenn sich die Sichtung ändert: alter Cache wird dann verworfen
 RASTER_FPS = 25
+STOSS = .14         # so lange wird je Stützpunkt entpackt, genug für Bewegung und Wackeln
+LESER = max(2, min(4, (os.cpu_count() or 2) // 2))
+WECHSEL = .5       # ab diesem Anteil geänderter Bildfläche wird genau nachgesehen. Gemessen: Mensch läuft durchs Bild bis 0,38, Schnitt ab 0,81
 RAND = 0.12        # Sicherheitsabstand zu Szenengrenzen in Sekunden
 
 
@@ -73,7 +76,117 @@ def _szenen(proxy, dauer):
     return [[round(a, 3), round(b, 3)] for a, b in zip(grenzen, grenzen[1:]) if b - a > .3] or [[0.0, dauer]]
 
 
+def _stoss(spur, behaelter, ab, bis, mass, dreh):
+    """Entpackt ab einem Vollbild bis zur Zeit bis und liefert [(Zeit, Bild)]. Teuer ist das Entpacken, nicht das Springen."""
+    basis = spur.time_base
+    null = spur.start_time or 0
+    behaelter.seek(round(float(ab / basis)) + null, stream=spur, backward=True)      # abrunden landet ein Vollbild zu früh
+    aus = []
+    for bild in behaelter.decode(spur):
+        z = float((bild.pts - null) * basis) if bild.pts is not None else 0
+        if z > bis + 1e-4:
+            break
+        if z >= ab - 1e-4 and (not aus or z - aus[-1][0] > .03):       # 60 Bilder je Sekunde: jedes zweite reicht
+            b, h = mass if dreh % 180 == 0 else mass[::-1]
+            x = bild.to_ndarray(format="rgb24", width=b, height=h, interpolation="AREA")
+            aus.append((z, np.ascontiguousarray(np.rot90(x, dreh // 90)) if dreh else x))
+    return aus
+
+
+def _grob_fein(pfad, info, schritt):
+    """Erst grob, dann fein: springt von Vollbild zu Vollbild und entpackt nur dort ein paar Bilder.
+
+    Kameras speichern meist jede Sekunde ein Vollbild, alles dazwischen sind Unterschiede dazu. Nur wo sich zwei
+    Stützpunkte deutlich unterscheiden, wird der Abschnitt dazwischen ganz entpackt und der Schnitt genau gesucht.
+    None, wenn die Vollbilder zu weit auseinander liegen: dann lohnt es nicht.
+    """
+    try:
+        import av
+    except ImportError:
+        return None
+    d, dreh = info["dauer"], info.get("dreh", 0)
+    hoch = lambda b: max(2, round(b * info["hoehe"] / max(1, info["breite"]) / 2) * 2)
+    with av.open(str(pfad)) as f:
+        s = f.streams.video[0]
+        null, basis = s.start_time or 0, float(s.time_base)
+        voll = np.array(sorted(e.timestamp for e in s.index_entries if e.is_keyframe and not e.is_discard), float)
+        if len(voll) < 2:
+            return None
+        # Das Verzeichnis nennt die Entpackzeit, gesprungen wird nach Anzeigezeit. Der Abstand ist über die Datei gleich.
+        voll = (voll - voll[0] + next(f.decode(s)).pts - null) * basis
+    voll = voll[(voll >= -1e-3) & (voll < d)]
+    if len(voll) < 2 or np.diff(np.append(voll, d)).max() > 1.6 * max(1.0, schritt):
+        return None
+    punkte = [voll[0]]
+    for z in voll[1:]:
+        if z - punkte[-1] >= schritt * .75:
+            punkte.append(z)
+
+    def hole(stuecke, werte):
+        """Ein Leser je Rechenkern, jeder mit eigenem Entpacker: bei kurzen Stücken schneller als ein Entpacker mit vielen Kernen"""
+        n = min(LESER, len(stuecke))
+
+        def lies(k):
+            with av.open(str(pfad)) as f:
+                s = f.streams.video[0]
+                s.codec_context.thread_type, s.codec_context.thread_count = "NONE", 1
+                return [werte(_stoss(s, f, *x, dreh)) for x in stuecke[k::n]]        # nur Messwerte behalten, nie die großen Bilder
+        with ThreadPoolExecutor(n) as pool:
+            teile = list(pool.map(lies, range(n)))
+        return [teile[i % n][i // n] for i in range(len(stuecke))]
+
+    def messe(b):
+        return (b[0][0], _messwerte(b[0][1]), cv2.resize(b[0][1], (16, 9), interpolation=cv2.INTER_AREA), *_regung(b)) if b else None
+    proben = [x for x in hole([(z, z + STOSS, (480, hoch(480))) for z in punkte], messe) if x]
+    if len(proben) < 2:
+        return None
+    # Fein: nur Abschnitte, an deren Enden deutlich Verschiedenes zu sehen ist
+    lagen = [(a[0], b[0] + STOSS, (320, hoch(320))) for a, b in zip(proben, proben[1:]) if (cv2.absdiff(a[2], b[2]).max(2) > 12).mean() > WECHSEL]
+    alle = [0.0]
+    for g in sorted(x for stueck in (hole(lagen, _schnitte) if lagen else []) for x in stueck):
+        if g - alle[-1] > .3:
+            alle.append(g)
+    alle.append(d)
+    return proben, [[round(a, 3), round(b, 3)] for a, b in zip(alle, alle[1:]) if b - a > .3] or [[0.0, d]]
+
+
+def _schnitte(bilder):
+    """Genaue Schnittstellen in einem kurzen, voll entpackten Stück. Regel wie AdaptiveDetector in PySceneDetect:
+    ein Sprung zählt nur, wenn er mindestens dreimal so groß ist wie die Änderung drumherum (Schwenks zählen nicht)."""
+    hsv = [cv2.cvtColor(x, cv2.COLOR_RGB2HSV).astype(np.int16) for _, x in bilder]
+    w = [float(np.abs(a - b).mean()) for a, b in zip(hsv, hsv[1:])]
+    aus = []
+    for i, x in enumerate(w):
+        um = w[max(0, i - 2):i] + w[i + 1:i + 3]
+        if x >= 15 and um and x >= 3 * max(np.mean(um), 1e-5) and (not aus or bilder[i + 1][0] - aus[-1] >= .3):
+            aus.append(bilder[i + 1][0])
+    return aus
+
+
+def _regung(stoss):
+    """Bildänderung und Ruckeln aus den paar Bildern eines Stützpunkts, umgerechnet auf den Bildabstand des genauen Verfahrens"""
+    diff, sx, sy = [], [], []
+    klein = [(z, cv2.resize(cv2.cvtColor(x, cv2.COLOR_RGB2GRAY), (160, max(16, round(160 * x.shape[0] / x.shape[1]))), interpolation=cv2.INTER_AREA)) for z, x in stoss]
+    for (za, a), (zb, b) in zip(klein, klein[1:]):
+        k = 1 / RASTER_FPS / max(zb - za, 1e-3)
+        diff.append(float(cv2.absdiff(b, a).mean()) * min(k, 1.5))
+        (dx, dy), guete = cv2.phaseCorrelate(a.astype(np.float32), b.astype(np.float32))
+        gut = guete > .15 and abs(dx) < 25 and abs(dy) < 25
+        sx.append(dx * k if gut else 0.0), sy.append(dy * k if gut else 0.0)
+    if len(diff) < 2:
+        return (diff or [0.0])[0], 0.0
+    return float(np.median(diff)), float(np.mean(np.abs(np.diff(sx)) + np.abs(np.diff(sy))))
+
+
 def _sichte(pfad, info, schritt):
+    try:
+        gf = _grob_fein(pfad, info, schritt) if os.environ.get("MONK_GRUENDLICH") != "1" else None
+    except Exception:           # ungewöhnliche Datei: das gründliche Verfahren kommt mit fast allem zurecht
+        gf = None
+    if gf:
+        proben, szenen = gf
+        t, werte, _, bewegung, wackeln = zip(*proben)
+        return _werte(np.array(t), werte, szenen, bewegung, wackeln)
     d = info["dauer"]
     with tempfile.TemporaryDirectory() as tmp:
         proxy, roh = Path(tmp) / "p.mp4", Path(tmp) / "b.rgb"
@@ -81,30 +194,33 @@ def _sichte(pfad, info, schritt):
         h = max(2, round(b * info["hoehe"] / max(1, info["breite"]) / 2) * 2)
         ffmpeg("-v", "error", "-i", pfad, "-filter_complex",
                f"[0:v:0]setpts=PTS-STARTPTS,split=2[x][y];[x]fps={RASTER_FPS},scale=320:-2[p];"
-               f"[y]fps=1/{schritt}:round=down:start_time=0,scale={b}:{h}:flags=area[q]",
+               f"[y]fps=1/{schritt}:round=up:start_time=0,scale={b}:{h}:flags=area[q]",
                "-map", "[p]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-pix_fmt", "yuv420p", proxy,
                "-map", "[q]", "-f", "rawvideo", "-pix_fmt", "rgb24", roh)
-        bilder = np.fromfile(roh, np.uint8)
-        n = len(bilder) // (b * h * 3)
+        n = roh.stat().st_size // (b * h * 3)
         if not n:
             raise MonkFehler("keine Bilder lesbar")
-        bilder = bilder[:n * b * h * 3].reshape(n, h, b, 3)
+        werte = [_messwerte(np.fromfile(roh, np.uint8, b * h * 3, offset=i * b * h * 3).reshape(h, b, 3)) for i in range(n)]
         diff, ruck = _bewegung(proxy, int(d * RASTER_FPS))
         szenen = _szenen(proxy, d)
     t = np.arange(n) * schritt
-    grau = [cv2.cvtColor(x, cv2.COLOR_RGB2GRAY) for x in bilder]
 
     def fenster(w, zeit, f):
         i = int(zeit * RASTER_FPS)
         x = w[max(0, i - 8):i + 18]
         return float(f(x)) if len(x) else 0.0
-    return dict(szenen=szenen, t=t,
-                schaerfe=np.array([cv2.Laplacian(g, cv2.CV_64F).var() for g in grau]),
-                hell=np.array([g.mean() for g in grau]), kontrast=np.array([g.std() for g in grau]),
-                farbe=bilder.reshape(n, -1, 3).mean(1),
-                bewegung=np.array([fenster(diff, z, np.median) for z in t]),
-                wackeln=np.array([fenster(ruck, z, np.mean) for z in t]),
-                klein=np.stack([cv2.resize(x, (224, 224), interpolation=cv2.INTER_AREA) for x in bilder]))
+    return _werte(t, werte, szenen, [fenster(diff, z, np.median) for z in t], [fenster(ruck, z, np.mean) for z in t])
+
+
+def _messwerte(bild):
+    g = cv2.cvtColor(bild, cv2.COLOR_RGB2GRAY)
+    return dict(schaerfe=cv2.Laplacian(g, cv2.CV_64F).var(), hell=g.mean(), kontrast=g.std(), farbe=bild.reshape(-1, 3).mean(0),
+                klein=cv2.resize(bild, (224, 224), interpolation=cv2.INTER_AREA))
+
+
+def _werte(t, werte, szenen, bewegung, wackeln):
+    return dict(szenen=szenen, t=t, bewegung=np.array(bewegung), wackeln=np.array(wackeln),
+                **{k: np.stack([w[k] for w in werte]) for k in werte[0]})
 
 
 def _vektoren(augen, bilder):
