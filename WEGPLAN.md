@@ -12,39 +12,40 @@ Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Method
 4. Am Ende jeder Etappe: Ideenspeicher unten durchgehen. Was passt jetzt, was ist überholt, was fehlt?
 5. Auf `main` kommt nur, was in der Pipeline grün ist.
 
-## Etappe 1: Zuhören
+## Etappe 1: Zuhören (fertig 24.12.)
 
-- [ ] „Super, aber Szene 2 raus“ und „ok, aber hochkant“ sind Änderungen, kein Ja
-- [ ] Antworten sofort sichern, nach Abbruch weitermachen
-- [ ] Zahlwörter, „die erste“, „eins“, „brauch ich nicht“, Verneinungen, „Szene 3 bis 5“
-- [ ] „Die Maschine am Ende“ genauso wie „am Ende die Maschine“
-- [ ] Nach der Vorschau ändern: Länge, Format, Musik, Titel
-- [ ] Nach jeder Änderung ein Satz: was neu ist, was gleich blieb
-- [ ] Unklares nachfragen, nie dieselbe Rückfrage im Kreis
-- [ ] Sprachmodell: Aussetzer überstehen, falsche Antworten abfangen
+- [x] „Super, aber Szene 2 raus“ und „ok, aber hochkant“ sind Änderungen, kein Ja
+- [x] Antworten sofort sichern, nach Abbruch weitermachen
+- [x] Zahlwörter, „die erste“, „eins“, „brauch ich nicht“, Verneinungen, „Szene 3 bis 5“
+- [x] „Die Maschine am Ende“ genauso wie „am Ende die Maschine“
+- [x] Nach der Vorschau ändern: Länge, Format, Musik, Titel
+- [x] Nach jeder Änderung ein Satz: was neu ist, was gleich blieb
+- [x] Unklares nachfragen, nie dieselbe Rückfrage im Kreis
+- [x] Sprachmodell: Aussetzer überstehen, falsche Antworten abfangen
 
-## Etappe 2: Material und Ausgabe
+## Etappe 2: Material und Ausgabe (fertig 24.12.)
 
-- [ ] 4K ausgeben, wenn das Material es hergibt
-- [ ] Mehrere Songs hintereinander, Schnitt am Übergang der Songs
-- [ ] „Ohne Musik“ und nur Originalton
-- [ ] Als Zeitlupe gefilmte Clips erkennen und weich abspielen
-- [ ] Ton bleibt auch bei schwankender Bildrate am Bild
-- [ ] Alte Camcorder nicht verzerrt
-- [ ] Sichtung überlebt Umzug der Platte und neue Clips
-- [ ] Halb geschriebene Zwischenspeicher blockieren nichts
-- [ ] Restzeit anzeigen
-- [ ] Szenennummer und Zeit in der Vorschau eingeblendet
+- [x] 4K ausgeben, wenn das Material es hergibt
+- [x] Mehrere Songs hintereinander, Schnitt am Übergang der Songs
+- [x] „Ohne Musik“ und nur Originalton
+- [x] Als Zeitlupe gefilmte Clips erkennen und weich abspielen
+- [x] Ton bleibt auch bei schwankender Bildrate am Bild
+- [x] Alte Camcorder nicht verzerrt
+- [x] Sichtung überlebt Umzug der Platte und neue Clips
+- [x] Halb geschriebene Zwischenspeicher blockieren nichts
+- [x] Restzeit anzeigen
+- [x] Szenennummer und Zeit in der Vorschau eingeblendet
 
-## Etappe 3: Bild, Looks und Lernen
+## Etappe 3: Bild, Looks und Lernen (fertig 24.12.)
 
-- [ ] Titel: umbrechen, passende Größe, Lage, Abstand zu den Knöpfen von Reels und TikTok
-- [ ] Kontaktbogen hochkant lesbar
-- [ ] Feste Wörter und Werte an einer Stelle
-- [ ] Film-Looks: angenäherte Filmmaterialien und Kameracharakter, ohne fremde Dateien
-- [ ] Ehrlicher lernen: eine Note lobt nicht vier Dinge, „bewährt“ erst ab drei Belegen, Versuch nur ab und zu
-- [ ] Gedächtnis sicher bei gleichzeitigen Läufen, einzelne Noten löschbar
-- [ ] README sagt klar, was an ein Sprachmodell geht; Schlüsseldatei nur für dich lesbar
+- [x] Titel: umbrechen, passende Größe, Lage, Abstand zu den Knöpfen von Reels und TikTok
+- [x] Kontaktbogen hochkant lesbar
+- [x] Feste Werte fürs Bild an einer Stelle
+- [ ] Feste Wörter an einer Stelle
+- [x] Film-Looks: angenäherte Filmmaterialien und Kameracharakter, ohne fremde Dateien
+- [x] Ehrlicher lernen: eine Note lobt nicht vier Dinge, „bewährt“ erst ab drei Belegen, Versuch nur ab und zu
+- [x] Gedächtnis sicher bei gleichzeitigen Läufen, einzelne Noten löschbar
+- [x] README sagt klar, was an ein Sprachmodell geht; Schlüsseldatei nur für dich lesbar
 
 ## Etappe 4: Doku und Weiterbearbeiten
 
@@ -53,6 +54,16 @@ Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Method
 - [ ] Musik unter Sprache automatisch leiser
 - [ ] Export mit Zeitlupe, Originalton, Übergängen und Titeln
 - [ ] Zwei kurze Varianten zum Vergleichen, Lernen aus der Wahl
+
+## Kleine Schritte dazwischen (aus den Ideen der Helfer, Nutzen hoch, Aufwand klein)
+
+- [ ] `monk looks`: alle Looks als Streifen auf deinem Material, Wahl nach Augenschein
+- [ ] „Musik leiser“, „Originalton lauter“
+- [ ] „Warum diese Szene?“
+- [ ] Unverstandene Sätze lokal sammeln und daraus Tests machen
+- [ ] Volle Größe behält die Nummer der Vorschau
+- [ ] Eckdaten der Clips zwischenspeichern (spart Zeit bei hunderten Clips)
+- [ ] Vom Handy schon verlangsamt gespeicherte Clips erkennen
 
 ## Etappe 5: Messen und verfeinern
 
@@ -66,10 +77,12 @@ Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Method
 | Idee | Woher | Stand |
 |---|---|---|
 | Erst grob, dann fein sichten | Patrick | fertig, 24.12. |
-| Vorschau zeigt, was monk selbst entschieden hat | Forschung, cutmatic | Etappe 1 |
-| Vorher/Nachher je Änderung | AgentShot | Etappe 1 |
-| Szenennummer in der Vorschau | Werkzeugvergleich | Etappe 2 |
-| Zweimal dieselbe Kritik wird ein Regelvorschlag | tastecut | Etappe 3 |
+| Vorschau zeigt, was monk selbst entschieden hat | Forschung, cutmatic | fertig, 24.12. |
+| Vorher/Nachher je Änderung | AgentShot | als Satz fertig, Bild offen |
+| Szenennummer in der Vorschau | Werkzeugvergleich | fertig, 24.12. |
+| Zweimal dieselbe Kritik wird ein Regelvorschlag | tastecut | als Befehl fertig, im Gespräch offen |
+| Einzelne Szene länger oder kürzer, „keine Gesichter mehr“ findet Szenen selbst | Helfer | offen, mittel |
+| Kleine Kopien für schnellere Vorschau bei 4K | Helfer | offen, mittel |
 | Zwei Varianten statt einer Note | Forschung | Etappe 4 |
 | Freigabe in Stufen, „Bild steht“ | cutmatic, Profi-Schnitt | Etappe 4 |
 | Beat This für den Taktanfang | Forschung | Etappe 5, Nutzen klein |

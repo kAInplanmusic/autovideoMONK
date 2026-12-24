@@ -180,7 +180,7 @@ class Gespraech:
 
     def sage(self, *zeilen):
         for z in zeilen:
-            for x in z.split("\n"):
+            for x in re.sub(r"(\d) (s|min)\b", "\\1\u00a0\\2", z).split("\n"):
                 if len(x) > 70 and " /" not in x:      # Pfade bleiben am Stück
                     rand = re.match(r"\s*(?:\S\s{2})?", x)[0]
                     x = "\n".join(textwrap.wrap(x[len(rand):], 70, initial_indent=rand, subsequent_indent=" " * len(rand), break_long_words=False, break_on_hyphens=False))
@@ -589,7 +589,7 @@ class Gespraech:
         for t in self.s.tags.values():
             for r, x in enumerate(t[:3]):
                 zahl[x] = zahl.get(x, 0) + 3 - r
-        return sorted(zahl, key=lambda x: -zahl[x])
+        return sorted((x for x in zahl if x not in ("dunkles Bild", "leerer Raum")), key=lambda x: -zahl[x])       # will niemand als Vorschlag
 
     def _kontext(self):
         c = self.s.clips

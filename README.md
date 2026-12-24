@@ -33,17 +33,19 @@ cd autovideoMONK
 
 Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alles offline. `monk doktor` prüft die Installation.
 
-**Auf eine externe Platte:** genauso, nur vorher in den Ordner auf der Platte wechseln und `bash install.sh` nehmen. Das Bildmodell landet dann auch dort. Auf exFAT kommt nur die Python-Umgebung in den Benutzerordner.
+**Auf eine externe Platte:** genauso, nur vorher in den Ordner auf der Platte wechseln und `bash install.sh` nehmen. Das Bildmodell landet dann auch dort. Auf exFAT kommt nur die Python-Umgebung in den Benutzerordner. Platte umgezogen? `bash install.sh` noch einmal, die Sichtung bleibt erhalten.
 
 ## Im Gespräch
 
 `monk` oder `monk start ORDNER`, oder autovideoMONK im Startmenü. Den Ordner kannst du ins Fenster ziehen.
 
 - Es fragt nur, was noch offen ist. Enter nimmt den Vorschlag, `egal` überlässt es monk, `los` beendet die Fragen.
+- Rede normal, auch diktiert: „dreißig Sekunden“, „eins“, „brauch ich nicht“, „ok, aber hochkant“.
+- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel weg`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`. „Szene 4 raus“ tauscht das Bild aus, die Länge bleibt.
+- Danach sagt monk in einem Satz, was neu ist und was gleich blieb. Szenennummer und Zeit stehen oben links in der Vorschau.
 - `zurück` stellt die vorige Frage neu, bei der Vorschau holt es die vorige Fassung zurück.
-- `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Weitermachen geht jederzeit.
-- Findet es eine gewünschte Szene nicht, fragt es nach, statt etwas Falsches zu zeigen.
-- Versteht es eine Änderung nicht, fragt es ebenfalls nach.
+- `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Antworten werden laufend gesichert.
+- Findet es eine Szene nicht oder versteht es dich nicht, fragt es nach, statt zu raten.
 - Am Ende fragt es nach deiner Note. Daraus lernt es.
 
 Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit FreeLLMAPI (siehe unten) wird ein freies Gespräch daraus. Fällt der Server aus, geht es mit den festen Fragen weiter. `--gefuehrt` erzwingt sie.
@@ -81,7 +83,7 @@ MONK_LLM_KEY=dein-schluessel-aus-dem-dashboard
 MONK_LLM_MODEL=auto
 ```
 
-- Damit versteht das Programm frei formulierte Wünsche besser. Es gehen dabei nur dein Text, Dateinamen und Stichworte raus.
+- Damit versteht das Programm frei formulierte Wünsche besser. An das Sprachmodell gehen dein Text, Datei- und Musiknamen, Stichworte zum Inhalt, die Szenenliste, deine Noten und Merksätze. FreeLLMAPI reicht das an die dahinter eingestellten Anbieter weiter.
 - `monk mach ... --zweiter-blick` oder `monk blick ORDNER` lässt ein Bildmodell den Schnitt beurteilen und ersetzt beanstandete Szenen. **Dabei verlassen Standbilder deines Videos den Rechner.** Ohne diesen Schalter passiert das nie.
 - Jeder andere OpenAI-kompatible Server geht auch, zum Beispiel Ollama. Fällt der Server aus, arbeitet das Programm mit eingebauten Regeln weiter.
 
@@ -96,6 +98,14 @@ monk mach ORDNER "..." --regie tarkowski        # Schnitt-Handschrift
 monk render ORDNER --ziel youtube               # social, klein, h265, av1, prores, archiv
 monk katalog                                    # alle Begriffe, z. B. "monk katalog Übergang" oder "monk katalog Zukunft"
 ```
+
+**Film und Kamera:** `--stil portraetfilm`, `diafilm`, `kinofilm_tag`, `kinofilm_kunstlicht`, `koernig_sw`, `digicam`, `camcorder`, `film16mm`, `sofortbild`. Das sind Annäherungen aus eigenen Farbkurven, keine Nachbauten bestimmter Marken.
+
+**4K:** `--aufloesung 4k`, auch nach der Vorschau mit `monk render ORDNER --aufloesung 4k`. Lohnt nur mit 4K-Material und dauert deutlich länger.
+
+**Musik:** `--musik "A + B"` oder `--musik alle` für mehrere Songs, `--ohne-musik` für reinen Originalton.
+
+**Zeitlupe:** Clips ab 95 Bildern je Sekunde ergeben echte, weiche Zeitlupe. `monk zeig` nennt sie.
 
 Der Katalog sagt zu jedem Begriff ehrlich: automatisch, auf Wunsch, Wissen für den Dreh, Zukunft, nicht umsetzbar oder Unsinn.
 
@@ -112,7 +122,8 @@ monk gedaechtnis        # was sich bei welcher Videoart bewährt hat
 - Beim nächsten Video nimmt es das Bewährte und probiert **höchstens eine** Sache neu. Es sagt vorher, welche. `--sicher` schaltet Versuche ab.
 - Was du ausdrücklich verlangst, geht immer vor. Auch Änderungen mit `monk aendere` zählen als Hinweis.
 - Vorbilder sind Dateien auf deinem Rechner, die du nutzen darfst. Gespeichert werden nur Messwerte, nie das Video. Einen Downloader gibt es bewusst nicht.
-- Alles liegt lesbar in `~/.config/autovideomonk/gedaechtnis.md`.
+- Eine Note zählt nur für das, was du nennst, änderst oder ausdrücklich wünschst. „Bewährt“ heißt etwas erst nach drei Belegen.
+- `monk gedaechtnis` zeigt alles mit Nummer, `--loesche NR` entfernt einen Eintrag. Lesbar auch in `~/.config/autovideomonk/gedaechtnis.md`.
 
 Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du in DaVinci Resolve oder Kdenlive korrigiert hast (`autovideomonk/export/`). `monk regel` zeigt den Vorschlag, `monk regel --ja` übernimmt ihn.
 

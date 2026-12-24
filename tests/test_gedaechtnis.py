@@ -138,3 +138,12 @@ def test_normaltempo_stimmt_mit_dem_schnittraster_ueberein():
             rate = (len(raster(m, 0, 120, 25, tempo)) - 1) / 120
             n.append(abs(list(gd.OPTIONEN["tempo"]).index(gd.stufe("tempo", rate / gd.SCHNITTE_JE_S)) - list(gd.OPTIONEN["tempo"]).index(name)))
     assert max(n) <= 1 and np.mean([x == 0 for x in n]) >= .6, n
+
+
+def test_neubau_macht_aus_nichts_einen_wunsch(ordner):
+    """Nach „Querformat“ wird neu gebaut. Tempo und Übergang hat dabei niemand gewünscht, die Note darf sie nicht loben."""
+    cli.main(["mach", str(ordner), "Reel, 6 Sekunden", "--vorschau", "--ohne-bildmodell"])
+    cli.main(["aendere", str(ordner), "Querformat bitte", "--vorschau", "--ohne-bildmodell"])
+    cli.main(["bewerte", str(ordner), "4", "weil das Tempo passt"])
+    note = [b for b in gd.lade()["belege"] if b["quelle"] == "note"][-1]
+    assert set(note["noten"]) == {"tempo"}, note

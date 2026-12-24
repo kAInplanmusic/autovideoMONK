@@ -303,7 +303,7 @@ def _erfahrung(p, clips, m, au, a, text):
     if g["belege"] and not a.ohne_erfahrung and not a.nur_plan:
         with gd.offen() as neu:
             gd.gelaufen(neu, versuch)
-    return {"kontext": k, "wahl": _wahl_von(au), "versuch": versuch, "gewuenscht": sorted(gesetzt)}
+    return {"kontext": k, "wahl": _wahl_von(au), "versuch": versuch, "gewuenscht": sorted(getattr(a, "gewuenscht", gesetzt))}
 
 
 def _wahl_von(au):
@@ -463,6 +463,7 @@ def _neubau(a, p, plan, augen):
     ns.augen, ns.ohne_bildmodell, ns.sicher = augen, a.ohne_bildmodell, True
     ns.fertiger_auftrag = (json.loads(json.dumps(au)), plan.get("text") or "Änderung")
     ns.fest = {"tempo", "einstieg", "uebergang", "look"}        # steht alles schon fest, das Gedächtnis mischt sich nicht mehr ein
+    ns.gewuenscht = (plan.get("erfahrung") or {}).get("gewuenscht", [])      # fest heißt nicht gewünscht: nur Gewünschtes bekommt später die Note
     ns.art = ((plan.get("erfahrung") or {}).get("kontext") or {}).get("art")
     ns.musik_ab = alt_ab if alt_ab is not None else None if a.musik_neu or plan["musik"].get("folge") or not plan["musik"].get("datei") else plan["musik"]["ab_s"]
 
