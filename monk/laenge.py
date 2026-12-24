@@ -44,7 +44,7 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=()):
         # Schnitte, die auf einem Schlag lagen, suchen sich nach dem Nachrücken den nächsten. Das Ende des Videos ist frei.
         moeglich = schlag[(schlag >= pos + mind) & (schlag <= ende)]
         auf = lambda t, wo: int(wo[np.argmin(np.abs(wo - t))]) if len(wo) else t
-        if not letzte and len(moeglich) and (nr in wunsch or np.abs(schlag - s["bis"]).min() <= 1):
+        if not letzte and len(moeglich) and (nr in wunsch or nr == len(alt) or np.abs(schlag - s["bis"]).min() <= 1):
             if nr in wunsch:        # wer länger sagt, bekommt mindestens einen Schlag mehr
                 moeglich = moeglich[moeglich > pos + d + 1] if wunsch[nr] > d else moeglich[moeglich < pos + d - 1] if wunsch[nr] < d else moeglich
             ziel = auf(ziel, moeglich)

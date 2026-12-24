@@ -477,7 +477,7 @@ def _szenen_einheitlich(t):
     t = re.sub(rf"\b(?:die|der|das)\s+({kette})(?=\s+{tun}\b)", lambda m: liste(m[1], ordnungszahl), t, flags=re.I)
     t = re.sub(rf"\b((?:ver)?tausche?n?|wechsle?)\s+(?:die\s+)?({z})\s+(?:und|mit)\s+(?:die\s+|der\s+)?({z})(?!\s*(?:sek|min))", lambda m: f"{m[1]} Szene {vz(m[2])}+{vz(m[3])}", t, flags=re.I)
     for _ in range(4):
-        t, n = re.subn(rf"\b(szene\s+{z}(?:\s*(?:,|\bund\b|\bbis\b|&|\+|-|–)\s*{z})*)\s*(,|\bund\b|&|\bbis\b)\s*(?:die\s+|der\s+)?szene\s+(?={z})", r"\1 \2 ", t, flags=re.I)
+        t, n = re.subn(rf"(?<!vor )(?<!nach )(?<!hinter )\b(szene\s+{z}(?:\s*(?:,|\bund\b|\bbis\b|&|\+|-|–)\s*{z})*)\s*(,|\bund\b|&|\bbis\b)\s*(?:die\s+|der\s+)?szene\s+(?={z})", r"\1 \2 ", t, flags=re.I)
         if not n:
             break
     t = re.sub(rf"\bszene\s+({z}(?:\s*(?:,|\bund\b|&|\+|\bbis\b|-|–)\s*{z})*)(?!\s*(?:sek|min))", lambda m: liste(m[1], vz), t, flags=re.I)

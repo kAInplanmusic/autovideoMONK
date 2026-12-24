@@ -157,3 +157,12 @@ def test_verschieben_nimmt_die_laenge_mit(schieben, soll):
                                        ("Szene 2 soll nach Szene 4 kommen", (2, "nach", 4)), ("Szene 3 als letztes", (3, "ende", None))])
 def test_schiebewunsch(text, soll):
     assert vs.aenderung(text)["schieben"] == [soll]
+
+
+def test_alte_letzte_szene_landet_vorn_auf_dem_schlag_und_saetze_bleiben_getrennt():
+    plan, m, clips = fassung_1()
+    plan["plaetze"][-1]["bis"] = plan["bilder"] = plan["bilder"] + 7          # das Ende des Videos liegt selten auf einem Schlag
+    laenge.aendere(plan, clips, m, schieben=[(4, "anfang", None)])
+    assert auf_schlag(plan, m)
+    e = vs.aenderung("letzte Szene an den Anfang, Szene 3 vor Szene 2 und Szene 4 raus")
+    assert e["schieben"] == [(-1, "anfang", None), (3, "vor", 2)] and e["raus"] == [4] and not e["offen"]
