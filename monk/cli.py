@@ -178,9 +178,12 @@ def _fertig(p, clips, plan, vorschau, ziel=None, nummern=True):
     setze_aufloesung(plan, clips)
     filterkette(plan["auftrag"].get("filter", []))
     m = _musikdaten(p, plan)
-    pfad = p.plan_speichern(plan)
+    if plan["auftrag"].get("lut"):
+        p.lut(plan["auftrag"]["lut"])
     ziel = _ausgabe(plan, ziel)
+    plan["version"] = p.naechste_nummer()
     video = rendern.rendere(p, clips, plan, vorschau, melde, ziel, nummern)
+    pfad = p.plan_speichern(plan)           # erst jetzt: Nach einem Fehler oder Abbruch bleibt keine Fassung ohne Video zurück
     melde("Prüfe das Ergebnis ...")
     b = pruefen.pruefe_video(p, plan, video, m)
     exporte = timeline.exportiere(p, plan, clips)
@@ -284,6 +287,8 @@ def mach(a):
     if p.bilder() and not any(c.info.get("foto") for c in clips):
         plan["hinweise"].append(f"{len(p.bilder())} Fotos im Ordner sind nicht dabei. Mit \"auch die Fotos\" werden sie zu ruhigen kurzen Clips.")
     if a.nur_plan:
+        if au.get("lut"):
+            p.lut(au["lut"])
         print(f"Plan: {p.plan_speichern(plan)}")
         return 0
     r = _fertig(p, clips, plan, a.vorschau, nummern=not a.ohne_nummern)

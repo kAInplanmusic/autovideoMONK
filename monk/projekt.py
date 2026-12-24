@@ -123,6 +123,13 @@ class Projekt:
     def bilder(self):
         return self._dateien(BILD)
 
+    def lut(self, name):
+        """Datei mit Farbtabelle. Fehlt sie, dann mit einem Weg heraus: Der Name steht in der Fassung und käme bei jeder Änderung wieder."""
+        f = self.wurzel / name
+        if not f.is_file():
+            raise MonkFehler(f"LUT-Datei fehlt: {name}. Leg sie in den Projektordner oder mach ohne sie weiter: monk aendere ORDNER --lut \"\"")
+        return f
+
     def rel(self, p):
         return str(Path(p).relative_to(self.wurzel))
 

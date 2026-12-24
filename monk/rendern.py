@@ -253,10 +253,7 @@ def _abschluss(projekt, plan, arbeit, h, zeilen=()):
     liste = [tuple(f) for f in plan["auftrag"].get("filter", [])]
     lut = plan["auftrag"].get("lut")
     if lut:
-        q = projekt.wurzel / lut
-        if not q.is_file():
-            raise MonkFehler(f"LUT-Datei fehlt: {lut}")
-        shutil.copyfile(q, arbeit / "look.cube")
+        shutil.copyfile(projekt.lut(lut), arbeit / "look.cube")
         liste.insert(0, ("lut", 1))
     f = [ef.filterkette(liste, skala=h * min(1, plan["groesse"][0] / plan["groesse"][1]) / 1080) + ",format=yuv420p"] if liste else []
     balken, (gb, gh) = plan["auftrag"].get("balken"), plan["groesse"]
