@@ -13,6 +13,7 @@ dependencies = [
   "scenedetect>=0.6.4",
   "opencv-python>=4.9",
   "av>=12",
+  "pillow-heif>=0.18",
   "librosa>=0.10.2",
   "onnxruntime>=1.18",
   "sentencepiece>=0.2",

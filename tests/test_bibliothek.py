@@ -466,3 +466,44 @@ def test_musik_leiser_im_auftrag():
     assert rendern.ziel_lautheit(plan) == -20
     plan["plaetze"] = [{"originalton": True}]
     assert rendern.ziel_lautheit(plan) == -14
+
+
+def test_auswahl_nach_der_vorschau_aendern():
+    from monk import verstehen as vs
+    f = lambda t: vs.aenderung(t)["felder"]
+    assert f("nur Clips vom Sonntag") == {"nur": [{"art": "zeit", "wert": "wochentag:sonntag"}]}
+    assert f("keine verwackelten Clips mehr") == {"ohne": [{"art": "eigenschaft", "wert": "wild"}]}
+    assert f("wieder alles Material") == {"nur": [], "ohne": []}
+    assert f("auch die Fotos") == {"fotos": True} and f("Fotos raus") == {"fotos": False}
+    assert "ohne" not in f("ohne Musik") and "nur" not in f("nur hochkant")
+
+
+def test_neue_auswahl_wirft_nur_unpassendes_raus():
+    """Früher setzte der Neubau alle alten Szenen wieder ein, "nur vom Sonntag" blieb wirkungslos."""
+    import datetime as dt
+    from types import SimpleNamespace as N
+    import numpy as np
+    from monk import fassung, material
+    from monk.auftrag import LEER
+
+    def clip(name, tag):
+        c = material.Clip.__new__(material.Clip)
+        t = np.arange(0, 20, .5)
+        s = [{"farben": [], "licht": "hell", "bewegung": "ruhig", "anteile": [0] * 10}]
+        c.__dict__.update(name=name, pfad=None, szenen=[(0., 20.)], worte=[], gesprochen=[], info={"dauer": 20., "ton": False, "fps": 25, "breite": 1920, "hoehe": 1080},
+                          merkmale={"zeit": dt.datetime(2026, 8, tag, 12), "zeit_sicher": True, "zeit_quelle": "Kamera", "unix": tag * 86400, "genau": "sekunde", "wo": None, "tageszeit": "mittags", "szenen": s},
+                          t=t, vek=None, **{k: np.ones(len(t)) for k in ("schaerfe", "wackeln", "bewegung", "hell", "kontrast", "farbe")})
+        return c
+    clips = [clip("samstag.mp4", 15), clip("sonntag.mp4", 16)]
+    platz = lambda nr, q, ab: {"nr": nr, "von": (nr - 1) * 50, "bis": nr * 50, "quelle": q, "ab_s": ab, "uebergang": "schnitt", "suche": None}
+    nur = [{"art": "zeit", "wert": "wochentag:sonntag"}]
+    war = {**LEER}
+    alt = {"auftrag": war, "fps": 25, "plaetze": [platz(1, "samstag.mp4", 1.), platz(2, "sonntag.mp4", 3.)]}
+    neu = {"auftrag": {**LEER, "nur": nur, "takes": True}, "fps": 25, "groesse": [1920, 1080], "musik": {"ab_s": 0}, "plaetze": [platz(1, "sonntag.mp4", 9.), platz(2, "sonntag.mp4", 14.)]}
+    import monk.fassung as fa, monk.plan as pl
+    alt_z, pl._zuschnitt = pl._zuschnitt, lambda *a: None
+    try:
+        fa.uebernimm(alt, neu, clips, None, war=war)
+    finally:
+        pl._zuschnitt = alt_z
+    assert [(s["quelle"], s["ab_s"]) for s in neu["plaetze"]] == [("sonntag.mp4", 9.), ("sonntag.mp4", 3.)]

@@ -162,9 +162,10 @@ def _ausgabe(plan, ziel):
 
 
 def _fertig(p, clips, plan, vorschau, ziel=None, nummern=True):
-    if plan["auftrag"].get("untertitel") and not any(c.gesprochen for c in clips):
+    unter = isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("untertitel")        # von Hand geänderte Pläne prüft erst rendere
+    if unter and not any(c.gesprochen for c in clips):
         plan["hinweise"] = [*plan.get("hinweise", []), f"Untertitel brauchen den Text dazu. Einmal ausführen: monk mitschreiben {p.wurzel}"]
-    elif plan["auftrag"].get("untertitel"):
+    elif unter:
         from .wissen import untertitel
         if not untertitel(plan, clips):
             plan["hinweise"] = [*plan.get("hinweise", []), "An den gewählten Stellen spricht niemand, deshalb gibt es keine Untertitel."]
@@ -490,7 +491,7 @@ def _neue_musik(p, plan, wunsch):
     return " + ".join(aus)
 
 
-def _neubau(a, p, plan, augen):
+def _neubau(a, p, plan, augen, war):
     """Länge, Format oder Musik verschieben alles. Also neu bauen und danach die bisherigen Szenen wieder einsetzen."""
     from . import fassung, regel
     au, alt_ab = plan["auftrag"], plan["auftrag"].get("musik_ab")
@@ -504,7 +505,7 @@ def _neubau(a, p, plan, augen):
 
     def uebernimm(neu, clips, m, augen):
         neu["auftrag"]["musik_ab"] = alt_ab
-        fassung.uebernimm(plan, neu, clips, m, augen, regel.lade(), a.neu)
+        fassung.uebernimm(plan, neu, clips, m, augen, regel.lade(), a.neu, war)
     ns.uebernimm = uebernimm
     return mach(ns)
 
@@ -568,7 +569,10 @@ def aendere(a):
     if felder.get("ohne_musik") is False and not au["ohne_musik"] and not felder.get("musik"):
         felder.pop("ohne_musik")
     a.musik_neu = felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"]
-    bauen = a.musik_neu or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .5 or felder.get("format") and felder["format"] != plan["format"]
+    if felder.get("ohne") and e["felder"].get("ohne"):              # "keine verwackelten Clips" kommt dazu, "nur vom Samstag" ersetzt
+        felder["ohne"] = [x for x in au.get("ohne") or [] if x not in felder["ohne"]] + felder["ohne"]
+    auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos"))
+    bauen = a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .5 or felder.get("format") and felder["format"] != plan["format"]
     if "originalton" in felder:
         au["fest"] = sorted({*au["fest"], "originalton"})
     elif felder.get("ohne_musik") or felder.get("ohne_musik") is False and au["ohne_musik"] and "originalton" not in au["fest"]:
@@ -683,7 +687,7 @@ def aendere(a):
         plan["erfahrung"].update(wahl=nachher, versuch=None, gewuenscht=sorted({*plan["erfahrung"].get("gewuenscht", []), *geaendert}))
     plan["hinweise"] += fehlt
     if bauen:
-        rueck, plan = _neubau(a, p, plan, augen), None
+        rueck, plan = _neubau(a, p, plan, augen, alt["auftrag"]), None
         plan = p.plan_laden()
     else:
         rueck = _fertig(p, clips, plan, a.vorschau)

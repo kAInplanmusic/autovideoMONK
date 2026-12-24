@@ -47,18 +47,31 @@ Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Method
 - [x] Gedächtnis sicher bei gleichzeitigen Läufen, einzelne Noten löschbar
 - [x] README sagt klar, was an ein Sprachmodell geht; Schlüsseldatei nur für dich lesbar
 
+## Etappe 3b: Von vorn gedacht (fertig 24.12.)
+
+Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rückwärts vom fertigen Video denkt?
+
+- [x] 4K ohne Grafikkarte bewiesen und gemessen
+- [x] Bibliothek: Aufnahmezeit, Ort, Farben, ähnliche Aufnahmen, Suche über alle Projekte, Fotos, alle FFmpeg-Formate
+- [x] Oberfläche im Browser fürs Handy mit Szenenstreifen
+- [x] KI-Server ganz genutzt: beschreiben, mitschreiben, Stimme, Bild, Film
+- [x] Bilder zwischen zwei Standbildern, lokal
+- [x] Untertitel, Sprecherstimme, Lautstärke
+- [x] Skill für Hermes und alle anderen Agenten, `AGENTS.md`
+
 ## Etappe 4: Doku und Weiterbearbeiten
 
 - [ ] Sprache lokal erkennen (freiwilliges Zusatzpaket), Aussagen finden, Versprecher und Pausen kürzen
-- [ ] Kapitel und Aufbau für längere Videos, Bauchbinden, Untertitel
-- [ ] Musik unter Sprache automatisch leiser
+- [ ] Kapitel und Aufbau für längere Videos, Bauchbinden
+- [x] Untertitel (über den KI-Server), Text vor dem Rendern verbessern: offen
+- [x] Musik unter Sprache automatisch leiser
 - [ ] Export mit Zeitlupe, Originalton, Übergängen und Titeln
 - [ ] Zwei kurze Varianten zum Vergleichen, Lernen aus der Wahl
 
 ## Kleine Schritte dazwischen (aus den Ideen der Helfer, Nutzen hoch, Aufwand klein)
 
 - [ ] `monk looks`: alle Looks als Streifen auf deinem Material, Wahl nach Augenschein
-- [ ] „Musik leiser“, „Originalton lauter“
+- [x] „Musik leiser“, „Originalton lauter“
 - [ ] „Warum diese Szene?“
 - [ ] Unverstandene Sätze lokal sammeln und daraus Tests machen
 - [ ] Volle Größe behält die Nummer der Vorschau
@@ -83,9 +96,15 @@ Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Method
 | Szenennummer in der Vorschau | Werkzeugvergleich | fertig, 24.12. |
 | Zweimal dieselbe Kritik wird ein Regelvorschlag | tastecut | als Befehl fertig, im Gespräch offen |
 | Einzelne Szene länger oder kürzer, „keine Gesichter mehr“ findet Szenen selbst | Helfer | offen, mittel |
-| Kleine Kopien für schnellere Vorschau bei 4K | Helfer | offen, mittel |
+| Kleine Kopien für schnellere Vorschau bei 4K | Helfer | offen, mittel (Handyseite hat sie zum Ansehen) |
+| Zeitzone aus dem Aufnahmeort, Begleitdateien von DJI und Sony lesen, Grafikchip in `monk doktor` | Helfer | offen, klein |
 | Zwei Varianten statt einer Note | Forschung | Etappe 4 |
 | Freigabe in Stufen, „Bild steht“ | cutmatic, Profi-Schnitt | Etappe 4 |
 | Beat This für den Taktanfang | Forschung | Etappe 5, Nutzen klein |
-| Hardware-Entpacken (VAAPI) für 4K | eigene Messung | offen, Grafikchip prüfen |
-| Cloud-Pflicht, eigene Schnittoberfläche, YouTube-Download | | bewusst nicht |
+| Grafikchip nutzen (VAAPI, NVENC) | eigene Messung | eingebaut für die Vorschau, auf echtem Chip ungetestet |
+| „Raus“ kürzt wirklich, statt die Stelle neu zu füllen; Szene länger oder kürzer | Handyseite | als Nächstes |
+| Materialsuche in der Handyseite, gefundene Stelle gegen eine Szene tauschen | Handyseite | als Nächstes |
+| Sprache lokal mitschreiben (faster-whisper, Parakeet), ohne KI-Server | Recherche | Etappe 4 |
+| Ordner über Nacht beobachten und morgens Vorschau liefern | Kaufprogramme | offen, klein |
+| Film mit Start- und Endbild über Hugging Face (LTX) | Recherche | ungetestet |
+| Cloud-Pflicht, YouTube-Download | | bewusst nicht |

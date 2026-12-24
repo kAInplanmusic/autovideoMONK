@@ -1,7 +1,7 @@
 """Von Fassung zu Fassung: behalten, was schon gut war, und aus dem Vergleich der Pläne sagen, was sich geändert hat."""
 import copy
 
-from . import MonkFehler, plan as pl
+from . import MonkFehler, bibliothek as bib, plan as pl
 from .effekte import FILTER, STIL, SZENENEFFEKT, UEBERGANG
 from .material import RAND
 from .musik import energie_bei
@@ -76,17 +76,34 @@ def _zuordnung(alt, neu):
     return z
 
 
-def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False):
-    """Trägt die Szenen der alten Fassung in den neuen Plan ein, soweit sie hineinpassen. Gesperrte Stellen bleiben gesperrt."""
+def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=None):
+    """Trägt die Szenen der alten Fassung in den neuen Plan ein, soweit sie hineinpassen. Gesperrte Stellen bleiben gesperrt. war: Auftrag vor der Änderung."""
     au, idx, fps = neu["auftrag"], {c.name: c for c in clips}, neu["fps"]
     neu["gesperrt"] = copy.deepcopy(alt.get("gesperrt", []))
     A, N = alt["plaetze"], neu["plaetze"]
     if au.get("ein_take"):
         return neu
-    da = set()
+    da, war = set(), war or alt["auftrag"]
+
+    def darf(auftrag):
+        """(Clip, Zeit) -> gehört die Stelle zur Auswahl dieses Auftrags?"""
+        frei = dict(zip(idx, bib.erlaubt(clips, auftrag.get("nur"), auftrag.get("ohne"))))
+
+        def ja(name, t):
+            c = idx[name]
+            j = next((j for j, (a, b) in enumerate(c.szenen) if a - 1e-6 <= t < b), len(c.szenen) - 1)
+            return frei[name][j] and (auftrag.get("fotos") or not c.info.get("foto"))
+        return ja
+    # Hat sich die Auswahl geändert, fliegt nur raus, was nicht mehr passt, und nur das kommt rein, was vorher nicht erlaubt war
+    if any((au.get(k) or []) != (war.get(k) or []) for k in ("nur", "ohne", "fotos")):
+        jetzt, vorher = darf(au), darf(war)
+    else:
+        jetzt = vorher = lambda name, t: True
     for j, i in _zuordnung(A, N).items():
         s, z = A[i], N[j]
         if s["quelle"] not in idx or nur_feste and not s.get("fest"):
+            continue
+        if not s.get("fest") and (not jetzt(s["quelle"], s["ab_s"]) or z["quelle"] in idx and not vorher(z["quelle"], z["ab_s"])):
             continue
         ab = _start(idx[s["quelle"]], s["ab_s"], _bedarf(s, z["bis"] - z["von"], fps))
         if ab is None:
@@ -173,6 +190,11 @@ def _auftrag_aenderungen(alt, neu):
         x = b.get(k, 0) - a.get(k, 0)
         if x:
             t.append(f"{n} {'lauter' if x > 0 else 'leiser'}")
+    if (a.get("nur") or []) != (b.get("nur") or []) or (a.get("ohne") or []) != (b.get("ohne") or []):
+        from .bibliothek import satz
+        t.append(f"Auswahl: {satz(b.get('nur') or [], b.get('ohne') or [])}" if b.get("nur") or b.get("ohne") else "wieder alles Material")
+    if bool(a.get("fotos")) != bool(b.get("fotos")):
+        t.append("mit Fotos" if b.get("fotos") else "ohne Fotos")
     if (a.get("sprecher") or None) != (b.get("sprecher") or None):
         t.append("mit Sprecher" if b.get("sprecher") else "ohne Sprecher")
     if bool(a.get("untertitel")) != bool(b.get("untertitel")):

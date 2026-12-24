@@ -1,6 +1,6 @@
 # autovideoMONK
 
-Ordner mit Videos und Musik + ein Satz = fertiges Video. Läuft lokal, kostenlos, ohne API-Schlüssel und ohne Grafikkarte.
+Ordner mit Videos, Fotos und Musik + ein Satz = fertiges Video, bis 4K. Läuft lokal, kostenlos, ohne API-Schlüssel und ohne Grafikkarte.
 
 Einfach `monk` eintippen. Es schaut sich dein Material an, stellt dir Fragen, zeigt eine Vorschau und verbessert sie mit dir, bis es passt:
 
@@ -50,6 +50,32 @@ Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alle
 
 Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit FreeLLMAPI (siehe unten) wird ein freies Gespräch daraus. Fällt der Server aus, geht es mit den festen Fragen weiter. `--gefuehrt` erzwingt sie.
 
+## Vom Handy aus
+
+```bash
+monk app --ordner ~/Videos --tailscale      # Adresse und Zugangscode stehen im Terminal
+```
+
+Im Browser legst du Projekte an, lädst Videos hoch, siehst jedes Material an, redest mit monk, tippst im Schnitt auf eine Szene, vergleichst Fassungen, renderst und lädst herunter.
+
+- Ohne `--tailscale` ist die Seite nur auf dem Rechner selbst erreichbar. Mit https: `tailscale serve --bg 8420`.
+- Code zeigen: `monk app --code`. Beim Einschalten von selbst starten: `monk app --dienst`.
+- Jeder Unterordner des Hauptordners ist ein Projekt. Die Seite sieht nur diesen Ordner.
+
+## Material finden
+
+```bash
+monk suche ORDNER "Auto aus Schwäbisch Gmünd"
+monk suche ORDNER "verwackelt vom Sonntag"
+monk bibliothek "rote Autos"                # in allen Projekten
+```
+
+monk liest Aufnahmezeit, Ort und Kamera aus den Dateien und misst Farben, Licht und Bewegung. Das geht auch im Auftrag: „nur vom Samstag“, „nur aus Stuttgart“, „am Ende die Frau vom Sonntag“, „mit Fotos“. Ist eine Zeit nur geschätzt, steht „unsicher“ dabei. Dieselbe Einstellung mehrmals gefilmt? monk nimmt die schärfste und zeigt nie zwei davon nebeneinander.
+
+Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinaten verlassen den Rechner nicht.
+
+**Formate:** alles, was FFmpeg lesen kann, zum Beispiel H.264, HEVC, AV1, VP9, ProRes, DNxHD, MJPEG, MPEG-2, WMV in MOV, MP4, MKV, MXF, AVI. Fotos: JPG, PNG, HEIC und weitere. Nicht lesbar sind Kamera-Rohdaten, für die FFmpeg nichts hat (z. B. Blackmagic RAW). monk sagt dann, was los ist.
+
 ## Benutzen
 
 1. Einen Ordner anlegen, Videos und einen Song hineinlegen. Unterordner sind erlaubt.
@@ -71,21 +97,28 @@ Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`.
 
 ## Mit einem Agenten
 
-`install.sh` verlinkt den Skill automatisch, wenn Hermes (`~/.hermes`) oder Claude Code (`~/.claude`) vorhanden ist. Danach reicht im Terminal-Chat: „Mach aus ~/meinvideo ein Reel mit den besten Funkenszenen.“ Ein MCP-Server ist nicht nötig.
+`install.sh` verlinkt den Skill für Hermes (`~/.hermes`), Claude Code (`~/.claude`) und alle, die `~/.agents/skills` lesen, zum Beispiel Codex, Cursor, Gemini CLI und OpenCode. Danach reicht im Terminal-Chat: „Mach aus ~/meinvideo ein Reel mit den besten Funkenszenen.“ Ein MCP-Server ist nicht nötig.
 
-## FreeLLMAPI anschließen (freiwillig)
+## KI-Server anschließen (freiwillig)
 
-Datei `~/.config/autovideomonk/einstellungen.env` anlegen:
-
-```
-MONK_LLM_URL=http://localhost:3001/v1
-MONK_LLM_KEY=dein-schluessel-aus-dem-dashboard
-MONK_LLM_MODEL=auto
+```bash
+monk ki --einrichten      # findet FreeLLMAPI auf diesem Rechner und fragt nach dem Schlüssel
+monk ki --test            # probiert jede Fähigkeit einmal aus
 ```
 
-- Damit versteht das Programm frei formulierte Wünsche besser. An das Sprachmodell gehen dein Text, Datei- und Musiknamen, Stichworte zum Inhalt, die Szenenliste, deine Noten und Merksätze. FreeLLMAPI reicht das an die dahinter eingestellten Anbieter weiter.
-- `monk mach ... --zweiter-blick` oder `monk blick ORDNER` lässt ein Bildmodell den Schnitt beurteilen und ersetzt beanstandete Szenen. **Dabei verlassen Standbilder deines Videos den Rechner.** Ohne diesen Schalter passiert das nie.
-- Jeder andere OpenAI-kompatible Server geht auch, zum Beispiel Ollama. Fällt der Server aus, arbeitet das Programm mit eingebauten Regeln weiter.
+| Dann geht auch | Befehl | Was den Rechner verlässt |
+|---|---|---|
+| Freies Gespräch, freie Aufträge | `monk`, `monk mach` | Text, Dateinamen, Stichworte, Szenenliste, Noten, Merksätze |
+| Bildmodell beurteilt den Schnitt | `monk blick`, `--zweiter-blick` | Standbilder |
+| Clips genau beschreiben | `monk beschreibe` | Standbilder |
+| Untertitel, Suche im Gesprochenen | `monk mitschreiben`, dann „mit Untertiteln“ | Ton |
+| Sprecherstimme | `monk sprich ORDNER "Text"` | Text |
+| Bild oder kurzen Film erzeugen | `monk erzeuge ORDNER bild "..."` | Text, mit `--vorlage` ein Standbild |
+
+- Bilder und Ton gehen nur bei diesen Befehlen hinaus, nie von selbst. FreeLLMAPI reicht sie an die eingestellten Anbieter weiter. `auto` nutzt auch Anbieter ohne Schlüssel, darunter Freiwilligenrechner.
+- **Bilder zwischen zwei Bildern:** `monk zwischen ORDNER clipA@ende clipB@0` rechnet lokal und kostenlos. Ein Filmmodell mit Start- und Endbild bietet FreeLLMAPI derzeit nicht.
+- Jeder andere OpenAI-kompatible Server geht auch, zum Beispiel Ollama. Fällt er aus, arbeitet monk mit eingebauten Regeln weiter.
+- Welche Modelle man wofür einschaltet: [skill/autovideomonk/references/ki-server.md](skill/autovideomonk/references/ki-server.md)
 
 ## Look, Übergänge, Effekte
 
@@ -105,7 +138,7 @@ monk katalog                                    # alle Begriffe, z. B. "monk kat
 
 - *Slo-Mo:* Bring das Original auf den Rechner (USB, AirDrop oder „Unbearbeitetes Original exportieren“). Per Messenger verschickte Fassungen sind schon fertig verlangsamt und haben nur noch 30 Bilder je Sekunde.
 - *Zeitraffer:* Ist ein normales Video ohne Ton. Eigene Clips macht monk mit „Szene 3 als Zeitraffer“ viermal so schnell.
-- *Fotos und Live Photos (HEIC):* noch nicht.
+- *Fotos (auch HEIC):* mit „mit Fotos“ im Auftrag. Sie bekommen eine langsame Bewegung.
 
 **Korn** steckt nur in Looks, die davon leben (16 mm, Super 8, VHS, körniges Schwarzweiß, Kinofilm). `ohne Korn` nimmt es überall heraus. Es macht Dateien groß, weil jedes Bild ein neues Zufallsmuster hat, das sich nicht zusammenfassen lässt.
 
@@ -120,9 +153,11 @@ monk katalog                                    # alle Begriffe, z. B. "monk kat
 
 Deine eigene Vorgabe setzt du mit `MONK_AUSGABE=ausgewogen` in `~/.config/autovideomonk/einstellungen.env`. Weitere Ziele: `youtube`, `social`, `h265`, `av1`, `prores`, `archiv`.
 
-**4K:** `--aufloesung 4k`, auch nach der Vorschau mit `monk render ORDNER --aufloesung 4k`. Lohnt nur mit 4K-Material und dauert deutlich länger.
+**4K:** `--aufloesung 4k`, auch nach der Vorschau mit `monk render ORDNER --aufloesung 4k`. Lohnt nur mit 4K-Material. Gemessen ohne Grafikkarte auf zwei Kernen: 10 Sekunden 4K in 89 Sekunden. Ein Grafikchip beschleunigt nur die Vorschau, wenn er den Probelauf besteht.
 
 **Musik:** `--musik "A + B"` oder `--musik alle` für mehrere Songs, `--ohne-musik` für reinen Originalton.
+
+**Lautstärke:** „Musik leiser“, „Originalton lauter“, im Auftrag oder nach der Vorschau.
 
 **Zeitlupe:** Clips ab 95 Bildern je Sekunde ergeben echte, weiche Zeitlupe. `monk zeig` nennt sie.
 
@@ -176,7 +211,6 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 - Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
 - Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
 - Reden und Interviews schneidet es nicht nach Sinn. Für Sprechpausen liegt ein Versuch in `labor/regula.py`.
-- Fotos werden noch nicht eingebaut.
 - Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K rund 50 s, eine Minute Full HD rund 22 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher.
 - Schnell geht es, weil monk erst grob schaut: Es springt von Vollbild zu Vollbild (Kameras speichern meist eines je Sekunde) und entpackt nur dort alles, wo sich über die Hälfte des Bildes ändert. Bei Dateien mit seltenen Vollbildern nimmt es den gründlichen, langsameren Weg. `MONK_GRUENDLICH=1` erzwingt ihn.
 - Musikrechte klärst du selbst, bevor du etwas veröffentlichst.

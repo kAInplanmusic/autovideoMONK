@@ -588,6 +588,19 @@ def _klausel(s, e, lieder):
     if not nrs and (g := auftrag.ausgabe(s)[0]):
         e["felder"]["ausgabe"] = g
         return True
+    # --- welches Material überhaupt vorkommen darf
+    if not nrs:
+        from . import bibliothek as bib
+        if re.search(r"\bauswahl\s+(?:weg|aufheben|raus|zurücksetzen)|\bwieder\s+(?:alles|das ganze|das gesamte)(?:\s+material)?$|\balles\s+material\b|\balle\s+clips\s+(?:nehmen|benutzen|verwenden|erlauben)", k):
+            e["felder"].update(nur=[], ohne=[])
+            return True
+        if m := re.fullmatch(r"(?:(?:bitte|auch|noch|mit|die|den|meine[nm]?|nimm|bau|wieder)\s+)*(?:fotos|bilder vom handy)(?:\s+(?:auch|mit|dazu|rein|ein|einbauen|nehmen|verwenden|bitte))*|((?:bitte\s+)?(?:ohne|keine)\s+(?:die\s+)?fotos(?:\s+mehr)?|(?:die\s+)?fotos\s+(?:raus|weg))", k):
+            e["felder"]["fotos"] = not m[1]
+            return True
+        nur, ohne, rest = bib.wuensche(re.sub(r"\b(nur|keine?[nrsm]?)\s+(?:noch\s+)?", r"\1 ", re.sub(r"\s+(?:mehr|bitte|nehmen|benutzen|verwenden)\s*$", "", s, flags=re.I), flags=re.I))
+        if (nur or ohne) and not re.sub(r"\b(?:bitte|und|jetzt|lieber|nimm|zeig)\b|[\s,.]", "", rest, flags=re.I):
+            e["felder"].update({x: y for x, y in (("nur", nur), ("ohne", ohne)) if y})
+            return True
     # --- mit Szenennummer
     if nrs:
         if re.search(r"\btausch|\bvertausch", k) and len(nrs) == 2 and not re.search(r"austausch|ersetz|\baus$|gegen etwas|durch", k):

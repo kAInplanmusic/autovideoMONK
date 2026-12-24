@@ -1,0 +1,61 @@
+# Alle Befehle
+
+`monk BEFEHL --help` zeigt jeden Schalter. ORDNER ist der Projektordner mit Videos, Fotos und Musik.
+
+## Schneiden
+
+| Befehl | Tut |
+|---|---|
+| `monk mach ORDNER "Wunsch"` | neue Fassung. `--vorschau` klein und schnell, `--nur-plan` ohne Rendern |
+| `monk aendere ORDNER "Wunsch"` | letzte Fassung ändern. `--version N` geht von Fassung N aus, `--neu` wählt alles neu |
+| `monk render ORDNER` | letzte Fassung in voller Größe |
+| `monk blick ORDNER` | Bildmodell prüft den Schnitt (KI-Server, Standbilder verlassen den Rechner) |
+
+Schalter bei `mach`: `--dauer SEKUNDEN`, `--format 16:9|9:16|1:1`, `--anfang/--mitte/--ende BILD` (mehrfach), `--titel`, `--musik "A + B"`, `--musik alle`, `--ohne-musik`, `--musik-ab SEKUNDE`, `--tempo 1.3`, `--stil`, `--regie`, `--filter NAME:0.4`, `--uebergang`, `--lut DATEI.cube`, `--angleichen`, `--aufloesung 4k`, `--art NAME`, `--sicher`.
+
+Schalter bei `aendere`: `--weg NR`, `--tausche NR BILD`, `--effekt NR zeitlupe`, `--uebergang NR NAME`, `--sprecher DATEI` (oder `aus`), dazu Tempo, Titel, Stil, Filter wie oben.
+
+`--ziel` bei `render`: `qualitaet` (Vorgabe), `ausgewogen`, `klein`, `schnell`, `youtube`, `social`, `h265`, `av1`, `prores`, `archiv`.
+
+## Was der Satz versteht
+
+- Länge, Format, Reihenfolge („am Anfang … dann … am Ende“), Titel und Abspann in Anführungszeichen, Tempo, Übergänge, Looks, „in 4K“
+- Auswahl: „nur vom Samstag“, „nur aus Schwäbisch Gmünd“, „ohne verwackelte Clips“, „keine Gesichter“, „mit Fotos“, „chronologisch“
+- Je Szene: „am Anfang das Auto aus Schwäbisch Gmünd“. Ort und Zeit gelten dann nur dort
+- Ton: „ohne Musik“, „mit Originalton“, „Musik leiser“, „Originalton lauter“, „mit Untertiteln“
+
+## Material
+
+| Befehl | Tut |
+|---|---|
+| `monk zeig ORDNER` | Zeit, Ort, Farben, Inhalt je Clip, Kontaktbogen |
+| `monk suche ORDNER "..."` | nach Inhalt, Zeit, Ort, Farbe, Eigenschaft, auch gemischt |
+| `monk bibliothek ["..."]` | bekannte Projekte zeigen oder in allen suchen, `--vergiss ORDNER` |
+| `monk beschreibe ORDNER` | Bildmodell beschreibt Clips für bessere Suche (KI-Server) |
+| `monk mitschreiben ORDNER` | Sprache zu Text (KI-Server) |
+| `monk shotlist ORDNER "..."` | welche Bilder noch fehlen |
+| `monk sichern KARTE ZIEL`, `monk archiv ORDNER ZIEL` | geprüft kopieren |
+| `monk messbild ORDNER --szene 5` | Farben und Helligkeit messen |
+
+## Erzeugen
+
+| Befehl | Tut |
+|---|---|
+| `monk zwischen ORDNER A@ende B@0 --sekunden 1.5` | Bilder zwischen zwei Standbildern, lokal |
+| `monk erzeuge ORDNER bild "..."` | Bild, mit `--vorlage clip@3.5` ein vorhandenes verändern (KI-Server) |
+| `monk erzeuge ORDNER film "..."` | kurzer Film (KI-Server) |
+| `monk sprich ORDNER "..."` | Sprecherstimme (KI-Server) |
+
+Alles Erzeugte heißt `KI_...`, damit es erkennbar bleibt.
+
+## Lernen und Nachschlagen
+
+`monk bewerte ORDNER 4 "Grund"`, `monk vorbild DATEI "Grund"`, `monk merke "Satz"`, `monk gedaechtnis`, `monk lerne ORDNER korrigiert.otio`, `monk regel`, `monk katalog BEGRIFF`, `monk doktor`.
+
+## Für den Menschen
+
+`monk` oder `monk start` (Gespräch), `monk app` (Browser, mit `--tailscale` auch vom Handy, `--dienst` startet mit dem Rechner), `monk ki --einrichten`.
+
+## Wo was liegt
+
+`ORDNER/autovideomonk/`: `fertig/` Videos und `.srt`, `boegen/` Kontaktbögen, `plaene/` Schnittpläne (JSON), `export/` Timeline für DaVinci Resolve und Kdenlive, `cache/` darf gelöscht werden.
