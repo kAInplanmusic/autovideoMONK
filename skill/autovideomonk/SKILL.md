@@ -8,7 +8,7 @@ compatibility: Linux mit FFmpeg. Der Befehl monk muss installiert sein (install.
 
 Der Befehl `monk` erledigt alles lokal. Schreibe keine eigenen ffmpeg-Befehle für den Schnitt.
 
-Fehlt `monk`: `bash install.sh` im Repo ausführen, dann `monk doktor`. Alle Befehle und Schalter: [references/befehle.md](references/befehle.md). Alles mit KI-Server (FreeLLMAPI): [references/ki-server.md](references/ki-server.md).
+Fehlt `monk`: `bash install.sh` im Repo ausführen, dann `monk doktor`. Alle Befehle und Schalter: [references/befehle.md](references/befehle.md). Alles mit KI-Server (FreeLLMAPI): [references/ki-server.md](references/ki-server.md). FFmpeg-Tipps: [references/ffmpeg-quickref.md](references/ffmpeg-quickref.md).
 
 **NumPy-Import-Fehler bei jedem `monk`-Aufruf** (`No module named 'numpy._core._multiarray_umath'`): Die Umgebung exportiert einen PYTHONPATH, der ein Fremd-venv (andere Python-Version) in monk's Python-3.12-Venv reitleckt. Nicht umbauen oder uminstallieren — den Befehl einfach mit `env -u PYTHONPATH monk ...` aufrufen (`unset PYTHONPATH` in der Session geht auch).
 
