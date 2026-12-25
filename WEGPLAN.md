@@ -72,7 +72,7 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 
 - [ ] `monk looks`: alle Looks als Streifen auf deinem Material, Wahl nach Augenschein
 - [x] „Musik leiser“, „Originalton lauter“
-- [ ] „Warum diese Szene?“
+- [x] „Warum diese Szene?“
 - [x] Unverstandene Sätze lokal sammeln (`monk saetze`). Daraus Tests machen, sobald welche da sind
 - [ ] Volle Größe behält die Nummer der Vorschau
 - [x] Wählen, was beim fertigen Video zählt: Qualität, ausgewogen, klein, schnell

@@ -8,6 +8,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - „Mehr Marschkapelle“, „am Ende mehr Marschkapelle“: Es kommen wirklich mehr Szenen davon, und monk nennt die Zahl
 - „Keine Drachen mehr“ nimmt auch die Szenen weg, die für die Drachen ausgesucht waren
 - Hochkant und quadratisch schneiden eingeblendete Schrift nicht mehr an. Passt sie nicht hinein, ist das ganze Bild mit weichem Rand zu sehen
+- „Warum Szene 5?“ im Gespräch, `monk warum ORDNER 5` oder ein Tipp auf „Warum diese Szene?“ auf der Handyseite: monk nennt die Gründe seiner Wahl und was knapp dahinter lag
 - Texttafeln und Werbebilder zwischen den Clips nimmt monk nur noch auf Wunsch
 - Szenen mit weichem Rand gehen auch bei sehr kleinem Bild
 

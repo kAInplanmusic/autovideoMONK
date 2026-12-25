@@ -851,7 +851,14 @@ class _Aenderung:
 
 def aendere(a):
     import copy
-    from . import fassung
+    from . import fassung, warum
+    fragen, rest = warum.trenne(" ".join(a.wunsch))
+    if fragen:          # "Warum Szene 5?" ändert nichts, steht aber oft vor einem Wunsch
+        from .projekt import Projekt
+        print("\n".join(warum.antworte(Projekt(a.ordner).plan_laden(a.version), fragen)))
+        a.wunsch = [rest] if rest else []
+        if not rest:
+            return 0
     w = _Aenderung(a)
     w.gestaltung_lesen()
     if not w.rueckmeldung():

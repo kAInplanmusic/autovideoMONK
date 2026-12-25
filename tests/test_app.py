@@ -239,6 +239,12 @@ def test_gespraech_ueber_http(drin, ordner):
     assert drin("GET", s["fassungen"][0]["vorschau"])[1]["Content-Type"] == "video/mp4"
     v1 = drin.json("GET", "/api/fassung?p=Farben&v=1")[1]
     assert v1["szenen"][0]["quelle"].startswith("rot") and drin("GET", "/bild?p=Farben&v=1&nr=2")[2][:2] == b"\xff\xd8" and drin("GET", "/bild?p=Farben&v=1&nr=999")[0] == 404
+    assert "„rot“" in v1["szenen"][0]["warum"] and all(x["warum"] for x in v1["szenen"])
+    # Fragen ändert nichts und antwortet sofort
+    n = f.nr
+    assert tu(was="aendern", text="Warum Szene 1?", fassung=1)[0] == 200
+    bis(lambda: f.nr > n and f.wartet == "verbessern" and "Szene 1 (Clips/rot" in json.dumps(f.verlauf, ensure_ascii=False))
+    assert plan_von(o)["version"] == 1
     # Szene antippen: austauschen, behalten, freigeben
     assert tu(was="aendern", text="Szene 2 austauschen", fassung=1)[0] == 200
     bis(lambda: f.wartet == "verbessern")

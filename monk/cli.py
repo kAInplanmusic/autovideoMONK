@@ -248,6 +248,17 @@ def render(a):
     return fertig_rechnen(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern)
 
 
+def warum(a):
+    from . import warum as w
+    from .projekt import Projekt
+    plan = Projekt(a.ordner).plan_laden(a.version)
+    text = " ".join(a.szene)
+    fragen = [[int(x) for x in a.szene]] if a.szene and all(x.isdigit() for x in a.szene) else w.trenne(f"Warum {text}")[0] if text else ["alle"]
+    if not fragen:
+        raise MonkFehler(f"„{text}“ verstehe ich hier nicht. Nenn mir die Nummer, zum Beispiel: monk warum ORDNER 5")
+    print("\n".join(w.antworte(plan, fragen)))
+
+
 def _video(p, plan):
     alle = p.fertige(plan["version"])
     if not alle:
@@ -504,6 +515,10 @@ def parser():
     x.add_argument("--version", type=int, help="von dieser Planversion ausgehen")
     x.add_argument("--vorschau", action="store_true")
     ohne(x)
+    x = neu("warum", warum, "Erklären, warum monk eine Szene gewählt hat")
+    x.add_argument("ordner")
+    x.add_argument("szene", nargs="*", help="Nummer der Szene, auch mehrere. Ohne Nummer: alle in Kurzform")
+    x.add_argument("--version", type=int)
     x = neu("blick", blick, "Letzten Schnitt vom Bildmodell über MONK_LLM_URL prüfen und verbessern lassen (Standbilder verlassen den Rechner)")
     x.add_argument("ordner")
     x.add_argument("--version", type=int)

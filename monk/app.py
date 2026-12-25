@@ -126,7 +126,7 @@ def projekt_stand(name, p):
 
 
 def fassung_stand(name, p, nr):
-    from . import fassung
+    from . import fassung, warum
     plan = p.plan_laden(nr)
     fps, alle = plan["fps"], [nummer(x) for x in p.plaene()]
     vorher = max((x for x in alle if x < plan["version"]), default=None)
@@ -141,7 +141,7 @@ def fassung_stand(name, p, nr):
             pass
     return {"nr": plan["version"], "vorher": vorher, "satz": satz, "vierk": plan["auftrag"].get("aufloesung") == 2160,
             "szenen": [{"nr": s["nr"], "von": round(s["von"] / fps, 3), "bis": round(s["bis"] / fps, 3), "quelle": Path(s["quelle"]).name, "suche": s.get("suche"), "effekt": s.get("effekt"),
-                        "fest": bool(s.get("fest")), "neu": s["nr"] in neu} for s in plan["plaetze"]]}
+                        "fest": bool(s.get("fest")), "neu": s["nr"] in neu, "warum": " ".join(warum.saetze(plan, s["nr"]))} for s in plan["plaetze"]]}
 
 
 # --- Abspielfassungen und Standbilder ---------------------------------------------------

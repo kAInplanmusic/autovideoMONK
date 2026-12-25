@@ -155,7 +155,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
         if ab is None:
             z["suche"] = s.get("suche")
             continue
-        z.update(quelle=s["quelle"], ab_s=ab, suche=s.get("suche"), effekt=s.get("effekt"), grund=s.get("grund", ""),
+        z.update(quelle=s["quelle"], ab_s=ab, suche=s.get("suche"), effekt=s.get("effekt"), grund=s.get("grund", ""), warum=s.get("warum"),
                  originalton=pl.mit_ton(au, idx[s["quelle"]].info["ton"], s.get("effekt")))
         if au["uebergang"] == alt["auftrag"].get("uebergang"):
             z["uebergang"] = erlaubt(s["uebergang"], z, fps) if j else "schnitt"
@@ -176,7 +176,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
             f = aw.waehle(d, wunsch=aw.wunsch(w, d), energie=energie_bei(m, neu["musik"]["ab_s"] + z["von"] / fps),
                           nachbarn=[nr[N[k]["quelle"]] for k in (j - 1, j + 1) if 0 <= k < len(N)])
             if f:
-                z.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), originalton=pl.mit_ton(au, clips[f[0]].info["ton"], z.get("effekt")))
+                z.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), warum=aw.warum, originalton=pl.mit_ton(au, clips[f[0]].info["ton"], z.get("effekt")))
                 c = f[0]
         aw.belegt.append((c, z["ab_s"], z["ab_s"] + d))
     if alt.get("groesse") == neu.get("groesse"):
@@ -198,7 +198,7 @@ def vertausche(plan, a, b, clips):
         ab = _start(idx[quelle["quelle"]], quelle["ab_s"], _bedarf(quelle, ziel["bis"] - ziel["von"], plan["fps"]))
         if ab is None:
             raise MonkFehler(f"Szene {a} und {b} kann ich nicht tauschen: Eine Aufnahme ist zu kurz für den anderen Platz.")
-        neu.append({k: quelle.get(k) for k in ("quelle", "suche", "effekt", "originalton", "filter", "fest", "grund")} | {"ab_s": ab})
+        neu.append({k: quelle.get(k) for k in ("quelle", "suche", "effekt", "originalton", "filter", "fest", "grund", "warum")} | {"ab_s": ab})
     x.update(neu[0]), y.update(neu[1])
     pl._zuschnitt(plan, clips, [x, y])
 

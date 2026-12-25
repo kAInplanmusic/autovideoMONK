@@ -1160,8 +1160,22 @@ class Gespraech:
         self.sage(f"Ich mache mit Fassung {self.version} weiter.")
         self._zeige()
 
+    def _warum(self, text):
+        """„Warum Szene 5?“ gleich beantworten, ohne neue Fassung und ohne Sprachmodell. (was sonst noch gesagt wurde, war eine Frage dabei?)"""
+        from . import warum
+        fragen, rest = warum.trenne(text)
+        if fragen:
+            try:
+                self.sage("", *warum.antworte(self.plan, fragen))
+            except MonkFehler as f:
+                self.sage("", str(f))
+        return rest if fragen else text, bool(fragen)
+
     def _aendere(self, text, felder=None, setze=None):
         """Eine Änderung. Unklares wird genau einmal nachgefragt, erst danach wird gebaut."""
+        text, gefragt = self._warum(text)
+        if gefragt and not text and not felder and not setze:
+            return
         e = vs.aenderung(text, self._lieder(), len(self.plan["plaetze"]))
         teile = list(e["klar"])
         at.merke_unverstanden(e["offen"])
@@ -1284,6 +1298,10 @@ class Gespraech:
                 continue
             if not t:
                 continue
+            if phase == "verbessern":
+                t, gefragt = self._warum(t)
+                if gefragt and not t:
+                    continue
             if phase == "klaeren" and vs.ist(t, "los") and not erste:
                 return True
             letzte = t

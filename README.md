@@ -43,7 +43,7 @@ Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alle
 
 - Es fragt nur, was noch offen ist. Enter nimmt den Vorschlag, `egal` überlässt es monk, `los` beendet die Fragen.
 - Rede normal, auch diktiert: „dreißig Sekunden“, „eins“, „brauch ich nicht“, „ok, aber hochkant“.
-- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `in 4:5`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel größer`, `Titel unten`, `Titel weg`, `mit Logo unten rechts`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`, `kein Obst mehr`, `ohne Stuttgart`, `am Ende mehr Marschkapelle`. Bei „kein Obst mehr“ findet monk die Szenen selbst und tauscht nur sie. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
+- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `in 4:5`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel größer`, `Titel unten`, `Titel weg`, `mit Logo unten rechts`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`, `kein Obst mehr`, `ohne Stuttgart`, `am Ende mehr Marschkapelle`. `Warum Szene 5?` erklärt, was für die Stelle sprach. Bei „kein Obst mehr“ findet monk die Szenen selbst und tauscht nur sie. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
 - Danach sagt monk in einem Satz, was neu ist und was gleich blieb. Szenennummer und Zeit stehen oben links in der Vorschau.
 - `zurück` stellt die vorige Frage neu, bei der Vorschau holt es die vorige Fassung zurück.
 - `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Antworten werden laufend gesichert.
@@ -89,6 +89,7 @@ Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinat
 |---|---|
 | Schnell probieren | `monk mach ORDNER "..." --vorschau` |
 | Szene entfernen oder ersetzen | `monk aendere ORDNER "Szene 7 raus, statt Szene 3 die Drehbank"` |
+| Erklären lassen, warum eine Szene drin ist | `monk warum ORDNER 5` |
 | Szene länger oder kürzer | `monk aendere ORDNER "Szene 4 länger, Szene 6 eine Sekunde kürzer"` |
 | Genau diese Stelle einsetzen | `monk aendere ORDNER --setze 3 clip.mp4@12.5` |
 | Tempo ändern | `monk aendere ORDNER "Anfang ruhiger"` |

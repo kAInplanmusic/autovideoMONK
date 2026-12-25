@@ -89,6 +89,7 @@ class Platz(TypedDict, total=False):
     ab_s: float                     # Beginn in der Datei
     suche: str | None               # der Wunsch dahinter
     grund: str                      # warum diese Stelle, für Menschen
+    warum: dict | None              # {"fuer": [Stichwort], "gegen": [Stichwort], "dahinter": {"quelle", "ab_s", "knapp"}}, in Worten: warum.py
     uebergang: str                  # Übergang in diese Szene hinein
     effekt: str | None              # effekte.SZENENEFFEKT
     filter: list[Filter]            # nur für diese Szene, dazu kommen die des Auftrags

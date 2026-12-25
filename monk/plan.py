@@ -301,61 +301,96 @@ class Auswahl:
         ok = (self.ab + d <= self.sb - RAND + 1e-6) & self.erlaubt
         if grenzen and (enger := ok & (self.lauf >= grenzen[0]) & (self.lauf <= grenzen[1])).any():
             ok = enger
-        p = np.zeros(len(self.t))
+        p, teile, fertig = np.zeros(len(self.t)), {}, False
+
+        def dazu(name, x):
+            """Zählt x mit und merkt sich den Anteil unter seinem Namen, für warum.py"""
+            nonlocal p
+            p = p + x
+            teile.setdefault(name, [0, 0])[fertig] += x
+
         if wunsch is not None:
-            p += 1.3 * wunsch
+            dazu("wunsch", 1.3 * wunsch)
         else:
-            p -= 3 * self.tafel         # Texttafeln nur, wenn sie jemand haben will
+            dazu("tafel", -3 * self.tafel)         # Texttafeln nur, wenn sie jemand haben will
         for a in allgemein:
-            p += .8 * a / len(allgemein)
+            dazu("thema", .8 * a / len(allgemein))
         for m in self.meiden:
-            p -= 1.3 * np.maximum(0, m)
-        p += .7 * self.scharf - 1.2 * self.wackel - 1.5 * self.leer - .7 * np.abs(self.beweg - energie)
+            dazu("meiden", -1.3 * np.maximum(0, m))
+        dazu("scharf", .7 * self.scharf)
+        dazu("wackel", -1.2 * self.wackel)
+        dazu("leer", -1.5 * self.leer)
+        dazu("energie", -.7 * np.abs(self.beweg - energie))
         if self.reden:
-            p += 1.5 * self.sprache
-        p = self._fenster(p, d)
-        p -= 6 * (self._fenster(self.unbrauchbar.astype(float), d) > 0)
-        p -= 8 * (self._fenster(self.tabu.astype(float), d) > 0)        # mehr als für eine Wiederholung: "kein Obst" ist ausdrücklich gesagt
+            dazu("sprache", 1.5 * self.sprache)
+        p, fertig = self._fenster(p, d), True         # ab hier zählt jede Stelle für sich, davor der Durchschnitt über die Szene
+        dazu("unbrauchbar", -6 * (self._fenster(self.unbrauchbar.astype(float), d) > 0))
+        dazu("meiden", -8 * (self._fenster(self.tabu.astype(float), d) > 0))        # mehr als für eine Wiederholung: "kein Obst" ist ausdrücklich gesagt
         if self.chrono:
-            p -= 6 * np.abs(self.lauf - platz)
+            dazu("folge", -6 * np.abs(self.lauf - platz))
         for c, a, b in self.belegt:
             im = self.ci == c
-            p[im & (self.ab < b) & (self.ab + d > a)] -= 7
-            p[im & (np.abs(self.t - a) < 4)] -= .5
+            dazu("nochmal", -7. * (im & (self.ab < b) & (self.ab + d > a)))
+            dazu("abwechslung", -.5 * (im & (np.abs(self.t - a) < 4)))
         zaehler = np.bincount([c for c, *_ in self.belegt], minlength=len(self.clips)) if self.belegt else np.zeros(len(self.clips))
-        p -= (.35 if wunsch is None else .05) * (zaehler - zaehler.mean() if len(self.belegt) else zaehler)[self.ci]
+        dazu("abwechslung", -(.35 if wunsch is None else .05) * (zaehler - zaehler.mean() if len(self.belegt) else zaehler)[self.ci])
         if davor is not None and self.vek is not None and self.schnittart in ("match", "smash"):
             c, bis = davor       # Bildinhalt am Ende der vorigen Szene
             j = np.flatnonzero(self.ci == c)
             naehe = self._z(self.vek @ self.vek[j[np.argmin(np.abs(self.t[j] - bis))]])
-            p += (1.1 if self.schnittart == "match" else -1.1) * naehe
+            dazu("anschluss", (1.1 if self.schnittart == "match" else -1.1) * naehe)
         if hook:        # erstes Bild entscheidet, ob jemand bleibt: Bewegung, Schärfe, Kontrast
-            p += self.blickfang * (.6 if wunsch is not None else 1.2)
+            dazu("blickfang", self.blickfang * (.6 if wunsch is not None else 1.2))
         if self.schnittart == "bewegung":
-            p += 1.2 * self.beweg
+            dazu("bewegung", 1.2 * self.beweg)
         if self.schnittart == "jump":
             nachbarn = ()
             if davor is not None:       # gleiche Einstellung, ein Stück weiter
-                p[(self.ci == davor[0]) & (self.ab > davor[1] + .4) & (self.ab < davor[1] + 6)] += 7
+                dazu("anschluss", 7. * ((self.ci == davor[0]) & (self.ab > davor[1] + .4) & (self.ab < davor[1] + 6)))
         if glatt:       # Zeitlupe: lieber Clips mit genug Bildern
-            p[np.array([c.info["fps"] >= glatt for c in self.clips])[self.ci]] += .5
-        p[self.zweite] -= 1.5
+            dazu("glatt", .5 * np.array([c.info["fps"] >= glatt for c in self.clips])[self.ci])
+        zweite = np.zeros(len(self.t))
+        zweite[self.zweite] = 1.5
+        dazu("zweite", -zweite)
         for c, ab in neben:
             j = np.flatnonzero(self.ci == c)
             g = self.gruppe[j[np.argmin(np.abs(self.t[j] - ab))]]
             if g >= 0:
-                p[self.gruppe == g] -= 5
+                dazu("aehnlich", -5. * (self.gruppe == g))
         for c in nachbarn:
-            p[self.ci == c] -= 1.6 if wunsch is None else .8
+            dazu("nachbar", -(1.6 if wunsch is None else .8) * (self.ci == c))
+        self.teile = teile
         return p, ok
 
     def waehle(self, d, **kw):
-        """(clip, ab, punkte) oder None, wenn kein Fenster lang genug ist."""
+        """(clip, ab, punkte) oder None, wenn kein Fenster lang genug ist. Die Gründe stehen danach in self.warum."""
+        self.warum = None
         p, ok = self.bewerte(d, **kw)
         if not ok.any():
             return None
         i = int(np.argmax(np.where(ok, p, -1e9)))
+        self.warum = self._gruende(i, d, p, ok)
         return int(self.ci[i]), float(self.ab[i]), float(p[i])
+
+    def _gruende(self, i, d, p, ok):
+        """Was für Stelle i sprach und was dagegen: jeder Anteil gemessen am Durchschnitt aller möglichen Stellen. Dazu die nächstbeste Stelle."""
+        fuer, gegen = {}, {}
+        for name, (roh, einzeln) in self.teile.items():
+            x = (self._fenster(roh, d) if np.ndim(roh) else 0) + einzeln
+            if not np.ndim(x):
+                continue
+            mehr = float(x[i] - x[ok].mean())
+            if mehr >= .15 and (name not in ("nachbar", "aehnlich", "nochmal") and x[i] > -.3):
+                fuer[name] = mehr
+            elif x[i] <= -.5 and mehr < .15:
+                gegen[name] = -float(x[i])
+        w = {"fuer": sorted(fuer, key=fuer.get, reverse=True)[:3], "gegen": sorted(gegen, key=gegen.get, reverse=True)[:2]}
+        frei = ok & ((self.ci != self.ci[i]) | (np.abs(self.ab - self.ab[i]) >= max(d, 2)))
+        if frei.any():
+            j = int(np.argmax(np.where(frei, p, -1e9)))
+            if p[j] > -2:           # was gesperrt, unbrauchbar oder schon vergeben ist, stand nicht wirklich zur Wahl
+                w["dahinter"] = {"quelle": self.clips[self.ci[j]].name, "ab_s": round(float(self.ab[j]), 3), "knapp": bool(p[i] - p[j] < .5)}
+        return w
 
     def suche(self, text, n=8, d=2.0):
         p = (self._fenster(self.passt(text), d) if text else 0) + .3 * self.scharf - .5 * self.wackel
@@ -518,7 +553,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
     if not parallel and not auftrag.get("ein_take"):
         grob, dazu = _nach_vorrat(grob, slots, fps, aw)
         plan["hinweise"] += dazu
-    wahl, eff = [None] * len(slots), _effekte(slots, auftrag, grob)
+    wahl, warum, eff = [None] * len(slots), {}, _effekte(slots, auftrag, grob)
     # Wunschplätze zuerst, sonst nimmt ihnen ein beliebiger Platz die beste Stelle weg
     for i in sorted(range(len(slots)), key=lambda i: (i not in grob, i)):
         a, b, s = slots[i]
@@ -547,15 +582,15 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
         )
         if f is None:       # alle Szenen kürzer als dieser Platz: längsten Clip nehmen, letztes Bild hält notfalls an
             c = max(range(len(clips)), key=lambda c: clips[c].info["dauer"])
-            f = (c, 0.0, -9.0)
-        wahl[i] = f
+            f, aw.warum = (c, 0.0, -9.0), {"fuer": [], "gegen": ["laengste"]}
+        wahl[i], warum[i] = f, aw.warum
         aw.belegt.append((f[0], f[1], f[1] + (b - a) / fps * bedarf(eff[i], clips[f[0]].info["fps"], fps)))
     for i, ((a, b, s), (c, t, p)) in enumerate(zip(slots, wahl)):
         plan["plaetze"].append({"nr": i + 1, "von": a, "bis": b, "quelle": clips[c].name, "ab_s": round(t, 3), "stufe": s,
                                 "suche": grob[i][0] if i in grob else None, "effekt": eff[i], "originalton": mit_ton(auftrag, clips[c].info["ton"], eff[i]),
                                 "uebergang": auftrag["uebergang"] if i and auftrag["uebergang"] in UEBERGANG and b - a > max(.6, 2.2 * UEBERGANG[auftrag["uebergang"]][1]) * fps else "schnitt",
                                 "grund": f"{s}e Musikstelle" + (f", gesucht: {grob[i][0]}" if i in grob else ", beste freie Stelle")
-                                         + f" (Wert {p:.1f})"})
+                                         + f" (Wert {p:.1f})", "warum": warum[i]})
     plan["stille"] = _stille(m, ab, slots, fps) if auftrag.get("stille") else None
     if auftrag.get("stille") and not plan["stille"]:
         plan["hinweise"].append("Keine Stelle gefunden, an der die Musik deutlich lauter wird, deshalb keine Stille eingebaut.")
@@ -803,7 +838,7 @@ def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
         if f is None:
             raise MonkFehler(f"Für Szene {nr} ({d:.1f} s) gibt es keine andere Stelle, die lang genug ist.")
         plan.setdefault("gesperrt", []).append({"quelle": s["quelle"], "ab_s": s["ab_s"], "dauer_s": round(d, 3)})
-        s.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), suche=w, grund=f"ausgetauscht{', gesucht: ' + w if w else ''} (Wert {f[2]:.1f})",
+        s.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), suche=w, grund=f"ausgetauscht{', gesucht: ' + w if w else ''} (Wert {f[2]:.1f})", warum=aw.warum,
                  originalton=mit_ton(au, clips[f[0]].info["ton"], s.get("effekt")))
         aw.belegt.append((f[0], f[1], f[1] + quellzeit(s, clips[f[0]].info, plan["fps"])))
         _zuschnitt(plan, clips, [s])

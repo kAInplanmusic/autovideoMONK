@@ -107,6 +107,7 @@ nav button[aria-current] { color: var(--schrift); font-weight: 600; border-top-c
 .streifen { overflow-x: auto; background: #0e1312; padding: 14px 16px 10px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .streifen::-webkit-scrollbar { display: none; }
 .streifen ol { display: flex; gap: 3px; width: max-content; }
+summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .szene { position: relative; padding: 0; background: none; display: block; border-radius: 0; text-align: left; min-width: 68px; }
 .szene img { display: block; height: 76px; width: 100%; object-fit: cover; background: var(--flaeche); }
 .szene span { display: flex; gap: 7px; align-items: baseline; padding-top: 4px; font: 14px/1.3 var(--schmal); color: var(--leise); font-variant-numeric: tabular-nums; }
@@ -234,6 +235,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
             <button data-tat="zeitlupe" aria-pressed="false">Zeitlupe</button><button data-tat="behalten" aria-pressed="false">Behalten</button>
           </div>
           <div id="suchort" hidden></div>
+          <details><summary>Warum diese Szene?</summary><p id="szenenwarum"></p></details>
           <p class="leise">Raus nimmt die Szene heraus, das Video wird dann kürzer. Behalten schützt die Szene, wenn du alles neu wählen lässt.</p>
         </div>
         <form id="kommentar" class="stapel">
@@ -750,6 +752,7 @@ function zeigeSzene() {
   const t = $("film").currentTime, hier = t >= s.von && t < s.bis ? t : s.von;
   $("szenenname").textContent = `Szene ${s.nr}`;
   $("szenentext").textContent = `${zahl(s.bis - s.von)} Sekunden aus ${s.quelle}` + (s.suche ? `, gesucht: ${s.suche}` : "") + (s.effekt && s.effekt !== "zeitlupe" ? `, Effekt: ${s.effekt}` : "");
+  $("szenenwarum").textContent = s.warum;
   $("wunschfrage").textContent = fuerAlles ? "Was soll im ganzen Video anders werden?" : `Was stört bei ${zeit(hier)}, in Szene ${s.nr}?`;
   document.querySelector("[data-tat=zeitlupe]").setAttribute("aria-pressed", s.effekt === "zeitlupe");
   document.querySelector("[data-tat=behalten]").setAttribute("aria-pressed", s.fest);

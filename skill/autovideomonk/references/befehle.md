@@ -9,6 +9,7 @@
 | `monk mach ORDNER "Wunsch"` | neue Fassung. `--vorschau` klein und schnell, `--nur-plan` ohne Rendern |
 | `monk aendere ORDNER "Wunsch"` | letzte Fassung ändern. `--version N` geht von Fassung N aus, `--neu` wählt alles neu |
 | `monk render ORDNER` | letzte Fassung in voller Größe |
+| `monk warum ORDNER 5` | warum Szene 5 gewählt wurde. Ohne Nummer alle Szenen kurz. Ändert nichts |
 | `monk blick ORDNER` | Bildmodell prüft den Schnitt (KI-Server, Standbilder verlassen den Rechner) |
 
 Schalter bei `mach`: `--dauer SEKUNDEN`, `--format 16:9|9:16|1:1|4:5|4:3|21:9`, `--fps 24|25|30|50|60` (ohne Angabe passend zum Material), `--anfang/--mitte/--ende BILD` (mehrfach), `--titel`, `--musik "A + B"`, `--musik alle`, `--ohne-musik`, `--musik-ab SEKUNDE`, `--tempo 1.3`, `--stil`, `--regie`, `--filter NAME:0.4`, `--uebergang`, `--lut DATEI.cube`, `--angleichen`, `--aufloesung 4k`, `--art NAME`, `--sicher`.

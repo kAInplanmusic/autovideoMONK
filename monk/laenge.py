@@ -115,6 +115,6 @@ def setze(plan, clips, nr, stelle):
         if d > c.info["dauer"]:
             raise MonkFehler(f"{c.name} ist mit {fassung.komma(c.info['dauer'])} Sekunden zu kurz für Szene {nr}.")
         ab = round(min(t, c.info["dauer"] - d), 3)
-    s.update(quelle=c.name, ab_s=ab, suche=None, grund="ausgetauscht, von Hand gewählt", fest=True,
+    s.update(quelle=c.name, ab_s=ab, suche=None, grund="ausgetauscht, von Hand gewählt", warum=None, fest=True,
              originalton=pl.mit_ton(plan["auftrag"], c.info["ton"], s.get("effekt")))
     pl._zuschnitt(plan, clips, [s])
