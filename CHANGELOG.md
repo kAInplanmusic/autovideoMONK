@@ -2,6 +2,15 @@
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
 
+## Noch ohne Nummer
+
+- „Drachen am Himmel“ zeigt Drachen, nicht leeren Himmel. Gibt es zu wenig gute Stellen, kommt der Wunsch kürzer vor, und monk sagt es
+- „Mehr Marschkapelle“, „am Ende mehr Marschkapelle“: Es kommen wirklich mehr Szenen davon, und monk nennt die Zahl
+- „Keine Drachen mehr“ nimmt auch die Szenen weg, die für die Drachen ausgesucht waren
+- Hochkant und quadratisch schneiden eingeblendete Schrift nicht mehr an. Passt sie nicht hinein, ist das ganze Bild mit weichem Rand zu sehen
+- Texttafeln und Werbebilder zwischen den Clips nimmt monk nur noch auf Wunsch
+- Szenen mit weichem Rand gehen auch bei sehr kleinem Bild
+
 ## 0.2.0 (24. Dezember 2026)
 
 **Neu**

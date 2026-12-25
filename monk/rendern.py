@@ -63,10 +63,10 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False):
     if info.get("gestaucht"):
         f += ["scale=trunc(iw*sar/2)*2:ih,setsar=1"]
     quelle, ziel = info["breite"] / max(1, info["hoehe"]), b / h
-    if ziel > 1.2 and quelle < .9:      # Hochkant in Querformat: unscharfer Hintergrund statt schwarzer Balken
-        m = marke
+    if ziel > 1.2 and quelle < .9 or s.get("ganz"):      # Hochkant in Querformat, oder breite Schrift: unscharfer Hintergrund statt schwarzer Balken
+        m, voll = marke, f"{b}:-2" if quelle > ziel else f"-2:{h}"
         f += [f"split=2[{m}g][{m}v];[{m}g]scale={b // 8}:{h // 8}:force_original_aspect_ratio=increase,crop={b // 8}:{h // 8},"
-              f"boxblur=6:2,scale={b}:{h},eq=brightness=-0.12[{m}h];[{m}v]scale=-2:{h}[{m}o];[{m}h][{m}o]overlay=(W-w)/2:0"]
+              f"boxblur={min(6, min(b, h) // 32)}:2,scale={b}:{h},eq=brightness=-0.12[{m}h];[{m}v]scale={voll}[{m}o];[{m}h][{m}o]overlay=(W-w)/2:(H-h)/2"]
     else:
         lage = min(1, max(0, float(s.get("ausschnitt", .5))))
         f += [f"scale={b}:{h}:force_original_aspect_ratio=increase:flags={'lanczos+accurate_rnd+full_chroma_int' if fein else 'bicubic'}", f"crop={b}:{h}:(iw-ow)*{lage}:(ih-oh)/2"]
@@ -89,7 +89,7 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
         art = None
     c = clips[s["quelle"]]
     teile = [c.name, c.pfad.stat().st_size, c.pfad.stat().st_mtime_ns // 2_000_000_000, n, b, h, fps, schnell, 8 if c.info.get("hdr") else 7, json.dumps(
-        [s["ab_s"]] + [s.get(x) for x in ("ausschnitt", "effekt", "korrektur", "filter")])]
+        [s["ab_s"]] + [s.get(x) for x in ("ausschnitt", "effekt", "korrektur", "filter")] + ([True] if s.get("ganz") else []))]
     if fein:
         teile.append("fein")
     if c.info.get("halbbilder"):
@@ -97,7 +97,7 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
     if art:
         cv = clips[vor["quelle"]]
         vor_ab = vor["ab_s"] + (vor["bis"] - vor["von"]) / fps * ef.bedarf(vor.get("effekt"), cv.info["fps"], fps)
-        vs = {x: vor.get(x) for x in ("korrektur", "filter")} | {"ausschnitt": vor.get("ausschnitt", .5), "effekt": None}
+        vs = {x: vor.get(x) for x in ("korrektur", "filter")} | {"ausschnitt": vor.get("ausschnitt", .5), "effekt": None} | ({"ganz": True} if vor.get("ganz") else {})
         teile += [cv.name, cv.pfad.stat().st_size, cv.pfad.stat().st_mtime_ns // 2_000_000_000, vor_ab, k, art, json.dumps(vs, sort_keys=True)]
     ziel = projekt.pfad("cache", "szenen", hashlib.sha1("|".join(map(str, teile)).encode()).hexdigest()[:24] + ".mkv")
     if nur_name or ziel.exists() and ziel.stat().st_size:

@@ -173,7 +173,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
         d, c = _bedarf(z, z["bis"] - z["von"], fps), nr[z["quelle"]]
         if any(c == q and z["ab_s"] < b and z["ab_s"] + d > a for q, a, b in aw.belegt):
             w = z.get("suche")
-            f = aw.waehle(d, wunsch=aw.passt(w) + aw.strenge(w) if w else None, energie=energie_bei(m, neu["musik"]["ab_s"] + z["von"] / fps),
+            f = aw.waehle(d, wunsch=aw.wunsch(w, d), energie=energie_bei(m, neu["musik"]["ab_s"] + z["von"] / fps),
                           nachbarn=[nr[N[k]["quelle"]] for k in (j - 1, j + 1) if 0 <= k < len(N)])
             if f:
                 z.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), originalton=pl.mit_ton(au, clips[f[0]].info["ton"], z.get("effekt")))

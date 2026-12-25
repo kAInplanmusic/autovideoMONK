@@ -669,6 +669,12 @@ _KEIN_MOTIV = (
     r"zeitlupe\w*|zeitraffer\w*|blende\w*|pausen?|stille|tempo|hektik|länge|sekunden?|minuten?|anfang|ende|schluss|mitte|hälfte|teil\w*|drittel|rest|schnickschnack|"
     r"ahnung|lust|problem\w*|stress|sorge\w*|zeit|änderung\w*|frage\w*|idee\w*|damit|alles|vorschau|fassung\w*|wiederholung\w*|doppelt\w*"
 )
+# "mehr Schwung" ist auch kein Motiv
+_NUR_GEFUEHL = (
+    r"schwung|dynamik|power|action|energie|stimmung|gefühl\w*|drama\w*|spannung|ruhe|abwechslung|bewegung|kontrast\w*|licht|helligkeit|schärfe|sättigung|wärme|tiefe|bass|"
+    r"lautstärke|platz|abstand|luft|details?|leben|pep|pfiff|wumms|drive|tempo|farb\w*|(?:hell|dunkel)?(?:weiß|schwarz|rot|gelb|blau|grün|orange|rosa|lila|grau|braun)|"
+    r"als|so|davon|material|motive?|inhalt\w*|originalton\w*|geräusch\w*|qualität|auflösung|pixel"
+)
 
 
 @regel
@@ -696,6 +702,20 @@ def motiv_nicht_mehr(x):
     if x.stelle:
         return "Weglassen kann ich etwas nur im ganzen Video.", f"kein {motiv} mehr", ("erste" if x.stelle == 1 else "letzte") + " Szene austauschen"
     x.e["nicht_mehr"].append(motiv)
+    return True
+
+
+@regel(nur="video")
+def mehr_davon(x):
+    """'mehr Marschkapelle', 'am Ende mehr von der Katze'"""
+    ohne_ort = re.sub(rf"\b(?:am|zum|ganz\s+am|gleich\s+am|im)\s+(?={_ANF}|{_END})|{_ANF}|{_END}", " ", x.s, flags=re.I).strip() if x.stelle else x.s.strip()
+    m = re.fullmatch(
+        r"\W*(?:(?:bitte|jetzt|und|ich|wir|will|wollen|möchte|möchten|hätte|gerne?|da|dann|zeige?|lieber|noch|viel|etwas|deutlich|ein|bisschen)\s+)*mehr\s+"
+        r"(?:(?:szenen|clips|bilder|aufnahmen|stellen)\s+(?=(?:mit|von|vom)\s))?(?:(?:von|vom|mit)\s+)?(?:(?:der|den|dem|das|die|einem|einer)\s+)?(.+?)"
+        r"(?:\s+(?:bitte|zeigen|zu\s+sehen|sehen|haben|rein|dabei|im\s+(?:video|film)|nehmen|verwenden))*\W*", ohne_ort, re.I)
+    if not m or x.nein_video or not (motiv := _motiv(m[1])) or len(motiv.split()) > 5 or re.search(rf"\b(?:{_KEIN_MOTIV}|{_NUR_GEFUEHL})\b|\d", m[1], re.I):
+        return None
+    x.e["mehr_davon"].append(({1: "anfang", -1: "ende", None: None}[x.stelle], motiv))
     return True
 
 

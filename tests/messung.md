@@ -46,6 +46,22 @@ Fertiges Video gegen eine verlustfreie Fassung desselben Schnitts, 15 s, 1080 ×
 
 Korn ist für die Kompression reines Rauschen. Ein Deckel spart dort viel Platz, glättet das Korn aber sichtbar.
 
+## Motiv, Vorrat und Schrift (25. Dezember 2026)
+
+Zwanzig fremde Clips aus dem Netz (Bogenschießen, Kegeln, Drachen, Hochsprung, Marschkapelle), von Hand angesehen. AUC 1 heißt: trennt immer richtig, 0,5 heißt: rät.
+
+| „Drachen am Himmel“ gegen leeren Himmel | AUC |
+|---|---|
+| ganzer Satz | 0,60 |
+| nur „Drachen“ | 0,82 |
+| **Satz mit Abzug, wo „leerer Himmel“ besser passt als „Drachen“** | **1,00** |
+
+Im fertigen Schnitt zeigen alle 7 Drachen-Szenen einen Drachen, zwei davon nur am Bildrand. Der Abzug wurde an denselben Clips gefunden, an denen er gemessen ist.
+
+Schrift im Bild, 127 Stellen aus 50 Clips, Ausschnitt 9:16: Bei 19 Stellen fand monk Schrift. Viermal zeigt es deshalb das ganze Bild, alle vier Male zu Recht. Schilder in der Landschaft zählen mit. Kurze Wörter unter fünf Buchstaben und sehr verschnörkelte Schrift erkennt es nicht.
+
+Texttafeln (mehr als ein Fünftel genau einfarbig, dazu eine Zeile Schrift): Beide Tafeln in den 50 Clips erkannt, kein anderer Clip fälschlich.
+
 ## Genauigkeit (automatische Tests)
 
 - Jedes einzelne Bild stammt aus der geplanten Quelle, gemischte Bildraten 25, 30, 29,97 und 60.

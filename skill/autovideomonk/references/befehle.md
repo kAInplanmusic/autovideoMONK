@@ -23,7 +23,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 - Format: „hochkant“, „quer“, „quadratisch“, „4:5“ oder „für den Instagram-Feed“, „Breitbild“ oder „21:9“, „4:3“. Eine Zahl geht vor Wörtern wie „Instagram“. Andere Formate sagt monk ab und nimmt das ähnlichste. „mit 60 fps“ geht auch
 - Auswahl: „nur vom Samstag“, „nur aus Schwäbisch Gmünd“, „ohne verwackelte Clips“, „keine Gesichter“, „mit Fotos“, „chronologisch“
 - Je Szene: „am Anfang das Auto aus Schwäbisch Gmünd“. Ort und Zeit gelten dann nur dort
-- Nach der Vorschau: „Szene 4 raus“, „Szene 4 austauschen“, „Szene 4 länger“, „Szene 4 zwei Sekunden lang“, „tausche Szene 3 und 5“, „Szene 5 an den Anfang“, „Szene 5 vor Szene 2“, „kein Obst mehr“ und „ohne Stuttgart“ (findet die Szenen selbst, tauscht nur sie)
+- Nach der Vorschau: „Szene 4 raus“, „Szene 4 austauschen“, „Szene 4 länger“, „Szene 4 zwei Sekunden lang“, „tausche Szene 3 und 5“, „Szene 5 an den Anfang“, „Szene 5 vor Szene 2“, „kein Obst mehr“ und „ohne Stuttgart“ (findet die Szenen selbst, tauscht nur sie), „mehr Marschkapelle“ und „am Ende mehr Marschkapelle“ (zeigt mehr Szenen davon, gleiche Länge)
 - Ton: „ohne Musik“, „mit Originalton“, „Musik leiser“, „Originalton lauter“, „Musik am Ende leiser“, „am Anfang ohne Musik“, „mit Untertiteln“
 
 ## Material

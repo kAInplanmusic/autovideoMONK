@@ -94,6 +94,7 @@ class Platz(TypedDict, total=False):
     filter: list[Filter]            # nur für diese Szene, dazu kommen die des Auftrags
     originalton: bool
     ausschnitt: float               # Lage des Bildausschnitts, 0 links oder oben, .5 Mitte, 1 rechts oder unten
+    ganz: bool                      # ganzes Bild vor unscharfem Rand, weil sonst Schrift abgeschnitten würde
     korrektur: list[float]          # Farbangleich: Helligkeit, Rot, Grün, Blau
     fest: bool                      # von Hand gewählt oder festgehalten, monk tauscht sie nicht von selbst
 
