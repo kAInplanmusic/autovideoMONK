@@ -1,6 +1,6 @@
 # Wegplan autovideoMONK
 
-Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Methodik von außen“.
+Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Methodik von außen“. Fehler und Lücken aus der Prüfung vom 24. Dezember stehen in `TODO.md`.
 
 **Ziel:** Videos und Musik in einen Ordner, mit monk reden, fertiges Video. Lokal, ohne Grafikkarte, ohne Schlüssel.
 
@@ -73,10 +73,10 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 - [ ] `monk looks`: alle Looks als Streifen auf deinem Material, Wahl nach Augenschein
 - [x] „Musik leiser“, „Originalton lauter“
 - [ ] „Warum diese Szene?“
-- [ ] Unverstandene Sätze lokal sammeln und daraus Tests machen
+- [x] Unverstandene Sätze lokal sammeln (`monk saetze`). Daraus Tests machen, sobald welche da sind
 - [ ] Volle Größe behält die Nummer der Vorschau
 - [x] Wählen, was beim fertigen Video zählt: Qualität, ausgewogen, klein, schnell
-- [ ] Eckdaten der Clips zwischenspeichern (spart Zeit bei hunderten Clips)
+- [x] Eckdaten der Clips zwischenspeichern (spart Zeit bei hunderten Clips)
 - [ ] Vom Handy schon verlangsamt gespeicherte Clips erkennen
 
 ## Etappe 5: Messen und verfeinern
@@ -106,8 +106,9 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 | Materialsuche in der Handyseite, gefundene Stelle gegen eine Szene tauschen | Handyseite | fertig, 24.12. |
 | Änderungen schneller zeigen: nur neu rechnen, was sich geändert hat | eigene Messung | fertig, 24.12. |
 | Fotos vom Handy hochladen, „chronologisch“ nach der Vorschau | Prüfer | fertig, 24.12. |
-| „Kein Obst mehr“ nach der Vorschau findet die Szenen selbst | Prüfer | als Nächstes |
-| „Ohne Stuttgart“ als Ortsfilter, Abspielfassungen aufräumen, Speicher bei mehrstündigen Clips, Test mit 500 Clips | Prüfer | offen, klein bis mittel |
+| „Kein Obst mehr“ nach der Vorschau findet die Szenen selbst | Prüfer | fertig, 24.12. |
+| „Ohne Stuttgart“ als Ortsfilter, Abspielfassungen aufräumen | Prüfer | fertig, 24.12. |
+| Speicher bei mehrstündigen Clips | Prüfer | offen, klein bis mittel |
 | Szene verschieben („Szene 5 an den Anfang“) | Durchsprechen | fertig, 24.12. |
 | Sprache lokal mitschreiben (faster-whisper, Parakeet), ohne KI-Server | Recherche | Etappe 4 |
 | Ordner über Nacht beobachten und morgens Vorschau liefern | Kaufprogramme | offen, klein |

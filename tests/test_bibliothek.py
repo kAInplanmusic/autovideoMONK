@@ -9,9 +9,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
-from test_monk import bilder, ff, klick, plan_von, sauber  # noqa: F401
+from hilfen import bilder, ff, klick, plan_von
 
-from monk import MonkFehler, auftrag, bibliothek as bib, cli, ff as mff, material, musik, plan as pl, rendern
+from monk import auftrag, bibliothek as bib, cli, ff as mff, material, musik, plan as pl, rendern
 from monk.ff import sonde
 from monk.projekt import Projekt
 
@@ -165,6 +165,16 @@ def test_zu_wenig_material_wird_gesagt(reise, capsys):
     assert cli.main(["mach", str(reise), "15 Sekunden, alles aus Berlin", "--nur-plan"]) == 2
     f = capsys.readouterr().err
     assert "Kein Material passt" in f and "Stuttgart" in f
+
+
+def test_ohne_ort_nach_der_vorschau(reise, capsys):
+    """"ohne Stuttgart": Der Ort steckt nicht im Dateinamen, nur in den Aufnahmedaten"""
+    assert cli.main(["mach", str(reise), "10 Sekunden", "--vorschau"]) in (0, 3)
+    assert any(s["quelle"][0] == "a" for s in plan_von(reise)["plaetze"])
+    assert cli.main(["aendere", str(reise), "ohne Stuttgart", "--vorschau"]) in (0, 3)
+    p = plan_von(reise)
+    assert not any(s["quelle"][0] == "a" for s in p["plaetze"]) and p["auftrag"]["ohne"] == [{"art": "ort", "wert": "Stuttgart"}]
+    assert "nicht aus Stuttgart" in capsys.readouterr().out
 
 
 # --- Gleiche Aufnahmen ---------------------------------------------------------------------------
@@ -481,9 +491,8 @@ def test_auswahl_nach_der_vorschau_aendern():
 def test_neue_auswahl_wirft_nur_unpassendes_raus():
     """Früher setzte der Neubau alle alten Szenen wieder ein, "nur vom Sonntag" blieb wirkungslos."""
     import datetime as dt
-    from types import SimpleNamespace as N
     import numpy as np
-    from monk import fassung, material
+    from monk import material
     from monk.auftrag import LEER
 
     def clip(name, tag):

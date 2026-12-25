@@ -2,6 +2,7 @@
 import os
 import re
 import sys
+import urllib.parse
 
 from . import MonkFehler, router, wissen
 
@@ -34,6 +35,19 @@ def ki(a):
     return 0 if gut else 1
 
 
+def _ziel(u):
+    """Rechner und Anschluss einer Adresse, zum Vergleichen"""
+    try:
+        t = urllib.parse.urlsplit(u)
+        return t.scheme.lower(), t.hostname, t.port or {"http": 80, "https": 443}.get(t.scheme.lower())
+    except ValueError:
+        return u
+
+
+def _tippe_schluessel(getpass):
+    return getpass.getpass("Schlüssel (im Router unter Settings, beginnt mit freellmapi-, bleibt beim Tippen unsichtbar): ").strip()
+
+
 def _einrichten(a):
     import getpass
     u = a.url or router.suche_server()
@@ -47,14 +61,33 @@ def _einrichten(a):
         u = input("Adresse des KI-Servers (z. B. http://localhost:3001/v1): ").strip().rstrip("/")
     if not re.match(r"https?://[^\s/]+", u):
         raise MonkFehler("Das ist keine Adresse. Beispiel: http://localhost:3001/v1")
-    k = os.environ.get("FREELLMAPI_API_KEY") or os.environ.get("MONK_LLM_KEY") or ""
+    bisher, tippen = os.environ.get("MONK_LLM_URL", "").strip(), sys.stdin.isatty()
+    k = router.schluessel() if not bisher or _ziel(bisher) == _ziel(u) else ""         # ein Schlüssel geht nur an den Server, für den er eingetragen wurde
     if k:
         print("Nehme den Schlüssel, der schon eingestellt ist.")
-    elif sys.stdin.isatty():
-        k = getpass.getpass("Schlüssel (im Router unter Settings, beginnt mit freellmapi-, bleibt beim Tippen unsichtbar): ").strip()
-    n = len(router.modelle(u, k))           # erst prüfen, dann speichern
-    p = router.speichere(MONK_LLM_URL=u, **({"MONK_LLM_KEY": k} if k else {}))
+    elif router.schluessel():
+        print("Das ist eine andere Adresse als bisher. Den alten Schlüssel schicke ich nicht dorthin.")
+    versuche, aus_datei = 3 if tippen else 0, router.gespeichert("MONK_LLM_KEY")
+    if not k and tippen:
+        k, versuche = _tippe_schluessel(getpass), versuche - 1
+    while True:
+        try:
+            n = len(router.modelle(u, k))           # erst prüfen, dann speichern
+            break
+        except router.RouterFehler as f:
+            if f.status not in (401, 403):
+                raise
+            if not tippen:
+                raise MonkFehler("Der KI-Server nimmt den Schlüssel nicht an. Bitte selbst im Terminal ausführen und den neuen Schlüssel eintippen: monk ki --einrichten")
+            if not versuche:
+                raise MonkFehler("Der KI-Server nimmt den Schlüssel nicht an. Es bleibt, wie es war. Schau im Router unter Settings nach.")
+        print("Der KI-Server nimmt den Schlüssel nicht an.")
+        k, versuche = _tippe_schluessel(getpass), versuche - 1
+    fremd = os.environ.get("MONK_LLM_KEY") or k
+    p = router.speichere(MONK_LLM_URL=u, MONK_LLM_KEY=k)
     print(f"Verbindung steht, {n} Modelle bereit. Gespeichert in {p}, nur für dich lesbar.\nJetzt durchprobieren: monk ki --test")
+    if fremd not in (k, aus_datei):
+        print("Achtung: In deinem Terminal ist noch ein anderer Schlüssel gesetzt (MONK_LLM_KEY), und der geht vor. Nimm ihn dort heraus.")
     return 0
 
 
@@ -62,10 +95,10 @@ def beschreibe(a):
     p, clips = _projekt(a.ordner)
     n = wissen.beschreibe(p, clips, lambda t: print(t, flush=True), a.neu)
     wissen.lade(p, clips)
+    d = wissen._lies(p, "beschreibung.json")
     for c in clips:
-        t = next((w[2] for w in c.worte), None)
-        if t:
-            print(f"{c.name}: {wissen._lies(p, 'beschreibung.json')[wissen._schluessel(c.pfad)]['text']}")
+        if x := wissen.eintrag(p, d, c.pfad):
+            print(f"{c.name}: {x['text']}")
     print(f"{n} Clips neu beschrieben. Suche und Schnitt nutzen das ab jetzt, ohne Netz.")
     return 0
 

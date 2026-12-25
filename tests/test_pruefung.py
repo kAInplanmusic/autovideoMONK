@@ -49,7 +49,7 @@ def anders(a, leer):
     ("nur Clips mit Auto vom Samstag", {"nur": [SA], "szenen": [{"wo": "ueberall", "suche": "Auto"}]}),
     ("nur vom Samstag und das Auto am Anfang", {"nur": [SA], "szenen": [{"wo": "anfang", "suche": "Auto"}]}),
     ("zeig alles was wir gestern gemacht haben und mach Musik drunter", {"nur": [{"art": "zeit", "wert": (dt.date.today() - dt.timedelta(1)).isoformat()}]}),
-    ("die Musik soll zum Schluss lauter werden", {"unklar": ["die Musik soll zum Schluss lauter werden"]}),
+    ("die Musik soll zum Schluss lauter werden", {"teilpegel": {"musik_db@ende": 6}}),
     ("kannst du das nicht hochkant machen", {"format": "9:16"}),
     ("nur ein Titel, keine Musik", {"ohne_musik": True, "originalton": True}),
     ("Video soll 20 sek gehen und in hochkant sein und das Auto soll zuerst kommen", {"dauer_s": 20, "format": "9:16", "szenen": [{"wo": "anfang", "suche": "Auto"}]}),
@@ -117,7 +117,7 @@ def test_aenderung_sagt_was_gemeint_war(satz, soll):
     assert anders(vs.aenderung(satz, LIEDER), vs.LEER) == soll
 
 
-@pytest.mark.parametrize("satz", ["alles wieder wie am Anfang", "die Musik bitte nicht leiser", "die Musik soll am Ende leiser werden"])
+@pytest.mark.parametrize("satz", ["alles wieder wie am Anfang", "die Musik bitte nicht leiser", "die Musik soll am Ende nicht leiser werden"])
 def test_im_zweifel_fragen(satz):
     e = vs.aenderung(satz, LIEDER)
     assert e["offen"] and not vs.verstanden(e)
@@ -129,9 +129,9 @@ def reise(tmp_path, monkeypatch):
     """Zwei Clips vom Samstag, zwei vom Sonntag, ein Foto, ein kurzer und ein langer Song"""
     from PIL import Image
     from test_bibliothek import clip
-    from test_monk import klick
+    from hilfen import klick
 
-    from monk import MonkFehler, cli
+    from monk import MonkFehler, bau
     from monk.plan import pruefe
 
     def fertig(p, clips, plan, vorschau, *a, **k):
@@ -139,7 +139,7 @@ def reise(tmp_path, monkeypatch):
             raise MonkFehler(str(f))
         p.plan_speichern(plan)
         return 0
-    monkeypatch.setattr(cli, "_fertig", fertig)
+    monkeypatch.setattr(bau, "fertig_rechnen", fertig)
     monkeypatch.setenv("MONK_EINSTELLUNGEN", str(tmp_path / "cfg" / "e.env"))
     o = tmp_path / "Reise"
     o.mkdir()
@@ -318,15 +318,13 @@ def test_suche_ueberall_ueberspringt_gesperrte_projekte(reise, monkeypatch, caps
 
 def test_viele_clips_werden_nicht_jedes_mal_neu_vermessen(reise, monkeypatch):
     """ffprobe braucht 50 ms je Datei, bei 500 Clips sind das 25 Sekunden für jede kleine Änderung"""
-    import subprocess
-
     from monk import ff
     from test_bibliothek import einlesen
     einlesen(reise)
-    monkeypatch.setattr(ff.subprocess, "run", lambda *a, **k: pytest.fail("noch einmal gemessen"))
+    monkeypatch.setattr(ff, "lauf", lambda *a, **k: pytest.fail("noch einmal gemessen"))
     a = ff.sonde(reise / "auto.mp4")
     a["dauer"] = 1
-    assert ff.sonde(reise / "auto.mp4")["dauer"] > 5 and subprocess
+    assert ff.sonde(reise / "auto.mp4")["dauer"] > 5
 
 
 def test_wunsch_ausserhalb_der_auswahl_wird_nachgefragt(reise):

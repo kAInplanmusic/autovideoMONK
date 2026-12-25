@@ -2,7 +2,6 @@
 import json
 import os
 import re
-import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -10,7 +9,7 @@ from PIL import Image, ImageDraw
 
 from . import gestaltung as g
 from .effekte import UEBERGANG
-from .ff import ffmpeg, sonde
+from .ff import ffmpeg, lauf, sonde
 from .rendern import lautheit, ziel_lautheit
 
 
@@ -27,7 +26,8 @@ def _bilder(auftraege):
 
 
 def bogenform(b, h):
-    return "hochkant" if h > b * 1.1 else "quer" if b > h * 1.1 else "quadrat"
+    """Die Zelle des Kontaktbogens, die am besten passt"""
+    return min(g.ZELLE, key=lambda f: abs(np.log(b / h * g.ZELLE[f][1] / g.ZELLE[f][0])))
 
 
 def _kurz(d, text, schrift, breite):
@@ -77,7 +77,7 @@ def pruefe_video(projekt, plan, video, m):
     """Ton messen, Bild auf Schwarz und Stillstand prüfen und Kontaktbogen holen laufen nebeneinander."""
     with ThreadPoolExecutor(3) as pool:
         # Die eingeblendete Uhr der Vorschau würde stehende und schwarze Bilder verdecken
-        uhr = "drawbox=0:0:iw*0.35:ih*0.1:black:fill," if "_vorschau" in video.name else ""
+        uhr = "drawbox=0:0:iw*0.35:'max(ih*0.1,iw*0.06)':black:fill," if "_vorschau" in video.name else ""
         bild = pool.submit(ffmpeg, "-i", video, "-vf", uhr + "blackdetect=d=0.25:pix_th=0.06,freezedetect=n=-55dB:d=1.2", "-an", "-f", "null", "-")
         klang = pool.submit(lautheit, "-i", video) if sonde(video)["ton"] else None
         form = bogenform(*plan["groesse"])
@@ -87,14 +87,18 @@ def pruefe_video(projekt, plan, video, m):
 
 def _werte_aus(projekt, plan, video, m, bild, klang, form, bilder):
     fps, soll = plan["fps"], plan["bilder"]
-    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets,start_time",
-                        "-of", "json", str(video)], capture_output=True, text=True)
+    r = lauf(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets,start_time",
+                        "-of", "json", str(video)], text=True)
     s = json.loads(r.stdout)["streams"][0]
     ist = int(s["nb_read_packets"])
     punkte = [("Bildzahl", ist == soll, f"{ist} von {soll}")]
+    i, (gb, gh) = sonde(video), plan["groesse"]
+    b, h = i["pixel"]           # gespeicherte Bildpunkte, "breite" ist bei gestauchten Bildern schon umgerechnet
+    klein = "_vorschau" in video.name           # die Vorschau ist kleiner, aber gleich geformt
+    k = max(b, h) / max(gb, gh) if klein else 1
+    punkte.append(("Bildgröße", not i["gestaucht"] and max(abs(b - gb * k), abs(h - gh * k)) <= klein * 1.01, f"{b}x{h}"))
     if klang:
-        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", str(video)],
-                           capture_output=True, text=True)
+        r = lauf(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", str(video)], text=True)
         lang = r.stdout.strip().strip(",")          # MKV nennt nur die Gesamtdauer
         ab = abs((float(lang) if lang not in ("", "N/A") else sonde(video)["dauer"]) - soll / fps) * 1000
         punkte.append(("Tonlänge gleich Bildlänge", ab < 45, f"{ab:.0f} ms Unterschied"))
@@ -123,9 +127,10 @@ def _werte_aus(projekt, plan, video, m, bild, klang, form, bilder):
     else:
         stand_ton = []
     hinweise = stand_ton + [f"Szene {n} bewegt sich kaum (Standbild?)" for n in stand]
+    breit = g.ZELLE[form][0] >= 320
     b = bogen([(x, str(p["nr"]),
-                f"{p['von'] / fps:.1f} s" + (f" · {(p['bis'] - p['von']) / fps:.1f} s lang" if form == "quer" else ""),
-                (f"{(p['bis'] - p['von']) / fps:.1f} s · " if form != "quer" else "") + p["quelle"]) for x, p in zip(bilder.result(), plan["plaetze"])],
+                f"{p['von'] / fps:.1f} s" + (f" · {(p['bis'] - p['von']) / fps:.1f} s lang" if breit else ""),
+                (f"{(p['bis'] - p['von']) / fps:.1f} s · " if not breit else "") + p["quelle"]) for x, p in zip(bilder.result(), plan["plaetze"])],
               projekt.pfad("boegen", f"schnitt_v{plan['version']:03}.jpg"), form)
     return {"bestanden": all(p[1] for p in punkte), "punkte": [{"was": a, "ok": bool(o), "wert": w} for a, o, w in punkte],
             "hinweise": hinweise, "bogen": str(b)}

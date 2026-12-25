@@ -5,18 +5,29 @@
 **Du sollst am Programm arbeiten?**
 
 - Python-Paket `monk`, ohne Grafikkarte lauffähig, muss mit FFmpeg 4.4 und 6.1 gehen. Python ab 3.10.
-- Tests: `pip install -e ".[test]" && pytest`. Dauert auf zwei Kernen etwa eine Stunde, gezielt also `pytest tests/test_verstehen.py`. GitHub prüft alles auf zwei Ubuntu-Ständen. Auf `main` kommt nur, was dort grün ist.
+- Tests: `pip install -e ".[test]" && pytest -n 3`. Das dauert etwa eine halbe Stunde, gezielt also `pytest tests/test_verstehen.py`. Bausteine für Tests stehen in `tests/hilfen.py` und `tests/conftest.py`. `ruff check .` muss sauber sein. Auf `main` kommt nur, was mit `./testen.sh` auf beiden Ubuntu-Ständen grün ist.
+- `./testen.sh` prüft alles auf dem eigenen Rechner, in Docker mit Ubuntu 22.04 und 24.04. Nur ein Stand oder nur bestimmte Tests: `./testen.sh 22.04 test_monk.py`. GitHub prüft nicht von selbst, nur von Hand unter „Actions“, denn ein Lauf kostet rund 110 Minuten Guthaben.
+- `MONK_DEBUG=1` zeigt bei Fehlern alles und bei Sätzen, welche Regel gegriffen hat.
+- Neues kommt in `CHANGELOG.md`, die Versionsnummer steht nur in `monk/__init__.py`.
 - Reihenfolge und offene Punkte: `WEGPLAN.md`.
 
 | Datei | Zuständig für |
 |---|---|
 | `cli.py`, `gespraech.py`, `app.py` + `app.html` | Befehle, Gespräch, Oberfläche im Browser |
-| `auftrag.py`, `verstehen.py`, `fassung.py` | Sprache verstehen, Änderungen, Zusammenfassung |
+| `bau.py` | Bauen, ändern, fertig rechnen. Alle drei Oberflächen rufen genau das auf |
+| `ablage.py` | Projekte und Dateien der Oberfläche: finden, benennen, löschen |
+| `auftrag.py`, `verstehen.py`, `klauseln.py` | Sprache verstehen. In `klauseln.py` steht je Änderungswunsch eine kleine Regel |
+| `fassung.py`, `laenge.py` | Was sich von Fassung zu Fassung ändert, einzelne Szenen verschieben, kürzen, ersetzen |
 | `material.py`, `sehen.py`, `bibliothek.py`, `wissen.py` | Sichten, Bildinhalt, Zeit, Ort, Farbe, Beschreibungen |
-| `musik.py`, `plan.py`, `effekte.py` | Takt, Szenenwahl, Looks |
+| `schema.py` | Alle Felder von Auftrag und Schnittplan mit Erklärung. Neue Felder gehören hier hinein |
+| `projekt.py`, `eckdaten.py` | Ordner, Sperre, sicheres Schreiben, Fingerabdruck der Dateien |
+| `musik.py`, `plan.py`, `effekte.py`, `formate.py` | Takt, Szenenwahl, Looks, Bildformat und Bildrate |
+| `gestaltung.py`, `titel.py` | Feste Werte für alles Sichtbare, Titel und Abspann |
 | `rendern.py`, `ff.py`, `pruefen.py` | Rendern, FFmpeg, Endprüfung |
-| `router.py`, `ki.py`, `zwischen.py` | KI-Server, Erzeugen, Zwischenbilder |
-| `gedaechtnis.py` | Noten und Merksätze |
+| `timeline.py`, `handwerk.py`, `katalog.py` | Austausch mit Schnittprogrammen, sichern und archivieren, Nachschlagewerk |
+| `router.py`, `ki.py`, `urteil.py`, `zwischen.py` | KI-Server, Erzeugen, zweiter Blick, Zwischenbilder |
+| `gedaechtnis.py`, `regel.py` | Noten und Merksätze, Handschrift aus korrigierten Timelines |
+| `aufraeumen.py` | Zwischenspeicher und alte Fassungen löschen |
 
 **Regeln**
 

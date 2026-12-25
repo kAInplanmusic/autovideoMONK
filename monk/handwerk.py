@@ -64,7 +64,7 @@ def sichere(quelle, ziel, melde=print):
 
 def archiviere(projekt, plan, ziel, melde=print):
     """Nur, was der Schnitt braucht: benutzte Quellen, Musik, Pläne, fertige Videos, Timelines. Ohne Zwischenspeicher."""
-    namen = {s["quelle"] for s in plan["plaetze"]} | {x for x in (plan["musik"].get("datei"), plan["auftrag"].get("lut")) if x}
+    namen = {s["quelle"] for s in plan["plaetze"]} | {x for x in (plan["musik"].get("datei"), *(plan["auftrag"].get(k) for k in ("lut", "logo", "schrift"))) if x}
     if Path(ziel).expanduser().resolve().is_relative_to(projekt.wurzel):
         raise MonkFehler("Das Archiv darf nicht im Projektordner liegen.")
     paare = [(projekt.wurzel / n, n) for n in sorted(namen)]
@@ -81,13 +81,28 @@ def messbild(video, zeit, ziel):
     if not 0 <= zeit < max(d, .01):
         raise MonkFehler(f"Zeitpunkt liegt außerhalb des Videos (0 bis {d:.1f} s).")
     g = "scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv444p"
-    ffmpeg("-v", "error", "-ss", zeit, "-i", video, "-frames:v", 1, "-filter_complex",
-           f"[0:v]split=3[q1][q2][q3];[q1]{g},split=3[a][e][f];[q2]scale=640:360,setsar=1,split=2[b][d];[q3]scale=640:360,setsar=1,format=yuv444p[c];[b]format=gbrp,waveform=mode=column:display=parade:components=7:intensity=0.2:graticule=green,scale=640:360,format=yuv444p[w];"
-           "[c]vectorscope=mode=color3:graticule=color:flags=name,scale=360:360,pad=640:360:140:0,geq=lum='if(lt(abs((X-320)*0.839-(Y-180)*0.545),1)*lt(Y,180)*lt(hypot(X-320,Y-180),165),200,lum(X,Y))':cb='cb(X,Y)':cr='cr(X,Y)',format=yuv444p[v];"
-           "[d]format=gbrp,histogram=display_mode=overlay:levels_mode=logarithmic,scale=640:360,format=yuv444p[h];"
-           "[e]format=gray,format=yuv444p,pseudocolor=preset=turbo,format=yuv444p[x];"
-           "[f]geq=lum='if(gt(lum(X,Y),235)*lt(mod(X+Y,12),6),16,lum(X,Y))':cb='cb(X,Y)':cr='cr(X,Y)'[z];"
-           "[a][w][v]hstack=3[o];[h][x][z]hstack=3[u];[o][u]vstack", "-update", 1, ziel)
+    ffmpeg(
+        "-v",
+        "error",
+        "-ss",
+        zeit,
+        "-i",
+        video,
+        "-frames:v",
+        1,
+        "-filter_complex",
+        f"[0:v]split=3[q1][q2][q3];[q1]{g},split=3[a][e][f];[q2]scale=640:360,setsar=1,split=2[b][d];[q3]scale=640:360,setsar=1,format=yuv444p[c];"
+        "[b]format=gbrp,waveform=mode=column:display=parade:components=7:intensity=0.2:graticule=green,scale=640:360,format=yuv444p[w];"
+        "[c]vectorscope=mode=color3:graticule=color:flags=name,scale=360:360,pad=640:360:140:0,"
+        "geq=lum='if(lt(abs((X-320)*0.839-(Y-180)*0.545),1)*lt(Y,180)*lt(hypot(X-320,Y-180),165),200,lum(X,Y))':cb='cb(X,Y)':cr='cr(X,Y)',format=yuv444p[v];"
+        "[d]format=gbrp,histogram=display_mode=overlay:levels_mode=logarithmic,scale=640:360,format=yuv444p[h];"
+        "[e]format=gray,format=yuv444p,pseudocolor=preset=turbo,format=yuv444p[x];"
+        "[f]geq=lum='if(gt(lum(X,Y),235)*lt(mod(X+Y,12),6),16,lum(X,Y))':cb='cb(X,Y)':cr='cr(X,Y)'[z];"
+        "[a][w][v]hstack=3[o];[h][x][z]hstack=3[u];[o][u]vstack",
+        "-update",
+        1,
+        ziel,
+    )
     return ziel
 
 

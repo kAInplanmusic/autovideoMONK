@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from test_monk import bilder, ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import bilder, ff, klick, plan_von
 
 from monk import MonkFehler, auftrag, cli, effekte as ef, handwerk, katalog
 from monk.ff import xfades

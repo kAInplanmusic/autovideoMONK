@@ -19,6 +19,7 @@ BLENDE_EIN, BLENDE_EIN_HOCH, BLENDE_AUS = .35, .08, .45
 # freie Ränder (oben, unten, links, rechts) als Anteil: hochkant wegen der Knöpfe von Reels und TikTok
 FREI_HOCH = (270 / 1920, 672 / 1920, 120 / 1080, 180 / 1080)
 FREI_SONST = (.05, .05, .05, .05)
+LOGO_BREITE, LOGO_HOEHE = .20, .11          # höchstens so groß, als Anteil der kurzen Bildseite
 
 # Titelform: Stufe gegenüber "klar", Großbuchstaben, Sperrung (Anteil der Größe), Farbe, liegt unter dem Look
 FORMEN = {
@@ -34,34 +35,45 @@ FORM_JE_STIL = {
 }
 
 # Kontaktbogen
-ZELLE = {"quer": (320, 180), "hochkant": (180, 320), "quadrat": (240, 240)}
-SPALTEN = {"quer": 3, "hochkant": 5, "quadrat": 4}
+ZELLE = {"quer": (320, 180), "hochkant": (180, 320), "quadrat": (240, 240), "4:5": (240, 300), "4:3": (320, 240), "21:9": (320, 138)}
+SPALTEN = {"quer": 3, "hochkant": 5, "quadrat": 4, "4:5": 4, "4:3": 3, "21:9": 3}
 BOGEN_NUMMER, BOGEN_TEXT = 40, 22
 BOGEN_GRUND, BOGEN_SCHRIFT = "#17191d", "#ffffff"
 
 # Statuswörter, immer am Zeilenanfang
-OK, HINWEIS, ACHTUNG, FEHLER, FEHLT = "ok", "Hinweis", "Achtung", "Fehler", "fehlt"
+OK, HINWEIS, FEHLER, FEHLT = "ok", "Hinweis", "Fehler", "fehlt"
 
 # Vorhandene Schriften, der Reihe nach. Es wird keine Datei mitgeliefert.
 SCHRIFTEN = ("Inter-Bold.otf", "Inter-Bold.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf", "NotoSans-Bold.ttf", "NotoSansCJK-Bold.ttc")
 SCHRIFTORTE = ("~/.local/share/fonts", "~/.fonts", "/usr/local/share/fonts", "/usr/share/fonts")
 
 
-def form_von(format_):
-    return "quer" if format_ == "16:9" else "hochkant" if format_ == "9:16" else "quadrat"
+def freiraum(b, h):
+    """Freie Ränder für Schrift. Knöpfe liegen nur bei ganz hohen Videos (Reels, TikTok) im Bild, bei 4:5 stehen sie darunter."""
+    return FREI_HOCH if h > b * 1.5 else FREI_SONST
+
+
+def balken(plan, h):
+    """Höhe eines schwarzen Kinobalkens bei Bildhöhe h. 0, wenn das Bild schon breit genug ist oder fast nur Schwarz bliebe."""
+    will, (b, hoch) = plan["auftrag"].get("balken"), plan["groesse"]
+    return round(h * (1 - b / hoch / will) / 2) if will and 1.5 < b / hoch < will * .95 else 0
 
 
 @functools.lru_cache(maxsize=None)
-def schriften():
-    """Alle gefundenen Schriftdateien in der Reihenfolge der Vorliebe. MONK_SCHRIFT geht vor."""
+def _gefunden(eigene):
+    """Alle gefundenen Schriftdateien in der Reihenfolge der Vorliebe, die eigene zuerst"""
     da = {}
     for ort in SCHRIFTORTE:
         for wurzel, _, dateien in os.walk(Path(ort).expanduser()):
             for d in dateien:
                 if d in SCHRIFTEN:
                     da.setdefault(d, str(Path(wurzel) / d))
-    eigene = os.environ.get("MONK_SCHRIFT")
     return ([eigene] if eigene and Path(eigene).is_file() else []) + [da[n] for n in SCHRIFTEN if n in da]
+
+
+def schriften(datei=None):
+    """datei: Schrift dieses Projekts. Sonst gilt MONK_SCHRIFT, dann die Liste oben."""
+    return _gefunden(str(datei) if datei else os.environ.get("MONK_SCHRIFT"))
 
 
 @functools.lru_cache(maxsize=256)

@@ -16,7 +16,8 @@ import time
 from pathlib import Path
 
 from . import MonkFehler
-from .projekt import lies_json
+from .formate import LAGE, naechste
+from .projekt import fest, lies_json
 
 OPTIONEN = {
     "tempo": {"ruhig": .7, "normal": 1.0, "zügig": 1.3, "schnell": 1.6},
@@ -28,8 +29,14 @@ STANDARD = {"tempo": "normal", "einstieg": "normal", "uebergang": "schnitt", "lo
 NAME = {"tempo": "Schnitttempo", "einstieg": "Einstieg", "uebergang": "Übergang", "look": "Look"}
 WORTE = {"tempo": r"tempo|schnell|langsam|hektisch|lahm|rhythmus|schnittfolge|zieht sich|langweilig", "einstieg": r"anfang|einstieg|beginn|start|intro|hook",
          "uebergang": r"übergang|übergäng|überblend|blende", "look": r"farb|look|filter|kontrast|bild(?:stil|wirkung)|optik|stimmung"}
-GUT = r"super|gut|gute[rnsm]?|geil|toll|top|perfekt|stark|passt|mag|liebe|klasse|schön|genau richtig|gefällt|treffer|mega|richtig"
-SCHLECHT = r"schlecht|nerv\w*|doof|blöd|zu |nicht|kein|mies|langweilig|hektisch|lahm|störend|stört|schrecklich|unpassend|hass\w*|übertrieben|zieht sich"
+GUT = r"super|gut|gute[rnsm]?|geil|toll|top|perfekt|stark|passt|passen\w*|mag|liebe|klasse|schön|genau richtig|gefällt|treffer|mega|richtig"
+# "zu schnell" ist Kritik, "passt zu dem Lied" nicht
+ZU = (
+    r"\bzu\s+(?:\w+ig(?:e[nrs]?)?|\w+(?:lich|isch|haft|iert)|viele?[nrs]?|wenige?[nrs]?|sehr|oft|selten|schnell|langsam|lahm|lang|kurz|früh|spät|laut|leise"
+    r"|dunkel|hell|bunt|blass|grau|grell|kalt|warm|kühl|rot|gelb|grün|blau|"
+    r"hart|weich|scharf|unscharf|stark|schwach|krass|wild|abrupt|glatt|nah|weit|groß|klein|eng|platt|matt|düster|sanft|zahm|fad|öde|träge|flach|extrem|simpel|brav|orange|rosa|lila)\b"
+)
+SCHLECHT = rf"schlecht|nerv\w*|doof|blöd|{ZU}|nicht|kein|mies|langweilig|hektisch|lahm|störend|stört|schrecklich|unpassend|hass\w*|übertrieben|zieht sich"
 VORWISSEN, NEUTRAL = 2.0, 3.0      # so viele gedachte neutrale Belege hat jede Option am Anfang
 BEWAEHRT = 3.35
 MIN_BELEGE = 3           # erst dann heißt es "bewährt", vorher "erster Eindruck"
@@ -63,6 +70,7 @@ def _schreibe(pfad_, text):
     """Eigene Zwischendatei je Prozess, dann umbenennen."""
     tmp = pfad_.with_name(f"{pfad_.name}.{os.getpid()}.tmp")
     tmp.write_text(text, encoding="utf-8")
+    fest(tmp)
     tmp.replace(pfad_)
 
 
@@ -88,7 +96,7 @@ def offen():
 
 def kontext(auftrag, dauer, fmt, art=None, text=""):
     m = re.search(r"\b(reel|story|short|tiktok|youtube|trailer|werbung|hochzeit|tutorial|vlog)s?\b", text, re.I)
-    return {"format": {"9:16": "hochkant", "16:9": "quer", "1:1": "quadrat"}[fmt],
+    return {"format": LAGE[fmt],
             "laenge": "kurz" if dauer <= 45 else "mittel" if dauer <= 150 else "lang",
             "art": (art or (m[1] if m else None) or auftrag.get("stil") or "allgemein").strip().lower()}
 
@@ -170,17 +178,24 @@ def gelaufen(g, versuch):
 def deute(text):
     """'Tempo super, Übergänge nerven' -> Note je genanntem Bereich. Nicht Genanntes bleibt unbewertet."""
     noten, gewicht, richtung = {}, {}, {}
+
+    def note(dim, n):           # "Tempo gut, aber zu wenig Schnitte" liegt dazwischen
+        noten.setdefault(dim, []).append(n)
     for s in re.split(r"[,.;!\n]|\baber\b|\bund\b|\bnur\b|\bweil\b", (text or "").lower()):
+        if m := re.search(r"(?<!nicht )\bzu (viel|wenig)e? (?:\w+ )?(?:schnitte?|szenenwechsel|bildwechsel|wechsel)\b", s):
+            note("tempo", 1.0)
+            gewicht["tempo"], richtung["tempo"] = 1.5, -1 if m[1] == "viel" else 1
+            continue
         for dim, w in WORTE.items():
             if not re.search(w, s) or (dim == "tempo" and re.search(WORTE["einstieg"], s)):
                 continue
             schlecht, gut = re.search(SCHLECHT, s), re.search(GUT, s)
-            if re.search(r"nicht zu |nicht schlecht|nervt nicht|stört nicht", s):
+            if re.search(rf"nicht (?:ganz |viel )?{ZU}|nicht schlecht|nervt nicht|stört nicht", s):
                 schlecht, gut = None, True
             if schlecht:
-                noten[dim] = 1.0
+                note(dim, 1.0)
             elif gut:
-                noten[dim] = 5.0
+                note(dim, 5.0)
             else:
                 continue
             gewicht[dim] = 1.5
@@ -189,7 +204,7 @@ def deute(text):
                     richtung[dim] = -1
                 elif re.search(r"langsam|lahm|langweilig|zieht sich|ruhig|lang\b", s):
                     richtung[dim] = 1
-    return noten, gewicht, richtung
+    return {d: sum(n) / len(n) for d, n in noten.items()}, gewicht, richtung
 
 
 def _beleg(g, schluessel, quelle, k, wahl, noten, gewicht, grund="", **extra):
@@ -371,7 +386,7 @@ def vermesse(video, melde=print):
     satt, kontrast = float(hsv[..., 1].mean() / 255), float(np.mean([b.std() for b in hell]))
     look = "kino" if stich(licht) - stich(dunkel) > 28 and stich(dunkel) < 4 else "warm" if warm > 26 else "kräftig" if satt > .42 and kontrast > 52 else "natur"
     takt = float(np.mean([np.abs(np.array(m["schlaege"]) - s).min() < .09 for s in schnitte])) if schnitte and i["ton"] and m["takt_sicher"] else None
-    fmt = "9:16" if i["hoehe"] > i["breite"] * 1.1 else "1:1" if i["hoehe"] > i["breite"] * .9 else "16:9"
+    fmt = naechste(i["breite"], i["hoehe"])[0]
     return {"dauer": round(d, 1), "format": fmt, "schnitte": len(schnitte), "laenge_im_mittel": round(d / (len(schnitte) + 1), 2),
             "auf_dem_schlag": None if takt is None else round(takt, 2), "saettigung": round(satt, 2), "kontrast": round(kontrast), "waerme": round(warm),
             "wahl": {"tempo": tempo, "einstieg": einstieg, "look": look}}

@@ -4,9 +4,9 @@ import re
 
 import pytest
 from test_gespraech import folge, ohne_bildschirm, spiele as _spiele  # noqa: F401
-from test_monk import ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import ff, klick, plan_von
 
-from monk import MonkFehler, cli, gedaechtnis as gd
+from monk import MonkFehler, bau, cli, gedaechtnis as gd
 from monk.projekt import Projekt
 
 
@@ -21,7 +21,7 @@ def nur_plan(monkeypatch):
         for h in plan["hinweise"]:
             print(f"  Hinweis: {h}")
         return 0
-    monkeypatch.setattr(cli, "_fertig", fertig)
+    monkeypatch.setattr(bau, "fertig_rechnen", fertig)
 
 
 def bilder_von(p):

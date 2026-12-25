@@ -13,6 +13,7 @@ VIDEO = {".mp4", ".mov", ".qt", ".mkv", ".avi", ".webm", ".m4v", ".mts", ".m2ts"
 UNKLAR = {".ts", ".mod", ".ari", ".dif", ".nut", ""}      # heißen auch andere Dateien so (Programmtexte, Musikmodule): nur mit passendem Inhalt
 MUSIK = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".opus", ".wma", ".aif", ".aiff"}
 BILD = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
+LOGO = re.compile(r"logo(?![a-zäöüß])", re.I)        # logo.png, Logo_weiß.png, firmenlogo.png
 EIGEN = "autovideomonk"
 
 
@@ -23,26 +24,57 @@ def ist_video(pfad):
             k = f.read(400)
     except OSError:
         return False
-    return len(k) > 16 and (k[4:8] in (b"ftyp", b"moov", b"mdat", b"wide") or k[:4] in (b"\x1aE\xdf\xa3", b"\0\0\1\xba", b"\0\0\1\xb3", b"0&\xb2u", b"ARRI", b"nut/") or k[:4] == b"RIFF" and k[8:11] == b"AVI"
-                            or k[:3] == b"FLV" or k[:4] == b"\x1f\x07\x00\x3f" or k[0] == 0x47 and k[188:189] == b"G" and k[376:377] == b"G" or k[4] == 0x47 and k[196:197] == b"G" and k[388:389] == b"G")
+    return len(k) > 16 and (
+        k[4:8] in (b"ftyp", b"moov", b"mdat", b"wide")
+        or k[:4] in (b"\x1aE\xdf\xa3", b"\0\0\1\xba", b"\0\0\1\xb3", b"0&\xb2u", b"ARRI", b"nut/")
+        or k[:4] == b"RIFF"
+        and k[8:11] == b"AVI"
+        or k[:3] == b"FLV"
+        or k[:4] == b"\x1f\x07\x00\x3f"
+        or k[0] == 0x47
+        and k[188:189] == b"G"
+        and k[376:377] == b"G"
+        or k[4] == 0x47
+        and k[196:197] == b"G"
+        and k[388:389] == b"G"
+    )
+
+
+def einstellungsdatei():
+    return Path(os.environ.get("MONK_EINSTELLUNGEN", Path.home() / ".config" / "autovideomonk" / "einstellungen.env"))
+
+
+def gehoert_monk(eigen, pfad):
+    """Liegt pfad wirklich in monks eigenem Ordner, ohne Umweg über eine Verknüpfung oder ".."? Nur dann darf er gelöscht werden."""
+    try:
+        ort = eigen.parent.resolve() / eigen.name
+        return pfad.name != ".." and pfad.parent.resolve() == ort / pfad.parent.relative_to(eigen)
+    except (OSError, RuntimeError, ValueError):
+        return False
 
 
 @contextlib.contextmanager
-def sperre(ordner):
-    """Zwei Läufe im selben Ordner würden sich die Fassungen überschreiben. Die Sperre endet auch bei Absturz von selbst."""
+def sperre(ordner, lesen=False):
+    """Zwei Läufe im selben Ordner würden sich die Fassungen überschreiben. Die Sperre endet auch bei Absturz von selbst.
+
+    Liefert False, wenn gerade ein anderer Lauf arbeitet und mit lesen=True nur nachgesehen werden soll."""
     eigen = Path(ordner).expanduser() / EIGEN if ordner else None
     if eigen is None or not eigen.parent.is_dir() or not os.access(eigen.parent, os.W_OK):
-        yield
+        yield True
         return
     eigen.mkdir(exist_ok=True)
-    with open(eigen / ".sperre", "w") as f:
+    with open(eigen / ".sperre", "a") as f:
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
+            if lesen:
+                yield False
+                return
             raise MonkFehler("In diesem Ordner arbeitet monk gerade schon. Bitte warten, bis der andere Lauf fertig ist.")
         for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz"), *eigen.glob("cache/fotos/tmp_*")]:
-            rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe
-        yield
+            if gehoert_monk(eigen, rest):
+                rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe
+        yield True
 
 
 def lies_text(pfad):
@@ -80,6 +112,7 @@ class Projekt:
             raise MonkFehler(f"Ordner nicht gefunden: {self.wurzel}")
         self.eigen = self.wurzel / EIGEN
         self.cache = self.eigen / "cache"
+        self.doppelt = None         # Kennungen, die auf mehrere Dateien passen, siehe eckdaten.doppelte
         self.unlesbar = []          # Dateinamen in alter Kodierung, mit denen kein Werkzeug sicher umgehen kann
 
     def pfad(self, *teile):
@@ -111,7 +144,28 @@ class Projekt:
         return [f for f in self._dateien(MUSIK) if not f.name.startswith("KI_Sprecher")]     # gesprochener Text ist keine Musik
 
     def bilder(self):
-        return self._dateien(BILD)
+        return [f for f in self._dateien(BILD) if not LOGO.search(f.stem)]          # ein Logo ist kein Urlaubsfoto
+
+    def logo(self):
+        """Das Logo im Ordner, erkannt am Namen"""
+        alle = [f for f in self._dateien(BILD) if LOGO.search(f.stem)]
+        if not alle:
+            raise MonkFehler("Ich finde kein Logo. Leg es als PNG in den Projektordner und nenn die Datei logo.png.")
+        return self.rel(min(alle, key=lambda f: (f.suffix.lower() != ".png", len(f.stem))))
+
+    def beigabe(self, name, was, ohne):
+        """Logo oder Schriftdatei. Fehlt sie, dann mit einem Weg heraus."""
+        f = (self.wurzel / name).resolve()
+        if not f.is_file() or not f.is_relative_to(self.wurzel):
+            raise MonkFehler(f"{was} fehlt: {name}. Leg die Datei in den Projektordner oder mach ohne weiter: monk aendere ORDNER {ohne}")
+        return f
+
+    def lut(self, name):
+        """Datei mit Farbtabelle. Fehlt sie, dann mit einem Weg heraus: Der Name steht in der Fassung und käme bei jeder Änderung wieder."""
+        f = self.wurzel / name
+        if not f.is_file():
+            raise MonkFehler(f"LUT-Datei fehlt: {name}. Leg sie in den Projektordner oder mach ohne sie weiter: monk aendere ORDNER --lut \"\"")
+        return f
 
     def rel(self, p):
         return str(Path(p).relative_to(self.wurzel))
@@ -134,9 +188,20 @@ class Projekt:
             raise MonkFehler(f"Plan v{version} gibt es nicht. Vorhanden: {', '.join(str(nummer(x)) for x in alle)}")
         return lies_json(p, "Schnittplan")
 
+    def naechste_nummer(self):
+        """Nummern gelöschter Fassungen kommen nie wieder, sonst passen Noten im Gedächtnis zum falschen Video."""
+        try:
+            weg = lies_json(self.eigen / "geloescht.json", "Liste")["hoechste"]
+        except (MonkFehler, KeyError):
+            weg = 0
+        return max([nummer(x) for x in self.plaene()] + [weg if type(weg) is int else 0]) + 1
+
+    def merke_geloescht(self, nr):
+        """Vor dem Löschen des Plans aufrufen"""
+        schreibe_json(self.pfad("geloescht.json"), {"hoechste": max(nr, self.naechste_nummer() - 1)})
+
     def plan_speichern(self, plan):
-        alle = self.plaene()
-        plan["version"] = nummer(alle[-1]) + 1 if alle else 1
+        plan["version"] = self.naechste_nummer()
         p = self.pfad("plaene", f"plan_v{plan['version']:03}.json")
         schreibe_json(p, plan)
         return p

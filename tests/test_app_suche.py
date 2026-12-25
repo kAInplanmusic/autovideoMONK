@@ -4,8 +4,7 @@ import shutil
 
 import numpy as np
 import pytest
-from test_app import Browser, drin, haupt, web  # noqa: F401
-from test_monk import ordner, plan_von, sauber  # noqa: F401
+from hilfen import plan_von
 
 from monk import app as ap, cli, material, sehen
 from monk.gespraech import Direkt, Gespraech

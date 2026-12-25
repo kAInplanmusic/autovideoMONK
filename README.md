@@ -24,6 +24,8 @@ Das Programm schaut sich jeden Clip an, versteht den Inhalt, findet Takt und Dyn
 
 ## Installieren (Linux Mint, Ubuntu, Debian)
 
+monk läuft **nur unter Linux**. Mac und Windows sind nicht vorgesehen. Vom Handy oder einem anderen Rechner aus bedienst du es über Tailscale im Browser, siehe `monk app`.
+
 ```bash
 sudo apt install ffmpeg python3-venv git
 git clone https://github.com/kAInplanmusic/autovideoMONK.git
@@ -31,7 +33,7 @@ cd autovideoMONK
 ./install.sh
 ```
 
-Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alles offline. `monk doktor` prüft die Installation.
+Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alles offline. `monk doktor` prüft die Installation, den freien Platz und ob der KI-Server antwortet.
 
 **Auf eine externe Platte:** genauso, nur vorher in den Ordner auf der Platte wechseln und `bash install.sh` nehmen. Das Bildmodell landet dann auch dort. Auf exFAT kommt nur die Python-Umgebung in den Benutzerordner. Platte umgezogen? `bash install.sh` noch einmal, die Sichtung bleibt erhalten.
 
@@ -41,7 +43,7 @@ Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alle
 
 - Es fragt nur, was noch offen ist. Enter nimmt den Vorschlag, `egal` überlässt es monk, `los` beendet die Fragen.
 - Rede normal, auch diktiert: „dreißig Sekunden“, „eins“, „brauch ich nicht“, „ok, aber hochkant“.
-- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel weg`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
+- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `in 4:5`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel größer`, `Titel unten`, `Titel weg`, `mit Logo unten rechts`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`, `kein Obst mehr`, `ohne Stuttgart`. Bei „kein Obst mehr“ findet monk die Szenen selbst und tauscht nur sie. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
 - Danach sagt monk in einem Satz, was neu ist und was gleich blieb. Szenennummer und Zeit stehen oben links in der Vorschau.
 - `zurück` stellt die vorige Frage neu, bei der Vorschau holt es die vorige Fassung zurück.
 - `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Antworten werden laufend gesichert.
@@ -58,6 +60,7 @@ monk app --ordner ~/Videos --tailscale      # Adresse und Zugangscode stehen im 
 
 Im Browser legst du Projekte an, lädst Videos, Fotos und Musik hoch, durchsuchst und siehst dein Material an, redest mit monk, vergleichst Fassungen, renderst und lädst herunter. Im Schnitt tippst du auf eine Szene: raus, länger, kürzer, Zeitlupe, anderes Bild. „Anderes Bild suchen“ zeigt Fundstellen, „Hier einsetzen“ übernimmt eine davon.
 
+- Unter „Material“ löschst du Dateien, die vom Handy kamen, benennst das Projekt um oder löschst es ganz. Was du am Rechner in den Ordner gelegt hast, rührt die Seite nie an. Im „Schnitt“ löschst du einzelne Fassungen.
 - Ohne `--tailscale` ist die Seite nur auf dem Rechner selbst erreichbar. Mit https: `tailscale serve --bg 8420`.
 - Code zeigen: `monk app --code`. Beim Einschalten von selbst starten: `monk app --dienst`.
 - Jeder Unterordner des Hauptordners ist ein Projekt. Die Seite sieht nur diesen Ordner.
@@ -92,10 +95,16 @@ Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinat
 | Letzten Stand in voller Größe | `monk render ORDNER` |
 | Sehen, was im Material steckt | `monk zeig ORDNER` |
 | Eine Stelle finden | `monk suche ORDNER "Funken beim Schweißen"` |
+| Platz schaffen | `monk aufraeumen ORDNER` |
+| Alte Fassungen löschen | `monk aufraeumen ORDNER --behalte 3` oder `--fassung 2 4` |
 
 Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`.
 
-**Was der Wunsch versteht:** Länge ("60 Sekunden", "1:30"), Format ("hochkant", "Reel", "16:9"), Reihenfolge ("am Anfang", "dann", "am Ende"), Ausschlüsse ("keine Gesichter"), Tempo ("ruhig", "schnelle Schnitte"), Übergänge ("weiche Übergänge"), Ton ("mit Originalton"), "chronologisch", Titel und Abspann in Anführungszeichen. Alles geht auch als fester Schalter: `monk mach --help`.
+`monk aufraeumen` zeigt erst, was wegkann, und löscht nach deinem Ja. Deine Originale, Erzeugtes (`KI_...`), Beschreibungen und Mitschriften bleiben immer. Mit `--alles` geht auch weg, was monk sich über dein Material gemerkt hat. Dann sieht es alles neu an, das dauert.
+
+**Logo und Schrift:** Leg `logo.png` in den Projektordner und sag `mit Logo` oder `Logo unten links`. Eine eigene Schriftdatei nimmst du mit `--schrift meine.ttf`.
+
+**Was der Wunsch versteht:** Länge ("60 Sekunden", "1:30"), Format ("hochkant", "Reel", "16:9", "4:5", "21:9"), Bilder je Sekunde ("mit 60 fps"), Reihenfolge ("am Anfang", "dann", "am Ende"), Ausschlüsse ("keine Gesichter"), Tempo ("ruhig", "schnelle Schnitte"), Übergänge ("weiche Übergänge"), Ton ("mit Originalton"), "chronologisch", Titel und Abspann in Anführungszeichen. Alles geht auch als fester Schalter: `monk mach --help`.
 
 ## Mit einem Agenten
 
@@ -159,7 +168,7 @@ Deine eigene Vorgabe setzt du mit `MONK_AUSGABE=ausgewogen` in `~/.config/autovi
 
 **Musik:** `--musik "A + B"` oder `--musik alle` für mehrere Songs, `--ohne-musik` für reinen Originalton.
 
-**Lautstärke:** „Musik leiser“, „Originalton lauter“, im Auftrag oder nach der Vorschau.
+**Lautstärke:** „Musik leiser“, „Originalton lauter“, im Auftrag oder nach der Vorschau. Auch nur an einer Stelle: „Musik am Ende leiser“, „am Anfang ohne Musik“. Anfang und Ende sind je ein Fünftel des Videos, höchstens 10 Sekunden.
 
 **Zeitlupe:** Clips ab 95 Bildern je Sekunde ergeben echte, weiche Zeitlupe. `monk zeig` nennt sie.
 
@@ -182,6 +191,8 @@ monk gedaechtnis        # was sich bei welcher Videoart bewährt hat
 - `monk gedaechtnis` zeigt alles mit Nummer, `--loesche NR` entfernt einen Eintrag. Lesbar auch in `~/.config/autovideomonk/gedaechtnis.md`.
 
 Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du in DaVinci Resolve oder Kdenlive korrigiert hast (`autovideomonk/export/`). `monk regel` zeigt den Vorschlag, `monk regel --ja` übernimmt ihn.
+
+**Wer gewinnt beim Tempo?** Zuerst das, was du im Auftrag sagst. Dann deine korrigierten Timelines, denn dort hast du selbst geschnitten. Erst danach die Noten. `monk regel --vergiss` schaltet die Timelines wieder ab.
 
 ## Material sichern und prüfen
 
@@ -212,7 +223,7 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 - Handschriften und Stile sind Annäherungen im Schnitt. Licht, Kamera und Schauspiel entstehen beim Dreh.
 - Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
 - Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
-- Reden und Interviews schneidet es nicht nach Sinn. Für Sprechpausen liegt ein Versuch in `labor/regula.py`.
+- Reden und Interviews schneidet es nicht nach Sinn.
 - Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K rund 50 s, eine Minute Full HD rund 22 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher.
 - Schnell geht es, weil monk erst grob schaut: Es springt von Vollbild zu Vollbild (Kameras speichern meist eines je Sekunde) und entpackt nur dort alles, wo sich über die Hälfte des Bildes ändert. Bei Dateien mit seltenen Vollbildern nimmt es den gründlichen, langsameren Weg. `MONK_GRUENDLICH=1` erzwingt ihn.
 - Musikrechte klärst du selbst, bevor du etwas veröffentlichst.

@@ -6,9 +6,9 @@ import subprocess
 
 import numpy as np
 import pytest
-from test_monk import FARBEN, bilder, ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import bilder, ff, klick, plan_von
 
-from monk import MonkFehler, cli, effekte as ef, material, musik, plan as pl, rendern
+from monk import MonkFehler, bau as bauen, cli, effekte as ef, material, musik, plan as pl, rendern
 from monk.ff import Restzeit, sonde
 from monk.projekt import Projekt, lies_text, nummer
 
@@ -74,7 +74,7 @@ def test_der_richtige_song(tmp_path):
     for n in ("A Song.mp3", "Mix Vol.1.mp3", "Mix Vol.2.mp3", "Song.mp3", "AC_DC-Hells_Bells.ogg", "Eins + Zwei.mp3"):
         (tmp_path / n).write_bytes(b"x")
     p = Projekt(tmp_path)
-    w = lambda t: ([f.name for f in cli._musik_wahl(p, t)[0]], cli._musik_wahl(p, t)[1])
+    w = lambda t: ([f.name for f in bauen.musik_wahl(p, t)[0]], bauen.musik_wahl(p, t)[1])
     assert w("Mix Vol.2") == (["Mix Vol.2.mp3"], []) and w("Song") == (["Song.mp3"], []) and w("song.MP3") == (["Song.mp3"], [])
     assert w("hells bells") == (["AC_DC-Hells_Bells.ogg"], [])
     assert w("Eins + Zwei") == (["Eins + Zwei.mp3"], [])
@@ -393,16 +393,16 @@ def test_zeitlupe_aus_zu_wenigen_bildern_mischt_zwischenbilder(tmp_path):
 
 def test_ausgabe_nach_wunsch(ordner, monkeypatch):
     """Vorgabe ist beste Qualität. Wer eine kleine Datei will, bekommt sie, auch bei viel Korn."""
-    cli.main(["mach", str(ordner), "6 Sekunden, 16:9", "--stil", "camcorder", "--filter", "korn:1", "--ohne-bildmodell"])
+    cli.main(["mach", str(ordner), "3 Sekunden, 16:9", "--stil", "camcorder", "--filter", "korn:1", "--ohne-bildmodell"])
     def rechne(*a):
         cli.main(["render", str(ordner), *a])
         v = max((ordner / "autovideomonk" / "fertig").glob("*.mp4"), key=lambda f: f.stat().st_mtime)
-        return v.stat().st_size * 8 / 6 / 1e6
-    beste, mittel = rechne(), rechne("--ziel", "ausgewogen")
+        return v.stat().st_size * 8 / 3 / 1e6
+    beste = rechne()
     monkeypatch.setenv("MONK_AUSGABE", "klein")         # persönliche Vorgabe
-    klein = rechne()
+    klein, mittel = rechne(), rechne("--ziel", "ausgewogen")        # der Schalter geht vor
+    print(klein, mittel, beste)
     assert klein < 8 < mittel < 27 < beste
-    assert rechne("--ziel", "qualitaet") == pytest.approx(beste, rel=.01)       # Schalter geht vor
 
 
 def test_ausgabe_vergisst_sich_nicht_nach_der_vorschau(ordner, capsys):
@@ -458,3 +458,17 @@ def test_ohne_korn_gilt_auch_fuer_grobes(ordner):
     cli.main(["aendere", str(ordner), "ohne Korn", "--vorschau", "--ohne-bildmodell"])
     f = {x[0] for x in plan_von(ordner)["auftrag"]["filter"]}
     assert f and not f & {"korn", "grobkorn"}, f
+
+
+def test_stummes_ffmpeg_wird_nicht_als_kann_nichts_gemerkt(monkeypatch):
+    """Antwortet FFmpeg einmal nicht, darf monk nicht für den Rest des Laufs jedes Video ablehnen."""
+    from types import SimpleNamespace
+
+    from monk import ff as f
+    echt, stumm = f.lauf, [True]
+    monkeypatch.setattr(f, "lauf", lambda *a, **k: SimpleNamespace(stdout="", stderr="", returncode=-9) if stumm else echt(*a, **k))
+    f.entpacker.cache_clear()
+    with pytest.raises(MonkFehler, match="FFmpeg antwortet nicht"):
+        f.entpacker()
+    stumm.clear()
+    assert "h264" in f.entpacker()

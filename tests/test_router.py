@@ -11,10 +11,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 import pytest
 from PIL import Image
-from test_monk import ff, klick, ordner, plan_von, sauber  # noqa: F401
+from hilfen import ff, plan_von
 
 from monk import MonkFehler, auftrag, cli, router, wissen, zwischen
-from monk.cli import deute_aenderung
+from monk.bau import deute_aenderung
 from monk.projekt import Projekt
 
 
@@ -129,6 +129,83 @@ def test_einrichten(server, monkeypatch, tmp_path, capsys):
     assert "# meins" in t and "MONK_AUSGABE=klein" in t and "http://alt" not in t and f"MONK_LLM_URL={server.url}/v1" in t
     assert stat.S_IMODE(p.stat().st_mode) == 0o600
     assert "geheim" not in capsys.readouterr().out
+
+
+@pytest.fixture
+def einrichten(server, monkeypatch, tmp_path):
+    """Einrichten wie im Terminal. tippt: was nacheinander als Schlüssel eingegeben wird. Gibt die Datei und alle Schlüssel zurück, die beim Server ankamen."""
+    p, kamen = tmp_path / "e.env", []
+    monkeypatch.setenv("MONK_EINSTELLUNGEN", str(p))
+    monkeypatch.delenv("FREELLMAPI_API_KEY", raising=False)
+    alt = server.do_GET
+
+    def do_GET(self):
+        kamen.append(self.headers.get("Authorization"))
+        return alt(self) if self.headers.get("Authorization") == "Bearer geheim" else self.raus({"error": {"message": "Invalid API key"}}, code=401)
+    monkeypatch.setattr(server, "do_GET", do_GET)
+
+    def los(tippt=None, url=server.url, bekannt=None, schluessel="alt"):
+        p.write_text(f"MONK_LLM_URL={bekannt or server.url + '/v1'}\nMONK_LLM_KEY={schluessel}\n")
+        for k in ("MONK_LLM_URL", "MONK_LLM_KEY"):
+            monkeypatch.delenv(k, raising=False)
+        monkeypatch.setattr("sys.stdin.isatty", lambda: tippt is not None, raising=False)
+        rest = iter(tippt or [])
+        monkeypatch.setattr("getpass.getpass", lambda *a: next(rest))
+        return cli.main(["ki", "--einrichten", "--url", url]), p.read_text(), kamen
+    return los
+
+
+def test_falscher_schluessel_laesst_sich_ersetzen(einrichten, capsys):
+    code, datei, kamen = einrichten(["vertippt", "geheim"])
+    assert code == 0 and "MONK_LLM_KEY=geheim" in datei and "=alt" not in datei
+    assert kamen == ["Bearer alt", "Bearer vertippt", "Bearer geheim"]
+    t = capsys.readouterr()
+    assert "nimmt den Schlüssel nicht an" in t.out and not re.search(r"geheim|vertippt", t.out + t.err)
+
+
+def test_schluessel_aus_dem_terminal_geht_vor_und_wird_genannt(einrichten, monkeypatch, capsys):
+    einrichten(["geheim"])
+    assert "Achtung" not in capsys.readouterr().out
+    monkeypatch.setattr(auftrag, "lade_einstellungen", lambda: (monkeypatch.setenv("MONK_LLM_URL", ""), monkeypatch.setenv("MONK_LLM_KEY", "aus-dem-terminal")))
+    assert einrichten(["geheim"])[0] == 0
+    t = capsys.readouterr().out
+    assert "Achtung" in t and "aus-dem-terminal" not in t
+
+
+def test_leere_einstellung_liest_nicht_die_naechste_zeile(monkeypatch, tmp_path):
+    (tmp_path / "e.env").write_text("MONK_LLM_KEY=\nMONK_LLM_URL=http://x\n")
+    monkeypatch.setenv("MONK_EINSTELLUNGEN", str(tmp_path / "e.env"))
+    assert router.gespeichert("MONK_LLM_KEY") == "" and router.gespeichert("MONK_LLM_URL") == "http://x"
+
+
+def test_gueltiger_schluessel_wird_nicht_neu_gefragt(einrichten):
+    code, _, kamen = einrichten([], schluessel="geheim")
+    assert code == 0 and kamen == ["Bearer geheim"]
+
+
+def test_nach_drei_falschen_schluesseln_ist_schluss_und_nichts_geaendert(einrichten, capsys):
+    code, datei, kamen = einrichten(["a", "b", "c", "d"])
+    assert code == 2 and "MONK_LLM_KEY=alt" in datei and len(kamen) == 4
+    assert "nimmt den Schlüssel nicht an" in capsys.readouterr().err
+
+
+def test_ohne_terminal_wird_gesagt_was_zu_tun_ist(einrichten, capsys):
+    code, datei, _ = einrichten()
+    assert code == 2 and "MONK_LLM_KEY=alt" in datei and "im Terminal" in capsys.readouterr().err
+
+
+def test_schluessel_geht_nie_an_eine_andere_adresse(einrichten, capsys):
+    code, datei, kamen = einrichten(["geheim"], bekannt="http://anderer-rechner:3001/v1", schluessel="nur-fuer-den-anderen")
+    assert code == 0 and kamen == ["Bearer geheim"] and "nur-fuer-den-anderen" not in datei
+    kamen.clear()
+    code, datei, kamen = einrichten(bekannt="http://anderer-rechner:3001/v1", schluessel="nur-fuer-den-anderen")
+    assert code == 2 and kamen == [None] and "nur-fuer-den-anderen" in datei         # gescheitert: alles bleibt, wie es war
+
+
+def test_neue_adresse_ohne_schluessel_nimmt_den_alten_nicht_mit(einrichten, server, monkeypatch):
+    monkeypatch.setattr(server, "do_GET", lambda self: self.raus({"data": [{"id": "offen"}]}))
+    code, datei, _ = einrichten([""], bekannt="http://anderer-rechner:3001/v1", schluessel="nur-fuer-den-anderen")
+    assert code == 0 and "nur-fuer-den-anderen" not in datei and router.schluessel() == ""
 
 
 def test_beschreiben_macht_suche_schlauer(server, ordner, capsys):

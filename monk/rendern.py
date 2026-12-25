@@ -17,7 +17,7 @@ from . import effekte as ef
 from . import gestaltung as g
 from . import wissen
 from . import titel
-from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, hardware, kodierer, option_da, xfades
+from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, hardware, hdr_filter, kodierer, option_da, xfades
 from .musik import lade
 from .projekt import fest
 
@@ -59,9 +59,7 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False):
     """Quelle -> fertiges Szenenbild: Zeit, HDR, Größe, Zuschnitt, Farbangleich, Szenenfilter."""
     vor, nach = ef.zeitfilter(s.get("effekt"), d, fps, info["fps"])
     f = (["bwdif=mode=send_frame:parity=auto:deint=interlaced"] if info.get("halbbilder") else []) + ([vor] if vor else []) + [f"fps={fps}:start_time=0"]
-    if info.get("hdr") and filter_da("zscale") and filter_da("tonemap"):
-        # Normales Weiß liegt in HDR bei 203 nits (BT.2408). Bis 70 % bleibt alles, wie es ist, nur die Lichter darüber werden zusammengeschoben.
-        f += ["zscale=t=linear:npl=203", "format=gbrpf32le", "zscale=p=bt709", "tonemap=mobius:param=0.7:desat=0:peak=4.93", "zscale=t=bt709:m=bt709:r=tv"]
+    f += hdr_filter(info)
     if info.get("gestaucht"):
         f += ["scale=trunc(iw*sar/2)*2:ih,setsar=1"]
     quelle, ziel = info["breite"] / max(1, info["hoehe"]), b / h
@@ -100,7 +98,7 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
         cv = clips[vor["quelle"]]
         vor_ab = vor["ab_s"] + (vor["bis"] - vor["von"]) / fps * ef.bedarf(vor.get("effekt"), cv.info["fps"], fps)
         vs = {x: vor.get(x) for x in ("korrektur", "filter")} | {"ausschnitt": vor.get("ausschnitt", .5), "effekt": None}
-        teile += [cv.name, cv.pfad.stat().st_size, vor_ab, k, art, json.dumps(vs, sort_keys=True)]
+        teile += [cv.name, cv.pfad.stat().st_size, cv.pfad.stat().st_mtime_ns // 2_000_000_000, vor_ab, k, art, json.dumps(vs, sort_keys=True)]
     ziel = projekt.pfad("cache", "szenen", hashlib.sha1("|".join(map(str, teile)).encode()).hexdigest()[:24] + ".mkv")
     if nur_name or ziel.exists() and ziel.stat().st_size:
         return ziel
@@ -155,9 +153,7 @@ def ton(projekt, clips, plan, ziel):
     mix, spur = np.zeros((n, 2), np.float32), np.zeros((n, 2), np.float32)
     duck = np.ones(n, np.float32)
     if plan["musik"].get("datei"):
-        x = lade(projekt.wurzel / plan["musik"]["datei"], SR, 2)
-        a = round(plan["musik"]["ab_s"] * SR)
-        x = x[a:a + n]
+        x = lade(projekt.wurzel / plan["musik"]["datei"], SR, 2, round(plan["musik"]["ab_s"] * SR), n)
         mix[:len(x)] = x * 10 ** (plan["auftrag"].get("musik_db", 0) / 20)
         del x
     for s in plan["plaetze"]:
@@ -187,11 +183,13 @@ def ton(projekt, clips, plan, ziel):
         if pegel > 10 ** (-55 / 20):  # Stille nicht hochziehen
             spur[a:a + len(x)] += x * min(8.0, 10 ** (-19 / 20) / pegel) * 10 ** (plan["auftrag"].get("originalton_db", 0) / 20)
             _rampe(duck, a, b, 10 ** (-9 / 20), int(.25 * SR))
+    _stelle_ein(mix, plan, "musik_db")
+    _stelle_ein(spur, plan, "originalton_db")
     if plan["auftrag"].get("sprecher"):      # Stimme vorn, alles andere tritt zurück
         q = (projekt.wurzel / plan["auftrag"]["sprecher"]).resolve()
         if not q.is_file() or not q.is_relative_to(projekt.wurzel.resolve()):
             raise MonkFehler(f"Die Sprecherdatei fehlt: {plan['auftrag']['sprecher']}")
-        x, a = lade(q, SR, 2)[:max(0, n - SR // 2)], SR // 2
+        x, a = lade(q, SR, 2, 0, max(0, n - SR // 2)), SR // 2
         pegel = float(np.sqrt(np.mean(x[np.abs(x).max(1) > .01] ** 2))) if len(x) and np.abs(x).max() > .01 else 0
         if pegel:
             _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
@@ -227,6 +225,24 @@ def ton(projekt, clips, plan, ziel):
     return ziel
 
 
+def _stelle_ein(spur, plan, was):
+    """Lauter, leiser oder aus nur am Anfang oder Ende: ein Fünftel des Videos, höchstens 10 Sekunden, mit weicher Flanke."""
+    n = len(spur)
+    lang = min(round(n * .2), 10 * SR)
+    fade = max(1, min(SR, lang // 2))
+    for wo in ("anfang", "ende"):
+        db = (plan["auftrag"].get("teilpegel") or {}).get(f"{was}@{wo}")
+        if not db or not lang:
+            continue
+        w = 0.0 if db <= -60 else 10 ** (db / 20)
+        h = np.full(lang, w, np.float32)
+        h[-fade:] = np.linspace(w, 1, fade, dtype=np.float32)
+        if wo == "anfang":
+            spur[:lang] *= h[:, None]
+        else:
+            spur[-lang:] *= h[::-1, None]
+
+
 def ziel_lautheit(plan):
     """-14 LUFS wie bei den Plattformen. Läuft nur Musik und soll sie leiser sein, wird das ganze Video leiser: Sonst höbe das Angleichen den Wunsch wieder auf."""
     au = plan["auftrag"]
@@ -253,21 +269,20 @@ def _abschluss(projekt, plan, arbeit, h, zeilen=()):
     liste = [tuple(f) for f in plan["auftrag"].get("filter", [])]
     lut = plan["auftrag"].get("lut")
     if lut:
-        q = projekt.wurzel / lut
-        if not q.is_file():
-            raise MonkFehler(f"LUT-Datei fehlt: {lut}")
-        shutil.copyfile(q, arbeit / "look.cube")
+        shutil.copyfile(projekt.lut(lut), arbeit / "look.cube")
         liste.insert(0, ("lut", 1))
     f = [ef.filterkette(liste, skala=h * min(1, plan["groesse"][0] / plan["groesse"][1]) / 1080) + ",format=yuv420p"] if liste else []
-    balken, (gb, gh) = plan["auftrag"].get("balken"), plan["groesse"]
-    if balken and gb / gh < balken - .05 and gb > gh:
-        y = round(h * (1 - gb / gh / balken) / 2)
+    gb, gh = plan["groesse"]
+    if y := g.balken(plan, h):
         f.append(f"drawbox=0:0:iw:{y}:black:fill,drawbox=0:ih-{y}:iw:{y}:black:fill")
-    schrift = titel.filter(plan, arbeit, round(gb * h / gh / 2) * 2, h)
+    br, au, logo_da = round(gb * h / gh / 2) * 2, plan["auftrag"], None
+    if au.get("logo"):
+        kette, logo_da = titel.logo(plan, projekt.beigabe(au["logo"], "Logo", "--logo aus"), arbeit, br, h)
+        f.append(kette)
+    schrift = titel.filter(plan, arbeit, br, h, projekt.beigabe(au["schrift"], "Schriftdatei", "--schrift aus") if au.get("schrift") else None, logo_da)
     if schrift:     # "alt" liegt unter dem Look und bekommt Korn und Farbsaum ab
         f.insert(0 if g.FORMEN[titel.form_von_plan(plan)]["unter"] else len(f), schrift)
     if plan["auftrag"].get("untertitel") and zeilen:
-        br = round(gb * h / gh / 2) * 2
         (arbeit / "untertitel.ass").write_text(wissen.ass(zeilen, br, h), encoding="utf-8")
         f.append("ass=untertitel.ass")
     return f
@@ -280,7 +295,7 @@ def _zeit(s):
 
 def _nummern(plan, ziel, b, h):
     """Untertiteldatei für die Vorschau: Szenennummer und laufende Zeit oben links. Damit lässt sich sagen, was gemeint ist."""
-    fps, gr, zeilen = plan["fps"], max(13, round(min(b, h) * .05)), []
+    fps, gr, zeilen = plan["fps"], max(13, round(min(b, h) * .05), round(b * .028)), []
     for s in plan["plaetze"]:
         punkte = [s["von"]] + [x for x in range(s["von"] // fps * fps + fps, s["bis"], fps) if x > s["von"]] + [s["bis"]]
         for a, e in zip(punkte, punkte[1:]):
@@ -352,11 +367,36 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     elif max(b, h) > 1920 and "-b:v" in vc:       # feste Datenrate gilt für 1080, 4K braucht mehr
         vc = [re.sub(r"^(\d+)M$", lambda m: f"{int(m[1]) * 3}M", str(x)) for x in vc]
     rest = Restzeit(plan["bilder"], melde)
-    bau = lambda vor, nach, vc: ffmpeg_mit_stand(lambda n: rest.stand(n, f"Zusammenbau {n * 100 // plan['bilder']} %"), "-v", "error", *vor, "-f", "concat", "-safe", 0, "-i", "liste.txt", *(["-i", "ton.wav"] if audio else []),
-           "-filter_complex", f"[0:v:0]trim=end_frame={plan['bilder']},{f}{nach}[aus]", "-map", "[aus]", *(["-map", "1:a:0", *ac] if audio else []),
-           "-r", fps, *vc,      # kein -frames:v: FFmpeg 4 bricht damit auch die Tonspur zu früh ab
-           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-           *(["-movflags", "+faststart"] if endung in ("mp4", "mov") else []), tmp, ein=arbeit)
+    bau = lambda vor, nach, vc: ffmpeg_mit_stand(
+        lambda n: rest.stand(n, f"Zusammenbau {n * 100 // plan['bilder']} %"),
+        "-v",
+        "error",
+        *vor,
+        "-f",
+        "concat",
+        "-safe",
+        0,
+        "-i",
+        "liste.txt",
+        *(["-i", "ton.wav"] if audio else []),
+        "-filter_complex",
+        f"[0:v:0]trim=end_frame={plan['bilder']},{f}{nach}[aus]",
+        "-map",
+        "[aus]",
+        *(["-map", "1:a:0", *ac] if audio else []),
+        "-r",
+        fps,
+        *vc,  # kein -frames:v: FFmpeg 4 bricht damit auch die Tonspur zu früh ab
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        *(["-movflags", "+faststart"] if endung in ("mp4", "mov") else []),
+        tmp,
+        ein=arbeit,
+    )
     try:
         bau(chip["vor"], chip["nach"], chip["kodierer"]) if chip else bau([], "", vc)
     except MonkFehler:

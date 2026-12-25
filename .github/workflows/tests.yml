@@ -1,8 +1,6 @@
 name: Tests
+# Nur von Hand (Actions, Tests, Run workflow): Ein Lauf kostet rund 110 Minuten Guthaben. Sonst prüft ./testen.sh dasselbe kostenlos.
 on:
-  push:
-    branches: [main, "autovideomonk-*", gespraech]
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,22 +8,34 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  pruefung:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run "ruff>=0.6,<1" check .
   test:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]            # entspricht Linux Mint 21 und 22
+        python: [""]                                # leer: das Python des Systems, 3.10 und 3.12
         teil:
           - "test_monk.py test_gedaechtnis.py"
           - "test_gestaltung.py"
           - "test_gespraech.py test_sichtung.py"
           - "test_material_ausgabe.py test_bild_und_lernen.py"
           - "--ignore=test_monk.py --ignore=test_gedaechtnis.py --ignore=test_gestaltung.py --ignore=test_gespraech.py --ignore=test_sichtung.py --ignore=test_material_ausgabe.py --ignore=test_bild_und_lernen.py ."      # alles Neue
+        include:
+          - {os: ubuntu-24.04, python: "3.13", teil: "test_alltagssaetze.py test_kleine_fehler.py test_verstehen.py test_nicht_raten.py test_monk.py"}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - if: matrix.python
+        uses: actions/setup-python@v5
+        with: {python-version: "${{ matrix.python }}"}
       - run: for i in 1 2 3; do timeout 240 sh -c 'sudo apt-get update && sudo apt-get install -y ffmpeg python3-venv' && exit 0; sleep 5; done; exit 1      # der Paketserver hängt manchmal
       - run: ./install.sh
-      - run: .venv/bin/pip install -q pytest
-      - run: cd tests && ../.venv/bin/python -m pytest -q ${{ matrix.teil }} || [ $? -eq 5 ]      # 5: keine Tests in diesem Teil
+      - run: .venv/bin/pip install -q pytest pytest-xdist
+      - run: cd tests && ../.venv/bin/python -m pytest -q -n 2 --dist worksteal ${{ matrix.teil }} || [ $? -eq 5 ]      # 5: keine Tests in diesem Teil
