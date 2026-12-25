@@ -248,6 +248,17 @@ def render(a):
     return fertig_rechnen(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern)
 
 
+def looks(a):
+    from . import looks as lo
+    from .projekt import Projekt
+    p = Projekt(a.ordner)
+    plan = p.plan_laden(a.version) if p.plaene() or a.version else None
+    if a.szene and plan is None:
+        raise MonkFehler("Es gibt noch keine Fassung, also auch keine Szenen. Ohne Nummer nehme ich ein Bild aus deinem Material.")
+    print(f"Alle Looks auf einem Bild: {lo.uebersicht(p, plan, a.szene)}")
+    print(f"Gefällt dir einer, zum Beispiel: monk aendere ORDNER \"{lo.satz('super8')}\" --vorschau")
+
+
 def warum(a):
     from . import warum as w
     from .projekt import Projekt
@@ -515,6 +526,10 @@ def parser():
     x.add_argument("--version", type=int, help="von dieser Planversion ausgehen")
     x.add_argument("--vorschau", action="store_true")
     ohne(x)
+    x = neu("looks", looks, "Alle Farblooks an einem Bild aus deinem Material zeigen")
+    x.add_argument("ordner")
+    x.add_argument("szene", nargs="?", type=int, help="an dieser Szene zeigen, sonst an der längsten")
+    x.add_argument("--version", type=int)
     x = neu("warum", warum, "Erklären, warum monk eine Szene gewählt hat")
     x.add_argument("ordner")
     x.add_argument("szene", nargs="*", help="Nummer der Szene, auch mehrere. Ohne Nummer: alle in Kurzform")
@@ -621,7 +636,11 @@ def main(argv=None):
         from .projekt import sperre
         with sperre(getattr(a, "ordner", None), lesen=a.f in (suche, zeig)) as frei:
             a.nebenher = not frei
-            return a.f(a)
+            if a.f in (start, app):         # reden mit dem Menschen und passen selbst auf
+                return a.f(a)
+            from .bau import lebenszeichen
+            with lebenszeichen():
+                return a.f(a)
     except BrokenPipeError:
         return 0
     except OSError as f:

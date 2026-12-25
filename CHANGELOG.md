@@ -9,6 +9,13 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - „Keine Drachen mehr“ nimmt auch die Szenen weg, die für die Drachen ausgesucht waren
 - Hochkant und quadratisch schneiden eingeblendete Schrift nicht mehr an. Passt sie nicht hinein, ist das ganze Bild mit weichem Rand zu sehen
 - „Warum Szene 5?“ im Gespräch, `monk warum ORDNER 5` oder ein Tipp auf „Warum diese Szene?“ auf der Handyseite: monk nennt die Gründe seiner Wahl und was knapp dahinter lag
+- „Zeig mir die Looks“, `monk looks ORDNER` oder „Look aussuchen“ auf der Handyseite: alle Farbstimmungen an einem Bild aus deinem Material. Auf dem Handy genügt Antippen
+- „Look weg“ und „ohne Look“ nimmt den Look wieder heraus
+- monk sagt immer, woran es gerade arbeitet. Lange Filme zeigen Prozent und Restzeit, vor viel Material sagt es, was kommt
+- Das Bildmodell lädt mit Anzeige, macht nach einem Abbruch an derselben Stelle weiter und bleibt nicht mehr hängen: Steht das Laden zwei Minuten still, geht es ohne weiter
+- Bei mehr als einer Stunde Material schaut monk in größeren Abständen hin. Zwei Stunden Film brauchen damit halb so viele Blicke. `MONK_GRUENDLICH=1` schaut genauer
+- Ein einzelner langer Film nutzt alle Rechenkerne. Nach einem Abbruch im Bildmodell muss er nicht noch einmal gelesen werden
+- Die Installation zeigt, dass sie arbeitet, und nennt bei einem Fehler den Grund
 - Texttafeln und Werbebilder zwischen den Clips nimmt monk nur noch auf Wunsch
 - Szenen mit weichem Rand gehen auch bei sehr kleinem Bild
 

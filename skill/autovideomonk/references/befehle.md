@@ -9,6 +9,7 @@
 | `monk mach ORDNER "Wunsch"` | neue Fassung. `--vorschau` klein und schnell, `--nur-plan` ohne Rendern |
 | `monk aendere ORDNER "Wunsch"` | letzte Fassung ändern. `--version N` geht von Fassung N aus, `--neu` wählt alles neu |
 | `monk render ORDNER` | letzte Fassung in voller Größe |
+| `monk looks ORDNER` | alle Farblooks auf einem Blatt, an der längsten Szene. `monk looks ORDNER 3` nimmt Szene 3 |
 | `monk warum ORDNER 5` | warum Szene 5 gewählt wurde. Ohne Nummer alle Szenen kurz. Ändert nichts |
 | `monk blick ORDNER` | Bildmodell prüft den Schnitt (KI-Server, Standbilder verlassen den Rechner) |
 

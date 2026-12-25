@@ -70,7 +70,7 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 
 ## Kleine Schritte dazwischen (aus den Ideen der Helfer, Nutzen hoch, Aufwand klein)
 
-- [ ] `monk looks`: alle Looks als Streifen auf deinem Material, Wahl nach Augenschein
+- [x] `monk looks`: alle Looks auf deinem Material, Wahl nach Augenschein
 - [x] „Musik leiser“, „Originalton lauter“
 - [x] „Warum diese Szene?“
 - [x] Unverstandene Sätze lokal sammeln (`monk saetze`). Daraus Tests machen, sobald welche da sind

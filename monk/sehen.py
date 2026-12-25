@@ -3,15 +3,30 @@
 Lädt beim ersten Mal rund 750 MB nach ~/.cache/autovideomonk. Danach läuft alles offline.
 """
 import os
-import warnings
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
 import zipfile
 from pathlib import Path
 
 import numpy as np
 
+from . import MonkFehler
+from .ff import Restzeit
+
 REPO = "onnx-community/siglip2-base-patch16-224-ONNX"
 STAND = "dedd1e35000301332db9d8d769b3c0f9d5af72ad"   # fest, damit Ergebnisse wiederholbar bleiben
 DATEIEN = {"bild": "onnx/vision_model_fp16.onnx", "text": "onnx/text_model_fp16.onnx", "worte": "tokenizer.model"}
+GROESSE = 755e6
+STILLSTAND = 120        # Sekunden ohne ein neues Byte, dann geht es ohne Bildmodell weiter
+LADER = """import sys, logging
+from huggingface_hub import hf_hub_download
+logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
+for f in sys.argv[4:]:
+    hf_hub_download(sys.argv[1], f, revision=sys.argv[2], local_dir=sys.argv[3])
+"""
 SCHWELLE = 0.07   # darunter ist ein Treffer unsicher (Erfahrungswert aus tests/messung.md)
 
 ETIKETTEN = """Person;Frau;Mann;Kind;Baby;Gruppe von Menschen;Menschenmenge;Gesicht in Nahaufnahme;Hände bei der Arbeit;
@@ -41,14 +56,48 @@ class Augen:
     def laden(cls, melde=print):
         if cls.vorhanden():
             return
-        from huggingface_hub import hf_hub_download
-        melde("Lade Bildmodell (einmalig, rund 750 MB) ...")
-        import logging
-        logging.getLogger("huggingface_hub").setLevel(logging.ERROR)        # sonst englische Hinweise auf ein Konto, das niemand braucht
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            for f in DATEIEN.values():
-                hf_hub_download(REPO, f, revision=STAND, local_dir=cls.ordner())
+        ort = cls.ordner()
+        ort.mkdir(parents=True, exist_ok=True)
+
+        def da():
+            n = 0
+            for f in ort.rglob("*"):
+                try:
+                    n += f.stat().st_size if f.is_file() else 0
+                except OSError:         # gerade umbenannt
+                    pass
+            return n
+        anfang = stand = da()
+        if shutil.disk_usage(ort).free < GROESSE - anfang + 2e8:
+            raise MonkFehler(f"Auf der Platte ist zu wenig Platz (nötig: 1 GB in {ort}).")
+        melde("Lade Bildmodell (einmalig, rund 750 MB) ..." if anfang < 1e7 else f"Lade Bildmodell weiter, {anfang / 1e6:.0f} von 750 MB sind schon da ...")
+        # Eigener Prozess, damit sich ein hängender Download beenden lässt. Ohne Xet wächst die Datei sichtbar und lässt sich fortsetzen.
+        umgebung = {**os.environ, "HF_HUB_DISABLE_XET": "1", "HF_HUB_DISABLE_PROGRESS_BARS": "1", "PYTHONWARNINGS": "ignore"}
+        rest, seit = Restzeit(GROESSE - anfang, melde), time.monotonic()
+        with tempfile.TemporaryFile() as fehler:
+            p = subprocess.Popen([sys.executable, "-c", LADER, REPO, STAND, str(ort), *DATEIEN.values()], stdout=subprocess.DEVNULL, stderr=fehler, env=umgebung)
+            try:
+                while True:
+                    try:
+                        p.wait(min(1, STILLSTAND / 4))
+                        break
+                    except subprocess.TimeoutExpired:
+                        pass
+                    if (neu := da()) != stand:
+                        stand, seit = neu, time.monotonic()
+                        rest.stand(stand - anfang, f"Bildmodell: {stand / 1e6:.0f} von 750 MB")
+                    elif time.monotonic() - seit > STILLSTAND:
+                        raise MonkFehler("Das Laden steht still, vermutlich hakt das Internet. Beim nächsten Mal lade ich an derselben Stelle weiter.")
+            finally:
+                if p.poll() is None:
+                    p.kill()
+                    p.wait()
+            if p.returncode or not cls.vorhanden():
+                fehler.seek(0)
+                grund = fehler.read().decode("utf-8", "replace").strip().splitlines()[-1:]
+                if os.environ.get("MONK_DEBUG"):
+                    melde(*grund)
+                raise MonkFehler("Es ließ sich nicht laden. Ist der Rechner im Internet? Beim nächsten Mal versuche ich es wieder.")
 
     def _sitzung(self, was):
         import onnxruntime as ort

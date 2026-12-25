@@ -1,9 +1,11 @@
 """Das Herz von monk: aus Ordner und Auftrag ein Video bauen, eine Fassung ändern, fertig rechnen.
 Befehle, Gespräch und Handyseite benutzen genau diese Funktionen."""
+import contextlib
 import json
 import os
 import re
 import sys
+import threading
 import time
 import unicodedata
 from pathlib import Path
@@ -12,11 +14,43 @@ from . import MonkFehler
 
 _ausgeben = lambda *a: print(*a, file=sys.stderr, flush=True)
 _ziel = _ausgeben
+_zuletzt = None          # (wann, was) der letzten Meldung, solange lebenszeichen() aufpasst
 
 
 def melde(*a):
     """Zwischenstand sagen. Wohin, bestimmt die Oberfläche mit sag_an."""
+    global _zuletzt
+    _zuletzt = time.monotonic(), " ".join(map(str, a)).strip()
     _ziel(*a)
+
+
+def _lang(s):
+    return f"{s:.0f} s" if s < 90 else f"{s / 60:.0f} min"
+
+
+@contextlib.contextmanager
+def lebenszeichen(stille=30):
+    """Dauert ein Schritt länger als stille Sekunden, sagt monk von selbst, dass es noch arbeitet und woran. Erst nach der ersten Meldung,
+    damit nichts in eine Frage hineinredet."""
+    global _zuletzt
+    _zuletzt, ende = None, threading.Event()
+
+    def wache():
+        gemeint, warten = None, stille
+        while not ende.wait(min(1, stille / 4)):
+            z = _zuletzt
+            if z != gemeint:
+                gemeint, warten = z, stille
+            if z and time.monotonic() - z[0] >= warten:
+                _ziel(f"  Ich bin noch dabei, seit {_lang(time.monotonic() - z[0])}: {z[1]}")
+                warten += 2 * stille
+    t = threading.Thread(target=wache, daemon=True)
+    t.start()
+    try:
+        yield
+    finally:
+        ende.set()
+        t.join(2)
 
 
 def sag_an(wohin):
@@ -33,7 +67,10 @@ def bildmodell(aus, sag=None):
         Augen.laden(sag or melde)
         return Augen()
     except Exception as f:
-        (sag or melde)(f"Bildmodell nicht verfügbar ({type(f).__name__}). Ich arbeite ohne Bildverständnis weiter: Dateinamen, Schärfe und Bewegung zählen.")
+        if type(f).__name__ == "Ende":          # Gespräch beendet, während geladen wurde
+            raise
+        warum = f": {f}" if isinstance(f, MonkFehler) else f" ({type(f).__name__})."
+        (sag or melde)(f"Bildmodell nicht verfügbar{warum} Ich arbeite ohne Bildverständnis weiter: Dateinamen, Schärfe und Bewegung zählen.")
         return None
 
 

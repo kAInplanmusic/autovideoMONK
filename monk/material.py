@@ -1,9 +1,10 @@
 """Sichtet alle Clips einmal: Szenen, Schärfe, Helligkeit, Bewegung, Wackeln, Bildinhalt. Danach aus dem Cache."""
 import hashlib
 import json
+import math
 import os
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
 from zipfile import BadZipFile
@@ -13,13 +14,15 @@ import cv2
 import numpy as np
 
 from . import MonkFehler, bibliothek as bib, eckdaten
-from .ff import Restzeit, ffmpeg, sonde
+from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, sonde
 from .projekt import fest
 from .sehen import ETIKETTEN
 
 STAND = 6          # erhöhen, wenn sich die Sichtung ändert: alter Cache wird dann verworfen
 RASTER_FPS = 25
 STOSS = .14         # so lange wird je Stützpunkt entpackt, genug für Bewegung und Wackeln
+PUNKTE = 1800       # so oft schaut monk bei viel Material höchstens hin, sonst dauert das Sichten Stunden
+SCHRITTE = tuple(x / 2 for x in range(1, 13))       # mögliche Abstände in Sekunden
 LESER = max(2, min(4, (os.cpu_count() or 2) // 2))
 WECHSEL = .5       # ab diesem Anteil geänderter Bildfläche wird genau nachgesehen. Gemessen: Mensch läuft durchs Bild bis 0,38, Schnitt ab 0,81
 RAND = 0.12        # Sicherheitsabstand zu Szenengrenzen in Sekunden
@@ -68,7 +71,7 @@ def kennungen(projekt, p):
     return _schluessel(p), *([] if eckdaten.frueher(p) in projekt.doppelt else [_schluessel_frueher(p)])
 
 
-def gesichtet(projekt, p, schritte=(.5, 1.0, 2.0)):
+def gesichtet(projekt, p, schritte=SCHRITTE):
     """Vorhandene Sichtungsdatei zu einem Video oder None. Legt nichts an."""
     ort = projekt.eigen / "cache" / "sicht"
     return next((d for k in (*kennungen(projekt, p), _schluessel_alt(p)) for x in schritte if (d := ort / f"{k}_{x}.npz").exists()), None)
@@ -77,12 +80,21 @@ def gesichtet(projekt, p, schritte=(.5, 1.0, 2.0)):
 def _ablage(projekt, p, schritt):
     """(Datei, Schrittweite). Was schon gesichtet ist, bleibt gültig, auch wenn heute eine andere Schrittweite gewählt würde."""
     ziel = lambda x: projekt.pfad("cache", "sicht", f"{_schluessel(p)}_{x}.npz")
-    for x in dict.fromkeys((min(schritt, 1.0), 1.0, 2.0)):
+    for x in (x for x in SCHRITTE if x <= max(2, 2 * schritt)):         # viel gröber als gewünscht zählt nicht, etwa wenn das meiste Material inzwischen weg ist
         if not ziel(x).exists() and (alt := gesichtet(projekt, p, [x])):
             alt.replace(ziel(x))        # aus einer älteren Version übernehmen
         if ziel(x).exists():
             return ziel(x), x
     return ziel(schritt), schritt
+
+
+def _schrittweiten(infos):
+    """Wie dicht jeder Clip angesehen wird. Je mehr Material, desto größer der Abstand, aber nie unter vier Blicke je Clip."""
+    fein = {p: .5 if i["dauer"] < 6 else 1.0 for p, i in infos}
+    mal = min(6, math.ceil(sum(i["dauer"] / fein[p] for p, i in infos) / PUNKTE))
+    if os.environ.get("MONK_GRUENDLICH") == "1":
+        mal = min(mal, 2)
+    return {p: max(fein[p], math.floor(2 * min(fein[p] * mal, i["dauer"] / 4)) / 2) for p, i in infos}
 
 
 def _bewegung(proxy, n_erwartet):
@@ -134,7 +146,7 @@ def _stoss(spur, behaelter, ab, bis, mass, dreh):
     return aus
 
 
-def _grob_fein(pfad, info, schritt):
+def _grob_fein(pfad, info, schritt, fort=lambda x: None, leser=LESER):
     """Erst grob, dann fein: springt von Vollbild zu Vollbild und entpackt nur dort ein paar Bilder.
 
     Kameras speichern meist jede Sekunde ein Vollbild, alles dazwischen sind Unterschiede dazu. Nur wo sich zwei
@@ -156,35 +168,51 @@ def _grob_fein(pfad, info, schritt):
         # Das Verzeichnis nennt die Entpackzeit, gesprungen wird nach Anzeigezeit. Der Abstand ist über die Datei gleich.
         voll = (voll - voll[0] + next(f.decode(s)).pts - null) * basis
     voll = voll[(voll >= -1e-3) & (voll < d)]
-    if len(voll) < 2 or np.diff(np.append(voll, d)).max() > 1.6 * max(1.0, schritt):
+    if len(voll) < 2 or np.diff(np.append(voll, d)).max() > (10 if schritt >= 3 else 1.6 * max(1.0, schritt)):
         return None
     punkte = [voll[0]]
     for z in voll[1:]:
         if z - punkte[-1] >= schritt * .75:
             punkte.append(z)
 
-    def hole(stuecke, werte):
+    def hole(stuecke, werte, von, bis, genau=True):
         """Ein Leser je Rechenkern, jeder mit eigenem Entpacker: bei kurzen Stücken schneller als ein Entpacker mit vielen Kernen"""
-        n = min(LESER, len(stuecke))
+        n, da = min(leser, len(stuecke)), []
+
+        def eins(s, f, x):
+            w = werte(_stoss(s, f, *x, dreh))
+            da.append(1)
+            fort(von + (bis - von) * len(da) / len(stuecke))
+            return w
 
         def lies(k):
             with av.open(str(pfad)) as f:
                 s = f.streams.video[0]
                 s.codec_context.thread_type, s.codec_context.thread_count = "NONE", 1
-                return [werte(_stoss(s, f, *x, dreh)) for x in stuecke[k::n]]        # nur Messwerte behalten, nie die großen Bilder
+                if not genau:           # für den Vergleich reicht das Bild ohne Kantenglättung, spart ein Zehntel
+                    s.codec_context.options = {"skip_loop_filter": "all"}
+                return [eins(s, f, x) for x in stuecke[k::n]]        # nur Messwerte behalten, nie die großen Bilder
         with ThreadPoolExecutor(n) as pool:
             teile = list(pool.map(lies, range(n)))
         return [teile[i % n][i // n] for i in range(len(stuecke))]
 
     def messe(b):
         return (b[0][0], _messwerte(b[0][1]), cv2.resize(b[0][1], (16, 9), interpolation=cv2.INTER_AREA), *_regung(b)) if b else None
-    proben = [x for x in hole([(z, z + STOSS, (480, hoch(480))) for z in punkte], messe) if x]
+    proben = [x for x in hole([(z, z + STOSS, (480, hoch(480))) for z in punkte], messe, 0, .8) if x]
     if len(proben) < 2:
         return None
     # Fein: nur Abschnitte, an deren Enden deutlich Verschiedenes zu sehen ist
-    lagen = [(a[0], b[0] + STOSS, (320, hoch(320))) for a, b in zip(proben, proben[1:]) if (cv2.absdiff(a[2], b[2]).max(2) > 12).mean() > WECHSEL]
+    def anders(reihe):
+        return [(a, b) for a, b in zip(reihe, reihe[1:]) if (cv2.absdiff(a[1], b[1]).max(2) > 12).mean() > WECHSEL]
+    lagen = anders([(x[0], x[2]) for x in proben])
+    # Bei großem Abstand erst die Vollbilder dazwischen ansehen, statt viele Sekunden ganz zu entpacken
+    mitten = [z for a, b in lagen for z in voll if a[0] + .05 < z < b[0] - .05]
+    if mitten:
+        neu = hole([(z, z, (160, hoch(160))) for z in mitten], lambda b: (b[0][0], cv2.resize(b[0][1], (16, 9), interpolation=cv2.INTER_AREA)) if b else None, .8, .9, False)
+        neu = sorted((x for x in neu if x), key=lambda x: x[0])
+        lagen = [y for a, b in lagen for y in anders([a, *(x for x in neu if a[0] < x[0] < b[0]), b])]
     alle = [0.0]
-    for g in sorted(x for stueck in (hole(lagen, _schnitte) if lagen else []) for x in stueck):
+    for g in sorted(x for stueck in (hole([(a[0], b[0] + STOSS, (320, hoch(320))) for a, b in lagen], _schnitte, .9, 1, False) if lagen else []) for x in stueck):
         if g - alle[-1] > .3:
             alle.append(g)
     alle.append(d)
@@ -219,9 +247,10 @@ def _regung(stoss):
     return float(np.median(diff)), float(np.mean(np.abs(np.diff(sx)) + np.abs(np.diff(sy))))
 
 
-def _sichte(pfad, info, schritt):
+def _sichte(pfad, info, schritt, fort=lambda x: None, leser=LESER):
+    """fort: bekommt laufend, welcher Anteil geschafft ist"""
     try:
-        gf = _grob_fein(pfad, info, schritt) if os.environ.get("MONK_GRUENDLICH") != "1" else None
+        gf = _grob_fein(pfad, info, schritt, fort, leser) if os.environ.get("MONK_GRUENDLICH") != "1" else None
     except Exception:           # ungewöhnliche Datei: das gründliche Verfahren kommt mit fast allem zurecht
         gf = None
     if gf:
@@ -233,7 +262,7 @@ def _sichte(pfad, info, schritt):
         proxy, roh = Path(tmp) / "p.mp4", Path(tmp) / "b.rgb"
         b = 480
         h = max(2, round(b * info["hoehe"] / max(1, info["breite"]) / 2) * 2)
-        ffmpeg("-v", "error", "-i", pfad, "-filter_complex",
+        ffmpeg_mit_stand(lambda n: fort(min(.9, .9 * n / RASTER_FPS / d)), "-v", "error", "-i", pfad, "-filter_complex",
                f"[0:v:0]setpts=PTS-STARTPTS,split=2[x][y];[x]fps={RASTER_FPS},scale=320:-2[p];"
                f"[y]fps=1/{schritt}:round=up:start_time=0,scale={b}:{h}:flags=area[q]",
                "-map", "[p]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-pix_fmt", "yuv420p", proxy,
@@ -264,7 +293,7 @@ def _werte(t, werte, szenen, bewegung, wackeln):
                 **{k: np.stack([w[k] for w in werte]) for k in werte[0]})
 
 
-def _vektoren(augen, bilder):
+def _vektoren(augen, bilder, fort=lambda x: None):
     """Rechnet nur Bilder, die sich vom letzten berechneten sichtbar unterscheiden. Spart bei ruhigen Aufnahmen viel Zeit."""
     klein = np.stack([cv2.resize(b, (16, 16), interpolation=cv2.INTER_AREA).astype(np.int16) for b in bilder])
     nimm, von = [0], [0]
@@ -272,7 +301,11 @@ def _vektoren(augen, bilder):
         if np.abs(klein[i] - klein[nimm[-1]]).max() > 14:
             nimm.append(i)
         von.append(len(nimm) - 1)
-    return augen.bilder(bilder[nimm])[von]
+    aus = []
+    for i in range(0, len(nimm), 32):
+        aus.append(augen.bilder(bilder[nimm[i:i + 32]]))
+        fort(min(1, (i + 32) / len(nimm)))
+    return np.concatenate(aus)[von]
 
 
 class _Voraus:
@@ -280,13 +313,17 @@ class _Voraus:
 
     def __init__(self, auftraege):
         self.n = max(1, min(4, (os.cpu_count() or 2) // 3))
-        self.pool, self.rest, self.laufend = ThreadPoolExecutor(self.n), list(auftraege), {}
+        self.pool, self.rest, self.laufend, self.anteil = ThreadPoolExecutor(self.n), list(auftraege), {}, {}
+        self.leser = LESER if len(self.rest) > 1 else max(LESER, min(8, os.cpu_count() or 2))      # ein einzelner Film bekommt alle Kerne
 
-    def hole(self, p):
+    def hole(self, p, fort=lambda x: None):
         while self.rest and len(self.laufend) <= self.n:
             a = self.rest.pop(0)
-            self.laufend[a[0]] = self.pool.submit(_sichte, *a)
-        return self.laufend.pop(p).result()
+            self.laufend[a[0]] = self.pool.submit(_sichte, *a, lambda x, q=a[0]: self.anteil.__setitem__(q, x), self.leser)
+        f = self.laufend.pop(p)
+        while not wait([f], 2).done:
+            fort(self.anteil.get(p, 0))
+        return f.result()
 
     def ende(self):
         self.pool.shutdown(wait=False, cancel_futures=True)
@@ -348,10 +385,7 @@ def einlesen(projekt, augen=None, melde=print, fotos=None, nur_gesichtet=False):
         infos += _mit_fotos(projekt, infos, probleme, melde)
     if not infos:
         raise MonkFehler("\n".join(["Keine der Videodateien ist lesbar:" if dateien else f"Keine Videos in {projekt.wurzel} gefunden."] + probleme))
-    gesamt = sum(i["dauer"] for _, i in infos)
-    grob = 1.0 if gesamt <= 1800 else 2.0
-    clips = []
-    schritte = {p: grob if i["dauer"] >= 6 else .5 for p, i in infos}
+    clips, schritte = [], _schrittweiten(infos)
     ablagen = {}
     for p, _ in infos:
         ablagen[p], schritte[p] = _ablage(projekt, p, schritte[p])
@@ -375,31 +409,55 @@ def _aufwand(info, augen):
     return info["dauer"] * (3.5 * info["breite"] * info["hoehe"] / 1e6 + (20 if augen is not None else 1))
 
 
+def _lege_ab(ablage, d):
+    tmp = ablage.with_suffix(".tmp.npz")
+    np.savez_compressed(tmp, **d)
+    fest(tmp)
+    tmp.replace(ablage)
+
+
+def _ansage(infos, offen, schritte, melde):
+    """Vor dem Sichten sagen, was kommt. Bei wenig Material nichts."""
+    dauer = sum(i["dauer"] for p, i in infos if p in offen)
+    if dauer < 120:
+        return
+    melde(f"{len(offen)} neue {'Clips' if len(offen) > 1 else 'Datei'}, zusammen {dauer / 60:.0f} Minuten. Beim ersten Mal sehe ich mir alles an, danach geht es schnell. "
+          "Abbrechen schadet nicht, Fertiges bleibt gemerkt.")
+    weit = max(schritte[p] for p in offen)
+    if weit > 2:
+        abstand = f"{weit:g}".replace(".", ",")
+        melde(f"Das ist viel Material, deshalb schaue ich nur alle {abstand} Sekunden hin. Genauer, aber viel langsamer: MONK_GRUENDLICH=1 vor den Befehl schreiben.")
+
+
 def _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, probleme):
     offen = {p: _aufwand(i, augen) for p, i in infos if not ablagen[p].exists()}
-    rest = Restzeit(sum(offen.values()))
+    rest = Restzeit(sum(offen.values()), melde)
+    _ansage(infos, offen, schritte, melde)
     for nr, (p, i) in enumerate(infos, 1):
         ablage, lag_vor = ablagen[p], p not in voraus.laufend and not any(a[0] == p for a in voraus.rest)
         d, name = _aus_cache(ablage) if lag_vor else None, projekt.rel(i.get("original") or p)
-        neu = d is None
+        neu, vor = d is None, rest.fertig
+        lesen = _aufwand(i, None) / _aufwand(i, augen)              # Anteil des Entpackens, der Rest ist das Bildmodell
+
+        def stand(x, p=p, name=name, vor=vor):
+            rest.stand(vor + x * offen.get(p, 0), f"{name} zu {x * 100:.0f} % angesehen")
         if neu:
             melde(f"[{nr}/{len(infos)}] sichte {name} ({i['dauer']:.0f} s)" + (f", {rest.text()}" if rest.text() else ""))
             try:
-                d = _sichte(p, i, schritte[p]) if lag_vor else voraus.hole(p)      # lag vor, war aber beschädigt: neu
+                d = _sichte(p, i, schritte[p]) if lag_vor else voraus.hole(p, lambda x: stand(x * lesen))      # lag vor, war aber beschädigt: neu
             except MonkFehler as f:
                 probleme.append(f"{name}: Beim Entpacken gescheitert, die Datei ist beschädigt ({str(f).splitlines()[-1][:120]}), übersprungen")
-                rest.fertig += offen.get(p, 0)
+                rest.fertig = vor + offen.get(p, 0)
                 continue
             d["szenen"] = np.array(d["szenen"], float)
         if augen is not None and "vek" not in d:
-            d["vek"] = _vektoren(augen, d["klein"])
+            if neu and len(d["t"]) > 200:
+                _lege_ab(ablage, d)         # langer Film: Nach einem Abbruch muss nur noch das Bildmodell ran
+            d["vek"] = _vektoren(augen, d["klein"], lambda x: stand(lesen + x * (1 - lesen)))
             neu = True
         if neu:
-            tmp = ablage.with_suffix(".tmp.npz")
-            np.savez_compressed(tmp, **d)
-            fest(tmp)
-            tmp.replace(ablage)
-            rest.fertig += offen.get(p, 0)
+            _lege_ab(ablage, d)
+            rest.fertig = vor + offen.get(p, 0)
         clips.append(Clip(p, name, i, d["szenen"].tolist(), d["t"], d["schaerfe"], d["hell"],
                           d["bewegung"], d["wackeln"], d["kontrast"], d["farbe"], d.get("vek") if augen is not None else None))
         clips[-1].merkmale = bib.merkmale(clips[-1], d["klein"])

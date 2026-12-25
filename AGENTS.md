@@ -22,6 +22,7 @@
 | `schema.py` | Alle Felder von Auftrag und Schnittplan mit Erklärung. Neue Felder gehören hier hinein |
 | `projekt.py`, `eckdaten.py` | Ordner, Sperre, sicheres Schreiben, Fingerabdruck der Dateien |
 | `musik.py`, `plan.py`, `effekte.py`, `formate.py` | Takt, Szenenwahl, Looks, Bildformat und Bildrate |
+| `looks.py` | Alle Looks an einem Bild zeigen, welche es gibt und wie man sie sagt |
 | `warum.py` | „Warum Szene 5?“: Fragen erkennen, Gründe aus dem Schnittplan in Worte fassen |
 | `gestaltung.py`, `titel.py` | Feste Werte für alles Sichtbare, Titel und Abspann |
 | `rendern.py`, `ff.py`, `pruefen.py` | Rendern, FFmpeg, Endprüfung |

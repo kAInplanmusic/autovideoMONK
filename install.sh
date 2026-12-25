@@ -35,8 +35,34 @@ if [ -z "${MONK_VENV:-}" ] && ! { ln -s "$probe" "$probe.l" 2>/dev/null && "$pro
 fi
 rm -f "$probe" "$probe.l"
 [ -x "$umgebung/bin/python" ] || python3 -m venv "$umgebung"
-"$umgebung/bin/python" -m pip install --quiet --upgrade pip
-"$umgebung/bin/python" -m pip install --quiet -e .
+
+# pip sagt beim Laden nichts. Ohne Lebenszeichen sieht das minutenlang aus wie hängen geblieben.
+lade() {
+  local fehler seit=$SECONDS n=0 pid
+  fehler="$(mktemp)"
+  "$umgebung/bin/python" -m pip install --quiet --disable-pip-version-check --timeout 30 --retries 5 "$@" 2>"$fehler" &
+  pid=$!
+  trap 'kill $pid 2>/dev/null; rm -f "$fehler"; exit 130' INT TERM
+  while kill -0 $pid 2>/dev/null; do
+    sleep 1
+    n=$((n + 1))
+    if [ $((n % 15)) -eq 0 ]; then
+      echo "  noch dabei, seit $((SECONDS - seit)) s, $(du -sm "$umgebung" 2>/dev/null | cut -f1) MB eingerichtet"
+    fi
+  done
+  trap - INT TERM
+  if ! wait $pid; then
+    rot "Die Programmpakete ließen sich nicht einrichten:"
+    tail -n 5 "$fehler" >&2
+    rm -f "$fehler"
+    rot "Ist der Rechner im Internet? Danach einfach noch einmal: bash install.sh"
+    exit 1
+  fi
+  rm -f "$fehler"
+}
+echo "Lade Programmpakete (belegen rund 1 GB, je nach Internet ein paar Minuten) ..."
+lade --upgrade pip
+lade -e .
 
 # Liegt das Programm auf einer anderen Platte als der Benutzerordner, kommt auch das Bildmodell (750 MB) dorthin
 einst="$HOME/.config/autovideomonk/einstellungen.env"

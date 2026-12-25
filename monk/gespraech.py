@@ -43,6 +43,7 @@ HILFE_FASSUNG = """  Szene 4 austauschen        anderes Bild, gleiche Länge
   Titel Neubau, Titel weg    Schrift
   andere Musik, ohne Musik   Ton
   wärmer, im VHS-Look        Farben und Stil
+  zeig mir die Looks         alle an deinem Bild
   zurück                     vorige Fassung
   fertig                     in voller Größe rechnen
   stand, was ist ..., ende"""
@@ -149,11 +150,14 @@ class Sichtung:
         return not self._t.is_alive()
 
     def warte(self, aus):
-        letzter = None
+        letzter, seit, still = None, time.monotonic(), 30
         while self._t.is_alive():
             if self.stand != letzter:
-                letzter = self.stand
-                aus(f"  {letzter}")
+                letzter, seit, still = self.stand, time.monotonic(), 30
+                aus(f"  {letzter.strip()}")
+            elif time.monotonic() - seit > still:
+                still += 60
+                aus(f"  Ich bin noch dabei: {letzter.strip()}")
             self._t.join(1.0)
         if self.fehler:
             raise self.fehler if isinstance(self.fehler, MonkFehler) else MonkFehler(f"Sichten fehlgeschlagen: {type(self.fehler).__name__}: {self.fehler}")
@@ -1030,12 +1034,13 @@ class Gespraech:
     def _fuehre_aus(self, argv, **extra):
         """Nutzt genau die Befehle der Kommandozeile, nur ohne deren Sperre (die hält schon das Gespräch)."""
         from . import cli
+        from .bau import lebenszeichen
         a = cli.parser().parse_args(argv)
         for k, v in extra.items():
             setattr(a, k, v)
         a.ohne_bildmodell = self.ohne
         a.augen = self.s.augen
-        with contextlib.redirect_stdout(_Kurz(self.sage)):
+        with contextlib.redirect_stdout(_Kurz(self.sage)), lebenszeichen():
             return a.f(a)
 
     def _baue(self):
@@ -1160,9 +1165,25 @@ class Gespraech:
         self.sage(f"Ich mache mit Fassung {self.version} weiter.")
         self._zeige()
 
+    def _looks(self, nr):
+        from . import looks
+        if self.knoepfe:
+            self.sage("", "Tippe im Schnitt auf „Look aussuchen“. Dort siehst du alle Looks an deinem Bild.")
+            return
+        try:
+            ziel = looks.uebersicht(self.p, self.plan, nr)
+        except MonkFehler as f:
+            self.sage("", str(f))
+            return
+        self.sage("", f"Alle Looks an einem Bild aus deinem Video: {ziel}", f"Sag einfach, welcher: {looks.satz('super8')}. Oder: Look weg.")
+        self._oeffne(ziel)
+
     def _warum(self, text):
         """„Warum Szene 5?“ gleich beantworten, ohne neue Fassung und ohne Sprachmodell. (was sonst noch gesagt wurde, war eine Frage dabei?)"""
-        from . import warum
+        from . import looks, warum
+        if (nr := looks.gewuenscht(text)) is not None:
+            self._looks(None if nr is True else nr)
+            return "", True
         fragen, rest = warum.trenne(text)
         if fragen:
             try:

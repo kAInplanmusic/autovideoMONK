@@ -43,7 +43,7 @@ Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alle
 
 - Es fragt nur, was noch offen ist. Enter nimmt den Vorschlag, `egal` überlässt es monk, `los` beendet die Fragen.
 - Rede normal, auch diktiert: „dreißig Sekunden“, „eins“, „brauch ich nicht“, „ok, aber hochkant“.
-- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `in 4:5`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel größer`, `Titel unten`, `Titel weg`, `mit Logo unten rechts`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`, `kein Obst mehr`, `ohne Stuttgart`, `am Ende mehr Marschkapelle`. `Warum Szene 5?` erklärt, was für die Stelle sprach. Bei „kein Obst mehr“ findet monk die Szenen selbst und tauscht nur sie. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
+- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `in 4:5`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel größer`, `Titel unten`, `Titel weg`, `mit Logo unten rechts`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`, `kein Obst mehr`, `ohne Stuttgart`, `am Ende mehr Marschkapelle`. `Warum Szene 5?` erklärt, was für die Stelle sprach, `zeig mir die Looks` zeigt alle Farbstimmungen an deinem Bild. Bei „kein Obst mehr“ findet monk die Szenen selbst und tauscht nur sie. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
 - Danach sagt monk in einem Satz, was neu ist und was gleich blieb. Szenennummer und Zeit stehen oben links in der Vorschau.
 - `zurück` stellt die vorige Frage neu, bei der Vorschau holt es die vorige Fassung zurück.
 - `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Antworten werden laufend gesichert.
@@ -58,7 +58,7 @@ Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit
 monk app --ordner ~/Videos --tailscale      # Adresse und Zugangscode stehen im Terminal
 ```
 
-Im Browser legst du Projekte an, lädst Videos, Fotos und Musik hoch, durchsuchst und siehst dein Material an, redest mit monk, vergleichst Fassungen, renderst und lädst herunter. Im Schnitt tippst du auf eine Szene: raus, länger, kürzer, Zeitlupe, anderes Bild. „Anderes Bild suchen“ zeigt Fundstellen, „Hier einsetzen“ übernimmt eine davon.
+Im Browser legst du Projekte an, lädst Videos, Fotos und Musik hoch, durchsuchst und siehst dein Material an, redest mit monk, vergleichst Fassungen, renderst und lädst herunter. Im Schnitt tippst du auf eine Szene: raus, länger, kürzer, Zeitlupe, anderes Bild. „Look aussuchen“ zeigt sie in allen Farbstimmungen. „Anderes Bild suchen“ zeigt Fundstellen, „Hier einsetzen“ übernimmt eine davon.
 
 - Unter „Material“ löschst du Dateien, die vom Handy kamen, benennst das Projekt um oder löschst es ganz. Was du am Rechner in den Ordner gelegt hast, rührt die Seite nie an. Im „Schnitt“ löschst du einzelne Fassungen.
 - Ohne `--tailscale` ist die Seite nur auf dem Rechner selbst erreichbar. Mit https: `tailscale serve --bg 8420`.
@@ -90,6 +90,7 @@ Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinat
 | Schnell probieren | `monk mach ORDNER "..." --vorschau` |
 | Szene entfernen oder ersetzen | `monk aendere ORDNER "Szene 7 raus, statt Szene 3 die Drehbank"` |
 | Erklären lassen, warum eine Szene drin ist | `monk warum ORDNER 5` |
+| Alle Looks am eigenen Bild sehen | `monk looks ORDNER` |
 | Szene länger oder kürzer | `monk aendere ORDNER "Szene 4 länger, Szene 6 eine Sekunde kürzer"` |
 | Genau diese Stelle einsetzen | `monk aendere ORDNER --setze 3 clip.mp4@12.5` |
 | Tempo ändern | `monk aendere ORDNER "Anfang ruhiger"` |
@@ -225,7 +226,8 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 - Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
 - Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
 - Reden und Interviews schneidet es nicht nach Sinn.
-- Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K rund 50 s, eine Minute Full HD rund 22 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher.
+- Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K rund 50 s, eine Minute Full HD rund 22 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher. monk zeigt Prozent und Restzeit. Kommt minutenlang gar nichts mehr, brich mit Strg+C ab und starte neu, Fertiges bleibt gemerkt.
+- Ab einer Stunde Material schaut monk in größeren Abständen hin (zwei Stunden: alle vier Sekunden), damit es nicht ewig dauert. `MONK_GRUENDLICH=1` schaut genauer und braucht viel länger.
 - Schnell geht es, weil monk erst grob schaut: Es springt von Vollbild zu Vollbild (Kameras speichern meist eines je Sekunde) und entpackt nur dort alles, wo sich über die Hälfte des Bildes ändert. Bei Dateien mit seltenen Vollbildern nimmt es den gründlichen, langsameren Weg. `MONK_GRUENDLICH=1` erzwingt ihn.
 - Musikrechte klärst du selbst, bevor du etwas veröffentlichst.
 

@@ -616,7 +616,9 @@ def farbe(x):
         e["filter"].append((stelle, g, .2 if "nicht zu" in k else .3 if re.search(r"bisschen|etwas|leicht", k) else .4))
         return True
     if re.search(
-        r"\b(?:alle\s+)?(?:filter|effekte|farbfilter)\s+(?:weg|raus|aus)\b|\b(?:ohne|keine)\s+(?:filter|effekte|farbfilter)\b|farben? (?:wieder )?(?:normal|natürlich)|\bnatürliche farben",
+        r"^\W*(?:bitte\s+)?(?:(?:den|der|das|dieser|diesen|alle)\s+)?(?:farb)?(?:looks?|stil)\s+(?:(?:kann|soll|bitte|wieder)\s+)*(?:weg|raus|aus|entfernen)\b"
+        r"|\b(?:ohne|kein\w*)\s+(?:farb)?(?:look|stil)\b"
+        r"|\b(?:alle\s+)?(?:filter|effekte|farbfilter)\s+(?:weg|raus|aus)\b|\b(?:ohne|keine)\s+(?:filter|effekte|farbfilter)\b|farben? (?:wieder )?(?:normal|natürlich)|\bnatürliche farben",
         k,
     ):
         e["filter_weg"].append((None, "alle"))

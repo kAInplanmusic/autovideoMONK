@@ -126,7 +126,7 @@ def projekt_stand(name, p):
 
 
 def fassung_stand(name, p, nr):
-    from . import fassung, warum
+    from . import fassung, looks, warum
     plan = p.plan_laden(nr)
     fps, alle = plan["fps"], [nummer(x) for x in p.plaene()]
     vorher = max((x for x in alle if x < plan["version"]), default=None)
@@ -139,7 +139,8 @@ def fassung_stand(name, p, nr):
             neu = {s["nr"] for s in plan["plaetze"] if (s["quelle"], round(s["ab_s"], 1), s.get("effekt"), json.dumps(s.get("filter"))) not in bekannt}
         except (KeyError, TypeError):
             pass
-    return {"nr": plan["version"], "vorher": vorher, "satz": satz, "vierk": plan["auftrag"].get("aufloesung") == 2160,
+    return {"nr": plan["version"], "looks": [{"id": k, "name": n, "satz": looks.satz(k)} for k, n in looks.NAMEN.items()],
+            "vorher": vorher, "satz": satz, "vierk": plan["auftrag"].get("aufloesung") == 2160,
             "szenen": [{"nr": s["nr"], "von": round(s["von"] / fps, 3), "bis": round(s["bis"] / fps, 3), "quelle": Path(s["quelle"]).name, "suche": s.get("suche"), "effekt": s.get("effekt"),
                         "fest": bool(s.get("fest")), "neu": s["nr"] in neu, "warum": " ".join(warum.saetze(plan, s["nr"]))} for s in plan["plaetze"]]}
 
@@ -268,6 +269,20 @@ class Rechner:
                     tmp.unlink(missing_ok=True)
         if not z.is_file():
             raise Nein(404, "Kein Bild.")
+        return z
+
+    def look(self, p, d, t, name):
+        from . import looks
+        z = self.ziel(p, d, f"_{t:.2f}_{name or 'normal'}.jpg")
+        if not z.is_file():
+            with self.bilder:
+                z.parent.mkdir(parents=True, exist_ok=True)
+                tmp = z.with_name(f"tmp_{secrets.token_hex(4)}.jpg")
+                try:
+                    looks.bild(d, t, name, tmp, 320)
+                    tmp.replace(z)
+                finally:
+                    tmp.unlink(missing_ok=True)
         return z
 
     def foto(self, p, d, gross=False):
@@ -994,6 +1009,7 @@ class Bedienung(BaseHTTPRequestHandler):
         "/medien": "g_medien",
         "/spiel": "g_spieldatei",
         "/bild": "g_bild",
+        "/look": "g_look",
     }
     TATEN = {
         "/api/anmelden": "p_anmelden",
@@ -1083,6 +1099,17 @@ class Bedienung(BaseHTTPRequestHandler):
         except MonkFehler:
             raise Nein(404, "Kein Bild.")
         self._datei(z, typ="image/jpeg")
+
+    def g_look(self):
+        """Eine Szene im gewünschten Look, als kleines Standbild"""
+        from . import looks
+        p, name = self._projekt(), self.q.get("look") or None
+        if name and name not in looks.NAMEN:
+            raise Nein(404, "Diesen Look gibt es nicht.")
+        try:
+            self._datei(self.app.rechner.look(p, *looks.stelle(p, p.plan_laden(_nr(self.q.get("v"))), _nr(self.q.get("nr"))), name), typ="image/jpeg")
+        except MonkFehler:
+            raise Nein(404, "Kein Bild.")
 
     def p_hoch_beginn(self):
         d = self._koerper()
