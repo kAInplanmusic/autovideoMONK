@@ -905,6 +905,7 @@ LEER = {
     "platz": [],
     "behalten": [],
     "nicht_mehr": [],
+    "mehr_davon": [],
     "tempo": None,
     "anfang_tempo": None,
     "ende_tempo": None,

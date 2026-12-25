@@ -409,36 +409,110 @@ def als_zeitlupe(info):
     return info["fps"] >= 95
 
 
+def _schriftzeilen(g):
+    """Zeilen aus mindestens fünf ähnlich hohen Zeichen auf einer Linie: [(links, oben, rechts, unten)]. g: Graubild, 360 hoch"""
+    aus = []
+    for art in (cv2.MORPH_TOPHAT, cv2.MORPH_BLACKHAT):          # helle Schrift, dunkle Schrift
+        for groesse in (9, 21):
+            t = cv2.morphologyEx(g, art, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (groesse, groesse)))
+            # Die zweite Stufe trennt Buchstaben mit Schatten. Kurz oder dunkel sind dort fast nur Menschenreihen und Fahnen
+            for grenze, zeichen in ((45, 5), (90, 8))[:2 if art == cv2.MORPH_TOPHAT else 1]:
+                _, _, st, _ = cv2.connectedComponentsWithStats((t > grenze).astype(np.uint8), connectivity=8)
+                z = sorted(tuple(int(v) for v in q) for q in st[1:] if 6 <= q[3] <= g.shape[0] * .3 and .08 * q[3] <= q[2] <= 3.5 * q[3] and q[4] >= max(10, .18 * q[2] * q[3]))
+                frei = list(range(len(z))) if len(z) < 2000 else []
+                while frei:
+                    reihe = [z[frei.pop(0)]]
+                    while True:
+                        x, y, w, h, _ = reihe[-1]
+                        hoch = float(np.median([q[3] for q in reihe]))
+                        n = next((k for k in frei if -.45 * hoch <= z[k][0] - (x + w) <= .9 * hoch and abs(z[k][1] + z[k][3] - y - h) <= .22 * hoch and .55 <= z[k][3] / hoch <= 1.6), None)
+                        if n is None:
+                            break
+                        frei.remove(n)
+                        reihe.append(z[n])
+                    if len(reihe) < zeichen:
+                        continue
+                    q = np.array(reihe, float)
+                    grund = q[:, 1] + q[:, 3]
+                    lage = np.polyfit(q[:, 0], grund, 1)
+                    krumm = np.median(np.abs(np.polyval(lage, q[:, 0]) - grund))
+                    form = q[:, 2] / q[:, 3]                    # Zaunlatten sind schmal und alle gleich, Buchstaben nicht
+                    if np.median(form) >= .3 and form.std() >= .1 and krumm <= .08 * np.median(q[:, 3]) + .6 and q[:, 3].std() < .3 * q[:, 3].mean() and abs(lage[0]) < .12:
+                        aus.append((q[:, 0].min(), q[:, 1].min(), (q[:, 0] + q[:, 2]).max(), grund.max()))
+    return aus
+
+
+def schrift(bilder):
+    """Eingeblendete Schrift: Zeilen, die in den meisten Bildern (Graustufen, 360 hoch) etwa an derselben Stelle stehen. [(links, rechts, Luft)] als Anteil der Breite.
+    Luft: So viel kann an den Rändern übersehen sein, etwa ein Buchstabe.
+    Lieber eine übersehen als eine erfunden: Zäune und Menschenmengen sehen auf einem einzelnen Bild auch nach Schrift aus."""
+    if len(bilder) < 2:
+        return []
+    alle = [_schriftzeilen(np.asarray(b, np.uint8)) for b in bilder]
+    gleich = lambda a, b: min(a[2], b[2]) - max(a[0], b[0]) > .3 * min(a[2] - a[0], b[2] - b[0]) and abs(a[1] + a[3] - b[1] - b[3]) < 8
+    da = [z for zeilen in alle for z in zeilen if sum(any(gleich(z, x) for x in andere) for andere in alle) >= max(2, .6 * len(alle))]
+    breite, aus = bilder[0].shape[1], []
+    for x0, y0, x1, y1 in sorted(da):           # Bruchstücke einer Zeile zusammenfassen
+        luft = 1.2 * (y1 - y0)
+        n = next((a for a in aus if abs(a[2] - (y0 + y1) / 2) < .6 * (y1 - y0) and x0 - 2 * luft <= a[1]), None)
+        if n:
+            n[1], n[3] = max(n[1], x1), max(n[3], luft)
+        else:
+            aus.append([x0, x1, (y0 + y1) / 2, luft])
+    return [tuple(float(v) / breite for v in (a, b, luft)) for a, b, _, luft in aus]
+
+
 def ausschnitt(clip, ab, dauer, ziel):
-    """Waagerechte Lage des Bildausschnitts (0 links, 1 rechts), wenn die Quelle breiter als das Ziel ist.
+    return bildlage(clip, ab, dauer, ziel)[0]
+
+
+def bildlage(clip, ab, dauer, ziel):
+    """(Waagerechte Lage des Bildausschnitts, ganzes Bild zeigen?), wenn die Quelle breiter als das Ziel ist. Lage: 0 links, 1 rechts.
 
     Folgt dem, was sich vor dem ruhigen Hintergrund bewegt. Bewegt sich alles (Kameraschwenk), bleibt es bei der Mitte.
+    Eingeblendete Schrift soll ganz zu sehen sein oder gar nicht. Ist eine Zeile breiter als der Ausschnitt, bleibt das Bild ganz.
     """
     quelle = clip.info["breite"] / max(1, clip.info["hoehe"])
     if quelle < ziel * 1.12:
-        return .5
-    h = 54
-    b = max(8, round(h * quelle / 2) * 2)
+        return .5, False
+    h, H = 54, 360
+    b, B = max(8, round(h * quelle / 2) * 2), max(8, round(H * quelle / 2) * 2)
+    dauer = max(dauer, .4)
     try:
-        roh = ffmpeg("-ss", ab, "-t", max(dauer, .4), "-i", clip.pfad, "-map", "0:v:0", "-vf", f"fps=6,scale={b}:{h}:flags=area,format=gray",
-                     "-f", "rawvideo", "-", roh=True)
+        roh = ffmpeg("-ss", ab, "-t", dauer, "-i", clip.pfad, "-map", "0:v:0", "-vf",
+                     f"fps={min(6, 90 / dauer):.4f},scale={B}:{H}:flags=area,format=gray", "-f", "rawvideo", "-", roh=True)
     except MonkFehler:
-        return .5
-    x = np.frombuffer(roh, np.uint8)
-    x = x[:len(x) // (b * h) * b * h].reshape(-1, h, b).astype(np.float32)
-    if len(x) < 2:
-        return .5
+        return .5, False
+    gross = np.frombuffer(roh, np.uint8)
+    gross = gross[:len(gross) // (B * H) * B * H].reshape(-1, H, B)
+    if len(gross) < 2:
+        return .5, False
+    anteil = ziel / quelle                      # so viel der Breite bleibt sichtbar
+    zeilen = schrift([gross[i] for i in sorted({round(k * (len(gross) - 1) / 6) for k in range(7)})])
+    if any(r - l > anteil for l, r, _ in zeilen):
+        return .5, True
+    x = np.stack([cv2.resize(g, (b, h), interpolation=cv2.INTER_AREA) for g in gross]).astype(np.float32)
     abw = np.abs(x - np.median(x, axis=0)).mean(0) + np.abs(np.diff(x, axis=0)).mean(0)
     spalten = np.maximum(0, abw - np.median(abw) - 1.5).sum(0)
-    if spalten.sum() < 25 or (abw > 6).mean() > .6:
-        return .5
     w = max(1, round(h * ziel))
-    summe = np.convolve(spalten, np.ones(w), "valid") / spalten.sum()
-    lage = np.linspace(0, 1, len(summe))
-    # unter gleich guten Lagen die, in der das Geschehen mittig liegt
-    schwer = (np.arange(b) * spalten).sum() / spalten.sum()
-    mitte = np.arange(len(summe)) + w / 2
-    return round(float(lage[np.argmax(summe - .25 * np.abs(mitte - schwer) / b)]), 3)
+    lage = np.linspace(0, 1, max(1, b - w + 1))
+    if spalten.sum() < 25 or (abw > 6).mean() > .6:         # nichts oder alles bewegt sich
+        if not zeilen:
+            return .5, False
+        wert = -.25 * np.abs(lage - .5)
+    else:
+        summe = np.convolve(spalten, np.ones(w), "valid") / spalten.sum()
+        # unter gleich guten Lagen die, in der das Geschehen mittig liegt
+        schwer = (np.arange(b) * spalten).sum() / spalten.sum()
+        wert = summe - .25 * np.abs(np.arange(len(summe)) + w / 2 - schwer) / b
+    geschnitten = np.zeros(len(lage), bool)
+    for l, r, luft in zeilen:
+        luft = min(luft, (anteil - (r - l)) / 2)
+        l, r = max(0., l - luft), min(1., r + luft)
+        links = lage * (1 - anteil)
+        drin, halb = (links <= l + .005) & (r <= links + anteil + .005), (links < r) & (l < links + anteil)
+        geschnitten |= halb & ~drin
+    return round(float(lage[np.argmax(wert - .2 * geschnitten)]), 3), False      # das Geschehen geht vor, sonst fiele neben einem Werbeschild der Mensch heraus
 
 
 def etiketten(clips, augen, n=4):

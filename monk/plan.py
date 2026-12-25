@@ -9,9 +9,21 @@ import numpy as np
 from . import MonkFehler, bibliothek as bib
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
 from .formate import LAGE, MASSE, RATEN, masse
-from .material import RAND, als_zeitlupe, ausschnitt
+from .material import RAND, als_zeitlupe, bildlage
 from .musik import energie_bei, stufe
 from .sehen import SCHWELLE
+
+LEERES_BILD, LEER_ABZUG = "leerer Himmel", 1.5     # gemessen an echten Drachenclips, siehe tests/messung.md
+_WEITE = (r"himmel|wolke|sonne|mond|stern|gewitter|blitz|regenbogen|abendrot|morgenrot|horizont|aussicht|ausblick|panorama|landschaft|luftaufnahme|meer|küste|strand|"
+          r"\bsee\b|\bberge?\b|gebirge|wüste|\bfeld|wiese|schnee|nebel|\bblick|\bweite")
+
+
+def _motiv_vor_himmel(text):
+    """„Drachen am Himmel“ -> „Drachen“. None, wenn Himmel oder Landschaft selbst gemeint sind."""
+    m = re.fullmatch(r"(.+?)\s+(?:am|im|in|vor|unter|über|gegen)\s+(?:\w+\s+){0,2}(?:\w*himmel|luft|wolken|horizont)\W*", text.strip(), re.I)
+    motiv = m[1] if m else text
+    return None if re.search(_WEITE, motiv, re.I) else motiv
+
 
 ZIEL_S = {"ruhig": 4.0, "mittel": 2.3, "laut": 1.6}
 
@@ -92,6 +104,7 @@ class Auswahl:
         h = np.concatenate([c.hell for c in clips])
         self.unbrauchbar = (h < 16) | (h > 248)
         self.leer = np.clip((22 - np.concatenate([c.kontrast for c in clips])) / 14, 0, 1)   # kaum etwas zu sehen
+        self.leer = np.maximum(self.leer, np.clip(1.2 - np.log10(np.concatenate([c.schaerfe for c in clips]) + 1), 0, 1))      # ein Himmel mit Verlauf hat Kontrast, aber keine Kanten
         self.vek = np.concatenate([c.vek for c in clips]) if augen is not None else None
         # Szene zu jedem Messpunkt
         self.sz = np.zeros(len(self.t), int)
@@ -128,6 +141,14 @@ class Auswahl:
         if self.augen is not None:
             s = self.vek @ self.augen.texte([text])[0]
         return s
+
+    def _naehe(self, text):
+        """Wie _sim, aber „Drachen am Himmel“ ist kein leerer Himmel: Wo die Umgebung besser passt als das Motiv selbst, zählt der Treffer kaum."""
+        s = self._sim(text)
+        motiv = _motiv_vor_himmel(text)
+        if self.augen is None or not motiv:
+            return s
+        return s - LEER_ABZUG * np.maximum(0, self._sim(LEERES_BILD) - self._sim(motiv) + .02)
 
     @staticmethod
     def _z(s):
@@ -190,7 +211,7 @@ class Auswahl:
 
     def passt(self, text):
         text, ja = self._wann_wo(text)
-        s = self._z(self._sim(text)) + 1.5 * self._name(text) + 1.2 * self._wort(text) if text else np.zeros(len(self.t))
+        s = self._z(self._naehe(text)) + 1.5 * self._name(text) + 1.2 * self._wort(text) if text else np.zeros(len(self.t))
         return s if ja is None else s + 3. * ja
 
     def sicherheit(self, text):
@@ -202,7 +223,7 @@ class Auswahl:
             return 0.0
         if self._name(text).any() or self._wort(text).max() >= .99:
             return 1.0
-        return float(np.sort(self._sim(text))[-3:].mean()) if self.augen is not None else 0.0
+        return float(np.sort(self._naehe(text))[-3:].mean()) if self.augen is not None else 0.0
 
     def zeigt(self, text):
         """Messpunkte, an denen das Motiv ziemlich sicher zu sehen ist (auch Zeit und Ort)"""
@@ -232,9 +253,21 @@ class Auswahl:
         """Abzug für Stellen, die deutlich schlechter passen als die besten Treffer."""
         if self.augen is None:
             return -2.0 * (self._name(text) == 0) if self._name(text).any() else np.zeros(len(self.t))
-        s = self._sim(text)
+        s = self._naehe(text)
         grenze = (s.mean() + np.sort(s)[-max(3, len(s) // 50):].mean()) / 2
         return np.where((s < grenze) & (self._name(text) == 0), -2.5, 0.0)
+
+    def gute(self, text):
+        """Messpunkte, die das Motiv wirklich zeigen und brauchbar sind. None: Das Motiv ist gar nicht sicher zu finden, dann lässt sich nichts zählen."""
+        if self.sicherheit(text) < SCHWELLE:
+            return None
+        rest, ja = self._wann_wo(text)
+        g = self.erlaubt & ~self.unbrauchbar & ~self.tabu & (self.strenge(rest) == 0 if rest else True) & (True if ja is None else ja)
+        return g & (self.leer < self.leer[g].min() + .5) if g.any() else g         # Nebel ist überall leer, das ist in Ordnung
+
+    def sekunden(self, punkte):
+        """So viel Material steckt in diesen Messpunkten"""
+        return float(sum(k.sum() * (np.median(np.diff(c.t)) if len(c.t) > 1 else c.info["dauer"]) for i, c in enumerate(self.clips) if (k := punkte & (self.ci == i)).any()))
 
     def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False, glatt=None, neben=(), grenzen=None):
         ok = (self.ab + d <= self.sb - RAND + 1e-6) & self.erlaubt
@@ -296,7 +329,7 @@ class Auswahl:
 
     def suche(self, text, n=8, d=2.0):
         p = (self._fenster(self.passt(text), d) if text else 0) + .3 * self.scharf - .5 * self.wackel
-        aus, weg, s = [], np.zeros(len(p), bool), self._sim(text) if text else np.zeros(len(p))
+        aus, weg, s = [], np.zeros(len(p), bool), self._naehe(text) if text else np.zeros(len(p))
         for i in np.argsort(-p):
             if weg[i] or self.unbrauchbar[i] or not self.erlaubt[i]:
                 continue
@@ -321,6 +354,43 @@ def _wuensche(slots, szenen, parallel=False):
             if liste:
                 aus[i] = liste[j % len(liste) if parallel else min(len(liste) - 1, j * len(liste) // len(platz))]
     return aus
+
+
+GANZ = "Dort steht breite Schrift im Bild. Damit nichts abgeschnitten wird, ist das ganze Bild zu sehen, mit weichem Rand."
+
+
+def _knapp(text, s):
+    return f"Von „{text}“ gibt es nur wenige gute Stellen, deshalb kommt es nur rund {max(1, s):.0f} s lang vor."
+
+
+def _nach_vorrat(grob, slots, fps, aw):
+    """Reicht das gute Material für einen Wunsch nicht, gibt er Plätze ab: erst an den Wunsch daneben, sonst an die beste freie Stelle. (Plätze, Hinweise)"""
+    lauf, hinweise = [], []
+    for i in sorted(grob):
+        if lauf and lauf[-1][0] == grob[i] and lauf[-1][1][-1] == i - 1:
+            lauf[-1][1].append(i)
+        else:
+            lauf.append((grob[i], [i]))
+    lang = lambda nrn: sum(slots[i][1] - slots[i][0] for i in nrn) / fps
+    da = {}
+    for (text, _), _ in lauf:
+        g = aw.gute(text) if text not in da else None
+        da.setdefault(text, None if g is None else .8 * aw.sekunden(g))       # nicht jede gute Sekunde passt genau in einen Platz
+    uebrig = lambda j: (1e9 if da[lauf[j][0][0]] is None else da[lauf[j][0][0]] - sum(lang(n) for (t, _), n in lauf if t == lauf[j][0][0]))
+    for j, ((text, _), nrn) in enumerate(lauf):
+        vorher = len(nrn)
+        while uebrig(j) < 0 and len(nrn) > 1:
+            nachbar = [(uebrig(k), k) for k, i, n in ((j - 1, nrn[0], nrn[0] - 1), (j + 1, nrn[-1], nrn[-1] + 1))
+                       if 0 <= k < len(lauf) and n in lauf[k][1] and da[lauf[k][0][0]] is not None and uebrig(k) >= lang([i])]
+            if nachbar:
+                k = max(nachbar)[1]
+                i = nrn.pop(0 if k < j else -1)
+                lauf[k][1].insert(len(lauf[k][1]) if k < j else 0, i)
+            else:
+                nrn.pop(0 if nrn[-1] == len(slots) - 1 else -1)
+        if len(nrn) < vorher:
+            hinweise.append(_knapp(text, lang(nrn)))
+    return {i: w for w, nrn in lauf for i in nrn}, hinweise
 
 
 def _eingeschraenkt(clips, auftrag):
@@ -415,6 +485,9 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             grob = _wuensche(slots, auftrag["szenen"], parallel)
         else:
             i += 1
+    if not parallel and not auftrag.get("ein_take"):
+        grob, dazu = _nach_vorrat(grob, slots, fps, aw)
+        plan["hinweise"] += dazu
     wahl, eff = [None] * len(slots), _effekte(slots, auftrag, grob)
     # Wunschplätze zuerst, sonst nimmt ihnen ein beliebiger Platz die beste Stelle weg
     for i in sorted(range(len(slots)), key=lambda i: (i not in grob, i)):
@@ -478,6 +551,20 @@ def setze_aufloesung(plan, clips):
     if will and fmt in MASSE and list(plan["groesse"]) in (masse(fmt), masse(fmt, 2160)):
         plan["groesse"] = masse(fmt, will)
     _pixelhinweis(plan, clips)
+    _szenenhinweise(plan)
+
+
+def _szenenhinweise(plan):
+    """Hinweise, die Szenen nennen, passend zum jetzigen Stand. Nach einer Änderung werden bisherige Szenen erst spät wieder eingesetzt."""
+    aus = []
+    for h in plan.get("hinweise", []):
+        if m := re.fullmatch(re.escape(_knapp("@", 7)).replace("@", "(.+)").replace("7", r"\d+"), h):
+            s = sum(s["bis"] - s["von"] for s in plan["plaetze"] if s.get("suche") == m[1]) / plan["fps"]
+            aus += [_knapp(m[1], s)] if s else []
+        elif not h.endswith(GANZ):
+            aus.append(h)
+    ganz = [str(s["nr"]) for s in plan["plaetze"] if s.get("ganz")]
+    plan["hinweise"] = aus + ([f"Szene {', '.join(ganz)}: {GANZ}"] if ganz else [])
 
 
 def _pixelhinweis(plan, clips):
@@ -494,6 +581,7 @@ def _pixelhinweis(plan, clips):
 def _hinweise(plan, clips):
     """Sagt, was am Material auffällt. Ändert nichts."""
     _pixelhinweis(plan, clips)
+    _szenenhinweise(plan)
     idx, pl = {c.name: c for c in clips}, plan["plaetze"]
     fps = plan["fps"]
     if plan["auftrag"].get("fps"):
@@ -539,16 +627,21 @@ def _zuschnitt(plan, clips, plaetze, alt=None):
     idx, bekannt = {c.name: c for c in clips}, {}
     if alt and alt.get("groesse") and abs(alt["groesse"][0] / alt["groesse"][1] - plan["groesse"][0] / plan["groesse"][1]) < .01:
         bekannt = {(s["quelle"], s["ab_s"], s.get("effekt")): s for s in alt["plaetze"] if "ausschnitt" in s}
+    def setze(s, lage, ganz):
+        s["ausschnitt"] = lage
+        s.pop("ganz", None)
+        if ganz:
+            s["ganz"] = True
     lang, offen = lambda s, p: (s["bis"] - s["von"]) / p["fps"], []
     for s in plaetze:
         x = bekannt.get((s["quelle"], s["ab_s"], s.get("effekt")))
         if x and abs(lang(x, alt) - lang(s, plan)) < .25:
-            s["ausschnitt"] = x["ausschnitt"]
+            setze(s, x["ausschnitt"], x.get("ganz"))
         else:
             offen.append(s)
     with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
-        for s, w in zip(offen, pool.map(lambda s: ausschnitt(idx[s["quelle"]], s["ab_s"], quellzeit(s, idx[s["quelle"]].info, plan["fps"]), plan["groesse"][0] / plan["groesse"][1]), offen)):
-            s["ausschnitt"] = w
+        for s, w in zip(offen, pool.map(lambda s: bildlage(idx[s["quelle"]], s["ab_s"], quellzeit(s, idx[s["quelle"]].info, plan["fps"]), plan["groesse"][0] / plan["groesse"][1]), offen)):
+            setze(s, *w)
     _farbangleich(plan, idx)
 
 
@@ -623,6 +716,38 @@ def szenen_mit(plan, clips, augen, text):
         if da[treffer].any():
             nrn.append(s["nr"])
     return nrn
+
+
+def mehr_davon(plan, clips, m, augen, text, wo=None, regel=None):
+    """„Mehr Marschkapelle“: Szenen neben den vorhandenen zeigen jetzt auch das Motiv. Liefert (vorher, nachher), None: nicht sicher gefunden."""
+    au, pl = plan["auftrag"], plan["plaetze"]
+    aw = Auswahl(clips, augen, list(au["meiden"]), nur=au.get("nur"), ohne=au.get("ohne"), takes=True)
+    gut = aw.gute(text)
+    if gut is None:
+        return None
+    meint = lambda s: bool(s["suche"]) and text.lower() in s["suche"].lower()
+    da = sorted({*szenen_mit(plan, clips, augen, text), *(s["nr"] for s in pl if meint(s))})
+    idx = {c.name: i for i, c in enumerate(clips)}
+    for q in [*({**s, "dauer_s": quellzeit(s, clips[idx[s["quelle"]]].info, plan["fps"])} for s in pl), *plan.get("gesperrt", [])]:
+        if q["quelle"] in idx:
+            gut &= ~((aw.ci == idx[q["quelle"]]) & (aw.t > q["ab_s"] - .5) & (aw.t < q["ab_s"] + q["dauer_s"]))
+    rest, n = .8 * aw.sekunden(gut), len(pl)
+    soll = max(1 if n < 6 else 2, round(len(da) / 2) if da else round(n / 5))
+    nah = {"anfang": lambda s: s["nr"], "ende": lambda s: -s["nr"]}.get(wo) or (
+        (lambda s: (min(abs(s["nr"] - d) for d in da), -s["nr"])) if da else (lambda s: ((s["nr"] - 1) % max(2, n // soll) != 1, s["nr"])))
+    wuensche, ziele = [s["suche"] for s in pl], []
+    for s in sorted((s for s in pl if s["nr"] not in da and not s.get("fest")), key=nah):
+        d = quellzeit(s, {"fps": plan["fps"]}, plan["fps"])
+        if len(ziele) == soll:
+            break
+        if d > rest or s["suche"] and wuensche.count(s["suche"]) < 2:        # der letzte Rest eines anderen Wunsches bleibt
+            continue
+        rest -= d
+        wuensche.remove(s["suche"])
+        ziele.append(s["nr"])
+    if ziele:
+        tausche(plan, sorted(ziele), clips, m, augen, suche=text, regel=regel)
+    return len(da), len(da) + len(ziele)
 
 
 def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):

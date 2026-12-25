@@ -728,7 +728,10 @@ class _Aenderung:
         from . import bibliothek as bib, fassung, plan as pl
         au, plan = self.au, self.plan
         for t in self.e["nicht_mehr"]:
+            gemeint = lambda s: bool(s) and t.lower() in s.lower()
             alle = pl.szenen_mit(plan, self.clips, self.augen, t)
+            if self.augen is not None:          # auch was für dieses Motiv ausgesucht wurde: Vom Drachenclip bliebe sonst der leere Himmel übrig
+                alle = sorted({*alle, *(s["nr"] for s in plan["plaetze"] if gemeint(s["suche"]))})
             if not alle:
                 self.fehlt.append(f"„{t}“ sehe ich in keiner Szene sicher." + (" Ohne Bildmodell kenne ich nur Dateinamen." if self.augen is None else "")
                                   + " Nenn mir die Nummer, zum Beispiel: Szene 3 austauschen.")
@@ -738,7 +741,6 @@ class _Aenderung:
                 au.update(bib.auswahl_dazu(au, {"ohne": f}))
             elif t not in au["meiden"]:
                 au["meiden"] = [*au["meiden"], t]
-            gemeint = lambda s: s and t.lower() in s.lower()
             au["szenen"] = [s for s in au["szenen"] if not gemeint(s["suche"])]
             for n in alle:
                 self.platz(n)["suche"] = None if gemeint(self.platz(n)["suche"]) else self.platz(n)["suche"]
@@ -748,6 +750,21 @@ class _Aenderung:
                 self.fehlt.append(f"{fassung.nenne(fest)} zeigt „{t}“ weiter, denn die hast du festgehalten.")
             if noch := [n for n in pl.szenen_mit(plan, self.clips, self.augen, t) if n not in fest]:
                 self.fehlt.append(f"Für {fassung.nenne(noch)} gibt es im Material nichts ohne „{t}“.")
+
+    def mehr_davon(self):
+        """„Mehr Marschkapelle“: zusätzliche Szenen mit dem Motiv, der Rest bleibt"""
+        from . import plan as pl
+        for wo, t in self.e["mehr_davon"]:
+            self._wieder_erlaubt(t)
+            z = pl.mehr_davon(self.plan, self.clips, self.m, self.augen, t, wo, self.r)
+            if z is None:
+                self.fehlt.append(f"„{t}“ finde ich im Material nicht sicher, deshalb ist es nicht mehr geworden." + (" Ohne Bildmodell kenne ich nur Dateinamen." if self.augen is None else ""))
+            elif z[0] == z[1]:
+                self.fehlt.append(f"Mehr gute Stellen mit „{t}“ gibt es im Material nicht.")
+            else:
+                self.fehlt.append(f"„{t}“ kommt jetzt in {z[1]} statt {z[0]} Szenen vor." if z[0] else f"„{t}“ kommt jetzt in {'einer Szene' if z[1] == 1 else f'{z[1]} Szenen'} vor.")
+                if not any(t.lower() in s["suche"].lower() for s in self.au["szenen"]):
+                    self.au["szenen"] = [*self.au["szenen"], {"wo": "ueberall", "suche": t}]
 
     def _wieder_erlaubt(self, text):
         self.au["meiden"] = [x for x in self.au["meiden"] if x.lower() not in text.lower()]
@@ -850,6 +867,7 @@ def aendere(a):
     w.titel_und_ton()
     w.ausschluss()
     w.szenen()
+    w.mehr_davon()
     w.reihenfolge()
     w.tempo()
     if w.unveraendert():
