@@ -181,3 +181,59 @@ def test_ganzes_bild_mit_weichem_rand(tmp_path):
         m = bilder(tmp_path / "b.mp4", 36, 64)[5].astype(int)
         rot = m[32, 0, 0] - m[32, 0, 1] > 100                              # der rote Streifen ganz links ist nur im ganzen Bild zu sehen
         assert rot == ganz, m[32, 0]
+
+
+# --- Texttafeln und Szenenende --------------------------------------------------------------------
+def test_kurze_szene_endet_nicht_im_leeren_himmel():
+    a = pl.Auswahl.__new__(pl.Auswahl)
+    a.augen, a.ci, a.t = Augen(), np.zeros(6, int), np.arange(6.)
+    a.ab, a.clips, a._merk, a.merkmale = a.t, [Clip("a", [[1, 0, 0, 0]])], {}, None
+    a._naehe = lambda text: np.array([.12, .12, .12, 0, 0, 0])
+    a.passt = lambda text: np.zeros(6)
+    a._name = lambda text: np.zeros(6)
+    a._wann_wo = lambda text: (text, None)
+    w = a.wunsch("Drachen", .9)
+    assert w[1] > w[2] > w[3]                    # ab Sekunde 2 wäre der Drachen am Ende der Szene schon weg
+    assert a.wunsch("Drachen", .2)[2] == w[1]
+
+
+def grafik(text="ALTERNATIVE TO PAINTBALL", balken=False):
+    b = np.zeros((360, 640, 3), np.uint8)
+    if balken:                                    # hochkant gefilmt, mit schwarzen Balken gespeichert
+        b[:, 220:420] = np.random.default_rng(1).integers(0, 255, (360, 200, 3), np.uint8)
+    else:
+        b[60:300, 40:200] = np.random.default_rng(1).integers(0, 255, (240, 160, 3), np.uint8)
+        cv2.putText(b, text, (240, 200), cv2.FONT_HERSHEY_DUPLEX, .8, (250, 250, 250), 2, cv2.LINE_AA)
+    return b
+
+
+def test_einfarbige_flaeche_ohne_balken():
+    klein = lambda b: cv2.resize(b, (224, 224), interpolation=cv2.INTER_AREA)
+    assert material._einfarbig(klein(grafik())) > .35
+    assert material._einfarbig(klein(grafik(balken=True))) < .1
+    assert material._einfarbig(np.random.default_rng(1).integers(0, 255, (224, 224, 3), np.uint8)) < .1
+
+
+def test_texttafel_kommt_nur_auf_wunsch(tmp_path):
+    from monk.projekt import Projekt
+    o = tmp_path / "dreh"
+    o.mkdir()
+    for name, bild in (("tafel", grafik()), ("nacht", grafik(text=""))):          # Nachthimmel: viel Schwarz, aber keine Schrift
+        cv2.imwrite(str(tmp_path / f"{name}.png"), bild)
+        ff("-loop", 1, "-i", tmp_path / f"{name}.png", "-t", 4, "-r", 25, "-pix_fmt", "yuv420p", o / f"{name}.mp4")
+    clips = material.einlesen(Projekt(o), None, lambda *a: None)[0]
+    da = {c.name: c.tafel for c in clips}
+    assert da["tafel.mp4"].all() and not da["nacht.mp4"].any()
+    a = pl.Auswahl(clips, None)
+    im = a.ci == [c.name for c in clips].index("tafel.mp4")
+    ohne, mit = a.bewerte(1.)[0], a.bewerte(1., wunsch=np.zeros(len(a.t)))[0]
+    assert ohne[im].max() < ohne[~im].max() - 1.5 and mit[im].max() > ohne[im].max() + 1.5
+
+
+def test_wo_das_motiv_verschwindet_zaehlt_die_sekunde_halb():
+    a = pl.Auswahl.__new__(pl.Auswahl)
+    a.clips, a.ci = [Clip("a", [[0] * 4] * 12)], np.zeros(12, int)             # zwölf Messpunkte, alle halbe Sekunde
+    assert a.sekunden(np.ones(12, bool)) == 6
+    einzeln, block = np.zeros(12, bool), np.zeros(12, bool)
+    einzeln[[2, 7]], block[3:9] = True, True
+    assert a.sekunden(einzeln) == .5 and a.sekunden(block) == 2.5

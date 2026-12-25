@@ -88,6 +88,11 @@ def mit_ton(auftrag, hat_ton, effekt):
     return bool(auftrag["originalton"] and hat_ton and effekt in (None, "blitz"))
 
 
+def _schritt(clip):
+    """Abstand der Messpunkte in Sekunden"""
+    return float(np.median(np.diff(clip.t))) if len(clip.t) > 1 else clip.info["dauer"]
+
+
 class Auswahl:
     """Bewertet Fenster [t, t+d] im Material. Alle Werte liegen als Felder vor, daher schnell auch bei Stunden an Material."""
 
@@ -105,6 +110,7 @@ class Auswahl:
         self.unbrauchbar = (h < 16) | (h > 248)
         self.leer = np.clip((22 - np.concatenate([c.kontrast for c in clips])) / 14, 0, 1)   # kaum etwas zu sehen
         self.leer = np.maximum(self.leer, np.clip(1.2 - np.log10(np.concatenate([c.schaerfe for c in clips]) + 1), 0, 1))      # ein Himmel mit Verlauf hat Kontrast, aber keine Kanten
+        self.tafel = np.concatenate([np.zeros(len(c.t)) if getattr(c, "tafel", None) is None else c.tafel for c in clips]).astype(float)
         self.vek = np.concatenate([c.vek for c in clips]) if augen is not None else None
         # Szene zu jedem Messpunkt
         self.sz = np.zeros(len(self.t), int)
@@ -254,8 +260,25 @@ class Auswahl:
         if self.augen is None:
             return -2.0 * (self._name(text) == 0) if self._name(text).any() else np.zeros(len(self.t))
         s = self._naehe(text)
-        grenze = (s.mean() + np.sort(s)[-max(3, len(s) // 50):].mean()) / 2
-        return np.where((s < grenze) & (self._name(text) == 0), -2.5, 0.0)
+        return np.where((s < self._grenze(s)) & (self._name(text) == 0), -2.5, 0.0)
+
+    @staticmethod
+    def _grenze(s):
+        return (s.mean() + np.sort(s)[-max(3, len(s) // 50):].mean()) / 2
+
+    def wunsch(self, text, d):
+        """Wie gut jede Stelle zu einem Wunsch passt, für eine Szene von d Sekunden. None ohne Wunsch.
+        Gemessen wird nur etwa jede Sekunde. Deshalb zählt auch, ob das Motiv am Ende der Szene voraussichtlich noch da ist."""
+        if not text:
+            return None
+        w = self.passt(text) + self.strenge(text)
+        if self.augen is None:
+            return w
+        s, ende = self._naehe(text), np.zeros(len(self.t))
+        for i in range(len(self.clips)):
+            k = self.ci == i
+            ende[k] = np.interp(self.ab[k] + d, self.t[k], s[k])
+        return w - 1.2 * ((ende < self._grenze(s)) & (self._name(text) == 0))
 
     def gute(self, text):
         """Messpunkte, die das Motiv wirklich zeigen und brauchbar sind. None: Das Motiv ist gar nicht sicher zu finden, dann lässt sich nichts zählen."""
@@ -266,8 +289,13 @@ class Auswahl:
         return g & (self.leer < self.leer[g].min() + .5) if g.any() else g         # Nebel ist überall leer, das ist in Ordnung
 
     def sekunden(self, punkte):
-        """So viel Material steckt in diesen Messpunkten"""
-        return float(sum(k.sum() * (np.median(np.diff(c.t)) if len(c.t) > 1 else c.info["dauer"]) for i, c in enumerate(self.clips) if (k := punkte & (self.ci == i)).any()))
+        """So viel Material steckt in diesen Messpunkten. Wo es daneben aufhört, zählt ein Punkt nur halb: Das Motiv ist dort gerade am Verschwinden."""
+        summe = 0.0
+        for i, c in enumerate(self.clips):
+            k = punkte[self.ci == i]
+            am_rand = np.r_[False, ~k[:-1]] | np.r_[~k[1:], False]
+            summe += (k & ~am_rand).sum() * _schritt(c) + .5 * (k & am_rand).sum() * _schritt(c)
+        return float(summe)
 
     def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False, glatt=None, neben=(), grenzen=None):
         ok = (self.ab + d <= self.sb - RAND + 1e-6) & self.erlaubt
@@ -276,6 +304,8 @@ class Auswahl:
         p = np.zeros(len(self.t))
         if wunsch is not None:
             p += 1.3 * wunsch
+        else:
+            p -= 3 * self.tafel         # Texttafeln nur, wenn sie jemand haben will
         for a in allgemein:
             p += .8 * a / len(allgemein)
         for m in self.meiden:
@@ -497,7 +527,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
         vor = (wahl[i - 1][0], wahl[i - 1][1] + (slots[i - 1][1] - slots[i - 1][0]) / fps * bedarf(eff[i - 1], clips[wahl[i - 1][0]].info["fps"], fps)) if i and wahl[i - 1] else None
         e = energie_bei(m, ab + a / fps)
         nb = [wahl[j][0] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]]
-        w = aw.passt(grob[i][0]) + aw.strenge(grob[i][0]) if i in grob else None
+        w = aw.wunsch(grob[i][0], d) if i in grob else None
         zeit = None
         if auftrag["chronologisch"]:        # zwischen dem, was davor und danach schon feststeht
             lauf = lambda j: aw.lauf[np.argmin(np.where(aw.ci == wahl[j][0], np.abs(aw.t - wahl[j][1]), 1e9))]
@@ -768,7 +798,7 @@ def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
         w = suche or s["suche"]
         nb = [idx[plan["plaetze"][j]["quelle"]] for j in (nr - 2, nr) if 0 <= j < len(plan["plaetze"])]
         neben = [(idx[plan["plaetze"][j]["quelle"]], plan["plaetze"][j]["ab_s"]) for j in (nr - 2, nr) if 0 <= j < len(plan["plaetze"])]
-        f = aw.waehle(d, wunsch=aw.passt(w) + aw.strenge(w) if w else None, nachbarn=nb, neben=neben, glatt=1.96 * plan["fps"] if s.get("effekt") == "zeitlupe" else None,
+        f = aw.waehle(d, wunsch=aw.wunsch(w, d), nachbarn=nb, neben=neben, glatt=1.96 * plan["fps"] if s.get("effekt") == "zeitlupe" else None,
                       energie=energie_bei(m, plan["musik"]["ab_s"] + s["von"] / plan["fps"]))
         if f is None:
             raise MonkFehler(f"Für Szene {nr} ({d:.1f} s) gibt es keine andere Stelle, die lang genug ist.")

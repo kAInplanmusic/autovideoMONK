@@ -56,9 +56,11 @@ Zwanzig fremde Clips aus dem Netz (Bogenschießen, Kegeln, Drachen, Hochsprung, 
 | nur „Drachen“ | 0,82 |
 | **Satz mit Abzug, wo „leerer Himmel“ besser passt als „Drachen“** | **1,00** |
 
-Im fertigen Schnitt zeigen 8 von 10 Drachen-Szenen einen Drachen. Der Abzug wurde an denselben Clips gefunden, an denen er gemessen ist.
+Im fertigen Schnitt zeigen alle 7 Drachen-Szenen einen Drachen, zwei davon nur am Bildrand. Der Abzug wurde an denselben Clips gefunden, an denen er gemessen ist.
 
 Schrift im Bild, 127 Stellen aus 50 Clips, Ausschnitt 9:16: Bei 19 Stellen fand monk Schrift. Viermal zeigt es deshalb das ganze Bild, alle vier Male zu Recht. Schilder in der Landschaft zählen mit. Kurze Wörter unter fünf Buchstaben und sehr verschnörkelte Schrift erkennt es nicht.
+
+Texttafeln (mehr als ein Fünftel genau einfarbig, dazu eine Zeile Schrift): Beide Tafeln in den 50 Clips erkannt, kein anderer Clip fälschlich.
 
 ## Genauigkeit (automatische Tests)
 

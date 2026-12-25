@@ -42,6 +42,7 @@ class Clip:
     worte: list = field(default_factory=list)           # (von, bis, Text): Beschreibung und Gesprochenes, siehe wissen.py
     gesprochen: list = field(default_factory=list)
     merkmale: dict = field(default=None)      # siehe bibliothek.merkmale
+    tafel: np.ndarray = field(default=None)   # Messpunkte mit Texttafel statt gefilmtem Bild
 
 
 def _schluessel(p):
@@ -402,6 +403,7 @@ def _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, 
         clips.append(Clip(p, name, i, d["szenen"].tolist(), d["t"], d["schaerfe"], d["hell"],
                           d["bewegung"], d["wackeln"], d["kontrast"], d["farbe"], d.get("vek") if augen is not None else None))
         clips[-1].merkmale = bib.merkmale(clips[-1], d["klein"])
+        clips[-1].tafel = _tafeln(clips[-1], d["klein"])
 
 
 def als_zeitlupe(info):
@@ -440,6 +442,36 @@ def _schriftzeilen(g):
                     if np.median(form) >= .3 and form.std() >= .1 and krumm <= .08 * np.median(q[:, 3]) + .6 and q[:, 3].std() < .3 * q[:, 3].mean() and abs(lage[0]) < .12:
                         aus.append((q[:, 0].min(), q[:, 1].min(), (q[:, 0] + q[:, 2]).max(), grund.max()))
     return aus
+
+
+def _einfarbig(bild):
+    """Anteil der größten genau einfarbigen Fläche. Schwarze Balken am Rand zählen nicht mit. Gefilmtes hat immer etwas Rauschen."""
+    leer = lambda x, achse: (x.max(achse).astype(int) - x.min(achse)).max(-1) <= 6
+    y, x = np.flatnonzero(~leer(bild, 1)), np.flatnonzero(~leer(bild, 0))
+    if not len(y) or not len(x):
+        return 0.0
+    b = bild[y[0]:y[-1] + 1, x[0]:x[-1] + 1].reshape(-1, 3).astype(int)
+    stufe = (b // 4) @ (4096, 64, 1)
+    farbe = np.median(b[stufe == np.bincount(stufe).argmax()], axis=0)
+    return float((np.abs(b - farbe).max(1) <= 2).mean())
+
+
+def _tafeln(clip, klein):
+    """Messpunkte, an denen eine Texttafel steht: große einfarbige Fläche und dazu eine Zeile Schrift. Nachthimmel und Feuerwerk haben keine Schrift."""
+    da = np.zeros(len(clip.t), bool)
+    if clip.info.get("foto"):
+        return da
+    flach = np.flatnonzero([_einfarbig(k) > .2 for k in klein])
+    for teil in np.split(flach, np.flatnonzero(np.diff(flach) > 1) + 1) if len(flach) else []:
+        for i in dict.fromkeys((teil[len(teil) // 2], teil[0], teil[-1])):          # drei Bilder je Abschnitt reichen
+            try:
+                roh = ffmpeg("-ss", clip.t[i], "-i", clip.pfad, "-map", "0:v:0", "-frames:v", 1, "-vf", "scale=640:360:flags=area,format=gray", "-f", "rawvideo", "-", roh=True)
+            except MonkFehler:
+                continue
+            if len(roh) == 640 * 360 and _schriftzeilen(np.frombuffer(roh, np.uint8).reshape(360, 640)):
+                da[teil] = True
+                break
+    return da
 
 
 def schrift(bilder):
