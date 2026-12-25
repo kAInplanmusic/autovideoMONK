@@ -5,8 +5,8 @@
 **Du sollst am Programm arbeiten?**
 
 - Python-Paket `monk`, ohne Grafikkarte lauffähig, muss mit FFmpeg 4.4 und 6.1 gehen. Python ab 3.10.
-- Tests: `pip install -e ".[test]" && pytest -n 3`. Das dauert etwa eine halbe Stunde, gezielt also `pytest tests/test_verstehen.py`. Bausteine für Tests stehen in `tests/hilfen.py` und `tests/conftest.py`. `ruff check .` muss sauber sein. GitHub prüft alles auf zwei Ubuntu-Ständen. Auf `main` kommt nur, was dort grün ist.
-- Ohne GitHub-Guthaben: `./testen.sh` prüft dasselbe auf dem eigenen Rechner, in Docker mit Ubuntu 22.04 und 24.04. Nur ein Stand oder nur bestimmte Tests: `./testen.sh 22.04 test_monk.py`.
+- Tests: `pip install -e ".[test]" && pytest -n 3`. Das dauert etwa eine halbe Stunde, gezielt also `pytest tests/test_verstehen.py`. Bausteine für Tests stehen in `tests/hilfen.py` und `tests/conftest.py`. `ruff check .` muss sauber sein. Auf `main` kommt nur, was mit `./testen.sh` auf beiden Ubuntu-Ständen grün ist.
+- `./testen.sh` prüft alles auf dem eigenen Rechner, in Docker mit Ubuntu 22.04 und 24.04. Nur ein Stand oder nur bestimmte Tests: `./testen.sh 22.04 test_monk.py`. GitHub prüft nicht von selbst, nur von Hand unter „Actions“, denn ein Lauf kostet rund 110 Minuten Guthaben.
 - `MONK_DEBUG=1` zeigt bei Fehlern alles und bei Sätzen, welche Regel gegriffen hat.
 - Neues kommt in `CHANGELOG.md`, die Versionsnummer steht nur in `monk/__init__.py`.
 - Reihenfolge und offene Punkte: `WEGPLAN.md`.

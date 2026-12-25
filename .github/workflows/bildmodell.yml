@@ -1,8 +1,6 @@
 name: Bildmodell
 on:
-  schedule:
-    - cron: "17 4 * * 0"          # einmal in der Woche, läuft nur auf main
-  workflow_dispatch:
+  workflow_dispatch:              # nur von Hand, kostet sonst Guthaben
 permissions:
   contents: read
 jobs:

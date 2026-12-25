@@ -1,4 +1,4 @@
-"""Das echte Bildmodell mit echten Fotos. Läuft nur mit MONK_MIT_BILDMODELL=1, denn es lädt 750 MB. Auf GitHub einmal in der Woche.
+"""Das echte Bildmodell mit echten Fotos. Läuft nur mit MONK_MIT_BILDMODELL=1, denn es lädt 750 MB. Auf GitHub nur von Hand gestartet.
 
 Die Fotos bringt das Paket scikit-image mit, sie sind frei verwendbar.
 """

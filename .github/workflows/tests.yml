@@ -1,8 +1,6 @@
 name: Tests
+# Nur von Hand (Actions, Tests, Run workflow): Ein Lauf kostet rund 110 Minuten Guthaben. Sonst prüft ./testen.sh dasselbe kostenlos.
 on:
-  push:
-    branches: [main, "autovideomonk-*", gespraech]
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
