@@ -2,6 +2,7 @@
 # Installiert autovideoMONK nur für den aktuellen Nutzer. Fragt nie nach root-Rechten.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
+unset PYTHONPATH PYTHONHOME        # sonst mischen sich Pakete eines anderen Python ein, etwa von einem Agenten
 rot() { printf '\033[31m%s\033[0m\n' "$*" >&2; }
 
 if [ "$(uname -s)" != Linux ]; then

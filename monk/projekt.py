@@ -53,6 +53,25 @@ def gehoert_monk(eigen, pfad):
         return False
 
 
+def _wer_sperrt(datei):
+    """Welcher Lauf die Sperre hält und wie man ihn beendet. Die Datei selbst zu löschen, hilft nicht: Der andere Lauf arbeitet weiter, und beide überschreiben sich."""
+    warte = ". Bitte warten, bis der andere Lauf fertig ist."
+    try:
+        nr = str(datei.stat().st_ino)
+        for z in Path("/proc/locks").read_text().splitlines():
+            t = z.split()
+            if "FLOCK" not in t or "->" in t or t[5].rpartition(":")[2] != nr or int(t[4]) in (0, os.getpid()):
+                continue
+            p = Path("/proc") / t[4]
+            if any(os.readlink(f) == str(datei.resolve()) for f in (p / "fd").iterdir()):
+                seit = int((p / "stat").read_text().rpartition(")")[2].split()[19]) / os.sysconf("SC_CLK_TCK")
+                min_ = (float(Path("/proc/uptime").read_text().split()[0]) - seit) / 60
+                return f", seit {f'{min_:.0f} Minuten' if min_ >= 1.5 else 'gerade eben'} (Nummer {t[4]}){warte} Hängt er, beendet ihn dieser Befehl: kill {t[4]}"
+    except (OSError, ValueError, IndexError):
+        pass
+    return warte
+
+
 @contextlib.contextmanager
 def sperre(ordner, lesen=False):
     """Zwei Läufe im selben Ordner würden sich die Fassungen überschreiben. Die Sperre endet auch bei Absturz von selbst.
@@ -70,7 +89,7 @@ def sperre(ordner, lesen=False):
             if lesen:
                 yield False
                 return
-            raise MonkFehler("In diesem Ordner arbeitet monk gerade schon. Bitte warten, bis der andere Lauf fertig ist.")
+            raise MonkFehler(f"In diesem Ordner arbeitet monk gerade schon{_wer_sperrt(eigen / '.sperre')}")
         for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz"), *eigen.glob("cache/fotos/tmp_*")]:
             if gehoert_monk(eigen, rest):
                 rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe
@@ -121,9 +140,22 @@ class Projekt:
         return p
 
     def _dateien(self, endungen):
-        gefunden, self.unlesbar = [], []
-        for wurzel, ordner, dateien in os.walk(self.wurzel):
-            ordner[:] = sorted(o for o in ordner if o != EIGEN and not o.startswith("."))
+        gefunden, self.unlesbar, gesehen = [], [], set()
+
+        def neu(pfad):
+            """Verlinkte Ordner zählen mit, aber jeder nur einmal und nie einer, in dem das Projekt selbst liegt: sonst ginge es im Kreis"""
+            if not pfad.is_symlink():
+                return True
+            try:
+                ziel = pfad.resolve(strict=True)
+            except (OSError, RuntimeError):
+                return False
+            if ziel.is_relative_to(self.wurzel) or self.wurzel.is_relative_to(ziel) or any(ziel.is_relative_to(g) or g.is_relative_to(ziel) for g in gesehen):
+                return False
+            gesehen.add(ziel)
+            return True
+        for wurzel, ordner, dateien in os.walk(self.wurzel, followlinks=True):
+            ordner[:] = sorted(o for o in ordner if o != EIGEN and not o.startswith(".") and neu(Path(wurzel) / o))
             for d in dateien:
                 if Path(d).suffix.lower() in endungen and not d.startswith("."):
                     p = Path(wurzel) / d

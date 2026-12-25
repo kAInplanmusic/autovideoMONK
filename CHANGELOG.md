@@ -16,6 +16,9 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - Bei mehr als einer Stunde Material schaut monk in größeren Abständen hin. Zwei Stunden Film brauchen damit halb so viele Blicke. `MONK_GRUENDLICH=1` schaut genauer
 - Ein einzelner langer Film nutzt alle Rechenkerne. Nach einem Abbruch im Bildmodell muss er nicht noch einmal gelesen werden
 - Die Installation zeigt, dass sie arbeitet, und nennt bei einem Fehler den Grund
+- monk stürzt nicht mehr ab, wenn ein Agent wie Hermes Pakete eines anderen Python mitgibt (`PYTHONPATH`)
+- Verlinkte Ordner im Projekt werden mitgelesen
+- Arbeitet schon ein anderer Lauf im Ordner, nennt monk seine Nummer, wie lange er läuft und wie man ihn beendet
 - Texttafeln und Werbebilder zwischen den Clips nimmt monk nur noch auf Wunsch
 - Szenen mit weichem Rand gehen auch bei sehr kleinem Bild
 
