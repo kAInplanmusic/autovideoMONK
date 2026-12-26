@@ -17,6 +17,7 @@ MUSIK = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".opus", ".wma", ".aif
 TEXT = {".txt", ".md", ".docx", ".pdf"}
 BILD = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
 STIMME = re.compile(r"(?<![a-zäöüß])sprecher(?!text)|voice[ _-]?over|sprachaufnahme|(?:^|[\W_])off[ _-]?(?:stimme|ton)", re.I)        # sprecher.mp3, KI_Sprecher_01.wav
+KLANGORT = re.compile(r"ger(?:ä|a\u0308|ae)usche?|sounds?|sfx|sound[ _-]?effects?|soundeffekte", re.I)
 LOGO = re.compile(r"logo(?![a-zäöüß])", re.I)        # logo.png, Logo_weiß.png, firmenlogo.png
 EIGEN = "autovideomonk"
 SICHTET = ".sichtet"          # hier sieht monk gerade von selbst neues Material an, siehe sichten.py
@@ -199,7 +200,14 @@ class Projekt:
         return self._dateien(VIDEO | {""})
 
     def musik(self):
-        return [f for f in self._dateien(MUSIK) if not STIMME.search(f.stem) and self.rel(f) != self.stimme]     # gesprochener Text ist keine Musik
+        return [f for f in self._dateien(MUSIK) if not STIMME.search(f.stem) and self.rel(f) != self.stimme and not self._klang(f)]     # gesprochener Text ist keine Musik
+
+    def _klang(self, f):
+        return any(KLANGORT.fullmatch(x) for x in f.relative_to(self.wurzel).parts[:-1])
+
+    def geraeusche(self):
+        """Eigene Klänge für die Schnitte, aus dem Unterordner „Geräusche“"""
+        return [f for f in self._dateien(MUSIK) if self._klang(f)]
 
     def stimmen(self):
         """Sprachaufnahmen, erkannt am Namen"""

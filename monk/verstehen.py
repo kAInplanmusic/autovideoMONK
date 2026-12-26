@@ -922,6 +922,7 @@ LEER = {
     "uebergang": None,
     "effekt": [],
     "stabil": [],
+    "beiwerk": [],
     "szene_wo": [],
     "laenge": None,
     "neu": False,
@@ -1257,8 +1258,14 @@ def aenderung(text, lieder=(), anzahl=None):
     anzahl: Szenen im Video. Ohne sie stehen Sätze wie "jede zweite Szene raus" nur in e['jede'], Nummern werden nicht erfunden."""
     import copy
     e = copy.deepcopy(LEER)
-    from . import auftrag, bibliothek, englisch
-    text = englisch.deutsch(text, aendern=True)
+    from . import auftrag, beiwerk, bibliothek, englisch
+    dazu = beiwerk.deute(text)
+    e["felder"], e["beiwerk"], e["klar"] = dazu["felder"], dazu["szenen"], dazu["klar"]
+    e["offen"] = [f"{w['suche']} und {w['neben']} nebeneinander" for w in dazu["wuensche"]]
+    e["rat"] = {o: ("Zwei Bilder zugleich brauchen hier eine Szenennummer.", f"Szene 3 geteilt mit {w['neben']}", NEUTRAL[0]) for o, w in zip(e["offen"], dazu["wuensche"])}
+    if not dazu["rest"]:
+        return e
+    text = englisch.deutsch(dazu["rest"], aendern=True)
     halter = []         # Wörtliches in Anführungszeichen schützen, sonst zerlegt es ein Komma
 
     def halte(m):

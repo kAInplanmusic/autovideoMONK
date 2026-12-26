@@ -148,7 +148,7 @@ def _wird_kopiert(dateien):
 # --- Ein Projekt, im eigenen Prozess ---------------------------------------------------------------
 def _einer(ordner, bis, ohne_modell):
     """Sichtet einen Ordner. Nach der Zeit bis fängt er keinen neuen Clip mehr an."""
-    from . import bau, kamera, material
+    from . import bau, kamera, material, personen
     p = Projekt(ordner)
     with sperre(p.wurzel, lesen=True) as frei:
         if not frei:
@@ -170,6 +170,8 @@ def _einer(ordner, bis, ohne_modell):
                     if bis and time.time() >= bis:
                         break
                     kamera.arten(c)
+                    if any(x["art"] == "person" for x in personen.bekannte().values()):
+                        personen._gesichter(c)
             except MonkFehler as f:         # kein einziger Clip brauchbar
                 probleme = str(f).splitlines()[1:] or [str(f)]
             except _Schluss:

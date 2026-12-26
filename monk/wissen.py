@@ -162,6 +162,7 @@ def _umbruch(text, breite):
     return zeilen
 
 
+WORTFARBE = "&H28D7FF&"          # warmes Gelb, in der Reihenfolge Blau, Grün, Rot
 FUELL = r"(?:ä+h+m*|ö+h+m*|e+h+m+|h+m+|ä+hm+|mh+m*|u+h+m*|u+m+)"
 
 
@@ -185,8 +186,15 @@ def _karten(worte, versatz, ende, breite, je=3.5):
     for i, k in enumerate(karten):
         folgt = karten[i + 1][0][0] + versatz if i + 1 < len(karten) else ende
         t = " ".join(x[2] for x in k)
-        aus.append((round(max(0, k[0][0] + versatz), 3), round(min(folgt, max(k[-1][1] + .25, k[0][0] + min(1.2, .06 * len(t) + .3)) + versatz), 3), "\n".join(_umbruch(t, breite))))
+        zeile = Zeile((round(max(0, k[0][0] + versatz), 3), round(min(folgt, max(k[-1][1] + .25, k[0][0] + min(1.2, .06 * len(t) + .3)) + versatz), 3), "\n".join(_umbruch(t, breite))))
+        zeile.worte = [round(x[0] + versatz, 3) for x in k]
+        aus.append(zeile)
     return aus
+
+
+class Zeile(tuple):
+    """(von, bis, Text), dazu in worte der Beginn jedes Wortes"""
+    worte = ()
 
 
 def untertitel(plan, clips):
@@ -233,7 +241,22 @@ def srt(zeilen):
     return "".join(f"{i}\n{z(a)} --> {z(b)}\n{t}\n\n" for i, (a, b, t) in enumerate(zeilen, 1))
 
 
-def ass(zeilen, b, h):
+def _wortweise(zeile):
+    """Je Wort ein Stück der Karte: der ganze Text, das gerade gesprochene Wort farbig"""
+    von, bis, text = zeile
+    teile = re.findall(r"\S+|\s+", re.sub(r"[{}\\]", "", text))
+    orte = [i for i, x in enumerate(teile) if not x.isspace()]
+    if not getattr(zeile, "worte", ()) or len(orte) != len(zeile.worte):
+        return [(von, bis, "".join(teile).replace("\n", r"\N"))]
+    ab, aus = [von, *zeile.worte[1:], bis], []
+    for k, i in enumerate(orte):
+        if ab[k + 1] - ab[k] > .005:
+            t = "".join(f"{{\\c{WORTFARBE}}}{x}{{\\c&HFFFFFF&}}" if j == i else x for j, x in enumerate(teile))
+            aus.append((ab[k], ab[k + 1], t.replace("\n", r"\N")))
+    return aus
+
+
+def ass(zeilen, b, h, wortweise=False):
     """Eingebrannte Untertitel: weiß mit dunklem Rand, über den Knöpfen von Reels und TikTok"""
     def z(s):
         t = max(0, round(s * 100))
@@ -244,7 +267,7 @@ def ass(zeilen, b, h):
             "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"
             f"Style: u,DejaVu Sans,{round(kurz * .052)},&H00FFFFFF,&H00101010,&H80000000,1,1,{max(1, round(kurz * .0045))},{max(1, round(kurz * .0015))},2,"
             f"{round(b * .08)},{round(b * .08)},{round(h * (.24 if hoch else .07))}\n\n[Events]\nFormat: Layer, Start, End, Style, Text\n"
-            + "".join(f"Dialogue: 0,{z(x)},{z(y)},u,{sauber(t)}\n" for x, y, t in zeilen))
+            + "".join(f"Dialogue: 0,{z(x)},{z(y)},u,{t}\n" for x, y, t in ([w for i in zeilen for w in _wortweise(i)] if wortweise else [(x, y, sauber(t)) for x, y, t in zeilen])))
 
 
 def _frei(ordner, stamm, endung):

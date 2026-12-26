@@ -18,6 +18,7 @@ from . import effekte as ef
 from . import gestaltung as g
 from . import wissen
 from . import titel
+from . import farbe, klang, zusammen
 from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, hardware, hdr_filter, kodierer, option_da, rauschfilter_verzug, xfades
 from .musik import lade
 from .projekt import fest
@@ -79,6 +80,15 @@ def _beruhigt(c, ab, s, n, fps, hw, ordner, datei="weg.trf"):
     return f"vidstabtransform=input={datei}:smoothing={max(8, round(fps * .6))}:maxshift={rand}:maxangle=0.08:optzoom=1:interpol=bicubic,unsharp=5:5:0.5:3:3:0"
 
 
+def _wandern(weg, bilder):
+    """Stützpunkte [[Anteil, Lage]] als Formel über der Bildnummer n, dazwischen gleichmäßig"""
+    punkte = [(round(a * max(1, bilder - 1), 2), l) for a, l in weg]
+    aus = f"{punkte[-1][1]}"
+    for (n0, l0), (n1, l1) in reversed(list(zip(punkte, punkte[1:]))):
+        aus = f"if(lt(n,{n1}),{l0}+{round((l1 - l0) / max(.01, n1 - n0), 6)}*(n-{n0}),{aus})"
+    return aus
+
+
 def _bildfilter(info, b, h, fps, s, d, marke, fein=False, ruhig=None):
     """Quelle -> fertiges Szenenbild: Zeit, HDR, Größe, Zuschnitt, Farbangleich, Szenenfilter."""
     vor, nach = ef.zeitfilter(s.get("effekt"), d, fps, info["fps"])
@@ -96,11 +106,18 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False, ruhig=None):
         lage = min(1, max(0, float(s.get("ausschnitt", .5))))
         nah = min(1.5, max(1.0, float(s.get("nah") or 1)))
         gb, gh, hoch = (b, h, .5) if nah == 1 else (round(b * nah / 2) * 2, round(h * nah / 2) * 2, .35)       # näher heran eher oben: dort sind die Gesichter
-        f += [f"scale={gb}:{gh}:force_original_aspect_ratio=increase:flags={'lanczos+accurate_rnd+full_chroma_int' if fein else 'bicubic'}", f"crop={b}:{h}:(iw-ow)*{lage}:(ih-oh)*{hoch}"]
+        if s.get("wandert"):
+            f += [f"scale={gb}:{gh}:force_original_aspect_ratio=increase:flags={'lanczos+accurate_rnd+full_chroma_int' if fein else 'bicubic'},format=yuv444p",
+                  f"crop={b}:{h}:'(iw-ow)*({_wandern(s['wandert'], d * fps)})':(ih-oh)*{hoch}"]
+        else:
+            f += [f"scale={gb}:{gh}:force_original_aspect_ratio=increase:flags={'lanczos+accurate_rnd+full_chroma_int' if fein else 'bicubic'}",
+                  f"crop={b}:{h}:(iw-ow)*{lage}:(ih-oh)*{hoch}"]
     f += ["setsar=1"]
     if s.get("korrektur"):
         g, *rgb = s["korrektur"]
         f += [f"eq=gamma={g}", "colorchannelmixer=rr={}:gg={}:bb={}".format(*rgb)]
+    if s.get("kurve"):
+        f += [farbe.als_filter(s["kurve"])]
     if s.get("filter"):
         f += [ef.filterkette(s["filter"], skala=min(b, h) / 1080)]
     return ",".join(f) + ",format=yuv420p" + nach
@@ -115,6 +132,7 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
     c = clips[s["quelle"]]
     teile = [c.name, c.pfad.stat().st_size, c.pfad.stat().st_mtime_ns // 2_000_000_000, n, b, h, fps, schnell, 8 if c.info.get("hdr") else 7, json.dumps(
         [s["ab_s"]] + [s.get(x) for x in ("ausschnitt", "effekt", "korrektur", "filter")] + ([True] if s.get("ganz") else []))]
+    teile += [f"{x}{json.dumps(s[x])}" for x in ("wandert", "kurve") if s.get(x)]
     if fein:
         teile.append("fein")
     if c.info.get("halbbilder"):
@@ -129,6 +147,8 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
         vor_ab = vor["ab_s"] + (vor["bis"] - vor["von"]) / fps * ef.bedarf(vor.get("effekt"), cv.info["fps"], fps)
         vs = {x: vor.get(x) for x in ("korrektur", "filter")} | {"ausschnitt": vor.get("ausschnitt", .5), "effekt": None} | ({"ganz": True} if vor.get("ganz") else {})
         vs |= {"nah": vor["nah"]} if vor.get("nah") else {}
+        vs |= {"kurve": vor["kurve"]} if vor.get("kurve") else {}
+        vs |= {"ausschnitt": vor["wandert"][-1][1]} if vor.get("wandert") else {}         # am Ende angekommen
         if ruhig(vor) and not vor.get("effekt"):
             teile.append(f"ruhig vorher {vor['bis'] - vor['von']}")
         teile += [cv.name, cv.pfad.stat().st_size, cv.pfad.stat().st_mtime_ns // 2_000_000_000, vor_ab, k, art, json.dumps(vs, sort_keys=True)]
@@ -258,12 +278,16 @@ def ton(projekt, clips, plan, ziel):
             _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
             spur *= .35
             spur[a:a + len(x)] += x * min(8.0, 10 ** (-17 / 20) / pegel)
+    laut = float(np.sqrt(np.mean(mix ** 2))) if plan["musik"].get("datei") else 0.0
     if plan.get("stille"):
         _rampe(duck, *(round(x / fps * SR) for x in plan["stille"]), 0.0, int(.02 * SR))
     mix *= duck[:, None]        # an Ort und Stelle: bei 15 Minuten zählt jede Kopie
     mix += spur
     del spur, duck
-    ein, aus = min(n // 4, int(.03 * SR)), min(n // 3, int((1.5 if plan["musik"].get("datei") else .3) * SR))
+    if plan["auftrag"].get("geraeusche"):
+        mix += klang.spur(plan, n, laut or .1, projekt.geraeusche(), lambda f: lade(f, SR, 2))
+    passend = plan["musik"].get("passend")          # der Song hört von selbst auf, Ausblenden würde seinen Schluss verschlucken
+    ein, aus = min(n // 4, int(.03 * SR)), min(n // 3, int((1.5 if plan["musik"].get("datei") and not passend else .3) * SR))
     if ein:
         mix[:ein] *= np.linspace(0, 1, ein, dtype=np.float32)[:, None]
     if aus:
@@ -346,7 +370,7 @@ def _abschluss(projekt, plan, arbeit, h, zeilen=()):
     if schrift:     # "alt" liegt unter dem Look und bekommt Korn und Farbsaum ab
         f.insert(0 if g.FORMEN[titel.form_von_plan(plan)]["unter"] else len(f), schrift)
     if plan["auftrag"].get("untertitel") and zeilen:
-        (arbeit / "untertitel.ass").write_text(wissen.ass(zeilen, br, h), encoding="utf-8")
+        (arbeit / "untertitel.ass").write_text(wissen.ass(zeilen, br, h, plan["auftrag"].get("untertitel_art") == "wort"), encoding="utf-8")
         f.append("ass=untertitel.ass")
     return f
 
@@ -398,6 +422,7 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     hw = chip["entpacken"] if chip and os.environ.get("MONK_HARDWARE", "").lower() == "alles" else ()
     nrn, fein = range(len(plan["plaetze"])), ziel_art in FEIN and not vorschau
     lang = [s["bis"] - s["von"] for s in plan["plaetze"]]
+    ganz, (clips, plan) = (clips, plan), zusammen.vorab(projekt, clips, plan, b, h, vorschau, fein)
     neu = [i for i in nrn if not _szene(projekt, clips, plan, i, b, h, vorschau, nur_name=True, fein=fein).exists()]
     rest, fertig = Restzeit(sum(lang[i] for i in neu), melde), set()
     szenen = [None] * len(nrn)
@@ -412,6 +437,7 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
         except BaseException:
             pool.shutdown(cancel_futures=True)
             raise
+    clips, plan = ganz          # Ton, Untertitel und Titel gehen vom eigentlichen Plan aus
     arbeit = projekt.pfad("cache", "bau", "x").parent
     (arbeit / "liste.txt").write_text("".join(f"file '../szenen/{s.name}'\n" for s in szenen), encoding="utf-8")
     fps, dauer = plan["fps"], plan["bilder"] / plan["fps"]

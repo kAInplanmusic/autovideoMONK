@@ -29,14 +29,19 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 - Auswahl: „nur vom Samstag“, „nur aus Schwäbisch Gmünd“, „ohne verwackelte Clips“, „keine Gesichter“, „mit Fotos“, „chronologisch“
 - Je Szene: „am Anfang das Auto aus Schwäbisch Gmünd“. Ort und Zeit gelten dann nur dort
 - Nach der Vorschau: „Szene 4 raus“, „Szene 4 austauschen“, „Szene 4 länger“, „Szene 4 zwei Sekunden lang“, „tausche Szene 3 und 5“, „Szene 5 an den Anfang“, „Szene 5 vor Szene 2“, „kein Obst mehr“ und „ohne Stuttgart“ (findet die Szenen selbst, tauscht nur sie), „mehr Marschkapelle“ und „am Ende mehr Marschkapelle“ (zeigt mehr Szenen davon, gleiche Länge)
+- Dazu in eine Szene: „Szene 3 Name: Erika Beispiel, Tätowiererin“, „Szene 3 und 5 nebeneinander“, „Szene 4 geteilt mit der Drehbank“, „Szene 2 Bild im Bild mit Szene 6“, „Szene 6 als Mosaik“, „Szene 3 wieder allein“
+- Hintergrund und Farbe: „ersetze den grünen Hintergrund durch das Meer“ (oder `bild.jpg`, „schwarz“), „Farben wie vorbild.jpg“, „Farben wie in Szene 4“, „ohne Vorbild“
+- Kamera: „am Anfang ein Schwenk“, „nur feste Einstellungen“, „keine Zooms“
+- Personen und Tiere, die `monk personen` gelernt hat: „am Anfang Erika“, „ohne Bello“
 - Ruhe und Ton: „Wackler raus“, „Szene 3 beruhigen“, „Ton entrauschen“, „Stimme klarer“
-- Ton: „ohne Musik“, „mit Originalton“, „Musik leiser“, „Originalton lauter“, „Musik am Ende leiser“, „am Anfang ohne Musik“, „mit Untertiteln“
+- Ton: „ohne Musik“, „mit Originalton“, „Musik leiser“, „Originalton lauter“, „Musik am Ende leiser“, „am Anfang ohne Musik“, „mit Untertiteln“, „Untertitel Wort für Wort“, „Musik passend kürzen“ (endet mit dem echten Schluss), „mit Geräuschen auf den Schnitten“, „Klick auf jedem Schnitt“
 
 ## Material
 
 | Befehl | Tut |
 |---|---|
 | `monk sichten HAUPTORDNER` | neue Videos in allen Projektordnern ansehen, ohne zu schneiden. `--automatisch an` oder `aus`, `--zeiten "0-2, 10-12, 16-18"`, `--stand` |
+| `monk personen lerne ORDNER` | Personen und Tiere lernen, je Name ein Unterordner mit Beispielbildern. `--name NAME`: der ganze Ordner zeigt einen. `zeige PROJEKT`, `vergiss NAME`, ohne alles: wer bekannt ist |
 | `monk zeig ORDNER` | Zeit, Ort, Farben, Inhalt je Clip, Kontaktbogen |
 | `monk suche ORDNER "..."` | nach Inhalt, Zeit, Ort, Farbe, Eigenschaft, auch gemischt |
 | `monk bibliothek ["..."]` | bekannte Projekte zeigen oder in allen suchen, `--vergiss ORDNER` |

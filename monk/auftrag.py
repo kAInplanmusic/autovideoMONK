@@ -7,7 +7,7 @@ import json
 import os
 import re
 
-from . import englisch, bibliothek as bib, effekte as ef, formate as fo, kamera, verstehen as vs
+from . import beiwerk, englisch, bibliothek as bib, effekte as ef, formate as fo, kamera, verstehen as vs
 from .projekt import einstellungsdatei
 
 LEER = {
@@ -58,6 +58,13 @@ LEER = {
     "ohne": [],
     "kamera_nur": [],
     "kamera_ohne": [],
+    "gruen": None,
+    "blau": None,
+    "vorbild": None,
+    "geraeusche": None,
+    "geraeusche_db": 0,
+    "untertitel_art": None,
+    "musik_passend": False,
     "fotos": False,
     "takes": False,  # nur, ohne: Listen von {"art", "wert"}, siehe bibliothek.deute; takes: gleiche Aufnahmen dürfen nebeneinander
     "fest": [],
@@ -833,7 +840,8 @@ def regeln(text, lieder=()):
     a = json.loads(json.dumps(LEER))
     if vs.ist(text, "egal", "nein"):
         return a
-    text = englisch.deutsch(ohne_anrede(text))
+    dazu = beiwerk.deute(ohne_anrede(text))
+    text = englisch.deutsch(dazu["rest"])
     nicht_so = []           # „nicht mit der Maschine anfangen“, „schwarzweiß außer der roten Tinte“: kann monk nicht, also sagen statt still weglassen
     text = re.sub(r"\bnicht\s+(?:am\s+(?:Anfang|Ende)\s+[^,;.!?]+|mit\s+[^,;.!?]+?\s+(?:anfangen|beginnen|starten|aufhören|enden))(?=\s*(?:$|[,;.!?]|\b(?:sondern|aber|und)\b))(?:\s*,?\s*sondern)?"
                   r"|(?<=schwarzweiß)\s+(?:außer|except|bis\s+auf|aber\s+nicht)\s+[^,;.!?]+", lambda m: nicht_so.append(m[0].strip(" ,")) or ", ", text, flags=re.I)
@@ -865,6 +873,12 @@ def regeln(text, lieder=()):
     t = _gestaltung(a, t)
     _tempo(a, t.lower())
     _szenenwuensche(a, t)
+    a["szenen"] = dazu["wuensche"] + a["szenen"]
+    leise = dazu["felder"].pop("geraeusche_db", 0)
+    a.update(dazu["felder"], **({"geraeusche_db": leise} if leise and dazu["felder"].get("geraeusche") else {}))
+    if a["untertitel_art"]:
+        a["fest"].append("originalton")
+    a["unklar"] += [x for x, (_, was, wert) in zip(dazu["klar"], dazu["szenen"]) if wert]         # „Szene 3 Name ...“ geht erst, wenn es Szenen gibt
     a["fest"] = sorted(set(a["fest"]))
     return a
 
@@ -1017,6 +1031,13 @@ HANDFEST = (
     "fotos",
     "kamera_nur",
     "kamera_ohne",
+    "gruen",
+    "blau",
+    "vorbild",
+    "geraeusche",
+    "geraeusche_db",
+    "untertitel_art",
+    "musik_passend",
     "takes",
 )
 

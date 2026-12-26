@@ -17,7 +17,7 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | S05 | J- und L-Schnitt | teils | `effekte.py`, `rendern.py` | nicht frei in der Länge | kein |
 | S06 | Übergänge | ja | `effekte.py`, `rendern.py` | | kein |
 | S07 | Tempo und Zeitkurven | teils | `effekte.py`, `zwischen.py` | freie Kurven, Zwischenbilder mit RIFE (Grafikkarte) | RIFE prüfen |
-| S08 | Verschachtelte Timelines | nein | | ganz | kein |
+| S08 | Mehrere Bilder zugleich | teils | `zusammen.py` | nebeneinander, Bild im Bild, Mosaik. Frei verschachtelte Timelines nicht | kein |
 | S09 | Mehrere Formate | ja | `formate.py` | | kein |
 | S10 | Rückgängig und Versionen | ja | `fassung.py`, `tagebuch.py` | | kein |
 
@@ -39,18 +39,21 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | V10 | Schnitt auf Musik | ja | `musik.py`, `plan.py` | Songteile beim Namen | kein |
 | V11 | Klappen lesen | nein | | ganz | kein |
 | V12 | Höhepunkte finden | teils | `rede.py` (`--auswahl`), `plan.py` | Text und Bild gemeinsam bewerten | kein |
+| V13 | Personen und Tiere beim Namen | ja | `personen.py` | Tiere nach dem ganzen Bild, ähnliche werden verwechselt | YuNet MIT, SFace Apache 2.0 |
+| V14 | Kamerabewegung | ja | `kamera.py` | Schwenk und seitliche Fahrt sehen gleich aus | kein |
+| V15 | Schnitt gegenprüfen | teils | `kritik.py` | nur Messbares, kein Urteil über die Geschichte | kein |
 
 ## Bild
 
 | ID | Funktion | Stand | Wo | Was fehlt | Lizenzrisiko |
 |---|---|---|---|---|---|
 | B01 | Objektmaske und Verfolgung | nein | | braucht eine Grafikkarte | kein |
-| B02 | Greenscreen | nein | | ganz, ginge ohne Grafikkarte | kein |
+| B02 | Greenscreen | ja | `zusammen.py` | glatter, gleichmäßig beleuchteter Stoff nötig | kein |
 | B03 | Freistellen ohne Greenscreen | nein | | braucht eine Grafikkarte | MatAnyone 2 ungeklärt |
-| B04 | Hoch- und Querformat | teils | `material.py` | ein fester Ausschnitt je Szene, keine Mitfahrt | kein |
+| B04 | Hoch- und Querformat | ja | `material.py`, `rendern.py` | Ausschnitt läuft waagerecht mit, nicht senkrecht | kein |
 | B05 | Stabilisieren | ja | `rendern.py` | Kreiseldaten (Gyroflow) | FFmpeg mit vidstab ist GPL |
 | B06 | Farbkorrektur | ja | `effekte.py`, `rendern.py` | OpenColorIO, ACES | kein |
-| B07 | Farbabgleich | ja | `effekte.py` (`--angleichen`) | Farbkarte | kein |
+| B07 | Farbabgleich | ja | `effekte.py` (`--angleichen`), `farbe.py` (Vorbild) | Farbkarte | kein |
 | B08 | Farbe nur auf Maske | nein | | hängt an B01 | kein |
 | B09 | Entrauschen, Schärfen, Skalieren | teils | `rendern.py` | Bildrauschen entfernen, Hochrechnen mit KI | Real-ESRGAN prüfen |
 | B10 | Objekt entfernen | nein | | braucht eine Grafikkarte | je Modell prüfen |
@@ -64,10 +67,10 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | T01 | Musik unter Sprache absenken | ja | `rendern.py` | | kein |
 | T02 | Sprache säubern | teils | `rendern.py` | mindert Rauschen, entfernt keinen Hall | kein |
 | T03 | Lautheit | ja | `rendern.py`, `pruefen.py` | | kein |
-| T04 | Musik auf Länge bringen | teils | `musik.py` | wählt den Ausschnitt und blendet aus, kürzt nicht mitten im Song | kein |
+| T04 | Musik auf Länge bringen | ja | `musik.py` | braucht zwei gleich klingende Stellen, sonst wird ausgeblendet | kein |
 | T05 | Spuren trennen | nein | | auf dem Prozessor sehr langsam | kein |
-| T06 | Untertitel | ja | `wissen.py` | | kein |
-| T07 | Titel | ja | `titel.py`, `gestaltung.py` | frei bewegte Grafik | kein |
+| T06 | Untertitel | ja | `wissen.py` | auch Wort für Wort | kein |
+| T07 | Titel und Namen | ja | `titel.py`, `gestaltung.py` | frei bewegte Grafik | kein |
 | T08 | An andere Programme geben | teils | `timeline.py` | FCPXML für neues Final Cut. OTIO, XML und EDL gehen | kein |
 | T09 | Endausgabe | ja | `rendern.py` | | kein |
 | T10 | Stapelverarbeitung | teils | `sichten.py`, `mcp.py`, `bau.py` | Ansehen läuft für alle Projekte von selbst, Schneiden nicht. Fertiges bleibt aber nach einem Abbruch erhalten | kein |

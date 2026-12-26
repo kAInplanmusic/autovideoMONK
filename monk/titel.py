@@ -161,7 +161,55 @@ def form_von_plan(plan):
     return g.FORM_JE_STIL.get(plan["auftrag"].get("stil"), "klar")
 
 
+def _namen(plan, b, h, eigene=None):
+    """Name und Aufgabe unten links, zu Beginn der Szene, in der jemand spricht. Über den Untertiteln, falls es welche gibt."""
+    aus, k, fps = [], 1080 / min(b, h), plan["fps"]
+    frei, form = g.freiraum(b, h), form_von_plan(plan)
+    unten = h * (1 - frei[1])
+    if rest := g.balken(plan, h):
+        unten = min(unten, h - rest - .02 * h)
+    if plan["auftrag"].get("untertitel"):
+        unten -= min(b, h) * g.NAME_UEBER_UNTERTITEL
+    for s in plan["plaetze"]:
+        if not s.get("name"):
+            continue
+        bilder = []
+        for text, anteil in zip(s["name"], (g.NAME_GROSS, g.NAME_KLEIN)):
+            datei, text = waehle_schrift(text, eigene)
+            gr, platz = round(anteil * 1080), round(b * k) * (1 - frei[2] - frei[3])
+            while text and gr > 20 and g.schrift(gr, datei).getlength(text) > platz:
+                gr -= 2
+            if text:
+                bilder.append(male([text], max(8, round(gr / k)), datei, "klar" if form in ("kino", "laut") else form))
+        if not bilder:
+            continue
+        luecke = round(min(b, h) * .004)
+        hoehen = [x.height - 2 * pad for x, pad in bilder]
+        pad = max(p for _, p in bilder)
+        ganz = Image.new("RGBA", (max(x.width - 2 * p for x, p in bilder) + 2 * pad, sum(hoehen) + luecke * (len(bilder) - 1) + 2 * pad))
+        y = pad
+        for (x, p), hoch in zip(bilder, hoehen):
+            ganz.alpha_composite(x, (pad - p, y - p))
+            y += hoch + luecke
+        von, bis = s["von"] / fps, s["bis"] / fps
+        ein = min(.3, (bis - von) / 5)
+        dauer = min(max(3.0, standzeit(" ".join(s["name"]))), bis - von - ein - min(.15, ein))
+        if dauer < 1.2:
+            plan.setdefault("hinweise", []).append(f"Szene {s['nr']} ist sehr kurz für einen Namen, er steht nur {komma(dauer)} s. Zum Beispiel: \"Szene {s['nr']} doppelt so lang\".")
+        aus.append((f"name{s['nr']}", ganz, round(b * frei[2] - pad), round(unten - ganz.height + pad), von + ein, von + ein + dauer, g.BLENDE_EIN))
+    return aus
+
+
+def komma(x):
+    return f"{x:.1f}".replace(".", ",")
+
+
 def schilder(plan, b, h, eigene=None, logo_da=None):
+    """Alles mit Schrift: Namen in den Szenen, Titel und Abspann"""
+    return _namen(plan, b, h, eigene) + _titel_und_abspann(plan, b, h, eigene, logo_da)
+
+
+def _titel_und_abspann(plan, b, h, eigene=None, logo_da=None):
     """[(rolle, Bild, x, y, von, bis, einblenden)] für Titel und Abspann. logo_da: (x, y, Breite, Höhe) des Logos, die Schrift weicht aus."""
     au, mal = plan["auftrag"], plan["auftrag"].get("titel_groesse") or 1
     d = plan["bilder"] / plan["fps"]

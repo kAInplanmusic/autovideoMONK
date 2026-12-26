@@ -20,6 +20,8 @@ class Wunsch(TypedDict, total=False):
     zeit: list[float]   # nur bei wo = zeit: [von, bis] in Sekunden, siehe drehbuch.py
     suche: str          # "Drehbank"
     effekt: str
+    neben: str          # zweites Motiv im selben Bild
+    art: str | None     # "neben", "ueber", siehe zusammen.felder
     geprueft: bool      # nur im Gespräch: liegt sicher im Material
 
 
@@ -35,6 +37,13 @@ class _Immer(TypedDict):
     ohne: list[Merkmal]
     kamera_nur: list[str]           # nur diese Kamerabewegungen, siehe kamera.NAMEN
     kamera_ohne: list[str]
+    gruen: str | None               # was statt grüner Wände zu sehen ist: Suchtext, Datei oder Farbe
+    blau: str | None                # dasselbe für blaue Wände
+    vorbild: dict | None            # {"name", "kanal", "satt"}: gemessene Farben, siehe farbe.py
+    geraeusche: list[str] | None    # [Klang, "jeder" oder "manche"]: Geräusche auf den Schnitten, siehe klang.py
+    geraeusche_db: float
+    untertitel_art: str | None      # "wort": das gerade gesprochene Wort ist farbig
+    musik_passend: bool             # Lied so kürzen, dass es mit seinem echten Ende aufhört
     fotos: bool                     # auch Fotos als kurze Clips
     takes: bool                     # gleiche Aufnahmen dürfen nebeneinander
     chronologisch: bool
@@ -103,6 +112,11 @@ class Platz(TypedDict, total=False):
     filter: list[Filter]            # nur für diese Szene, dazu kommen die des Auftrags
     originalton: bool
     ausschnitt: float               # Lage des Bildausschnitts, 0 links oder oben, .5 Mitte, 1 rechts oder unten
+    wandert: list[list[float]]      # [[Anteil der Szene, Lage]]: Der Ausschnitt läuft mit dem Motiv mit
+    kurve: dict                     # Farben zum Vorbild hin, siehe farbe.kurve
+    name: list[str]                 # [Name, Aufgabe], unten links eingeblendet
+    dazu: dict                      # {"art": neben, ueber, klein, gitter, "teile": [{"quelle", "ab_s", "ausschnitt"}]}: weitere Bilder zugleich
+    hinten: dict | bool             # neuer Hintergrund statt Grün: {"quelle", "ab_s"}, {"bild"} oder {"farbe"}. False: ausdrücklich keiner
     ganz: bool                      # ganzes Bild vor unscharfem Rand, weil sonst Schrift abgeschnitten würde
     nah: float                      # 1.1: zehn Prozent näher heran, verdeckt den Sprung zwischen zwei Sätzen
     stabil: bool                    # diese Szene beruhigen, False: ausdrücklich nicht
@@ -120,7 +134,7 @@ class Plan(TypedDict, total=False):
     fps: int
     groesse: list[int]              # Breite, Höhe
     bilder: int                     # Länge in Bildern
-    musik: dict                     # datei, folge (mehrere Songs), ab_s, bpm, takt_sicher
+    musik: dict                     # datei, folge (mehrere Songs), ab_s, bpm, takt_sicher, passend (endet mit dem echten Schluss)
     plaetze: list[Platz]
     stille: list[int] | None        # [von, bis] in Bildern: kurz ohne Musik vor dem Höhepunkt
     gesperrt: list[dict]            # {"quelle", "ab_s", "dauer_s"}: schon abgelehnte Stellen

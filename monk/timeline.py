@@ -337,6 +337,16 @@ def _handarbeit(s):
     was = [_EFFEKTE[s["effekt"]]] if s.get("effekt") in _EFFEKTE else []
     if s["uebergang"] not in ("schnitt", "weich"):
         was.append(f"Übergang „{ef.UEBERGANG[s['uebergang']][0][0] if s['uebergang'] in ef.UEBERGANG else s['uebergang']}“ davor")
+    if s.get("dazu"):
+        was.append("zweites Bild dazu: " + ", ".join(t["quelle"] for t in s["dazu"]["teile"]))
+    if s.get("hinten"):
+        was.append("grüne Wand ersetzen durch: " + (s["hinten"].get("quelle") or s["hinten"].get("bild") or s["hinten"]["farbe"]))
+    if s.get("name"):
+        was.append("Name im Bild: " + ", ".join(x for x in s["name"] if x))
+    if s.get("wandert"):
+        was.append("Ausschnitt läuft mit")
+    if s.get("kurve"):
+        was.append("Farben ans Vorbild angleichen")
     if s.get("filter"):
         was.append("Look: " + ", ".join(f[0] for f in s["filter"]))
     return ", ".join(was + ["beruhigen"] * bool(s.get("stabil")))

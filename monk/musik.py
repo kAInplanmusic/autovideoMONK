@@ -199,6 +199,59 @@ def plane_folge(daten, dauer, alle=False, ab=None):
     return aus
 
 
+def _klangbild(pfad, m):
+    """Ein Vektor je Schlag: Klangfarbe und Harmonie, damit sich Stellen im Lied vergleichen lassen"""
+    y, hop = lade(pfad), 512
+    with _allein(), warnings.catch_warnings():
+        import librosa
+        warnings.simplefilter("ignore")
+        mel = librosa.power_to_db(_mel(y, hop, {"n_mels": 40})[0], top_db=50)         # was niemand hört, darf auch nicht zählen
+        harm = np.concatenate([librosa.feature.chroma_stft(y=y[i:i + SR * 60 + 2048], sr=SR, hop_length=hop, center=False) for i in range(0, max(1, len(y) - 2048), SR * 60 // hop * hop)], 1)
+    n = min(mel.shape[1], harm.shape[1])
+    g = np.clip(np.round(np.asarray([*m["schlaege"], m["dauer"]]) * SR / hop).astype(int), 0, n)
+    mitte = lambda x: np.stack([x[:, a:max(a + 1, b)].mean(1) if a < n else np.zeros(len(x)) for a, b in zip(g, g[1:])])
+    a, b = mitte(mel), mitte(harm)
+    a = (a - a.mean(0)) / (a.std(0) + np.median(a.std(0)) + 3)            # Bereiche, in denen nur Rauschen schwankt, zählen weniger
+    b = b - b.mean(1, keepdims=True)
+    return np.hstack([a / (np.linalg.norm(a, axis=1, keepdims=True) + 1e-6), 1.2 * b / (np.linalg.norm(b, axis=1, keepdims=True) + 1e-6)])
+
+
+SPRUNG_GUT = .88        # echte Wiederholungen liegen über .94, nur ähnliche Stellen unter .82
+
+
+def kuerze(pfad, m, dauer, spiel=2.5):
+    """Lied so kürzen, dass es mit seinem echten Ende aufhört: [(von, bis), (von, bis)] und wie ähnlich die Sprungstellen klingen (0 bis 1).
+
+    Gesprungen wird von Takteins zu Takteins, dorthin, wo es ringsum am ähnlichsten klingt. None: Es gibt nichts zu kürzen oder keinen klaren Takt."""
+    schluss = min(m["dauer"], m["hoerbar"][1] + .8)
+    kopf = m["hoerbar"][0] if m["hoerbar"][0] > .3 else 0.0
+    if schluss - kopf <= dauer + spiel or not m["takt_sicher"] or dauer < 8:
+        return None
+    v, eins = _klangbild(pfad, m), np.arange(m["phase"], len(m["schlaege"]), 4)
+    t = np.asarray(m["schlaege"])
+    norm = (v * v).sum(1)
+    best = None
+    anfaenge = [kopf] + [float(t[i]) for i in eins if kopf + 1 < t[i] < schluss - dauer][:40]
+    for i in eins[2:]:
+        for j in eins:
+            if j <= i + 3 or j + 8 > len(t):
+                continue
+            rest = schluss - t[j]
+            if rest < 5 or rest > dauer - 3:
+                continue
+            for ab in anfaenge:
+                lang = t[i] - ab + rest
+                if t[i] - ab < 3 or abs(lang - dauer) > spiel:
+                    continue
+                a, b = np.arange(-6, 6) + i, np.arange(-6, 6) + j
+                gut = (a >= 0) & (b < len(t))
+                gleich = float(((v[a[gut]] * v[b[gut]]).sum(1) / np.sqrt(norm[a[gut]] * norm[b[gut]])).mean())
+                wert = gleich - .02 * abs(lang - dauer) - (.05 if ab != kopf else 0)
+                if best is None or wert > best[0]:
+                    best = wert, gleich, [(round(ab, 4), round(float(t[i]), 4)), (round(float(t[j]), 4), round(schluss, 4))]
+    return (best[2], best[1]) if best else None
+
+
 def verbinde(stuecke, ziel, ablage=None):
     """Baut aus den Stücken [(Datei, ab, bis)] eine Musikdatei und liefert die gemeinsame Analyse. Vorhandenes wird benutzt."""
     if ziel.exists() and ziel.stat().st_size:

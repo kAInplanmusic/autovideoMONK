@@ -48,6 +48,7 @@ class Clip:
     tafel: np.ndarray = field(default=None)   # Messpunkte mit Texttafel statt gefilmtem Bild
     ablage: Path = field(default=None)        # Datei der Sichtung, daneben liegen kamera.py und personen.py ihre Messwerte ab
     kamera: dict = field(default=None)        # siehe kamera.arten, erst auf Nachfrage gemessen
+    gesichter: tuple = field(default=None)    # siehe personen.py, ebenso
 
 
 def _schluessel(p):
@@ -560,14 +561,47 @@ def ausschnitt(clip, ab, dauer, ziel):
 
 
 def bildlage(clip, ab, dauer, ziel):
-    """(Waagerechte Lage des Bildausschnitts, ganzes Bild zeigen?), wenn die Quelle breiter als das Ziel ist. Lage: 0 links, 1 rechts.
+    """(Waagerechte Lage des Bildausschnitts, ganzes Bild zeigen?), wenn die Quelle breiter als das Ziel ist. Lage: 0 links, 1 rechts."""
+    return bildweg(clip, ab, dauer, ziel)[:2]
+
+
+def _weg(x, w, fest):
+    """Läuft das Motiv aus dem festen Ausschnitt hinaus, wandert der Ausschnitt mit: [[Anteil der Szene, Lage]]. None, wenn er besser stehen bleibt.
+    x: Bilder klein und grau, w: Breite des Ausschnitts, fest: seine Lage, wenn er steht"""
+    b, n = x.shape[2], len(x)
+    if n < 6 or b - w < 4:
+        return None
+    ab = np.abs(x - np.median(x, axis=0))
+    ab = np.maximum(0, ab - np.median(ab, axis=(1, 2), keepdims=True) - 6).sum(1)            # je Bild und Spalte
+    kraft = ab.sum(1)
+    da = kraft > max(40, .15 * np.median(kraft[kraft > 0]) if (kraft > 0).any() else 40)
+    if da.mean() < .7:
+        return None
+    spalten, orte = np.arange(b), np.arange(n)
+    mitte = np.array([(p * spalten).sum() / max(1e-6, p.sum()) for p in ab])
+    mitte = np.interp(orte, orte[da], mitte[da])
+    breit = max(1.0, n / 7)
+    kern = np.exp(-.5 * (np.arange(-n, n + 1) / breit) ** 2)
+    glatt = np.convolve(np.pad(mitte, n, mode="edge"), kern / kern.sum(), "valid")[:n]
+    lage = np.clip(glatt - w / 2, 0, b - w)
+    drin = lambda l: float(np.mean([p[int(round(a)):int(round(a)) + w].sum() / max(1e-6, p.sum()) for p, a in zip(ab[da], l[da])]))
+    steht, geht = drin(np.full(n, fest * (b - w))), drin(lage)
+    strecke = np.abs(np.diff(lage)).sum()
+    hektisch = np.abs(np.diff(mitte)).sum() > 3 * max(1, np.ptp(mitte)) or strecke > 1.6 * max(1, np.ptp(lage))
+    if hektisch or geht < steht + .15 or geht < .6 or np.ptp(lage) < .08 * b:
+        return None
+    return [[round(k / 8, 3), round(float(np.interp(k / 8 * (n - 1), orte, lage) / (b - w)), 3)] for k in range(9)]
+
+
+def bildweg(clip, ab, dauer, ziel):
+    """(Lage, ganzes Bild zeigen?, Weg des Ausschnitts oder None)
 
     Folgt dem, was sich vor dem ruhigen Hintergrund bewegt. Bewegt sich alles (Kameraschwenk), bleibt es bei der Mitte.
     Eingeblendete Schrift soll ganz zu sehen sein oder gar nicht. Ist eine Zeile breiter als der Ausschnitt, bleibt das Bild ganz.
     """
     quelle = clip.info["breite"] / max(1, clip.info["hoehe"])
     if quelle < ziel * 1.12:
-        return .5, False
+        return .5, False, None
     h, H = 54, 360
     b, B = max(8, round(h * quelle / 2) * 2), max(8, round(H * quelle / 2) * 2)
     dauer = max(dauer, .4)
@@ -575,15 +609,15 @@ def bildlage(clip, ab, dauer, ziel):
         roh = ffmpeg("-ss", ab, "-t", dauer, "-i", clip.pfad, "-map", "0:v:0", "-vf",
                      f"fps={min(6, 90 / dauer):.4f},scale={B}:{H}:flags=area,format=gray", "-f", "rawvideo", "-", roh=True)
     except MonkFehler:
-        return .5, False
+        return .5, False, None
     gross = np.frombuffer(roh, np.uint8)
     gross = gross[:len(gross) // (B * H) * B * H].reshape(-1, H, B)
     if len(gross) < 2:
-        return .5, False
+        return .5, False, None
     anteil = ziel / quelle                      # so viel der Breite bleibt sichtbar
     zeilen = schrift([gross[i] for i in sorted({round(k * (len(gross) - 1) / 6) for k in range(7)})])
     if any(r - l > anteil for l, r, _ in zeilen):
-        return .5, True
+        return .5, True, None
     x = np.stack([cv2.resize(g, (b, h), interpolation=cv2.INTER_AREA) for g in gross]).astype(np.float32)
     abw = np.abs(x - np.median(x, axis=0)).mean(0) + np.abs(np.diff(x, axis=0)).mean(0)
     spalten = np.maximum(0, abw - np.median(abw) - 1.5).sum(0)
@@ -591,7 +625,7 @@ def bildlage(clip, ab, dauer, ziel):
     lage = np.linspace(0, 1, max(1, b - w + 1))
     if spalten.sum() < 25 or (abw > 6).mean() > .6:         # nichts oder alles bewegt sich
         if not zeilen:
-            return .5, False
+            return .5, False, None
         wert = -.25 * np.abs(lage - .5)
     else:
         summe = np.convolve(spalten, np.ones(w), "valid") / spalten.sum()
@@ -605,7 +639,8 @@ def bildlage(clip, ab, dauer, ziel):
         links = lage * (1 - anteil)
         drin, halb = (links <= l + .005) & (r <= links + anteil + .005), (links < r) & (l < links + anteil)
         geschnitten |= halb & ~drin
-    return round(float(lage[np.argmax(wert - .2 * geschnitten)]), 3), False      # das Geschehen geht vor, sonst fiele neben einem Werbeschild der Mensch heraus
+    steht = round(float(lage[np.argmax(wert - .2 * geschnitten)]), 3)
+    return steht, False, _weg(x, w, steht) if not zeilen else None      # das Geschehen geht vor, sonst fiele neben einem Werbeschild der Mensch heraus
 
 
 def etiketten(clips, augen, n=4):

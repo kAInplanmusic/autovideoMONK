@@ -174,8 +174,8 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
                  originalton=pl.mit_ton(au, idx[s["quelle"]].info["ton"], s.get("effekt")))
         if au["uebergang"] == alt["auftrag"].get("uebergang"):
             z["uebergang"] = erlaubt(s["uebergang"], z, fps) if j else "schnitt"
-        for k in ("filter", "fest"):
-            if s.get(k):
+        for k in ("filter", "fest", "name", "dazu", "hinten"):
+            if s.get(k) is not None and (k != "dazu" or alt.get("groesse") == neu.get("groesse")):
                 z[k] = s[k]
         da.add(j)
     aw = pl.Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False),
@@ -214,12 +214,19 @@ def vertausche(plan, a, b, clips):
         ab = _start(idx[quelle["quelle"]], quelle["ab_s"], _bedarf(quelle, ziel["bis"] - ziel["von"], plan["fps"]))
         if ab is None:
             raise MonkFehler(f"Szene {a} und {b} kann ich nicht tauschen: Eine Aufnahme ist zu kurz für den anderen Platz.")
-        neu.append({k: quelle.get(k) for k in ("quelle", "suche", "effekt", "originalton", "filter", "fest", "grund", "warum")} | {"ab_s": ab})
+        neu.append({k: quelle.get(k) for k in ("quelle", "suche", "effekt", "originalton", "filter", "fest", "grund", "warum", "name", "dazu", "hinten")} | {"ab_s": ab})
     x.update(neu[0]), y.update(neu[1])
     pl._zuschnitt(plan, clips, [x, y])
 
 
 # --- In Worten --------------------------------------------------------------------
+def ohne_kurve(x):
+    """Ein zweites Bild ist dasselbe, auch wenn nur seine Farbe angepasst wurde"""
+    if isinstance(x, dict):
+        return {k: ohne_kurve(v) for k, v in x.items() if k not in ("kurve", "ausschnitt")}
+    return [ohne_kurve(v) for v in x] if isinstance(x, list) else x or None
+
+
 def _gleich(a, b):
     return a["quelle"] == b["quelle"] and abs(a["ab_s"] - b["ab_s"]) < .02
 
@@ -265,6 +272,20 @@ def _auftrag_aenderungen(alt, neu):
     if (a.get("nur") or []) != (b.get("nur") or []) or (a.get("ohne") or []) != (b.get("ohne") or []):
         from .bibliothek import satz
         t.append(f"Auswahl: {satz(b.get('nur') or [], b.get('ohne') or [])}" if b.get("nur") or b.get("ohne") else "wieder alles Material")
+    if (a.get("gruen") or None) != (b.get("gruen") or None):
+        t.append(f"statt der grünen Wand: {b['gruen']}" if b.get("gruen") else "grüne Wand bleibt")
+    if (a.get("blau") or None) != (b.get("blau") or None):
+        t.append(f"statt der blauen Wand: {b['blau']}" if b.get("blau") else "blaue Wand bleibt")
+    if (a.get("vorbild") or None) != (b.get("vorbild") or None):
+        t.append(f"Farben wie {b['vorbild']['name']}" if b.get("vorbild") else "Farben ohne Vorbild")
+    if (a.get("geraeusche") or None) != (b.get("geraeusche") or None):
+        t.append(f"Geräusche auf {'jedem Schnitt' if b['geraeusche'][1] == 'jeder' else 'den Schnitten'}" if b.get("geraeusche") else "ohne Geräusche auf den Schnitten")
+    elif x := (b.get("geraeusche_db") or 0) - (a.get("geraeusche_db") or 0):
+        t.append(f"Geräusche {'lauter' if x > 0 else 'leiser'}")
+    if (a.get("untertitel_art") or None) != (b.get("untertitel_art") or None) and b.get("untertitel"):
+        t.append("Untertitel Wort für Wort" if b.get("untertitel_art") else "Untertitel wieder einfach")
+    if bool(alt["musik"].get("passend")) != bool(neu["musik"].get("passend")):
+        t.append("Song endet mit seinem echten Schluss" if neu["musik"].get("passend") else "Song wird ausgeblendet")
     if any((a.get(k) or []) != (b.get(k) or []) for k in ("kamera_nur", "kamera_ohne")):
         t.append(kamera.satz(b.get("kamera_nur") or [], b.get("kamera_ohne") or []) or "wieder jede Kamerabewegung")
     t += [f"ohne „{x}“" for x in b.get("meiden") or [] if x not in (a.get("meiden") or [])]
@@ -377,6 +398,10 @@ def satz(alt, neu):
                 gruppen.setdefault(_effektwort(eb), []).append(i + 1)
             if (A[i].get("stabil") or False) != (B[i].get("stabil") or False) and bool(alt["auftrag"].get("stabil")) == bool(neu["auftrag"].get("stabil")):
                 gruppen.setdefault("beruhigt" if B[i].get("stabil") else "nicht mehr beruhigt", []).append(i + 1)
+            for feld, an, aus in (
+                    ("name", "mit Namen", "ohne Namen"), ("dazu", "mit mehreren Bildern zugleich", "wieder mit einem Bild"), ("hinten", "mit neuem Hintergrund", "wieder mit eigenem Hintergrund")):
+                if ohne_kurve(A[i].get(feld)) != ohne_kurve(B[i].get(feld)):
+                    gruppen.setdefault(an if B[i].get(feld) else aus, []).append(i + 1)
             fa, fb = dict(map(tuple, A[i].get("filter") or [])), dict(map(tuple, B[i].get("filter") or []))
             for f in fb:
                 if fa.get(f) != fb[f]:

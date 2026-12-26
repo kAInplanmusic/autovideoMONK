@@ -30,6 +30,10 @@
 | `rendern.py`, `ff.py`, `pruefen.py` | Rendern, FFmpeg, Endprüfung |
 | `timeline.py`, `handwerk.py`, `katalog.py` | Austausch mit Schnittprogrammen, sichern und archivieren, Nachschlagewerk |
 | `router.py` (alle KI-Quellen), `ki.py`, `urteil.py`, `zwischen.py` | KI-Server, Erzeugen, zweiter Blick, Zwischenbilder |
+| `beiwerk.py`, `zusammen.py` | Namen, zweite Bilder, Greenscreen, Vorbild, Geräusche: verstehen und eintragen. `zusammen.py` rechnet Szenen aus mehreren Quellen vorab |
+| `farbe.py`, `klang.py` | Farben nach einem Vorbild, Geräusche auf den Schnitten |
+| `kamera.py`, `kritik.py` | Schwenk, Zoom und feste Kamera erkennen, den fertigen Schnitt gegenprüfen |
+| `personen.py` | Personen und Tiere lernen und wiederfinden. Echte Namen und Gesichter gehören nie ins Repo, auch nicht in Tests |
 | `sprache.py`, `rede.py` | Mitschreiben mit Whisper auf dem Rechner, Sprechvideo nach Sätzen schneiden |
 | `drehbuch.py` | Text als Regie: zerlegen, Zeiten aus Aufnahme oder Schätzung, Bild je Satz, Drehliste |
 | `kameras.py` | Mehrere Kameras über den Ton gleichsetzen und umschneiden |

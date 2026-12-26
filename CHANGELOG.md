@@ -5,6 +5,18 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 ## Noch ohne Nummer
 
 - **Neues Rohmaterial von selbst ansehen:** `monk sichten HAUPTORDNER --automatisch an` sieht jeden Tag von 0 bis 2, 10 bis 12 und 16 bis 18 Uhr in allen Projektordnern nach und sieht neue Videos fertig an. Geschnitten wird nichts. Andere Zeiten mit `--zeiten`, was geschah mit `--stand`. Wer in einem Projekt arbeiten will, geht immer vor
+- **Personen und Tiere beim Namen:** `monk personen lerne ORDNER` lernt aus Beispielbildern, je Name ein Ordner. Danach geht „am Anfang Erika“ oder „ohne Bello“. Gemerkt werden nur Messwerte auf deinem Rechner
+- **Zwei Bilder zugleich:** „Szene 3 und 5 nebeneinander“, „Szene 4 geteilt mit der Drehbank“, „Szene 2 Bild im Bild mit Szene 6“, „Szene 6 als Mosaik“, „am Ende links die leere Wand, rechts die fertige“
+- **Greenscreen:** „ersetze den grünen Hintergrund durch das Meer“, durch `strand.jpg` oder durch Schwarz
+- **Name im Bild:** „Szene 3 Name: Erika Beispiel, Tätowiererin“
+- **Untertitel Wort für Wort:** Das gerade gesprochene Wort leuchtet auf
+- **Farben nach Vorbild:** „Farben wie vorbild.jpg“ oder „Farben wie in Szene 4“
+- **Geräusche auf den Schnitten:** „mit Geräuschen auf den Schnitten“, „Klick auf jedem Schnitt“. monk erzeugt sie selbst, eigene kommen in den Unterordner „Geräusche“
+- **Der Song endet richtig:** „Musik passend kürzen“ springt unhörbar zwischen gleich klingenden Stellen. Gibt es keine, wird ausgeblendet, und monk sagt es
+- **Der Ausschnitt läuft mit,** wenn jemand im Hochformat aus dem Bild gehen würde. Bei hektischer Bewegung bleibt er stehen
+- **Kamerabewegung:** „am Anfang ein Schwenk“, „nur feste Einstellungen“, „keine Zooms“
+- monk warnt, wenn ein Schnitt eintönig ist, ungewollt springt oder sich wiederholt
+- `monk rede ORDNER --wort Farbe` reiht alle Stellen aneinander, an denen das Wort fällt
 
 ## 0.3.0 (26. Dezember 2026)
 

@@ -24,6 +24,7 @@ def sauber(monkeypatch, tmp_path):
     monkeypatch.setenv("MONK_REGEL", str(tmp_path / "regel" / "regel.json"))
     monkeypatch.setenv("MONK_EINSTELLUNGEN", str(tmp_path / "gibtsnicht.env"))
     monkeypatch.setenv("MONK_GEDAECHTNIS", str(tmp_path / "regel" / "gedaechtnis.json"))
+    monkeypatch.setenv("MONK_PERSONEN", str(tmp_path / "regel" / "personen"))
     monkeypatch.delenv("MONK_LLM_URL", raising=False)
 
 

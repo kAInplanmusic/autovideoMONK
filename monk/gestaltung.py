@@ -16,6 +16,8 @@ ZEILENHOEHE = 1.18
 RANDBREITE, RANDDECKUNG, SCHATTEN = .06, 217, .05      # 217 = 85 %
 LESEN_JE_S, STAND_MIN, STAND_MAX = 15, 2.0, 6.0
 BLENDE_EIN, BLENDE_EIN_HOCH, BLENDE_AUS = .35, .08, .45
+NAME_GROSS, NAME_KLEIN = .050, .034         # Name und Aufgabe unten links, Anteil der kurzen Bildseite
+NAME_UEBER_UNTERTITEL = .17                 # so viel höher, wenn darunter Untertitel laufen
 # freie Ränder (oben, unten, links, rechts) als Anteil: hochkant wegen der Knöpfe von Reels und TikTok
 FREI_HOCH = (270 / 1920, 672 / 1920, 120 / 1080, 180 / 1080)
 FREI_SONST = (.05, .05, .05, .05)

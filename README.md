@@ -195,6 +195,43 @@ Du kannst mehrere einrichten. monk fragt zuerst den KI-Server, dann NVIDIA, dann
 - Jeder andere OpenAI-kompatible Server geht auch, zum Beispiel Ollama. Fällt er aus, arbeitet monk mit eingebauten Regeln weiter.
 - Welche Modelle man wofür einschaltet: [skill/autovideomonk/references/ki-server.md](skill/autovideomonk/references/ki-server.md)
 
+## Mehr aus einer Szene machen
+
+Alles geht mit `monk aendere` oder im Gespräch. Was keine Szenennummer braucht, geht auch schon im ersten Satz. Die Nummern stehen in der Vorschau.
+
+| Du willst | Sag zum Beispiel |
+|---|---|
+| Name im Bild | „Szene 3 Name: Erika Beispiel, Tätowiererin“, zurück mit „Namen weg“ |
+| Vorher und nachher | „Szene 3 und 5 nebeneinander“, „am Ende links die leere Wand, rechts die fertige“ |
+| Kleines Bild in der Ecke | „Szene 2 Bild im Bild mit Szene 6“ |
+| Viele Bilder zugleich | „Szene 6 als Mosaik“, „mit 9 Bildern“ |
+| Greenscreen ersetzen | „ersetze den grünen Hintergrund durch das Meer“, oder `strand.jpg`, oder „schwarz“ |
+| Farben wie auf einem Foto | „Farben wie vorbild.jpg“, „Farben wie in Szene 4“ |
+| Geräusche auf den Schnitten | „mit Geräuschen auf den Schnitten“, „Klick auf jedem Schnitt“. Eigene Klänge: Unterordner „Geräusche“ |
+| Untertitel für Reels | „Untertitel Wort für Wort“ |
+| Lied mit echtem Schluss | „Musik passend kürzen“ |
+| Ruhige Bilder | „nur feste Einstellungen“, „keine Zooms“, „am Anfang ein Schwenk“ |
+
+Im Hochformat läuft der Ausschnitt von selbst mit, wenn jemand sonst aus dem Bild gehen würde.
+
+## Personen und Tiere beim Namen
+
+Leg je Name einen Ordner mit 8 bis 15 verschiedenen Bildern an, dann alle in einem Zug:
+
+```
+Beispiele/
+  Erika/   1.jpg 2.jpg ...
+  Bello/   1.jpg 2.jpg ...
+```
+
+```bash
+monk personen lerne Beispiele      # lernt alle
+monk personen zeige ORDNER         # wer ist in welchem Video
+monk personen vergiss Erika
+```
+
+Danach geht „am Anfang Erika“, „am Ende Erika und Waldemar“ oder „ohne Bello“. Gemerkt werden nur Messwerte auf deinem Rechner, keine Bilder. Frag die Leute vorher. Von hinten, sehr klein oder verdeckt wird niemand erkannt. Zwei ähnliche Tiere kann monk verwechseln.
+
 ## Look, Übergänge, Effekte
 
 Alles geht im Satz ("im VHS-Look", "mit Light Leaks", "die Maschine in Zeitlupe") oder als Schalter:
@@ -313,6 +350,7 @@ monk baut mit dem neuen Stand erst ein winziges Probevideo. Klappt das nicht, ge
 | Bildinhalt, deutsche Suche | SigLIP 2 (Google) als ONNX |
 | Gesprochenes | Whisper small mit faster-whisper, auf dem Prozessor |
 | Schläge, Takteins, Dynamik | librosa |
+| Gesichter (nur wenn du Personen anlernst) | YuNet und SFace mit OpenCV |
 | Szenenwahl | Bewertung aus Inhalt, Schärfe, Bewegung passend zur Musik, Abwechslung |
 | Rendern | FFmpeg, jede Szene mit exakter Bildzahl, Ton getrennt gemischt |
 | Prüfung | Bildzahl, Tonlänge, Lautheit (−14 LUFS), Schwarzbilder, Schnitt auf Schlag |
@@ -332,6 +370,7 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 - Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K rund 50 s, eine Minute Full HD rund 22 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher. monk zeigt Prozent und Restzeit. Kommt minutenlang gar nichts mehr, brich mit Strg+C ab und starte neu, Fertiges bleibt gemerkt.
 - Ab einer Stunde Material schaut monk in größeren Abständen hin (zwei Stunden: alle vier Sekunden), damit es nicht ewig dauert. `MONK_GRUENDLICH=1` schaut genauer und braucht viel länger.
 - Schnell geht es, weil monk erst grob schaut: Es springt von Vollbild zu Vollbild (Kameras speichern meist eines je Sekunde) und entpackt nur dort alles, wo sich über die Hälfte des Bildes ändert. Bei Dateien mit seltenen Vollbildern nimmt es den gründlichen, langsameren Weg. `MONK_GRUENDLICH=1` erzwingt ihn.
+- Greenscreen braucht einen glatten, gleichmäßig beleuchteten Stoff. Jemanden ohne grünen Hintergrund freistellen kann monk nicht.
 - Musikrechte klärst du selbst, bevor du etwas veröffentlichst.
 
 Was monk von einem großen Schnittprogramm kann und was nicht: [STATUS.md](STATUS.md). Fremde Bausteine und ihre Lizenzen: [LICENSES.md](LICENSES.md).

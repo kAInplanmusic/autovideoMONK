@@ -6,10 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
-from . import MonkFehler, bibliothek as bib, kamera, lexikon
+from . import MonkFehler, bibliothek as bib, kamera, lexikon, personen
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
 from .formate import LAGE, MASSE, RATEN, masse
-from .material import RAND, als_zeitlupe, bildlage
+from .material import RAND, als_zeitlupe, bildweg
 from .musik import energie_bei, stufe
 from .sehen import SCHWELLE
 
@@ -129,7 +129,7 @@ class Auswahl:
                 k = (self.ci == i) & (self.t >= a - 1e-6) & (self.t < b + 1e-6)
                 self.sz[k], self.sa[k], self.sb[k] = j, a, b
         self.ab = np.where(self.sa > 0, np.maximum(self.t, self.sa + RAND), self.t)     # frühester sauberer Start je Messpunkt
-        self.meiden = [self._z(self._sim(m)) for m in meiden]
+        self.meiden = [self._z(self._sim(self._bild(m))) if self._bild(m) else np.zeros(len(self.t)) for m in meiden]
         self._merk = {}
         self.belegt = []            # (clip, von, bis)
         self.reden = False          # gesprochene Stellen bevorzugen
@@ -232,10 +232,14 @@ class Auswahl:
     def _wann_wo(self, text):
         """"das Auto aus Gmünd" -> ("Auto", Messpunkte aus Gmünd). Nur Zeit und Ort, die im Material vorkommen; None: nichts davon verlangt."""
         if text not in self._merk:
-            f, rest = bib.deute(text, da=lambda x: any(c.merkmale and bib.liegt_in(c.merkmale["wo"], x) for c in self.clips))
+            wer, frei = personen.deute(text)
+            f, rest = bib.deute(frei, da=lambda x: any(c.merkmale and bib.liegt_in(c.merkmale["wo"], x) for c in self.clips))
             f = [x for x in f if x["art"] in ("zeit", "tageszeit", "ort")]
             ja = np.array([bool(self.clips[c].merkmale) and all(bib.passt(x, self.clips[c], s) for x in f) for c, s in zip(self.ci, self.sz)], bool)
-            rest, ja = (rest, ja) if f and ja.any() else (text, None)
+            rest, ja = (rest, ja) if f and ja.any() else (frei, None)
+            if wer:
+                da = personen.wo(self.clips, wer, self.augen)
+                ja = da if ja is None else da & ja
             arten, ohne = kamera.deute(rest)
             if arten:
                 da = kamera.wo(self.clips, arten)
@@ -255,7 +259,7 @@ class Auswahl:
     @staticmethod
     def _bild(text):
         """Der Wunsch ohne die Kamerabewegung, die misst das Bildmodell nicht"""
-        return kamera.deute(text)[1] if text else text
+        return kamera.deute(personen.deute(text)[1])[1] if text else text
 
     def passt(self, text):
         text, ja = self._wann_wo(text)
@@ -764,26 +768,33 @@ def _zuschnitt(plan, clips, plaetze, alt=None):
     idx, bekannt = {c.name: c for c in clips}, {}
     if alt and alt.get("groesse") and abs(alt["groesse"][0] / alt["groesse"][1] - plan["groesse"][0] / plan["groesse"][1]) < .01:
         bekannt = {(s["quelle"], s["ab_s"], s.get("effekt")): s for s in alt["plaetze"] if "ausschnitt" in s}
-    def setze(s, lage, ganz):
+    def setze(s, lage, ganz, weg=None):
         s["ausschnitt"] = lage
-        s.pop("ganz", None)
-        if ganz:
-            s["ganz"] = True
+        for k, w in (("ganz", ganz), ("wandert", weg if not s.get("effekt") else None)):
+            s.pop(k, None)
+            if w:
+                s[k] = w
     lang, offen = lambda s, p: (s["bis"] - s["von"]) / p["fps"], []
     for s in plaetze:
         x = bekannt.get((s["quelle"], s["ab_s"], s.get("effekt")))
         if x and abs(lang(x, alt) - lang(s, plan)) < .25:
-            setze(s, x["ausschnitt"], x.get("ganz"))
+            setze(s, x["ausschnitt"], x.get("ganz"), x.get("wandert"))
         else:
             offen.append(s)
     with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
-        for s, w in zip(offen, pool.map(lambda s: bildlage(idx[s["quelle"]], s["ab_s"], quellzeit(s, idx[s["quelle"]].info, plan["fps"]), plan["groesse"][0] / plan["groesse"][1]), offen)):
+        for s, w in zip(offen, pool.map(lambda s: bildweg(idx[s["quelle"]], s["ab_s"], quellzeit(s, idx[s["quelle"]].info, plan["fps"]), plan["groesse"][0] / plan["groesse"][1]), offen)):
             setze(s, *w)
     _farbangleich(plan, idx)
 
 
 def _farbangleich(plan, idx):
-    """Primäre Farbkorrektur: Helligkeit und Farbstich der Szenen vorsichtig aneinander angleichen."""
+    """Primäre Farbkorrektur: Helligkeit und Farbstich der Szenen vorsichtig aneinander angleichen. Mit Vorbild gelten dessen Farben."""
+    from . import farbe as fa
+    fa.nach_vorbild(plan, idx)
+    if plan["auftrag"].get("vorbild"):
+        for s in plan["plaetze"]:
+            s.pop("korrektur", None)
+        return
     if not plan["auftrag"].get("farbangleich"):
         for s in plan["plaetze"]:
             s.pop("korrektur", None)
@@ -911,6 +922,9 @@ def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
         if f is None:
             raise MonkFehler(f"Für Szene {nr} ({d:.1f} s) gibt es keine andere Stelle, die lang genug ist.")
         plan.setdefault("gesperrt", []).append({"quelle": s["quelle"], "ab_s": s["ab_s"], "dauer_s": round(d, 3)})
+        for k in ("dazu", "hinten", "name"):
+            if s.pop(k, None) and k == "name":
+                plan.setdefault("hinweise", []).append(f"Szene {nr} zeigt jetzt etwas anderes, deshalb ist der Name dort weg.")
         s.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), suche=w, grund=f"ausgetauscht{', gesucht: ' + w if w else ''} (Wert {f[2]:.1f})", warum=aw.warum,
                  originalton=mit_ton(au, clips[f[0]].info["ton"], s.get("effekt")))
         aw.belegt.append((f[0], f[1], f[1] + quellzeit(s, clips[f[0]].info, plan["fps"])))

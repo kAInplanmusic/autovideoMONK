@@ -1015,6 +1015,14 @@ class Gespraech:
         if a.get("nur") or a.get("ohne"):
             from .bibliothek import satz
             z.append("  Auswahl: " + satz(a.get("nur") or [], a.get("ohne") or []))
+        if a.get("gruen"):
+            z.append(f"  Statt grüner Wand: {a['gruen']}")
+        if a.get("vorbild"):
+            z.append(f"  Farben wie: {a['vorbild'] if isinstance(a['vorbild'], str) else a['vorbild']['name']}")
+        if a.get("geraeusche"):
+            z.append("  Geräusche auf " + ("jedem Schnitt" if a["geraeusche"][1] == "jeder" else "den Schnitten"))
+        if a.get("musik_passend"):
+            z.append("  Der Song endet mit seinem echten Schluss")
         if a.get("kamera_nur") or a.get("kamera_ohne"):
             z.append("  Kamera: " + kamera.satz(a["kamera_nur"], a["kamera_ohne"]))
         if a.get("fotos") and not any(x["wert"] == "foto" for x in a.get("nur") or []):

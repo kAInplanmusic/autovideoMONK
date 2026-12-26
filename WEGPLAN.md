@@ -95,8 +95,24 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 - [ ] NVIDIA und DeepSeek einmal mit echtem Schlüssel ausprobieren
 - [ ] Sprechvideo und Kameras mit echten Aufnahmen ausprobieren, nicht nur mit künstlichen
 - [ ] `rede` und `kameras` auf der Handyseite
-- [ ] Greenscreen
-- [ ] Musik mitten im Song kürzen
+- [x] Greenscreen
+- [x] Musik mitten im Song kürzen
+- [x] Kamerabewegung, Schnittprüfung, Wort-Zusammenschnitt
+- [x] Mitwandernder Ausschnitt, zwei Bilder zugleich, Namen, Untertitel Wort für Wort, Farben nach Vorbild, Geräusche
+- [x] Personen und Tiere beim Namen
+- [ ] Personen und Tiere mit den echten Beispielbildern anlernen und nachmessen
+- [ ] Greenscreen mit echten Aufnahmen ausprobieren, bisher nur mit künstlichen
+
+## Etappe 4c: Zweite Wunschliste
+
+- [ ] Ausgabe fürs Web (WebM mit Titelbild), Untertitel auch als `.vtt`
+- [ ] Kürzen ohne neu zu rechnen, wenn nur geschnitten wird
+- [ ] Mehr fertige Stile, Varianten von Schwarz-Weiß, eigene Farbtabellen erzeugen
+- [ ] Mehr Übergänge und Bildeffekte, Zwischenbilder selbst erzeugen
+- [ ] Fertige Anfänge und Schlüsse, Spannungsbogen wählbar
+- [ ] Mehrere Varianten bauen, selbst messen, dich wählen lassen
+- [ ] Material verbessern: Bildrauschen, Schärfe, Hochrechnen
+- [ ] Stichworte schon beim Ansehen vergeben und danach suchen
 
 ## Etappe 5: Messen und verfeinern
 

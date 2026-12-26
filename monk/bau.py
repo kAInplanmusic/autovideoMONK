@@ -130,6 +130,21 @@ def _folge(p, songs, dauer, alle, ab):
     return f, m, [{"datei": p.rel(q), "ab_s": a, "bis_s": b} for q, a, b in stuecke]
 
 
+def _passend(p, f, m, dauer):
+    """Lied mit seinem echten Ende. Liefert (Datei, Analyse, Stücke) oder den Grund, warum es beim Ausblenden bleibt."""
+    from . import musik
+    if m["dauer"] <= dauer + 2.5:
+        return "Der Song ist nicht länger als das Video, er spielt ohnehin bis zum Schluss."
+    melde("Suche im Song Stellen, die gleich klingen ...")
+    m = musik.analysiere(f, p.cache, rand=True)
+    k = musik.kuerze(f, m, dauer)
+    if k is None or k[1] < musik.SPRUNG_GUT:
+        return "In diesem Song klingen keine zwei passenden Stellen gleich genug für einen unhörbaren Sprung, deshalb blende ich ihn am Ende aus."
+    stuecke = [(f, a, b) for a, b in k[0]]
+    ziel = p.pfad("musik", musik.folgename(stuecke))
+    return ziel, musik.verbinde(stuecke, ziel, p.cache), [{"datei": p.rel(q), "ab_s": a, "bis_s": b} for q, a, b in stuecke]
+
+
 def musikdaten(p, plan):
     from . import musik
     d, folge = plan["musik"].get("datei"), plan["musik"].get("folge")
@@ -318,7 +333,7 @@ def nach_wort(a, wort, rest):
 
 
 def mach(a):
-    from . import auftrag, drehbuch, material, musik, plan as pl, rede, regel
+    from . import auftrag, drehbuch, material, musik, plan as pl, rede, regel, zusammen
     from .projekt import Projekt, lies_text
     t0, p = time.time(), Projekt(a.ordner)
     text = " ".join(a.auftrag).strip()
@@ -386,6 +401,13 @@ def mach(a):
         f = songs[0]
         melde(f"Höre {f.name} ...")
         m = musik.analysiere(f, p.cache)
+        if au.get("musik_passend") and a.musik_ab is None and not getattr(a, "slots", None):
+            kurz = _passend(p, f, m, wunschlaenge)
+            if isinstance(kurz, str):
+                hinweise.append(kurz)
+            else:
+                f, m, folge = kurz
+                au["dauer_s"] = m["dauer"]
         mehr = len(p.musik()) - 1
         if au["dauer_s"] and au["dauer_s"] > m["dauer"] + .05 and mehr:
             hinweise.append(f"Im Ordner {'liegt noch ein Song' if mehr == 1 else f'liegen noch {mehr} Songs'}. Damit das Video {au['dauer_s']:.0f} s lang wird: \"alle Songs\" (oder --musik alle).")
@@ -405,6 +427,8 @@ def mach(a):
     plan["musik"]["datei"] = p.rel(f) if f else None
     if folge:
         plan["musik"]["folge"] = folge
+    if au.get("musik_passend") and folge and len({s["datei"] for s in folge}) == 1 and abs(plan["musik"]["ab_s"]) < .01:
+        plan["musik"]["passend"] = True
     plan["hinweise"] = probleme + hinweise + plan["hinweise"]
     if f and not m["takt_sicher"]:
         plan["hinweise"].append("Kein klarer Takt in der Musik, schneide auf ein festes Raster.")
@@ -414,6 +438,11 @@ def mach(a):
     au["stellen"] = []
     if hasattr(a, "uebernimm"):         # Neubau nach einer Änderung: gute Szenen behalten
         a.uebernimm(plan, clips, m, augen)
+    if isinstance(au.get("vorbild"), str):
+        from . import farbe
+        au["vorbild"] = farbe.lies_vorbild(p, plan, clips, au["vorbild"])
+        pl._farbangleich(plan, {c.name: c for c in clips})
+    plan["hinweise"] += zusammen.trage_ein(p, plan, clips, augen)
     if p.bilder() and not any(c.info.get("foto") for c in clips):
         plan["hinweise"].append(f"{len(p.bilder())} Fotos im Ordner sind nicht dabei. Mit \"auch die Fotos\" werden sie zu ruhigen kurzen Clips.")
     if a.nur_plan:
@@ -647,7 +676,8 @@ class _Aenderung:
         self.setzen = [(int(n) if n.isdigit() else keine_szene(n, plan), x) for n, x in getattr(a, "setze", None) or []]
         e["tausche"] += [(int(n), t) for n, t in a.tausche or []]
         for n in [*e["weg"], *e["raus"], *(n for n, *_ in [*e["laengen"], *self.setzen]), *(n for x in e["schieben"] for n in (x[0], x[2]) if n), *e["behalten"],
-                  *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in [*e["filter"], *e["filter_weg"], *e["effekt"], *e["stabil"]] if n is not None)]:
+                  *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in e["beiwerk"] if n),
+                  *(n for n, *_ in [*e["filter"], *e["filter_weg"], *e["effekt"], *e["stabil"]] if n is not None)]:
             self.nr(n)
 
     def gestaltung_lesen(self):
@@ -731,13 +761,18 @@ class _Aenderung:
         a.musik_neu = (felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name
                        or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"])
         felder.update(bib.auswahl_dazu(au, {k: v for k, v in e["felder"].items() if k in ("nur", "ohne", "fotos")}))
-        auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne"))
+        auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "musik_passend"))
         self.bauen = (a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2
                       or felder.get("format") and felder["format"] != plan["format"] or felder.get("fps") and felder["fps"] != plan["fps"])
         if "originalton" in felder:
             au["fest"] = sorted({*au["fest"], "originalton"})
         elif felder.get("ohne_musik") or felder.get("ohne_musik") is False and au["ohne_musik"] and "originalton" not in au["fest"]:
             felder["originalton"] = felder["ohne_musik"]            # der Originalton war nur der Ersatz für die Musik
+        if x := felder.pop("geraeusche_db", 0):
+            if felder.get("geraeusche") or au["geraeusche"]:
+                au["geraeusche_db"] = max(-24, min(12, au["geraeusche_db"] + x))
+            else:
+                self.fehlt.append("Geräusche auf den Schnitten gibt es noch keine. Sag zum Beispiel: mit Geräuschen auf den Schnitten.")
         for k, v in felder.items():
             if k in ("titel", "abspann"):
                 e[k] = v or ""
@@ -845,6 +880,22 @@ class _Aenderung:
                 s["originalton"] = self.mit_ton(s, s.get("effekt"))
             if self.au["originalton"] and not any(self.ton.values()):
                 self.fehlt.append("Deine Clips haben keinen Ton.")
+
+    def beiwerk(self):
+        """Namen, zweite Bilder, neuer Hintergrund, Farben nach Vorbild. Erst wenn feststeht, welche Szene was zeigt."""
+        from . import farbe, plan as pl, zusammen
+        au, plan = self.au, self.plan
+        for _, was, wert in self.e["beiwerk"]:
+            if wert and was == "dazu" and wert.get("szene"):
+                self.nr(wert["szene"])
+        if {"gruen", "blau"} & self.felder.keys():
+            for s in plan["plaetze"]:
+                s.pop("hinten", None)
+        if isinstance(au.get("vorbild"), (str, int)):
+            au["vorbild"] = farbe.lies_vorbild(self.p, self.alt if isinstance(au["vorbild"], int) else plan, self.clips, au["vorbild"])
+        self.fehlt += zusammen.trage_ein(self.p, plan, self.clips, self.augen, [(n and self.nr(n), *x) for n, *x in self.e["beiwerk"]])
+        if au.get("vorbild") != self.alt["auftrag"].get("vorbild") or au.get("vorbild"):
+            pl._farbangleich(plan, {c.name: c for c in self.clips})
 
     def behalte(self):
         for n in self.e["behalten"]:
@@ -1006,6 +1057,7 @@ def aendere(a):
     w.titel_und_ton()
     w.ausschluss()
     w.szenen()
+    w.beiwerk()
     w.mehr_davon()
     w.reihenfolge()
     w.tempo()

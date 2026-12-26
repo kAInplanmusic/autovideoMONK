@@ -89,7 +89,7 @@ Das Innere von Premiere und Resolve ist nicht öffentlich. Hier steht das üblic
 
 ## 4. Was sich für monk lohnt
 
-Alles hier geht offline und ohne Grafikkarte. Gebaut ist davon noch nichts.
+Alles hier geht offline und ohne Grafikkarte. **A bis K sind gebaut** (26.12.). Greenscreen ist bisher nur mit künstlichen Aufnahmen geprüft.
 
 ### Zuerst: macht jedes Video besser
 
@@ -154,7 +154,7 @@ Alles hier geht offline und ohne Grafikkarte. Gebaut ist davon noch nichts.
 | Beste Aufnahme automatisch wählen | Messbar ist nur, wie flüssig jemand spricht. Die beste Aufnahme ist oft nicht die glatteste. Das entscheidest du |
 | Schnitt mit einer Note bewerten | Gefühl und Geschichte zählen am meisten und sind nicht messbar |
 | Dienste in der Cloud | Dein Material bleibt auf deinem Rechner |
-| Gesichter erkennen | Heikle Daten, kleiner Nutzen |
+| Gesichter erzeugen oder austauschen | Bewusst nicht. Wiedererkennen geht seit dem 26.12. mit `monk personen`, nur auf deinem Rechner |
 
 Eine kleine Ausnahme: monk legt neben jedes Video eine Schnittdatei für andere Programme. Das bleibt, falls du ein Video einmal von Hand weiterbearbeiten willst, zum Beispiel im kostenlosen Kdenlive.
 
@@ -177,13 +177,27 @@ Eine kleine Ausnahme: monk legt neben jedes Video eine Schnittdatei für andere 
 | [jonnyelwyn.co.uk](https://jonnyelwyn.co.uk/), [filmschnitt.de](https://filmschnitt.de/) | Blog und Verband | Keine Regeln gefunden, die sich messen lassen |
 | Reddit: editors, cinematography, Filmmakers | Foren | Nicht ausgewertet, Reddit lässt automatisches Lesen nicht zu |
 
+### Die lange Linkliste (62 Adressen)
+
+43 ließen sich lesen, 19 nicht. Die meisten sind Anleitungen zu FFmpeg.
+
+| Quelle | Was wir nehmen |
+|---|---|
+| FFmpeg-Anleitungen: Mosaik (yossarian), Bilder nebeneinander (diablohorn) | Bestätigt den Weg für I |
+| Schneiden ohne Neurechnen (bernd.dev) | Idee für später: schnelles Kürzen |
+| Video fürs Web (stuartk), Untertitel als WebVTT (bernat) | Idee für später: Ausgabe „web“ und `.vtt` |
+| Stille herausschneiden (vivekhaldar) | Hat monk schon mit `monk rede` |
+| Zusammenfassen über die Mitschrift | Hat monk schon mit `monk rede --auswahl` |
+| YouTube-Empfehlungen, VHS-Archiv, Film entwickeln | Hintergrund und Stimmung, nichts zum Einbauen |
+| Künstliche Gesichter | Bewusst nicht |
+| Übrige | Kein Bezug zum Schneiden oder nichts Neues |
+
+Nicht gelesen, weil gesperrt, gelöscht oder nur nach Anmeldung: X/Twitter, YouTube, Notion, Amazon, zwei GitHub-Seiten und mehrere abgeschaltete Blogs. Sperren hat monk nicht umgangen.
+
 Übernommen werden Ideen, kein fremder Quelltext.
 
-## 7. Reihenfolge
+## 7. Wie es weitergeht
 
-1. A, B und C: Kamerabewegung, Schnittprüfung, Wort-Zusammenschnitt.
-2. F und G: aufleuchtende Untertitel und Namenseinblendung. Klein, und für Reels und die Dokumentation gleich nützlich.
-3. D und E: mitwandernder Ausschnitt und passend gekürzte Musik.
-4. H, I, J und K nach Bedarf.
+A bis K und das Wiedererkennen von Personen und Tieren sind fertig. Als Nächstes kommt die zweite Wunschliste, sie steht in [WEGPLAN.md](WEGPLAN.md) als Etappe 4c.
 
 Für alles gilt: zuerst ein Test, dann der Bau. Nichts verlässt den Rechner. Was monk nicht sicher weiß, sagt es.
