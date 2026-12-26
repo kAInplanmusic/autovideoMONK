@@ -20,8 +20,9 @@ from .projekt import einstellungsdatei
 FASSUNGEN = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 WARTE = 25              # so lange wartet ein Aufruf auf das Ergebnis, danach kommt die Auftragsnummer
 ZEICHEN = 6000          # so viel Text geht höchstens an den Agenten
-ERKLAERUNG = """monk schneidet Videos aus einem Ordner. Üblicher Weg: zeig, dann mach (Musikvideo, Reise, Reel) oder rede (jemand spricht) oder kameras (mehrere Kameras), \
-dann aendere mit den Worten des Menschen, am Schluss fertig. Gib Wünsche wörtlich weiter und erfinde nichts dazu. Kommt eine Auftragsnummer zurück, frag mit stand nach, \
+ERKLAERUNG = """monk schneidet Videos aus einem Ordner. Üblicher Weg: zeig, dann mach (Musikvideo, Reise, Reel) oder rede (jemand spricht) oder kameras (mehrere Kameras) \
+oder drehbuch (nach einem Text), dann aendere mit den Worten des Menschen, am Schluss fertig. \
+Gib Wünsche wörtlich weiter und erfinde nichts dazu. Kommt eine Auftragsnummer zurück, frag mit stand nach, \
 starte dieselbe Arbeit nicht noch einmal. Vor einem neuen Video lohnt erinnere: Es zeigt, was der Mensch früher gemacht und gemocht hat."""
 
 _O = {"type": "string", "description": "Projektordner mit den Videos"}
@@ -54,6 +55,14 @@ WERKZEUGE = {
               "musik": _T("Song leise darunter"), "ton_rein": _AN("Rauschen mindern"), "format": _T("16:9, 9:16, 1:1, 4:5"), "vorschau": _V}, ["ordner"],
              lambda a: ["rede", *_schalter(a, nur_text="--text", raus="--raus", nur="--nur", rein="--rein", skript="--skript", untertitel="--untertitel", naeher="--naeher", musik="--musik",
                                           ton_rein="--ton-rein", format="--format"), *_vor(a), "--", a["ordner"]]),
+    "drehbuch": ("Video nach einem Text schneiden: Sprechertext, Drehbuch oder Regieanweisung als Datei im Ordner. "
+                 "Mit nur_liste zuerst zeigen, welche Aufnahmen da sind und was fehlt, das geht auch ohne Material",
+                 {"ordner": _O, "text": _T("Textdatei im Projektordner, ohne Angabe die einzige"), "stimme": _T("Sprachaufnahme im Projektordner"),
+                  "wunsch": _T("fürs ganze Video, z. B. hochkant, warmer Look"),
+                  "nur_liste": _AN("nur die Drehliste, kein Video"), "musik": _T("Song leise darunter"), "untertitel": _AN("Text ins Bild schreiben"),
+                  "format": _T("16:9, 9:16, 1:1, 4:5"), "vorschau": _V}, ["ordner"],
+                 lambda a: ["drehbuch", *_schalter(a, text="--text", stimme="--stimme", nur_liste="--liste", musik="--musik", untertitel="--untertitel", format="--format"),
+                            *_vor(a), "--", a["ordner"], *([a["wunsch"]] if a.get("wunsch") else [])]),
     "kameras": ("Mehrere Kameras oder Playback-Takes über den Ton gleichsetzen und umschneiden",
                 {"ordner": _O, "ton": _T("Datei, deren Ton zählt"), "laenge": {"type": "number", "description": "Sekunden je Kamera"}, "sprecher": _AN("immer die Kamera beim lautesten Mikrofon"),
                  "format": _T("16:9, 9:16, 1:1, 4:5"), "vorschau": _V}, ["ordner"],

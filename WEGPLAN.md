@@ -84,6 +84,7 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und mit Hermes? Die ganze Liste steht in `STATUS.md`.
 
 - [x] Mitschreiben auf dem eigenen Rechner, Sprechvideo nach Sätzen schneiden, Skript
+- [x] Text als Drehbuch: zu jedem Satz das passende Bild, Sprachaufnahme, Drehliste
 - [x] Mehrere Kameras und Playback-Takes über den Ton
 - [x] Wackeln beruhigen, Rauschen mindern, Ton bleibt dabei auf 1 ms am Bild
 - [x] Tagebuch über alles Gemachte, tägliche Sicherung, zurückholen

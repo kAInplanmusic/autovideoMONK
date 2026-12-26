@@ -252,7 +252,7 @@ def ausgabe(plan, ziel):
 
 def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
     unter = isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("untertitel")        # von Hand geänderte Pläne prüft erst rendere
-    if unter and not any(c.gesprochen for c in clips):
+    if unter and not plan["auftrag"].get("drehbuch") and not any(c.gesprochen for c in clips):
         plan["hinweise"] = [*plan.get("hinweise", []), f"Untertitel brauchen den Text dazu. Einmal ausführen: monk mitschreiben \"{p.wurzel}\""]
     elif unter:
         from .wissen import untertitel
@@ -292,11 +292,23 @@ def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
     return 0 if b["bestanden"] else 3
 
 
+def nach_text(a, name, wunsch, augen=None):
+    """„Nimm filmtext.txt als Drehbuch, hochkant“: derselbe Weg wie monk drehbuch"""
+    from .cli import parser
+    b = parser().parse_args(["drehbuch", a.ordner, "--text", name, *(["--vorschau"] if a.vorschau else [])])
+    b.wunsch, b.augen, b.ohne_bildmodell, b.knapp = [wunsch] if wunsch else [], augen, a.ohne_bildmodell, getattr(a, "knapp", False)
+    for k in ("format", "fps", "dauer", "musik"):
+        setattr(b, k, getattr(a, k, None))
+    return b.f(b)
+
+
 def mach(a):
-    from . import auftrag, material, musik, plan as pl, regel
+    from . import auftrag, drehbuch, material, musik, plan as pl, regel
     from .projekt import Projekt, lies_text
     t0, p = time.time(), Projekt(a.ordner)
     text = " ".join(a.auftrag).strip()
+    if not getattr(a, "fertiger_auftrag", None) and (d := drehbuch.gemeint(p, text)):
+        return nach_text(a, *d, augen=getattr(a, "augen", None))
     datei = p.wurzel / "auftrag.txt"
     fertig = getattr(a, "fertiger_auftrag", None)
     if fertig:
@@ -581,6 +593,7 @@ class _Aenderung:
         from .projekt import Projekt
         self.a, self.p = a, Projekt(a.ordner)
         self.plan = self.p.plan_laden(a.version)
+        self.p.stimme = (self.plan.get("auftrag") or {}).get("sprecher")
         self.anzahl = len(self.plan["plaetze"])
         self.e = deute_aenderung(" ".join(a.wunsch), [f.name for f in self.p.musik()], self.anzahl)
         self.felder = {
@@ -716,13 +729,17 @@ class _Aenderung:
             au["dauer_s"] = sekunden                    # gesehen ist gesehen: Die Länge bleibt, auch wenn sie nie genannt war. War nur der Song zu kurz, gilt der Wunsch weiter
 
     def _eigener_schnitt(self):
-        """Sprechvideo und mehrere Kameras: Der Ton gibt den Schnitt vor. Was ihn zerreißen würde, lehnt monk ab, statt das Video neu nach Musik zu bauen."""
+        """Sprechvideo, Drehbuch und mehrere Kameras: Der Ton gibt den Schnitt vor. Was ihn zerreißen würde, lehnt monk ab, statt das Video neu nach Musik zu bauen."""
         a, e, felder, plan, rede = self.a, self.e, self.felder, self.plan, self.au["bauart"] == "rede"
         befehl = f"monk {'rede' if rede else 'kameras'} ORDNER"
-        fremd = (["laenge", "tempo", "anfang_tempo", "ende_tempo", "laengen", "platz", "szene_wo", "mehr_davon", "nicht_mehr"]
+        buch = self.au["bauart"] == "drehbuch"
+        fremd = (["laenge", "tempo", "anfang_tempo", "ende_tempo", "laengen", "platz"] + ([] if buch else ["szene_wo", "mehr_davon", "nicht_mehr"])
                  + (["weg", "tausche"] if rede else ["raus", "schieben"]))
-        geht_nicht = [k for k in fremd if e[k]] + [k for k in ("nur", "ohne", "fotos", "dauer_s", "chronologisch", *(() if rede else ("musik", "ohne_musik"))) if felder.get(k)]
-        if geht_nicht or a.neu or self.setzen or felder.get("fps") and felder["fps"] != plan["fps"]:
+        geht_nicht = [k for k in fremd if e[k]] + [k for k in ("nur", "ohne", "fotos", "dauer_s", "chronologisch", *(() if rede or buch else ("musik", "ohne_musik"))) if felder.get(k)]
+        if buch and (geht_nicht or a.neu or felder.get("fps") and felder["fps"] != plan["fps"]):
+            raise MonkFehler("Hier gibt dein Text vor, was wann kommt, deshalb bleiben Reihenfolge und Länge. Es geht: Szene 3 austauschen, statt Szene 3 die Drehbank, Farben, Titel, Musik, Format. "
+                             "Für alles andere ändere den Text und sag noch einmal: monk drehbuch ORDNER")
+        if geht_nicht or a.neu or self.setzen and not buch or felder.get("fps") and felder["fps"] != plan["fps"]:
             raise MonkFehler(
                 f"In einem Sprechvideo richtet sich der Schnitt nach dem Gesprochenen, das geht hier nicht. Es geht: Szene 3 raus, Farben, Titel, Untertitel, Musik, Format. "
                 f"Andere Sätze: {befehl} --raus 3,5 oder --nur 1,4-6" if rede else

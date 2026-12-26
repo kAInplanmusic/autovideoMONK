@@ -31,7 +31,7 @@ from . import MonkFehler, aufraeumen, grund
 from .ablage import Ablage, Nein, _hochgeladen, loesche_datei, merke_upload, ohne_pfade, saubere_datei, vom_handy
 from .bibliothek import falsches_datum
 from .router import speichere
-from .projekt import BILD, EIGEN, MUSIK, VIDEO, fest, nummer, schreibe_json
+from .projekt import BILD, EIGEN, MUSIK, TEXT, VIDEO, fest, nummer, schreibe_json
 
 TYP = {
     ".mp4": "video/mp4",
@@ -535,7 +535,7 @@ class Hochladen:
                 os.utime(z, (time.time(), d["zeit"]))
             t.with_suffix(".json").unlink(missing_ok=True)
             merke_upload(p, z)
-            return {"name": z.name, "doppelt": False, "lesbar": sonde(z) is not None}
+            return {"name": z.name, "doppelt": False, "lesbar": z.suffix.lower() in TEXT or sonde(z) is not None}
         raise Nein(409, "Es gibt schon zu viele Dateien mit diesem Namen.")
 
 
@@ -1148,7 +1148,7 @@ class Bedienung(BaseHTTPRequestHandler):
             raise Nein(400, "Was soll weg?")
         self.app.ruhe(d["p"])
         if was == ["datei"]:
-            f = self.app.ablage.datei(p, d["datei"], VIDEO | MUSIK | BILD)
+            f = self.app.ablage.datei(p, d["datei"], VIDEO | MUSIK | BILD | TEXT)
             k = self.app.rechner.ziel(p, f, "")
             loesche_datei(p, d["datei"], d.get("trotzdem") is True)
             self.app.rechner.vergiss(p, k)

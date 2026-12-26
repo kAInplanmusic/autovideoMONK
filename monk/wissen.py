@@ -5,6 +5,8 @@ Beides entsteht nur auf ausdrücklichen Wunsch und bleibt danach im Projekt: Bes
 import io
 import re
 
+import numpy as np
+
 from . import MonkFehler, router
 from .ff import ffmpeg
 from .material import _schluessel, kennungen
@@ -192,6 +194,12 @@ def untertitel(plan, clips):
     fps, idx, aus = plan["fps"], {c.name: c for c in clips}, []
     b, h = plan["groesse"]
     breite = 24 if h > b else min(40, int(30 * b / h))         # Zeichen je Zeile
+    if buch := (plan.get("auftrag") or {}).get("drehbuch"):
+        for von, bis, text in buch:
+            w = text.split()
+            t = np.cumsum([0] + [len(x) + 1 for x in w]) / max(1, sum(len(x) + 1 for x in w)) * (bis - von) + von         # lange Wörter dauern länger
+            aus += _karten([[t[i], t[i + 1], x] for i, x in enumerate(w)], 0, plan["bilder"] / fps, breite)
+        return aus
     for s in plan["plaetze"]:
         c = idx.get(s["quelle"])
         if not s.get("originalton") or c is None:

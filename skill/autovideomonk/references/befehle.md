@@ -7,6 +7,7 @@
 | Befehl | Tut |
 |---|---|
 | `monk mach ORDNER "Wunsch"` | neue Fassung. `--vorschau` klein und schnell, `--nur-plan` ohne Rendern |
+| `monk drehbuch ORDNER "Wunsch"` | Video nach einem Text im Ordner, zu jedem Satz das passende Bild. `--liste` zeigt nur, was da ist und was fehlt. `--text DATEI`, `--stimme DATEI`, `--dauer SEKUNDEN`, `--musik NAME`, `--untertitel`, `--ohne-text`, `--ki` (Bildideen vom Sprachmodell, der Text geht hinaus), `--sprache de` |
 | `monk rede ORDNER` | Sprechvideo: Pausen, Füllwörter, doppelte Anläufe heraus. `--text` zeigt nur die Sätze. `--raus`, `--nur`, `--rein NR`, `--skript DATEI`, `--auswahl "Wunsch"` (Sprachmodell, nur Text geht hinaus), `--alles`, `--mit-fuellwoertern`, `--pausen 0.35`, `--naeher`, `--untertitel`, `--musik NAME`, `--ton-rein`, `--stimme-klar`, `--sprache de` |
 | `monk kameras ORDNER` | Kameras oder Takes über den Ton gleichsetzen und umschneiden. `--ton DATEI`, `--laenge SEKUNDEN`, `--sprecher`, `--von`, `--bis` |
 | `monk aendere ORDNER "Wunsch"` | letzte Fassung ändern. `--version N` geht von Fassung N aus, `--neu` wählt alles neu |

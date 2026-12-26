@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import MonkFehler, auftrag as at, effekte as ef, gedaechtnis as gd, grund, router, verstehen as vs
+from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, router, verstehen as vs
 from .formate import LAGE, MASSE, absage, verhaeltnis
 from .projekt import nummer
 
@@ -59,6 +59,10 @@ class Zurueck(Exception):
 
 class Los(Exception):
     pass
+
+
+class NachText(Exception):
+    """„Nimm filmtext.txt als Drehbuch“: Ab hier gibt der Text vor, was zu sehen ist (drehbuch.py)."""
 
 
 class Direkt(Exception):
@@ -227,6 +231,8 @@ class Gespraech:
                 raise Zurueck
             elif vs.ist(t, "stand"):
                 self.sage(self.zusammenfassung())
+            elif hasattr(self, "p") and drehbuch.gemeint(self.p, t):
+                raise NachText(t)
             elif k == "sprachmodell" and router.da():
                 self.frei, self.pannen = True, 0
                 self.sage("Gut, ab der nächsten Runde versuche ich es wieder mit dem Sprachmodell.")
@@ -367,18 +373,36 @@ class Gespraech:
                 self.p = Projekt(self.ordner)
                 self.s = Sichtung(self.p, self.ohne)
                 try:
-                    if not self._weiterarbeiten():
-                        while True:
-                            self._klaere(self.schritt)
-                            if self._baue():
-                                break
-                            self.schritt = 10       # zurück zur Bestätigung, alle Antworten bleiben
-                    self._verbessere()
+                    self._lauf()
                 finally:
                     self.s.stopp()
         except Ende:
             self._verabschiede()
         return 0
+
+    def _lauf(self):
+        """Fragen, bauen, verbessern. An jeder Stelle darf ein Text die Führung übernehmen."""
+        text = None
+        try:
+            da = self._weiterarbeiten()
+        except NachText as d:
+            da, text = False, str(d)
+        while not da:
+            try:
+                if text is not None:
+                    satz, text = text, None
+                    da = self._baue(satz)
+                    continue
+                self._klaere(self.schritt)
+                da = self._baue()
+                self.schritt = 10       # ging es nicht: zurück zur Bestätigung, alle Antworten bleiben
+            except NachText as d:
+                text = str(d)
+        while True:
+            try:
+                return self._verbessere()
+            except NachText as d:
+                self._baue(str(d))
 
     def _verabschiede(self):
         if hasattr(self, "p"):
@@ -461,6 +485,8 @@ class Gespraech:
     # --- Klären: nur fragen, was offen ist ------------------------------------
     def _klaere(self, ab=0):
         self.phase = "klaeren"
+        if not ab and (texte := drehbuch.texte(self.p)):
+            self.sage("", f"Im Ordner liegt ein Text: {self.p.rel(texte[0])}. Soll ich danach schneiden, sag: Nimm {self.p.rel(texte[0])} als Drehbuch")
         if self.frei and not ab:
             self.sage("", "Erzähl mir, was es werden soll. Ich frage nach, wenn mir etwas fehlt.")
             if self._freies_gespraech("klaeren"):
@@ -1043,16 +1069,20 @@ class Gespraech:
         with contextlib.redirect_stdout(_Kurz(self.sage)), lebenszeichen():
             return a.f(a)
 
-    def _baue(self):
-        """Vorschau bauen. False, wenn es nicht ging: Das Gespräch geht mit allen Antworten weiter."""
+    def _baue(self, text=None):
+        """Vorschau bauen. False, wenn es nicht ging: Das Gespräch geht mit allen Antworten weiter. text: der Satz, der eine Textdatei als Drehbuch nennt"""
         self.s.warte(self._stand)
         self._sichere()
         au = json.loads(json.dumps(self.au))
         for s in au["szenen"]:
             s.pop("geprueft", None)
-        self.sage("", "Ich baue die Vorschau.")
+        self.sage("", "Ich lese deinen Text und baue danach die Vorschau." if text else "Ich baue die Vorschau.")
         try:
-            self._fuehre_aus(["mach", self.ordner, "--vorschau"] + (["--art", self.art] if self.art else []), fertiger_auftrag=(au, " / ".join(x for x in self.wunsch if x)))
+            if text:
+                self._fuehre_aus(["mach", self.ordner, "--vorschau", "--", text], knapp=True)
+                self.wunsch = [text]
+            else:
+                self._fuehre_aus(["mach", self.ordner, "--vorschau"] + (["--art", self.art] if self.art else []), fertiger_auftrag=(au, " / ".join(x for x in self.wunsch if x)))
         except (MonkFehler, OSError) as f:
             self.sage("", f"Die Vorschau hat nicht geklappt. {f}", "Deine Antworten sind noch da. Ändere etwas oder versuch es noch einmal.")
             return False
@@ -1061,7 +1091,8 @@ class Gespraech:
         self.phase = "verbessern"
         self._sichere()
         self._zeige()
-        self._bericht(gesagt)
+        if not text:
+            self._bericht(gesagt)
         return True
 
     def _bericht(self, gesagt):

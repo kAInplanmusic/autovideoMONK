@@ -106,6 +106,24 @@ def finde(text, gebiete=()):
     return aus
 
 
+def handelt_von(text):
+    """Gebiete, um die es in einem langen Text sicher geht. Dort heißt „Maschine“ dann Tattoomaschine."""
+    return tuple(g for g in PROBE if any(e["gebiet"] == g for e, _, _ in finde(text)))
+
+
+def im_satz(text, gebiete=()):
+    """Alles aus dem Lexikon, wovon ein ganzer Satz spricht, in der Reihenfolge des Satzes. Anders als bei finde() zählen Gefühle auch mitten im Satz."""
+    wo, muster = verzeichnis()
+    aus = []
+    for m in muster.finditer(text.lower().replace("’", "'")):
+        e, vage = wo[_form(m[1])]
+        if e["gebiet"] == "gefuehl" and text[m.start()].islower() and any(w[0].isupper() and _form(w) == _form(m[1]) for w, _ in e["worte"]):
+            continue            # „ich glaube“ ist nicht der Glaube, „morgen“ nicht der Morgen
+        if _passt(m, vage, e["gebiet"]) and (not vage or e["gebiet"] in gebiete or e["gebiet"] == "gefuehl" and text[m.start()].isupper()) and e["gebiet"] != "film" and e not in aus:
+            aus.append(e)
+    return aus
+
+
 def _fremdes(t, treffer, gebiet):
     """Im Tattoovideo heißt „Nadel“ Tattoonadel. „Fresh coffee“, „Jam Session“ und „Butter auf dem Brot“ sagen selbst, was gemeint ist."""
     for e, _vage, a, b in sorted(treffer, key=lambda x: -x[2]):

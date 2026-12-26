@@ -16,7 +16,8 @@ class Merkmal(TypedDict):
 
 class Wunsch(TypedDict, total=False):
     """Ein Bildwunsch im Auftrag"""
-    wo: str             # anfang, mitte, ende, ueberall
+    wo: str             # anfang, mitte, ende, ueberall, zeit
+    zeit: list[float]   # nur bei wo = zeit: [von, bis] in Sekunden, siehe drehbuch.py
     suche: str          # "Drehbank"
     effekt: str
     geprueft: bool      # nur im Gespräch: liegt sicher im Material
@@ -79,7 +80,8 @@ class Auftrag(_Immer, total=False):
     """Was der Nutzer will. Die Vorgaben stehen in auftrag.LEER, die folgenden Felder kommen erst beim Bauen dazu"""
     musik_ab: float | None          # fester Einstieg in die Musik in Sekunden
     lut: str                        # Datei mit Farbtabelle im Projektordner
-    bauart: str                     # "rede" (rede.py) oder "kameras" (kameras.py): Der Ton bestimmt den Schnitt, monk baut ihn nicht nach Musik um
+    bauart: str                     # "rede" (rede.py), "kameras" (kameras.py) oder "drehbuch" (drehbuch.py): Ton oder Text bestimmt den Schnitt, monk baut ihn nicht nach Musik um
+    drehbuch: list[list]            # [von_s, bis_s, Satz]: was wann gesprochen wird
 
 
 class Platz(TypedDict, total=False):

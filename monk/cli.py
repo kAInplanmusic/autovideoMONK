@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import MonkFehler, __version__, aktuell, aufraeumen, grund, kameras, ki, lexikon, mcp, rede, tagebuch
+from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, grund, kameras, ki, lexikon, mcp, rede, tagebuch
 from .bau import aendere, bildmodell_von, fertig_rechnen, keine_szene, mach, melde, zweiter_blick
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
@@ -552,6 +552,7 @@ def parser():
     ohne(x)
     rede.melde_an(neu, bildform)
     kameras.melde_an(neu, bildform)
+    drehbuch.melde_an(neu, bildform, ohne)
     x = neu("looks", looks, "Alle Farblooks an einem Bild aus deinem Material zeigen")
     x.add_argument("ordner")
     x.add_argument("szene", nargs="?", type=int, help="an dieser Szene zeigen, sonst an der längsten")

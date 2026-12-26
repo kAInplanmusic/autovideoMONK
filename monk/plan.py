@@ -429,7 +429,7 @@ class Auswahl:
         return aus
 
 
-def _wuensche(slots, szenen, parallel=False):
+def _wuensche(slots, szenen, parallel=False, fps=25):
     """Verteilt Szenenwünsche auf Plätze: Anfang vorn, Ende hinten, Mitte der Reihe nach dazwischen."""
     n, aus = len(slots), {}
     gr = {w: [(s["suche"], s.get("effekt")) for s in szenen if s["wo"] == w] for w in ("anfang", "mitte", "ende")}
@@ -441,6 +441,11 @@ def _wuensche(slots, szenen, parallel=False):
         for j, i in enumerate(platz):
             if liste:
                 aus[i] = liste[j % len(liste) if parallel else min(len(liste) - 1, j * len(liste) // len(platz))]
+    for s in szenen:
+        if s["wo"] == "zeit":        # aus einem Text: genau diese Sekunden
+            for i, (a, b, *_) in enumerate(slots):
+                if s["zeit"][0] <= (a + b) / 2 / fps < s["zeit"][1]:
+                    aus[i] = (s["suche"], s.get("effekt"))
     return aus
 
 
@@ -551,8 +556,11 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
     aw.reden = bool(auftrag.get("untertitel"))
     parallel = auftrag.get("schnittart") == "parallel"
     allg = [aw.passt(s["suche"]) for s in auftrag["szenen"] if s["wo"] == "ueberall"]
-    wahl, grob = [None] * len(slots), _wuensche(slots, auftrag["szenen"], parallel)
+    wahl, grob = [None] * len(slots), _wuensche(slots, auftrag["szenen"], parallel, fps)
+    nach_text = any(s["wo"] == "zeit" for s in auftrag["szenen"])
     for s in auftrag["szenen"]:
+        if s["wo"] == "zeit":        # was davon fehlt, steht schon auf der Drehliste
+            continue
         g = aw.sicherheit(s["suche"])
         if augen is None and g == 0:
             plan["hinweise"].append(f"\"{s['suche']}\": ohne Bildmodell zählen nur Dateinamen, dort nichts gefunden.")
@@ -568,10 +576,10 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             if min(mitte - a, b - mitte) < 6:
                 mitte = (a + b) // 2
             slots[i:i + 1] = [(a, mitte, s), (mitte, b, s)]
-            grob = _wuensche(slots, auftrag["szenen"], parallel)
+            grob = _wuensche(slots, auftrag["szenen"], parallel, fps)
         else:
             i += 1
-    if not parallel and not auftrag.get("ein_take"):
+    if not parallel and not auftrag.get("ein_take") and not nach_text:
         grob, dazu = _nach_vorrat(grob, slots, fps, aw)
         plan["hinweise"] += dazu
     wahl, warum, eff = [None] * len(slots), {}, _effekte(slots, auftrag, grob)

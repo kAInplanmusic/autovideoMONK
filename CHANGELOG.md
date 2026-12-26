@@ -4,6 +4,9 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Dein Text führt Regie:** `monk drehbuch ORDNER` liest einen Sprechertext oder ein Drehbuch (.txt, .md, .docx, .pdf) und sucht zu jedem Satz das passende Bild. Liegt `sprecher.mp3` dabei, sitzen die Schnitte auf der Stimme. `[Nadel in Nahaufnahme]` im Text sagt, was zu sehen sein soll. Im Gespräch: „Nimm filmtext.txt als Drehbuch“
+- **Drehliste:** `monk drehbuch ORDNER --liste` zeigt, welche Aufnahmen der Text braucht und welche fehlen, auch bevor es Videos gibt
+- Eine Aufnahme mit „sprecher“ im Namen nimmt monk nicht mehr als Musik
 - **Englisch und gemischt:** „make it shorter, lose scene 3 and music down a bit“ versteht monk jetzt wie den deutschen Satz, auch „mach das Intro snappier“ und lockeres Deutsch
 - monk versteht auch „Szene 3 behalten, in Szene 5 was anderes“, „alles außer Szene 2 und 4 raus“, „das Blut bitte weglassen“, Tippfehler wie „sezne 3 rauss“ und ganze Nachrichten mit Anrede und Gruß
 - Ist ein Wunsch nicht eindeutig („lösche 3 Szenen“, „der Titel ist zu klein, mach was anderes“), fragt monk nach, statt etwas zu löschen

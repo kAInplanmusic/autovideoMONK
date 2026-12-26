@@ -166,11 +166,20 @@ def test_hochladen_mit_abbruch_und_fortsetzen(drin, monkeypatch):
     assert not list((o / "autovideomonk" / "hochladen").iterdir())
 
 
+def test_text_hochladen(drin):
+    """Ein Drehbuch vom Handy ist kein kaputtes Video"""
+    o = drin.app.ablage.haupt / "A"
+    o.mkdir()
+    d = drin.json("POST", "/api/hoch", {"p": "A", "name": "film.txt", "groesse": 6, "kennung": "abc"})[1]
+    a = drin.json("PUT", f"/api/hoch?p=A&id={d['id']}&ab=0", roh=b"Hallo.")[1]
+    assert a["fertig"] and a["lesbar"] and (o / "film.txt").read_text() == "Hallo."
+
+
 def test_hochladen_lehnt_ab(drin, monkeypatch):
     (drin.app.ablage.haupt / "A").mkdir()
     neu = lambda **k: drin("POST", "/api/hoch", {"p": "A", "name": "a.mp4", "groesse": 10, "kennung": "1", **k})[0]
     assert [neu(name=x) for x in ("a.sh", "a.html", ".mp4", "mp4", "a.mp4/", 5)] == [415] * 6
-    assert neu(name="IMG_1.HEIC") == neu(name="foto.jpg") == 200
+    assert neu(name="IMG_1.HEIC") == neu(name="foto.jpg") == neu(name="filmtext.PDF") == neu(name="Drehbuch.txt") == 200
     assert neu(groesse=0) == neu(groesse=-5) == neu(groesse="9") == neu(groesse=True) == neu(kennung="../x") == 400
     assert neu(groesse=ap.GROESSTE + 1) == 413 and neu(p="..") == 404
     assert drin("PUT", "/api/hoch?p=A&id=../../x&ab=0", roh=b"x")[0] == 404

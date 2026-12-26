@@ -104,13 +104,17 @@ def saetze(plan, nr):
     s = next((x for x in plan["plaetze"] if x["nr"] == nr), None)
     if s is None:
         raise MonkFehler(f"Szene {nr} gibt es nicht. Das Video hat {len(plan['plaetze'])} Szenen.")
-    if (plan.get("auftrag") or {}).get("bauart"):          # Sprechvideo, mehrere Kameras: Der Grund steht schon in Worten da
+    if (plan.get("auftrag") or {}).get("bauart") in ("rede", "kameras"):          # Sprechvideo, mehrere Kameras: Der Grund steht schon in Worten da
         g = s.get("grund") or "Von Hand gesetzt"
         return [g if g.endswith((".", "“")) else g + "."]
     w, grund, suche = s.get("warum") or {}, s.get("grund") or "", s.get("suche")
     if grund == "ausgetauscht, von Hand gewählt":
         return ["Diese Stelle hast du selbst gewählt."]
     aus = ["Du hast sie festgehalten, deshalb bleibt sie."] if s.get("fest") else []
+    if (plan.get("auftrag") or {}).get("drehbuch"):
+        from .drehbuch import an_der_stelle
+        if t := an_der_stelle(plan, s):
+            aus.append(f"Im Text heißt es hier: „{t}“")
     if suche:
         aus.append(f"Hier sollte „{suche}“ zu sehen sein.")
     elif w:
@@ -141,7 +145,7 @@ def kurz(plan, nr):
     """Eine Zeile je Szene, für die Übersicht"""
     s = next(x for x in plan["plaetze"] if x["nr"] == nr)
     w, suche = s.get("warum") or {}, s.get("suche")
-    if (plan.get("auftrag") or {}).get("bauart"):
+    if (plan.get("auftrag") or {}).get("bauart") in ("rede", "kameras"):
         return f"Szene {nr}: {s.get('grund') or 'von Hand gesetzt'}"
     if s.get("grund") == "ausgetauscht, von Hand gewählt":
         return f"Szene {nr}: von dir gewählt"

@@ -31,6 +31,7 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | V03 | Suche nach Gesprochenem | ja | `wissen.py`, `bibliothek.py` | springt auf den Satz, nicht aufs Wort | kein |
 | V04 | Textschnitt | ja | `rede.py`, `sprache.py` | | kein |
 | V05 | Rohschnitt aus Skript | ja | `rede.py` (`--skript`) | | kein |
+| V05b | Bilder nach Text aussuchen, Drehliste | ja | `drehbuch.py` | sucht je Satz ein Wort, versteht keine Andeutungen | kein |
 | V06 | Pausen und Füllwörter | ja | `rede.py` | | kein |
 | V07 | Doppelte Takes | teils | `rede.py` | nimmt den letzten vollständigen, bewertet Bild und Stimme nicht | kein |
 | V08 | Kameras gleichsetzen | ja | `kameras.py` | Timecode wird nicht gelesen, Kameras ohne Ton gehen nicht | kein |

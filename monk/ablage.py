@@ -10,7 +10,7 @@ import unicodedata
 from pathlib import Path
 
 from . import MonkFehler
-from .projekt import BILD, EIGEN, MUSIK, VIDEO, Projekt, lies_json, schreibe_json, sperre
+from .projekt import BILD, EIGEN, MUSIK, TEXT, VIDEO, Projekt, lies_json, schreibe_json, sperre
 
 
 class Nein(Exception):
@@ -33,8 +33,8 @@ def saubere_datei(name):
     n = unicodedata.normalize("NFC", str(name)).replace("\\", "/").rsplit("/", 1)[-1]
     n = "".join("_" if c in '<>:"|?*' else c for c in n if unicodedata.category(c)[0] != "C").strip(" .")
     stamm, punkt, endung = n.rpartition(".")
-    if not punkt or not stamm.strip() or "." + endung.lower() not in VIDEO | MUSIK | BILD:
-        raise Nein(415, "Das geht nicht: Nur Videos, Fotos und Musik.")
+    if not punkt or not stamm.strip() or "." + endung.lower() not in VIDEO | MUSIK | BILD | TEXT:
+        raise Nein(415, "Das geht nicht: Nur Videos, Fotos, Musik und Texte.")
     while len(stamm.encode()) > 150:
         stamm = stamm[:-1]
     return f"{stamm.strip()}.{endung}"

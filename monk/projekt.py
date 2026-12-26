@@ -12,7 +12,9 @@ VIDEO = {".mp4", ".mov", ".qt", ".mkv", ".avi", ".webm", ".m4v", ".mts", ".m2ts"
          ".flv", ".f4v", ".ogv", ".divx", ".dv", ".dif", ".mj2", ".gxf", ".nut", ".rm", ".rmvb", ".insv", ".360", ".lrv", ".braw", ".r3d", ".crm", ".ari", ".nev"}
 UNKLAR = {".ts", ".mod", ".ari", ".dif", ".nut", ""}      # heißen auch andere Dateien so (Programmtexte, Musikmodule): nur mit passendem Inhalt
 MUSIK = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".opus", ".wma", ".aif", ".aiff"}
+TEXT = {".txt", ".md", ".docx", ".pdf"}
 BILD = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
+STIMME = re.compile(r"(?<![a-zäöüß])sprecher(?!text)|voice[ _-]?over|sprachaufnahme|(?:^|[\W_])off[ _-]?(?:stimme|ton)", re.I)        # sprecher.mp3, KI_Sprecher_01.wav
 LOGO = re.compile(r"logo(?![a-zäöüß])", re.I)        # logo.png, Logo_weiß.png, firmenlogo.png
 EIGEN = "autovideomonk"
 
@@ -131,6 +133,7 @@ class Projekt:
             raise MonkFehler(f"Ordner nicht gefunden: {self.wurzel}")
         self.eigen = self.wurzel / EIGEN
         self.cache = self.eigen / "cache"
+        self.stimme = None          # Sprachaufnahme dieses Videos, siehe drehbuch.py
         self.doppelt = None         # Kennungen, die auf mehrere Dateien passen, siehe eckdaten.doppelte
         self.unlesbar = []          # Dateinamen in alter Kodierung, mit denen kein Werkzeug sicher umgehen kann
 
@@ -173,7 +176,11 @@ class Projekt:
         return self._dateien(VIDEO | {""})
 
     def musik(self):
-        return [f for f in self._dateien(MUSIK) if not f.name.startswith("KI_Sprecher")]     # gesprochener Text ist keine Musik
+        return [f for f in self._dateien(MUSIK) if not STIMME.search(f.stem) and self.rel(f) != self.stimme]     # gesprochener Text ist keine Musik
+
+    def stimmen(self):
+        """Sprachaufnahmen, erkannt am Namen"""
+        return [f for f in self._dateien(MUSIK) if STIMME.search(f.stem)]
 
     def bilder(self):
         return [f for f in self._dateien(BILD) if not LOGO.search(f.stem)]          # ein Logo ist kein Urlaubsfoto

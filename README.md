@@ -52,6 +52,24 @@ Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alle
 
 Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit FreeLLMAPI (siehe unten) wird ein freies Gespräch daraus. Fällt der Server aus, geht es mit den festen Fragen weiter. `--gefuehrt` erzwingt sie.
 
+## Dein Text führt Regie
+
+Leg einen Text in den Ordner: Sprechertext, Drehbuch oder Regieanweisungen, als `.txt`, `.md`, `.docx` oder `.pdf`.
+
+```bash
+monk drehbuch ORDNER --liste                # zeigt zu jedem Satz das Bild: da, unsicher oder fehlt. Geht auch ganz ohne Videos
+monk drehbuch ORDNER --vorschau             # baut das Video: zu jedem Satz das passende Bild
+```
+
+- Im Gespräch reicht: `Nimm filmtext.txt als Drehbuch, hochkant`.
+- **Deine Stimme:** Leg die Aufnahme als `sprecher.mp3` dazu. Dann sitzt jeder Schnitt auf dem gesprochenen Satz (braucht `bash install.sh --sprache`, sonst nur ungefähr). Ohne Aufnahme schätzt monk die Länge und schreibt den Text ins Bild.
+- **Was zu sehen sein soll,** schreibst du in eckigen Klammern dazu: `[Nadel in Nahaufnahme, Zeitlupe]`. Es gilt ab dort bis zur nächsten Klammer oder zum nächsten Absatz. `Regie: ruhig, warmer Look` ganz oben gilt fürs ganze Video.
+- **Namen** kennt monk nicht. Sag einmal, wie sie aussehen: `monk lexikon "Bello" "brauner Hund mit weißer Pfote"`.
+- Was fehlt, steht als Drehliste in `autovideomonk/drehliste.csv`. Dort wählt monk frei und sagt es.
+- Danach geht „Szene 3 austauschen“ wie immer. Die Länge gibt der Text vor.
+
+Bei Gefühlen und Gedanken sucht monk ein Sinnbild, bei „Zukunft“ etwa einen Sonnenaufgang. Mit `--ki` fragt es ein Sprachmodell nach Bildideen, dann verlässt der Text den Rechner.
+
 ## Jemand spricht: Pausen, Ähms und Versprecher heraus
 
 ```bash
@@ -292,6 +310,7 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 - Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
 - Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
 - Reden schneidet es nach Pausen, Füllwörtern und doppelten Anläufen. Nach Sinn wählt nur ein Sprachmodell aus (`monk rede --auswahl`), und das kann danebenliegen.
+- Nach einem Text sucht es zu jedem Satz das Bild eines Wortes. Ironie, Andeutungen und Bezüge über mehrere Sätze versteht es nicht, dafür sind die eckigen Klammern da.
 - Whisper verhört sich bei Dialekt, Namen und lautem Hintergrund. Sieh dir vor dem Schneiden `monk rede ORDNER --text` an.
 - Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K rund 50 s, eine Minute Full HD rund 22 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher. monk zeigt Prozent und Restzeit. Kommt minutenlang gar nichts mehr, brich mit Strg+C ab und starte neu, Fertiges bleibt gemerkt.
 - Ab einer Stunde Material schaut monk in größeren Abständen hin (zwei Stunden: alle vier Sekunden), damit es nicht ewig dauert. `MONK_GRUENDLICH=1` schaut genauer und braucht viel länger.
