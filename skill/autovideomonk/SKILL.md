@@ -8,7 +8,7 @@ compatibility: Linux mit FFmpeg. Der Befehl monk muss installiert sein (install.
 
 Der Befehl `monk` erledigt alles lokal. Schreibe keine eigenen ffmpeg-Befehle für den Schnitt.
 
-Fehlt `monk`: `bash install.sh` im Repo ausführen, dann `monk doktor`. Alle Befehle und Schalter: [references/befehle.md](references/befehle.md). Alles mit KI-Server (FreeLLMAPI): [references/ki-server.md](references/ki-server.md).
+Fehlt `monk`: `bash install.sh` im Repo ausführen, dann `monk doktor`. Alle Befehle und Schalter: [references/befehle.md](references/befehle.md). Alles mit KI-Server (FreeLLMAPI): [references/ki-server.md](references/ki-server.md). FFmpeg-Tipps: [references/ffmpeg-quickref.md](references/ffmpeg-quickref.md).
 
 **Hast du die Werkzeuge des MCP-Servers `monk`** (`mach`, `rede`, `aendere`, `stand` ...), nimm sie statt des Terminals. Lange Arbeiten geben eine Auftragsnummer zurück: mit `stand` nachfragen, nie neu starten. Anmelden, einmal und durch den Menschen: `hermes mcp add monk --command ~/.local/bin/monk --args mcp`, dann `/reload mcp`.
 
