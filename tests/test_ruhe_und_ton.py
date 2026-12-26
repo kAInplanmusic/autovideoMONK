@@ -24,7 +24,7 @@ def test_erster_auftrag(satz, stabil, rein):
 def werte(f):
     """Wie stark das Bild von Bild zu Bild zittert, in Bildpunkten bei 320 Breite"""
     import subprocess
-    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-vf", "scale=320:180,format=gray", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-vf", "scale=320:180,format=gray,setpts=N/(25*TB)", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
     b = np.frombuffer(r, np.uint8).reshape(-1, 180, 320).astype(np.float32)
     import cv2
     d = np.array([cv2.phaseCorrelate(x, y)[0] for x, y in zip(b, b[1:])])
@@ -61,7 +61,7 @@ def test_beruhigen_wirkt_und_haelt_die_bildzahl(wackel, uebergang):
 
 
 def test_entrauschen_verschiebt_den_ton_nicht(tmp_path):
-    """afftdn gibt den Ton 25 ms zu spät heraus. Das wären bei jedem Gesicht falsche Lippen."""
+    """Neueres FFmpeg gibt den Ton nach afftdn 25 ms zu spät heraus, älteres nicht. Ungleich ausgeglichen wären das bei jedem Gesicht falsche Lippen."""
     w = [[.8, 1.2, "a"], [1.3, 1.9, "b"], [3.0, 3.4, "c"], [3.5, 4.2, "d"]]
     x = laute(w, 6, grund=.004)
     video_mit_ton(tmp_path / "a.mp4", x)
@@ -71,7 +71,7 @@ def test_entrauschen_verschiebt_den_ton_nicht(tmp_path):
     ff("-i", tmp_path / "a.mp4", "-vn", "-af", f"aresample=48000,{kette}", tmp_path / "rein.wav")
     ff("-i", tmp_path / "a.mp4", "-vn", "-ar", 48000, tmp_path / "roh.wav")
     a, b = ton_von(tmp_path / "roh.wav", 48000), ton_von(tmp_path / "rein.wav", 48000)
-    assert abs(verschoben(a, b)) <= 48 and abs(len(a) - len(b)) <= 48
+    assert abs(verschoben(a, b)) <= 48 and -48 <= len(a) - len(b) < 1200          # älteres FFmpeg lässt am Ende des Clips bis zu 25 ms weg
     db = lambda y, u, o: 20 * np.log10(np.sqrt((y[int(u * 48000):int(o * 48000)] ** 2).mean()) + 1e-9)
     assert db(b, 2.2, 2.8) < db(a, 2.2, 2.8) - 6 and abs(db(b, 3.0, 4.2) - db(a, 3.0, 4.2)) < 1.5
 

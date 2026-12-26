@@ -18,7 +18,7 @@ from . import effekte as ef
 from . import gestaltung as g
 from . import wissen
 from . import titel
-from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, hardware, hdr_filter, kodierer, option_da, xfades
+from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, hardware, hdr_filter, kodierer, option_da, rauschfilter_verzug, xfades
 from .musik import lade
 from .projekt import fest
 
@@ -193,8 +193,8 @@ def entrauscht(c):
     x = np.sqrt((x[:len(x) // 800 * 800].reshape(-1, 800) ** 2).mean(1))
     x = x[x > 1e-5]
     leise = 20 * np.log10(np.percentile(x, 8)) if len(x) else -99
-    # Der Filter gibt den Ton 25 ms zu spät heraus. Bei 48 kHz sind das 1200 Werte, die hinten angehängt und vorn abgeschnitten werden
-    return "" if leise < -62 else f",apad=pad_len=1200,highpass=f=70,afftdn=nr=16:nf={max(-79.0, min(-20.0, leise + 5)):.1f},atrim=start_sample=1200,asetpts=PTS-STARTPTS"
+    # Gibt der Filter den Ton zu spät heraus, wird das vorn abgeschnitten. Hinten verschluckt er bis zu 1200 Werte, deshalb wird vorher etwas angehängt
+    return "" if leise < -62 else f",apad=pad_len=1200,highpass=f=70,afftdn=nr=16:nf={max(-79.0, min(-20.0, leise + 5)):.1f},atrim=start_sample={rauschfilter_verzug()},asetpts=PTS-STARTPTS"
 
 
 def ton(projekt, clips, plan, ziel):

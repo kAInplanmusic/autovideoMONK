@@ -654,14 +654,31 @@ def parser():
     return h
 
 
+def lies_befehl(argv):
+    """Wie parse_args, nur darf freier Text überall stehen. Älteres Python nimmt in „mach ORDNER --vorschau "Wunsch"“ den Wunsch sonst nicht an."""
+    h = parser()
+    a, rest = h.parse_known_args(argv)
+    if rest:
+        befehl = next(x for x in h._actions if isinstance(x, argparse._SubParsersAction)).choices.get(a.befehl)
+        feld = next((x.dest for x in befehl._actions if x.nargs == "*" and not x.option_strings), None) if befehl else None
+        text = [x for i, x in enumerate(rest) if x != "--" or i]
+        if text[0] == "--":
+            text = text[1:]
+        elif any(x.startswith("-") for x in text):
+            feld = None
+        if not feld:
+            h.error(f"unrecognized arguments: {' '.join(rest)}")
+        setattr(a, feld, [*(getattr(a, feld) or []), *text])
+    return a
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if not argv and sys.stdin.isatty():
         argv = ["start"]            # einfach "monk" eintippen genügt
-    h = parser()
-    a = h.parse_args(argv)
+    a = lies_befehl(argv)
     if not a.befehl:
-        h.print_help()
+        parser().print_help()
         return 2
     from .auftrag import lade_einstellungen
     lade_einstellungen()

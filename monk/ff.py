@@ -12,6 +12,8 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
+
 from . import MonkFehler
 
 GEDULD = 120        # Sekunden, in denen ein Programm weder rechnet noch liest. Danach hängt es, etwa an einem Netzlaufwerk
@@ -138,6 +140,15 @@ def _auskunft(*frage):
 def filter_da(name):
     zeilen = _auskunft("-filters")
     return any(z.split()[1:2] == [name] for z in zeilen)
+
+
+@functools.lru_cache(maxsize=None)
+def rauschfilter_verzug():
+    """Um so viele Werte (bei 48 kHz) gibt afftdn den Ton zu spät heraus. FFmpeg 6.1: 1200, das sind 25 ms. FFmpeg 4.4: 0. Deshalb gemessen statt gewusst."""
+    x = np.frombuffer(ffmpeg("-f", "lavfi", "-i", "aevalsrc=if(between(n\\,24000\\,24100)\\,0.8\\,0):s=48000:d=1", "-af", "apad=pad_len=4800,afftdn=nr=16:nf=-40",
+                             "-ac", 1, "-f", "f32le", "-", roh=True), np.float32)
+    ab = int(np.argmax(np.abs(x) > .4)) - 24000
+    return ab if 48 < ab < 4800 else 0
 
 
 def hdr_filter(info):

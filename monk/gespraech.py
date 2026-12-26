@@ -1061,7 +1061,7 @@ class Gespraech:
         """Nutzt genau die Befehle der Kommandozeile, nur ohne deren Sperre (die hält schon das Gespräch)."""
         from . import cli
         from .bau import lebenszeichen
-        a = cli.parser().parse_args(argv)
+        a = cli.lies_befehl(argv)
         for k, v in extra.items():
             setattr(a, k, v)
         a.ohne_bildmodell = self.ohne

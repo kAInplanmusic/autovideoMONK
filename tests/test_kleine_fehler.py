@@ -336,3 +336,21 @@ def test_abgebrochene_auskunft_wird_nicht_gemerkt(frage, tmp_path, monkeypatch):
         assert frage(ff)
     finally:
         [x.cache_clear() for x in alle]
+
+
+@pytest.mark.parametrize("argv,feld,text", [
+    (["mach", "o", "--vorschau", "hochkant", "ruhig"], "auftrag", ["hochkant", "ruhig"]), (["mach", "o", "--vorschau", "--", "Nimm a.txt"], "auftrag", ["Nimm a.txt"]),
+    (["mach", "o", "20 Sekunden", "--vorschau", "hochkant"], "auftrag", ["20 Sekunden", "hochkant"]), (["mach", "--vorschau", "--", "o", "kurz"], "auftrag", ["kurz"]),
+    (["drehbuch", "o", "--text", "a.txt", "hochkant"], "wunsch", ["hochkant"]), (["aendere", "o", "--version", "2", "Szene 3 raus"], "wunsch", ["Szene 3 raus"]),
+])
+def test_freier_text_darf_ueberall_stehen(argv, feld, text):
+    """Python 3.10 bis 3.12 nahm den Wunsch hinter --vorschau nicht an"""
+    a = cli.lies_befehl(argv)
+    assert a.ordner == "o" and getattr(a, feld) == text
+
+
+def test_vertippte_option_faellt_auf(capsys):
+    for argv in (["mach", "o", "--vorschua"], ["mach", "o", "--vorschau", "hochkant", "--quer"], ["render", "o", "--vorschau", "hochkant"], ["gibtsnicht"]):
+        with pytest.raises(SystemExit):
+            cli.lies_befehl(argv)
+    capsys.readouterr()

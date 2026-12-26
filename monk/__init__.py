@@ -2,7 +2,7 @@
 import os
 import sys
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 if sys.platform == "win32":         # hier fehlen Dateisperren, ohne diesen Satz käme nur ein unverständlicher Absturz
     raise SystemExit("monk läuft nur unter Linux. Mac und Windows sind nicht vorgesehen.")
 
