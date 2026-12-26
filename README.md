@@ -2,6 +2,8 @@
 
 Ordner mit Videos, Fotos und Musik + ein Satz = fertiges Video, bis 4K. Läuft lokal, kostenlos, ohne API-Schlüssel und ohne Grafikkarte.
 
+Wie monk arbeitet, was Profi-Programme können und was noch kommt: [WHITEPAPER.md](WHITEPAPER.md).
+
 Einfach `monk` eintippen. Es schaut sich dein Material an, stellt dir Fragen, zeigt eine Vorschau und verbessert sie mit dir, bis es passt:
 
 ```
