@@ -118,6 +118,7 @@ def test_zeiten_ohne_mitschrift_ueberspringen_die_stille():
 @pytest.mark.parametrize("satz,erwartet", [
     ("Wer morgen anfängt, dem hilft die Zukunft.", ["Zukunft"]), ("Ich glaube, das reicht.", []), ("Eins ist klar: Wenn einer fragt, dann sagst du ja.", []), ("Ohne Erwartungen.", []),
     ("Er war immer der Schnellste hier.", []), ("Mein Mentor Tom Weber hat mir das gezeigt.", ["Mentor"]), ("Zum Beispiel Bello.", ["Bello"]),
+    ("Am Himmel stehen Drachen.", ["Drachen", "Himmel"]), ("In der Stadt kennt jeder den Leuchtturm.", ["Leuchtturm", "Stadt"]),
 ])
 def test_was_ein_satz_zeigen_kann(satz, erwartet):
     assert db.kandidaten(satz) == erwartet
@@ -264,6 +265,12 @@ def test_drehliste_ohne_material(tmp_path, capsys):
     assert [x["bild"] for x in z] == ["Bello", "Leuchtturm"]
     assert cli.main(["drehbuch", str(o)]) != 0
     assert "--liste" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("dauer", ["-5", "0", "0.5", "90000"])
+def test_unsinnige_laenge(tmp_path, capsys, dauer):
+    assert cli.main(["drehbuch", str(_dreh(tmp_path)), "--liste", f"--dauer={dauer}"]) != 0
+    assert "mindestens 2 Sekunden" in capsys.readouterr().err
 
 
 def test_welcher_text(tmp_path, capsys):

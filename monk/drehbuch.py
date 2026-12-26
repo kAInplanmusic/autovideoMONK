@@ -34,6 +34,7 @@ realität material romantik zitat impuls welt taten verrückte wahrheit nähe zi
 _KEIN_DING = set("ohne wenn weil dass aber oder denn dann doch noch schon sehr nicht nichts mein meine meiner meinen dein deine deiner sein seine seiner "
                  "unser unsere diese dieser dieses jeder jede welche alles vielleicht manchmal irgendwann "
                  "plötzlich natürlich besonders sondern gerade damit dafür darum deshalb trotzdem danach davor immer niemand jemand etwas".split())
+_HINTERGRUND = set("Himmel Horizont Straße Stadt Dorf Haus Boden Landschaft Natur Raum Zimmer Wand Tisch Land Erde".split())
 _STEIGERUNG = re.compile(r"(?!.*(?:küste|wüste|kiste|liste|leiste|piste|weste|gäste|taste|geste)n?$)[A-ZÄÖÜ]\w{3,}ste[nrsm]?")          # der Schönste, die Ehrlichsten
 
 
@@ -244,6 +245,7 @@ def kandidaten(satz, gebiete=()):
             if (w[0].isupper() and len(w) > 3 and not anfang and w not in namen and w.lower() not in _LEERWORT | auftrag.FUELL | _KEIN_DING and not _STEIGERUNG.fullmatch(w)
                     and w.lower() not in bekannt and not any(w.lower().startswith(b) and len(b) > 3 for b in bekannt)):
                 aus.append(w)
+    aus.sort(key=lambda w: w in _HINTERGRUND)            # „Am Himmel stehen Drachen“: Der Drachen zählt, nicht der Himmel
     aus += [e["name"] for e in gefunden if e["gebiet"] == "gefuehl"]
     if englisch and not aus and 2 < len(worte) <= 14:
         aus.append(satz.strip(" .!?"))
@@ -485,13 +487,15 @@ def drehbuch(a):
     if au.get("fotos") and not leer and not any(c.info.get("foto") for c in clips):
         clips, probleme = material.einlesen(p, augen, melde, fotos=True)
     abschnitte = buch["abschnitte"]
+    if (wunsch := a.dauer if a.dauer is not None else au["dauer_s"]) is not None and not 2 <= wunsch <= 3 * 3600:
+        raise MonkFehler("Das Video muss mindestens 2 Sekunden und darf höchstens 3 Stunden lang sein.")
     if stimme:
         dauer, dazu = _hoere_zu(p, stimme, abschnitte, a.sprache, melde)
         hinweise += dazu
         if a.dauer or au["dauer_s"]:
             hinweise.append(f"Die Länge kommt von deiner Aufnahme: {dauer:.0f} s.")
     else:
-        dauer = zeiten_geschaetzt(abschnitte, a.dauer or au["dauer_s"])
+        dauer = zeiten_geschaetzt(abschnitte, wunsch)
     aw = None
     if clips:
         frei = clips if au.get("fotos") else [c for c in clips if not c.info.get("foto")] or clips
