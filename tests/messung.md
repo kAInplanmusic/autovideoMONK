@@ -82,6 +82,8 @@ Mit den Texten aus `lexikon.txt`, gleiche Bilder, 57 Suchwörter: 0,49 vorher, 0
 
 Sätze verstehen, `saetze.json`, 199 Sätze: 42 % vorher, 98 % nachher. Das sind die Sätze, an denen entwickelt wurde.
 
+**Blindprobe**, `saetze_blind.json`, 133 Sätze, die beim Bauen niemand angesehen hat: 42 % vorher, **80 %** nachher. Das ist die ehrliche Zahl für neue Sätze. Danach wurden die Lücken geschlossen (131 von 133), seitdem ist es keine Blindprobe mehr. Die Sätze hat ein Sprachmodell geschrieben, keine echten Nutzer.
+
 ## Genauigkeit (automatische Tests)
 
 - Jedes einzelne Bild stammt aus der geplanten Quelle, gemischte Bildraten 25, 30, 29,97 und 60.

@@ -15,6 +15,7 @@ ANTEIL = .15        # so viele Messpunkte müssen es zeigen
 PROBE_SCHWELLE = .1      # gemessen: 86 von 100 Tattoobildern liegen darüber, 2 von 100 anderen
 _BEIWORT = set("""der die das den dem des ein eine einen einem einer mein meine meinen meinem unser unsere the a an my our some etwas viel ganz richtig
 echte echter echtes wahre wahrer groß große großer großes""".split())
+_WOZU = set("am an auf aus bei beim im in ins mit nach über und unter vom von vor zu zum zur of on in at and with from to über neben".split())
 ALLGEMEIN = {"Tattoo", "Tätowieren", "Tätowierer"}
 _ENDUNG = r"(?:e|en|er|es|em|s|n)?"
 
@@ -81,22 +82,36 @@ def verzeichnis():
         return _verzeichnis(None)
 
 
+def _passt(m, vage, gebiet):
+    """„mager“ ist keine Magnum-Nadel und „leider“ kein Leid: Kurze mehrdeutige Wörter dürfen nur ein s oder n mehr haben"""
+    return not (vage or gebiet == "gefuehl") or len(m[1]) > 4 or m.end() - m.end(1) == 0 or m[0][len(m[1]):] in ("s", "n")
+
+
 def finde(text, gebiete=()):
     """[(Eintrag, von, bis)] im Text, lange Wörter zuerst. Mehrdeutiges nur, wenn das Gebiet feststeht: im Material oder durch ein anderes Wort im Text."""
     wo, muster = verzeichnis()
     t = text.lower().replace("’", "'")
-    treffer = [(*wo[_form(m[1])], m.start(), m.end()) for m in muster.finditer(t) if not re.search(r"\b(?:herrn?|frau|familie|firma|mr|mrs|ms)\s+$", t[:m.start()])]      # „Frau Müller“ ist kein Müll
-    klar = set(gebiete) | {e["gebiet"] for e, vage, _, _ in treffer if not vage}
+    treffer = [(*wo[_form(m[1])], m) for m in muster.finditer(t) if not re.search(r"\b(?:herrn?|frau|familie|firma|mr|mrs|ms)\s+$", t[:m.start()])]      # „Frau Müller“ ist kein Müll
+    treffer = [(e, vage, m.start(), m.end()) for e, vage, m in treffer if _passt(m, vage, e["gebiet"])]
+    im_text = {e["gebiet"] for e, vage, _, _ in treffer if not vage}
     if re.search(r"tattoo|tätowier|tatoo", t):
-        klar.add("tattoo")
+        im_text.add("tattoo")
     aus = []
     for e, vage, a, b in treffer:
-        if vage and e["gebiet"] not in klar:
+        if vage and e["gebiet"] not in im_text and (e["gebiet"] not in gebiete or _fremdes(t, treffer, e["gebiet"])):
             continue
         if e["gebiet"] == "gefuehl" and _rest(t, a, b):          # „auf dem Weg zum Strand“ meint keinen Lebensweg
             continue
         aus.append((e, a, b))
     return aus
+
+
+def _fremdes(t, treffer, gebiet):
+    """Im Tattoovideo heißt „Nadel“ Tattoonadel. „Fresh coffee“, „Jam Session“ und „Butter auf dem Brot“ sagen selbst, was gemeint ist."""
+    for e, _vage, a, b in sorted(treffer, key=lambda x: -x[2]):
+        if e["gebiet"] in (gebiet, "film"):
+            t = t[:a] + " " + t[b:]
+    return [w for w in re.findall(r"\w+", t) if w not in _BEIWORT and w not in _WOZU]
 
 
 def _rest(text, a, b):
@@ -118,8 +133,15 @@ def suchtexte(text, gebiete=()):
         # gemessen, siehe tests/messung.md: Beschreibungen helfen bei Einstellungsgrößen, bei Tattoo-Stilen kaum
         wort, lang = (1, 1) if e["gebiet"] == "film" else (2, .5)
         return [[(text, 1), (e["suche"][0], wort), *((x, lang) for x in e["suche"][1:])]]
-    genau = [e for e, _, _ in f if e["name"] not in ALLGEMEIN]         # bei „Totenkopf-Tattoo“ zählt der Totenkopf
-    return [[(text, max(1, len(genau[:3]))), *((e["suche"][0], 1) for e in genau[:3])]] if genau else nur
+    genau = [e for e, _, _ in f if e["name"] not in ALLGEMEIN][:3]         # bei „Totenkopf-Tattoo“ zählt der Totenkopf
+    was = next((e["suche"][0] for e in genau if e["gebiet"] != "film"), None)
+    return [[(text, max(1, len(genau))), *((_von(e, was), 1) for e in genau)]] if genau else nur
+
+
+def _von(e, was):
+    """„close-up of a face“ stimmt nur ohne eigenes Motiv. Bei „Hund in Nahaufnahme“ heißt es „close-up of a dog“."""
+    m = re.fullmatch(r"(.+?) of an? (?:face|person|scene|landscape|building)", e["suche"][0]) if e["gebiet"] == "film" else None
+    return e["suche"][0] if not m else f"{m[1]} of {was}" if was else m[1]
 
 
 def gleiche_worte(text, gebiete=()):

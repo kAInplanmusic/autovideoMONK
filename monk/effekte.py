@@ -356,7 +356,10 @@ DINGWORT = {"kurven", "gamma", "exposure", "levels", "tint", "glühen", "push", 
 STIL_VAGE = {"vintage", "retro", "horror", "lifestyle"}
 STIL_STRENG = set()       # „Festival“, „Hochglanz“: ohne „Look“ oder „Stil“ daneben ist das ein Bildwunsch
 REGIE_AUCH = {}           # andere Schreibweisen: „tarkovsky“ -> tarkowski
-EINWORT |= {"brighter", "brighten", "darker", "darken", "moody", "contrast", "contrasty", "kontraste", "punchy", "sharper", "sharpness", "saturation", "saturated", "kälter", "grain", "vibrancy"}
+EINWORT |= {"brighter", "brighten", "darker", "darken", "moody", "contrast", "contrasty", "kontraste", "punchy", "sharper", "sharpness", "saturation", "saturated", "kälter"}
+EINWORT |= {"grain", "grainy", "vibrancy"}
+DAZU = {"glitch"}         # später dazugekommene Wörter: „Eiswürfel einfrieren“ und „Uhrenblende reparieren“ sind Bilder, kein Effekt
+
 
 
 def _mehr_woerter():
@@ -377,6 +380,8 @@ def _mehr_woerter():
             STIL_STRENG.update(worte)
         elif tab == "?FILTER":
             EINWORT.update(worte)
+        elif tab in ("FILTER", "UEBERGANG", "SZENENEFFEKT", "SCHNITTART", "TONSCHNITT"):
+            DAZU.update(worte)
 
 
 _mehr_woerter()
@@ -407,11 +412,27 @@ def nur_filterwort(text):
     return text.lower().strip() in EINWORT
 
 
+_DAZU_BEIWERK = set("""am an auf bei beim von vom anfang ende mitte schluss start beginn zwischen bis ganz nur jede jeder jedes jedem dieses diese dieser als wie bitte look style effekt effekte
+clips clip a an the with in at on to of for from my me it this that some use add put please make have get do we i want like would between scenes scene shots shot
+end beginning middle all every and very more less bit little only just
+sieht wirkt aussieht aussehen looks too kein keine no without not mir uns etwas anders rein dazu drin einbauen""".split())
+
+
+def _nur_als_effekt(text, m):
+    """Steht das Wort für sich („Rotblende am Ende“) oder am Schluss hinter „mit“ („Nadel mit Lichtlecks“)?"""
+    if all(w in _BEIWERK or w in _DAZU_BEIWERK for w in re.findall(r"[^\W\d_]+", _teilsatz(text, m).lower())):
+        return True
+    return bool(re.search(r"\b(?:mit|with|als|as|in|im|per|durch|using)\s+(?:(?:a|an|the|einer?|einem|vielen?|ein paar|some|leichte[mnr]?|starke[mnr]?|slight|heavy)\s+)*$", text[:m.start()], re.I)
+                and re.match(r"\s*(?:$|[,.;!?]|\b(?:und|and|am|at|in|on|dann|then|zwischen|between|bitte|please)\b)", text[m.end():], re.I))
+
+
 def _gemeint(wort, text, m):
     if re.search(rf"\b(?:{_ZUSATZ})\b", m[0] + " " + " ".join(re.findall(r"\w+$", text[:m.start()].rstrip()) + re.findall(r"^[\s-]*\w+", text[m.end():])), re.I):
         return True
     if wort in DINGWORT:
         return False
+    if wort in DAZU:
+        return _nur_als_effekt(text, m)
     if wort in EINWORT or wort == "rückwärts":
         if wort == "rückwärts":
             return not re.search(

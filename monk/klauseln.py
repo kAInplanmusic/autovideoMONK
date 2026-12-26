@@ -71,6 +71,31 @@ def verstehe(s, e, lieder):
 
 
 @regel
+def im_zweifel_fragen(x):
+    """„blur the face in scene 3“, „die letzten 3 Sekunden weg“, „move it to the end“: ähnelt einem bekannten Wunsch, meint aber etwas anderes"""
+    s = re.sub(auftrag.WOERTLICH, " ", x.s)
+    if re.search(r"^\W*(?:please\s+|bitte\s+)?(?:blur|crop|zoom|flip|mute|rotate|mirror|pixelate|censor)\b", s, re.I) and x.nrs:
+        return "So einzeln kann ich das an einer Szene nicht.", f"{nenne(x.nrs)} austauschen", f"{nenne(x.nrs)} raus"
+    if not x.nrs and re.search(r"\b(?:ersten?|letzten?|first|last)\s+(?:\d+|paar|zwei|drei|vier|fünf|zehn|few)\s+sek\w*|\bsek\w*\s+(?:off|from)\b", s, re.I):
+        return "Ich schneide nur ganze Szenen weg.", "Szene 1 raus", "die letzte Szene raus"
+    wovon = r"(?:titel|title|text|schrift|musik|music|ton|sound)"
+    if re.search(rf"\b{wovon}\b[^,;]*\bszene\b|\bszene\b[^,;]*\b{wovon}\b", s, re.I) and re.search(r"\bzu\s+\w+|\btoo\s+\w+|\banderes\b|\belse\b", s, re.I):
+        return False
+    if re.search(r"\b(?:don't|isn't|aren't|wasn't|doesn't|won't|can't)\b|\bist nicht zu \w+", s, re.I) and not re.search(r"\btitel\b", s, re.I):
+        return False
+    es = r"(?:it|that|this|them|those|that one|this one|it in half|earlier|later|sooner|beat earlier)"
+    if re.search(rf"^\W*(?:(?:keine|mehr|more|weniger|move|put|swap|drop|replace|change)\s+)?{es}\b(?:\s+(?:mehr|am Ende|am Anfang|earlier))*\W*$", s, re.I) or re.search(r"\bmove it\b", s, re.I):
+        return "Welche Szene ist gemeint?", "Szene 3 ans Ende", "Szene 3 raus"
+
+
+@regel
+def alles_ausser(x):
+    """„alles außer Szene 3 schwarzweiß“ gilt sonst ausgerechnet für Szene 3. „... raus“ löst aenderung() auf."""
+    if x.nrs and re.search(r"\b(?:außer|ausser|bis auf|ausgenommen|except)\s+(?:in\s+|bei\s+)?(?:der\s+)?szene\b", x.k) and not re.search(r"\bjede[nrsm]?\s+szene\b", x.k):
+        return "Etwas für alle Szenen außer einer kann ich nur weglassen oder austauschen.", f"alles außer {nenne(x.nrs)} raus", "für alle Szenen"
+
+
+@regel
 def ist_eine_frage(x):
     """'Warum ist das so lang?' ist kein Änderungswunsch"""
     k = x.k
@@ -362,6 +387,16 @@ def effekt_der_szene(x):
         return True
 
 
+_BEKLAGT = (r"\b(?:sieht|wirkt|ist|sind|looks?|seems?|feels?)\b(?!.*\b(?:soll|bitte|should|kein\w*|nicht)\b)"
+            r".*\b(?:ausgewaschen|verwaschen|ausgeblichen|washed[- ]out|unscharf|blurry|grainy|körnig|verrauscht)\b")
+
+
+def _zu_viel(s):
+    """„zu viel Korn“, „das ist zu moody“: davon weniger, nicht noch mehr"""
+    m = re.search(r"\b(?:zu|too)\s+(?:(?:viele?r?|much|many|starke?[rsn]?|sehr)\s+)?(?=[a-zäöü])(.+)$", s, re.I)
+    return ef.im_text(ef.FILTER, "viel " + m[1])[0] if m and not re.search(r"\b(?:nicht|wenig|little|few)\b", s, re.I) else []
+
+
 @regel(nur="szene")
 def farbe_der_szene(x):
     """'Szene 3 zu dunkel', 'Szene 3 in schwarzweiß', danach raus und weg"""
@@ -369,6 +404,11 @@ def farbe_der_szene(x):
     if g := _gegenteil(k):
         e["filter"] += [(n, g, .4) for n in nrs]
         return True
+    if z := _zu_viel(frei):
+        e["filter_weg"] += [(n, "-" + f) for n in nrs for f in z]
+        return True
+    if re.search(_BEKLAGT, k) and ef.im_text(ef.FILTER, frei)[0]:
+        return False
     if (f := ef.im_text(ef.FILTER, frei)[0]) and (nein or re.search(r"\b(?:weg|raus|wieder|weniger)\b", k)) or re.search(r"wieder (?:in )?farb|\bin farbe\b", k):
         e["filter_weg"] += [(n, x) for n in nrs for x in f or ["schwarzweiss"]]
         return True
@@ -642,6 +682,11 @@ def farbe(x):
     if g := _gegenteil(k):
         e["filter"].append((stelle, g, .2 if "nicht zu" in k else .3 if re.search(r"bisschen|etwas|leicht", k) else .4))
         return True
+    if z := _zu_viel(s):
+        e["filter_weg"] += [(None, "-" + f) for f in z]
+        return True
+    if re.search(_BEKLAGT, k) and ef.im_text(ef.FILTER, s)[0]:
+        return False
     if re.search(
         r"^\W*(?:bitte\s+)?(?:(?:den|der|das|dieser|diesen|alle)\s+)?(?:farb)?(?:looks?|stil)\s+(?:(?:kann|soll|bitte|wieder)\s+)*(?:weg|raus|aus|entfernen)\b"
         r"|\b(?:ohne|kein\w*)\s+(?:farb)?(?:look|stil)\b"
@@ -652,6 +697,9 @@ def farbe(x):
         return True
     if re.search(r"\bwieder (?:in |mit )?farbe?(?:ig)?\b|\bnicht (?:mehr )?schwarzweiß|\bfarbig\b", k):
         e["filter_weg"].append((None, "schwarzweiss"))
+        return True
+    if re.search(r"\b(?:keine?|ohne|nicht so)\s+(?:viele\s+)?hart(?:e|en|er)? (?:schnitt|übergäng)", k):
+        e["uebergang"] = (None, "weich")
         return True
     if re.search(r"hart(?:e|en|er)? (?:schnitt|übergäng)|(?:keine|ohne) (?:weiche[nr]? )?(?:übergäng|blend|überblend)|(?:übergänge|überblendungen|blenden) (?:weg|raus|aus)\b", k):
         e["uebergang"] = (None, "schnitt")

@@ -5,6 +5,10 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 ## Noch ohne Nummer
 
 - **Englisch und gemischt:** „make it shorter, lose scene 3 and music down a bit“ versteht monk jetzt wie den deutschen Satz, auch „mach das Intro snappier“ und lockeres Deutsch
+- monk versteht auch „Szene 3 behalten, in Szene 5 was anderes“, „alles außer Szene 2 und 4 raus“, „das Blut bitte weglassen“, Tippfehler wie „sezne 3 rauss“ und ganze Nachrichten mit Anrede und Gruß
+- Ist ein Wunsch nicht eindeutig („lösche 3 Szenen“, „der Titel ist zu klein, mach was anderes“), fragt monk nach, statt etwas zu löschen
+- Lange Nummernlisten lassen monk nicht mehr hängen
+- „Hund in Nahaufnahme“ sucht den Hund und kein Gesicht. Im Tattoovideo sind „frischer Kaffee“ und „mager“ keine Tattoowörter mehr
 - **Lexikon:** monk kennt über 350 Fachwörter und Gefühle auf Deutsch und Englisch, vom Tätowieren (Stencil, Whip Shading, Cover-up) über Kamera und Film (Dutch Angle, Froschperspektive) bis zu „Zukunft“ und „Verbindung“. Damit findet das Bildmodell deutlich mehr. `monk lexikon stencil` zeigt, wonach es sucht
 - **Eigene Wörter:** `monk lexikon "Bello" "brauner Hund mit weißer Pfote"` oder `monk merke "Bello ist mein brauner Hund"`. Danach geht „am Anfang Bello“. Das bleibt auf deinem Rechner
 - Das Nachschlagewerk hat rund 200 neue Einträge, darunter acht Kapitel übers Tätowieren im Film. Es findet Begriffe auch unter ihrem englischen Namen

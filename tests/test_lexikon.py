@@ -137,3 +137,19 @@ def test_beispielsaetze_im_katalog_werden_verstanden():
             if vs.aenderung(satz, (), 12)["offen"]:
                 schlecht.append((e["name"], satz))
     assert not schlecht, schlecht
+
+
+@pytest.mark.parametrize("wort", ["mager", "leider", "Hip-Hop", "fresh coffee", "Baseball caps", "coming back", "Porsche 911 RS", "chicken wrap", "Blackout im Viertel", "frische Blumen"])
+def test_im_tattoovideo_ist_nicht_alles_tattoo(wort):
+    assert "tattoo" not in str(lx.suchtexte(wort, ("tattoo",))[0][1:]) and "pain" not in str(lx.suchtexte(wort))
+
+
+def test_im_tattoovideo_gelten_die_fachwoerter_weiter():
+    for wort, bild in (("Nadel", "tattoo needles"), ("Nadel in Nahaufnahme", "tattoo needles"), ("die Linien", "tattoo linework outline"), ("frisch", "fresh tattoo")):
+        assert bild in [x for x, _ in lx.suchtexte(wort, ("tattoo",))[0]], wort
+
+
+def test_nahaufnahme_vom_hund_sucht_kein_gesicht():
+    assert "close-up of a dog" in [x for x, _ in lx.suchtexte("Hund in Nahaufnahme")[0]]
+    assert "close-up of a face" in [x for x, _ in lx.suchtexte("Nahaufnahme")[0]]
+    assert "face" not in str(lx.suchtexte("close-up of the kettle")[0][1:])

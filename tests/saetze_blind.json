@@ -1,0 +1,1536 @@
+[
+ {
+  "satz": "less frantic please",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "tempo": "ruhiger"
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "Story für unseren Hofladen, 15 Sekunden, Titel \"Frisch vom Feld\", Abspann \"Samstag ab 8 Uhr\"",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "format": "9:16",
+   "dauer_s": 15,
+   "titel": "Frisch vom Feld",
+   "abspann": "Samstag ab 8 Uhr"
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "more whip shading at the end",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "ende": [
+    "whip shading"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "mach mal vertical draus",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "format": "9:16"
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "statt Szene 3 lieber wie die Schablone abgezogen wird",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "ersetze": {
+    "3": "Schablone"
+   }
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Guest Spot Aftermovie, two minutes, quer, mit Crossfades",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 120,
+   "format": "16:9",
+   "uebergang": "überblendung"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Reel in 60 fps, zuerst Second Skin abziehen, zum Schluss Close-up vom Lettering",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "format": "9:16",
+   "fps": 60,
+   "anfang": [
+    "Second Skin"
+   ],
+   "ende": [
+    "Lettering"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "cut to 20 seconds",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "dauer_s": 20
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "die Szenen 4 bis 6 brauchts nicht",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    4,
+    5,
+    6
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "music's too loud, i cant hear the machine",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "musik": "leiser"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Am Ende soll die Folie abgezogen werden, am Anfang sieht man wie die Farben gemischt werden",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "ende": [
+    "Folie"
+   ],
+   "anfang": [
+    "Farben"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "mach das Format 16:9 und die Länge zwei Minuten",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "format": "16:9",
+   "dauer_s": 120
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "Szene 1 und 2 weg, fang gleich mit der Nadel an",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    1,
+    2
+   ],
+   "anfang": [
+    "Nadel"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "what if we started with the kids on the swing",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "anfang": [
+    "swing"
+   ]
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "Walk-in Day Video im VHS Style, 40 seconds, die Queue vorm Shop zuerst",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "look": "vhs",
+   "dauer_s": 40,
+   "anfang": [
+    "Queue"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "lieber hochkant",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "format": "9:16"
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "kannst du da noch was machen?",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "nichts_verstanden": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Szene 4 raus, da sieht man Blut",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    4
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "erst Rasieren und Desinfizieren, in der Mitte Schattieren, zuletzt der Blick in den Spiegel",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "anfang": [
+    "Rasieren"
+   ],
+   "mitte": [
+    "Schattieren"
+   ],
+   "ende": [
+    "Spiegel"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "back piece session, a minute and a half, calm, no music just the original sound of the machine",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 90,
+   "tempo": "ruhiger",
+   "ohne_musik": true,
+   "originalton": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "looks good but lose the third shot",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    3
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "turn up the original sound, I want to hear the machine buzz",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "originalton": "lauter"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Music bisschen leiser bitte",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "musik": "leiser"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "bitte wieder mit Originalton",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "originalton": "an"
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "change the title to \"Healed & Happy\"",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "titel": "Healed & Happy"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "can scene 5 be half as long",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "kuerzer": [
+    5
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "Roadtrip Video, Super 8 Look, light leaks, one minute",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "look": "super 8",
+   "uebergang": "lichteinfall",
+   "dauer_s": 60
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "scene 2 & 3 a touch longer",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "laenger": [
+    2,
+    3
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "an Stelle 3 will ich den Kuchen",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "ersetze": {
+    "3": "Kuchen"
+   }
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "Szene 4 ist blurry, nimm nen anderen Shot",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "austauschen": [
+    4
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "bloß keine Kinder im Bild wegen Datenschutz, sonst vom Sommerfest alles, zwei Minuten",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "meiden": [
+    "Kinder"
+   ],
+   "dauer_s": 120
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "can u make an insta story out of these, 15s",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "format": "9:16",
+   "dauer_s": 15
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "der Blitz von der Kamera stört in Szene 4, nimm da eine andere Aufnahme",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "austauschen": [
+    4
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "swap scene three for the wrap coming off",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "ersetze": {
+    "3": "wrap"
+   }
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "cinematic Look, 24 fps, zwei Minuten, Opening mit dem Drone Shot",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "look": "cinematic",
+   "fps": 24,
+   "dauer_s": 120,
+   "anfang": [
+    "Drone"
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "travel vlog, sixteen by nine, two minutes, with subtitles, title \"Lisbon in May\"",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "format": "16:9",
+   "dauer_s": 120,
+   "untertitel": true,
+   "titel": "Lisbon in May"
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "finish on the lighthouse rather than the car park",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "ende": [
+    "lighthouse"
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "looks good, nix ändern",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "unveraendert": "ja"
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "more energy, quicker cuts",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "tempo": "schneller"
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "anderer Song bitte, der ist too much",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "musik": "andere"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "statt Szene 2 lieber das Stencil Placement",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "ersetze": {
+    "2": "Stencil"
+   }
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Fineline Blümchen am Handgelenk, 20 Sekunden, quadratisch, warme Farben",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 20,
+   "format": "1:1",
+   "look": "warm"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "start with the flash wall instead",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "anfang": [
+    "flash"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "swap the first and third shots",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "tausche_plaetze": [
+    1,
+    3
+   ]
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "Hochzeitsfilm, vier Minuten, zuerst die Kirche, dann das Essen, zum Schluss die Tanzfläche",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 240,
+   "anfang": [
+    "Kirche"
+   ],
+   "mitte": [
+    "Essen"
+   ],
+   "ende": [
+    "Tanzfläche"
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "das abgeheilte Tattoo ganz ans Ende",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "ende": [
+    "abgeheilt"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "the shots are way too shaky, stabilise everything",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "stabil": true
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "im VHS-Look, Anfang Ladenschild, Ende das Gruppenfoto vom Team",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "look": "vhs",
+   "anfang": [
+    "Ladenschild"
+   ],
+   "ende": [
+    "Gruppenfoto"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "sezne 3 rauss und szene 5 in zeitluppe",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    3
+   ],
+   "effekt": {
+    "5": "zeitlupe"
+   }
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "danke, sieht super aus, nichts mehr ändern",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "unveraendert": "ja"
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "4K for the shop TV, landscape, two and a half minutes, just music, no original sound",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "aufloesung": 2160,
+   "format": "16:9",
+   "dauer_s": 150,
+   "originalton": false
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "der Sound von der Machine soll lauter, also der Originalton",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "originalton": "lauter"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Backpiece Session, anderthalb Minuten, black and white, nur Originalsound ohne Musik",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 90,
+   "look": "schwarzweiß",
+   "originalton": true,
+   "ohne_musik": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "60 Sekunden, am Anfang die Werkstatt, am Ende das Motorrad auf der Straße",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 60,
+   "anfang": [
+    "Werkstatt"
+   ],
+   "ende": [
+    "Motorrad"
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "Zug fährt ein, das zuerst. 4:3, schwarz-weiß, ruhig geschnitten.",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "anfang": [
+    "Zug"
+   ],
+   "format": "4:3",
+   "look": "schwarzweiß",
+   "tempo": "ruhiger"
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "Tattooentfernung mit Laser, am Anfang der alte Schriftzug, bitte ohne Originalton, 35 Sekunden",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "anfang": [
+    "Schriftzug"
+   ],
+   "originalton": false,
+   "dauer_s": 35
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "one minute of our trip to the coast, start at the beach, end with the sunset",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 60,
+   "anfang": [
+    "beach"
+   ],
+   "ende": [
+    "sunset"
+   ]
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "recap of the football match, seventy-five seconds, mute the original sound",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 75,
+   "originalton": false
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "old fashioned 4:3, black and white, start with the train",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "format": "4:3",
+   "look": "schwarzweiß",
+   "anfang": [
+    "train"
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "die offenen Wunden lieber weglassen, eine Dreiviertelminute, Logo rein",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "meiden": [
+    "Wunde"
+   ],
+   "dauer_s": 45,
+   "logo": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "no faces, no blood, just hands and machines, 1:1",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "format": "1:1",
+   "meiden": [
+    "face",
+    "blood"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "eine Minute lang bitte",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "dauer_s": 60
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "perfect, genau so lassen",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "unveraendert": "ja"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Birthday Video, 90 Sekunden, bitte ohne die Kids, Titel \"Happy 40\"",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 90,
+   "meiden": [
+    "Kids"
+   ],
+   "titel": "Happy 40"
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "one-thirty long, start outside the studio, then setting up the station, finish with the client in the mirror",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 90,
+   "anfang": [
+    "studio"
+   ],
+   "mitte": [
+    "station"
+   ],
+   "ende": [
+    "mirror"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "der Originalton soll ganz weg",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "originalton": "weg"
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "Flash day recap, one minute, landscape, keep the original sound in",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 60,
+   "format": "16:9",
+   "originalton": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "vhs look pls",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "look": "vhs"
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "short film, two minutes fourty, black & white, no music",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 160,
+   "look": "schwarzweiß",
+   "ohne_musik": true
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "warmer please, the skin looks dead",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "look": "warm"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "am Anfang will ich das Studio von außen sehen",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "anfang": [
+    "Studio"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "everything's fine as it is, thank you",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "unveraendert": "ja"
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "keep scene 4, lose scene 5",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    5
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Convention Recap chronologisch, eine Minute, mit unserem Logo und am Ende die Endcard \"See you next year\"",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "chronologisch": true,
+   "dauer_s": 60,
+   "logo": true,
+   "abspann": "See you next year"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "pick something else for scene 2, the light is awful in it",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "austauschen": [
+    2
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "remove the background noise, I'm talking in most of it. One minute twenty",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "ton_rein": true,
+   "dauer_s": 80
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "Scene 2 skippen, brauchen wir nicht",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    2
+   ]
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "quick 15-second TikTok of the dog, super fast cuts",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 15,
+   "format": "9:16",
+   "tempo": "schneller"
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "die Aufnahmen aus der Hand wackeln total, beruhig die bitte, 30 sek Beinsleeve",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "stabil": true,
+   "dauer_s": 30
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "music up a notch",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "musik": "lauter"
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "open on the flash sheets on the wall, then people queuing outside, end with the shop sign",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "anfang": [
+    "flash"
+   ],
+   "mitte": [
+    "people"
+   ],
+   "ende": [
+    "sign"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "idk the vibe is kinda mid",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "nichts_verstanden": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Old kitchen first, then demolition, and the new kitchen at the very end. vertical. 50 sec",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "anfang": [
+    "old kitchen"
+   ],
+   "mitte": [
+    "demolition"
+   ],
+   "ende": [
+    "new kitchen"
+   ],
+   "format": "9:16",
+   "dauer_s": 50
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "the car build. open with the rust, middle section welding, end with the first drive",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "anfang": [
+    "rust"
+   ],
+   "mitte": [
+    "welding"
+   ],
+   "ende": [
+    "drive"
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "hiya, could i get a min of the leg sleeve, nice and slow, subtitles on cause i'm talking in it",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 60,
+   "tempo": "ruhiger",
+   "untertitel": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "yeah that's perfect, my client's gonna cry",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "unveraendert": "ja"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "scene 6 shorter not longer",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "kuerzer": [
+    6
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "bitte shorter, so 20 Sekunden",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "dauer_s": 20
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "make it pop",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "nichts_verstanden": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "1 Minute 10, quer, mit Untertiteln, ich rede die ganze Zeit",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 70,
+   "format": "16:9",
+   "untertitel": true
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "scene 4 is out of focus, get me another one for that spot",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "austauschen": [
+    4
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Szene 2 austauschen",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "austauschen": [
+    2
+   ]
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "mach alles black and white",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "look": "schwarzweiß"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "30 Sekunden Reel, am Anfang das Abziehen der Vorlage, dann das Stechen, am Ende das fertige Tattoo",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 30,
+   "format": "9:16",
+   "anfang": [
+    "Vorlage"
+   ],
+   "mitte": [
+    "Stechen"
+   ],
+   "ende": [
+    "fertige"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "make it a minute long",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "dauer_s": 60
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "scene 5: replace with the outline. scene 8: out.",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "ersetze": {
+    "5": "outline"
+   },
+   "raus": [
+    8
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "remove teh third scene and chnage the song",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    3
+   ],
+   "musik": "andere"
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "vertausche die erste mit der vierten Szene",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "tausche_plaetze": [
+    1,
+    4
+   ]
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "geil, genau so",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "unveraendert": "ja"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "A slow, moody film about my shop. Two minutes. 21:9. Grainy 16mm look.",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 120,
+   "tempo": "ruhiger",
+   "format": "21:9",
+   "look": "16mm"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "bitte ein viedeo von 40 sekunten, onhe musik",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 40,
+   "ohne_musik": true
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "replace mal die 7, egal womit",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "austauschen": [
+    7
+   ]
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "der Vibe ist noch nicht on point",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "nichts_verstanden": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "irgendwas stört mich, weiß auch nicht",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "nichts_verstanden": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "flash tattoos only, no portraits, 4:5 for the feed",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "format": "4:5",
+   "meiden": [
+    "portrait"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "so halt, du weißt schon",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "nichts_verstanden": true
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "Unboxing für den Feed in 1:1, 20 Sekunden, nicht zu fast",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "format": "1:1",
+   "dauer_s": 20,
+   "tempo": "ruhiger"
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "actually make it landscape",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "format": "16:9"
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "not too long, like 25 seconds? and dont use the clips with the baby",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 25,
+   "meiden": [
+    "baby"
+   ]
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "Scene 9 raus und das Ganze auf 30 seconds",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    9
+   ],
+   "dauer_s": 30
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Hallo, ich hätte gern ein Video von meiner Lehrtochter bei ihrem ersten Tattoo, so eine Minute zwanzig, nicht so hektisch",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 80,
+   "tempo": "ruhiger"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "healed results compilation, hard cuts only, ten seconds, vertical",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 10,
+   "uebergang": "hart",
+   "format": "9:16"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "cut scene 4 a bit shorter",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "kuerzer": [
+    4
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Convention weekend. In chronological order, 90 secs, title \"Ink Weekend\"",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "chronologisch": true,
+   "dauer_s": 90,
+   "titel": "Ink Weekend"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "mach mir ein Reel vom Sleeve, 30 Sekunden, am Anfang das Stencil, am Ende der Reveal",
+  "sprache": "mix",
+  "art": "auftrag",
+  "soll": {
+   "format": "9:16",
+   "dauer_s": 30,
+   "anfang": [
+    "Stencil"
+   ],
+   "ende": [
+    "Reveal"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "do the thing with the thing",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "nichts_verstanden": true
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "start with coffee being poured and end with the latte art, vertical, soft transitions",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "anfang": [
+    "coffee"
+   ],
+   "ende": [
+    "latte art"
+   ],
+   "format": "9:16",
+   "uebergang": "weich"
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "auf eine halbe Minute kürzen",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "dauer_s": 30
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "für Szene 4 den Whip Shading Close-up nehmen, Szene 1 shorter",
+  "sprache": "mix",
+  "art": "aenderung",
+  "soll": {
+   "ersetze": {
+    "4": "Whip Shading"
+   },
+   "kuerzer": [
+    1
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "nimm die Sieben raus, die Acht bleibt",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    7
+   ]
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "it's not quite there yet",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "nichts_verstanden": true
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "reel for insta: first the stencil, then outline, then shading, reveal at the end. 40s",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "format": "9:16",
+   "dauer_s": 40,
+   "anfang": [
+    "stencil"
+   ],
+   "mitte": [
+    "outline",
+    "shading"
+   ],
+   "ende": [
+    "reveal"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Video fürs Studio im Querformat, zwei Minuten, Titel \"Nadel und Tinte\"",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "format": "16:9",
+   "dauer_s": 120,
+   "titel": "Nadel und Tinte"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "some of my needle clips are really shaky, smooth them out. 35 sec reel",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "stabil": true,
+   "dauer_s": 35,
+   "format": "9:16"
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "anderthalb Minuten sind zu lang, mach 40 Sekunden",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "dauer_s": 40
+  },
+  "bereich": "social"
+ },
+ {
+  "satz": "Make a 3 minute wedding film, ceremony first, then the speeches, end with the first dance",
+  "sprache": "en",
+  "art": "auftrag",
+  "soll": {
+   "dauer_s": 180,
+   "anfang": [
+    "ceremony"
+   ],
+   "mitte": [
+    "speeches"
+   ],
+   "ende": [
+    "dance"
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "put the healed shot at the end",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "ende": [
+    "healed"
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "chuck scene one, and put nine in slow motion",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "raus": [
+    1
+   ],
+   "effekt": {
+    "9": "zeitlupe"
+   }
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "speed up the shading in scene 4 like a timelapse",
+  "sprache": "en",
+  "art": "aenderung",
+  "soll": {
+   "effekt": {
+    "4": "zeitraffer"
+   }
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "Szene 3 kürzer, Szene 8 länger, Szene 11 raus",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "kuerzer": [
+    3
+   ],
+   "laenger": [
+    8
+   ],
+   "raus": [
+    11
+   ]
+  },
+  "bereich": "tattoo"
+ },
+ {
+  "satz": "hör lieber mit dem Leuchtturm auf",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "ende": [
+    "Leuchtturm"
+   ]
+  },
+  "bereich": "film"
+ },
+ {
+  "satz": "Musik ruhig etwas lauter",
+  "sprache": "de",
+  "art": "aenderung",
+  "soll": {
+   "musik": "lauter"
+  },
+  "bereich": "allgemein"
+ },
+ {
+  "satz": "Dokumentarisch und langsam: die Töpferin. Erst der Ton auf der Scheibe, am Ende der Ofen. Zwei Minuten.",
+  "sprache": "de",
+  "art": "auftrag",
+  "soll": {
+   "tempo": "ruhiger",
+   "anfang": [
+    "Scheibe"
+   ],
+   "ende": [
+    "Ofen"
+   ],
+   "dauer_s": 120
+  },
+  "bereich": "film"
+ }
+]

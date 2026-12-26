@@ -1247,6 +1247,10 @@ def _alle_paar(s, e, lieder, anzahl):
     return _klausel(mit(nrs), e, lieder)
 
 
+_ALLES_AUSSER = (r"(?:bitte\s+)?(?:(?:alles|alle(?:\s+szenen)?)\s+(?:außer|ausser|bis auf)\s+(?:der\s+)?szene\s+[\d~+]+\s+(?:bitte\s+|kann\s+|soll\s+|muss\s+)*(?:raus|weg|löschen|entfernen)|"
+                 r"(?:nur|lediglich)\s+(?:noch\s+)?szene\s+[\d~+]+\s+behalten|behalte\w*\s+nur\s+szene\s+[\d~+]+)")
+
+
 def aenderung(text, lieder=(), anzahl=None):
     """Änderungswunsch -> feste Felder. e['offen'] sind unverstandene Teile, e['rat'] dazu (Grund, A, B), e['klar'] die verstandenen Sätze.
 
@@ -1289,7 +1293,16 @@ def aenderung(text, lieder=(), anzahl=None):
         re.sub(r"(\bjede[nrsm]? )szene (~?)1\b(?!\+)", lambda m: f"{m[1]}{'letzte' if m[2] else 'erste'} Szene", s, flags=re.I),
         flags=re.I,
     )
-    deute = lambda s, e: _alle_paar(s, e, lieder, anzahl) if re.search(JEDE, s, re.I) else _klausel(s, e, lieder)
+    def deute(s, e):
+        if re.fullmatch(_ALLES_AUSSER, s.strip(" .!"), re.I):          # „alles außer Szene 2 und 4 raus“, „nur Szene 2 und 4 behalten“
+            if anzahl is None:
+                e["jede"] = [wortlaut(s)]
+                return True
+            bleibt = {n if n > 0 else n + 1 + anzahl for n in _nummern(s)}
+            if weg := [n for n in range(1, anzahl + 1) if n not in bleibt]:
+                e["raus"] += weg
+                return len(weg) < anzahl
+        return _alle_paar(s, e, lieder, anzahl) if re.search(JEDE, s, re.I) else _klausel(s, e, lieder)
     # "und" und Komma trennen nur vorläufig: Gehört das Stück zum Motiv davor, wird es wieder angehängt
     stuecke = re.split(r"(\s*(?:[;!?\n]|,(?!\d)|\.(?!\d)|\b(?:aber|sondern|außerdem|dann|dazu noch)\b)\s*|\s+und\s+)", t, flags=re.I)
     for i in range(0, len(stuecke), 2):

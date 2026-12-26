@@ -267,7 +267,9 @@ _FORMAT = (
     (
         "9:16",
         2,
-        r"\breels?\b|tiktok|\bshorts?\b|\b(?:insta(?:gram)?|whatsapp|meine|für die)[ -]+(?:story|status)\b|\bstory\b(?!\s+(?:von|über|der|des|vom|hinter|zu))|\bfürs? (?:das )?handy\b",
+        r"\breels?\b|tiktok|\bshorts\b"
+        r"|\bshort\b(?!\s+(?!(?:about|of|for|from|with|on|in|and|over|über|von|vom|für|fürs|mit|aus|und|am|zum|im|bitte|please|\d\w*|reel|video|film|clip)\b)\w)"
+        r"|\b(?:insta(?:gram)?|whatsapp|meine|für die)[ -]+(?:story|status)\b|\bstory\b(?!\s+(?:von|über|der|des|vom|hinter|zu))|\bfürs? (?:das )?handy\b",
     ),
     ("16:9", 1, r"youtube|\bf(?:ür|ürs|ürn)\s+(?:den\s+|das\s+)?(?:fernseher|tv|beamer|fernsehen)\b"),
     ("9:16", 1, r"\binstagram\b"),
@@ -297,6 +299,7 @@ def format_und_groesse(t, v=None):
     if v is None:
         v = fo.verhaeltnis(t)
         t = v.rest
+    t = re.sub(r"\b(?:insta(?:gram)?|tiktok|youtube)[- ]*(?:handle|name|account|profil\w*|adresse|kanal|user\w*)\b", "Kontoname", t, flags=re.I)        # kein Format, sondern eine Aufschrift
     treffer, nein, groesse, weg = [], [(3, 0, f) for f in v.nein], None, []
     for f, rang, muster in _FORMAT:
         for m in re.finditer(muster, t, re.I):
@@ -349,7 +352,7 @@ def ausgabe(t):
     return None, t
 
 
-HARTE_SCHNITTE = r"\b(?:nur\s+|mit\s+)*harte[nr]?\s+(?:schnitte?n?|cuts?)\b"
+HARTE_SCHNITTE = r"\b(?:nur\s+|mit\s+)*harte[nr]?\s+(?:schnitte?n?|cuts?)\b(?=\s*(?:$|[,.;!?]|\b(?:und|and|bitte|am|zwischen|auf)\b))"
 
 
 def _gestaltung(a, t):
@@ -402,7 +405,7 @@ def _gestaltung(a, t):
     if stil:
         ef.wende_stil_an(a, stil)
     for w in sorted((w for w in ef.REGIE_AUCH if w in t.lower()), key=len, reverse=True):
-        t = re.sub(rf"\b(im stil von|wie(?: bei| von)?|à la|a la)\s+{re.escape(w)}(?!\w)", lambda m: f"{m[1]} {ef.REGIE_AUCH[w]}", t, flags=re.I)
+        t = re.sub(rf"\b(im stil von|wie (?:bei|von)|à la|a la|wie(?=\s+{re.escape(w)}\s*(?:$|[,.;!?]|und\b|and\b)))\s+{re.escape(w)}(?!\w)", lambda m: f"{m[1]} {ef.REGIE_AUCH[w]}", t, flags=re.I)
     for k, (name, _, _) in ef.REGIE.items():
         nach = re.escape(name.split(" ", 1)[1].split()[0])
         m = re.search(rf"\b(?:im stil von|im stil|wie(?: bei| von)?|à la|a la)\s+(?:{re.escape(name)}|{nach}|{k})(?![\w])(?:[- ]kar-wai|[- ]joon-ho|[- ]ford coppola)?", t, re.I)
@@ -784,6 +787,8 @@ def _szenenwuensche(a, t):
             kern = _kern(re.sub(rf"\b(?:{_RASCH}|{_SACHT})(?:e[nrsm]?|er[ens]*)?\s+(?={_TEMPONOMEN}\b)", " ", s, flags=re.I))
             if re.fullmatch(r"(?:gehen|dauern|werden|laufen)", kern, re.I) or vs.zahl(kern) is not None:
                 continue
+            if marke and not kern and (m := re.search(r"\b(?:(?:die|der|den)\s+)?(farben?)\b(.*\b(?:gemischt|mischen)\b)?", s, re.I)):
+                kern = m[1] + (" mischen" if m[2] else "")          # „am Anfang die Farben“: mit Ort ist das ein Bild, sonst Beiwerk
             if len(kern) >= 3 and not ef.nur_filterwort(kern) and not re.fullmatch(_NUR_EIGENSCHAFT, kern, re.I):
                 if marke is None and letzte == "mitte" and not re.search(r"\b(?:über|von|zeig\w*|viele?)\b", n):
                     wo = "mitte"        # "dann Hände, Funken": gehört noch zur Aufzählung
@@ -803,14 +808,36 @@ def _szenenwuensche(a, t):
                 s["wo"] = "anfang"
 
 
+_FIRMA = r"(?:studio|shop|business|company|caf[eé]|salon|laden|firma|werkstatt|agentur|praxis|geschäft|restaurant)"
+_ANREDE = re.compile(          # Namen beginnen groß, sonst ginge „Ich bin gestern Rad gefahren“ verloren
+    r"(?:^|(?<=[\n.!?]))\s*(?:(?i:hi|hey|hello|hallo|moin|servus|guten\s+(?:tag|morgen|abend)|dear|liebes?)\b(?:\s+(?:(?i:there|all|zusammen|team|monk)|[A-ZÄÖÜ]\w+))?\s*[,!.\n]"
+    rf"|(?i:(?:i|we)\s+(?:run|own|have|work\s+(?:at|in))|(?:ich|wir)\s+(?:habe|haben|führe|führen|betreibe|betreiben))\b[^.!?\n]*\b(?i:{_FIRMA})\b[^.!?\n]*[.!?\n]"
+    r"|(?:(?i:(?:und\s+)?ich\s+bin|mein\s+name\s+ist|ich\s+heiße|i'?m|my\s+name\s+is))\s+[A-ZÄÖÜ]\w+[^.!?\n]*[.!?\n]"
+    r"|(?i:cheers|thanks(?:\s+a\s+lot)?|thank\s+you|best(?:\s+(?:wishes|regards))?|kind\s+regards|(?:liebe|viele|beste|schöne)\s+grüße|vielen\s+dank|danke(?:\s+dir)?|lg|vg|mfg|gruß)\b"
+    r"[,!.]?\s*(?:[A-ZÄÖÜ]\w+)?\s*$)")
+
+
+def ohne_anrede(text):
+    """„Hallo, ich bin Jana aus Leipzig und habe ein Studio. ... Liebe Grüße“: Wer schreibt, ist nicht zu sehen. Nur bei ganzen Absätzen, sonst könnte es der Wunsch sein."""
+    if len(re.findall(r"[^.!?\n]{12,}(?:[.!?\n]|$)", text)) < 3:
+        return text
+    for _ in range(3):
+        text = _ANREDE.sub(" ", text)
+    return text.strip()
+
+
 def regeln(text, lieder=()):
     """Satz -> Auftrag ohne Sprachmodell. lieder: vorhandene Musikdateien, damit ihre Namen erkannt werden."""
     a = json.loads(json.dumps(LEER))
     if vs.ist(text, "egal", "nein"):
         return a
-    text = englisch.deutsch(text)
+    text = englisch.deutsch(ohne_anrede(text))
+    nicht_so = []           # „nicht mit der Maschine anfangen“, „schwarzweiß außer der roten Tinte“: kann monk nicht, also sagen statt still weglassen
+    text = re.sub(r"\bnicht\s+(?:am\s+(?:Anfang|Ende)\s+[^,;.!?]+|mit\s+[^,;.!?]+?\s+(?:anfangen|beginnen|starten|aufhören|enden))(?=\s*(?:$|[,;.!?]|\b(?:sondern|aber|und)\b))(?:\s*,?\s*sondern)?"
+                  r"|(?<=schwarzweiß)\s+(?:außer|except|bis\s+auf|aber\s+nicht)\s+[^,;.!?]+", lambda m: nicht_so.append(m[0].strip(" ,")) or ", ", text, flags=re.I)
     t = " " + vs.ordnungspunkte(woertlich(text.strip())) + " "
     a["titel"], a["abspann"], t = text_an_stelle(t)
+    a["unklar"] += nicht_so
     x, t = beschriftung(t, "abspann") if re.search(rf"abspann[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
     a["abspann"] = x or a["abspann"]
     x, t = beschriftung(t) if re.search(rf"(?:titel|überschrift|schriftzug|text)[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
