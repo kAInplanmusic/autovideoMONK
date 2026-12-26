@@ -104,6 +104,9 @@ def saetze(plan, nr):
     s = next((x for x in plan["plaetze"] if x["nr"] == nr), None)
     if s is None:
         raise MonkFehler(f"Szene {nr} gibt es nicht. Das Video hat {len(plan['plaetze'])} Szenen.")
+    if (plan.get("auftrag") or {}).get("bauart"):          # Sprechvideo, mehrere Kameras: Der Grund steht schon in Worten da
+        g = s.get("grund") or "Von Hand gesetzt"
+        return [g if g.endswith((".", "“")) else g + "."]
     w, grund, suche = s.get("warum") or {}, s.get("grund") or "", s.get("suche")
     if grund == "ausgetauscht, von Hand gewählt":
         return ["Diese Stelle hast du selbst gewählt."]
@@ -138,6 +141,8 @@ def kurz(plan, nr):
     """Eine Zeile je Szene, für die Übersicht"""
     s = next(x for x in plan["plaetze"] if x["nr"] == nr)
     w, suche = s.get("warum") or {}, s.get("suche")
+    if (plan.get("auftrag") or {}).get("bauart"):
+        return f"Szene {nr}: {s.get('grund') or 'von Hand gesetzt'}"
     if s.get("grund") == "ausgetauscht, von Hand gewählt":
         return f"Szene {nr}: von dir gewählt"
     teile = [f"gesucht „{suche}“" if suche else "frei gewählt"] + _fuer(plan, s, [x for x in w.get("fuer", []) if x != "wunsch"][:2])
@@ -157,5 +162,6 @@ def antworte(plan, fragen):
         aus += [erklaere(plan, nr + 1 + n if -n <= nr < 0 else nr) for nr in f]
     genannt = [x for f in fragen if isinstance(f, list) for x in f]
     if genannt:
-        aus.append(f"Gefällt sie dir nicht? Sag: Szene {genannt[0] if genannt[0] > 0 else genannt[0] + 1 + n} austauschen.")
+        weg = "raus" if (plan.get("auftrag") or {}).get("bauart") == "rede" else "austauschen"
+        aus.append(f"Gefällt sie dir nicht? Sag: Szene {genannt[0] if genannt[0] > 0 else genannt[0] + 1 + n} {weg}.")
     return aus

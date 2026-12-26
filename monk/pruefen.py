@@ -109,7 +109,7 @@ def _werte_aus(projekt, plan, video, m, bild, klang, form, bilder):
         punkte.append(("Ton vorhanden", False, "Tonspur fehlt"))
     elif any(p.get("originalton") for p in plan["plaetze"]):
         punkte.append(("Ton", True, "die gewählten Stellen sind stumm"))
-    if plan["musik"].get("datei"):
+    if plan["musik"].get("datei") and not (plan["auftrag"].get("bauart") and not plan["musik"].get("takt_sicher")):
         sch = np.array(m["schlaege"]) - plan["musik"]["ab_s"]
         a = [np.abs(sch - p["von"] / fps).min() * 1000 for p in plan["plaetze"][1:]]
         grenze = 1000 / fps / 2 + 1

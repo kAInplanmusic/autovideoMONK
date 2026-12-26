@@ -9,7 +9,7 @@
 - `./testen.sh` prüft alles auf dem eigenen Rechner, in Docker mit Ubuntu 22.04 und 24.04. Nur ein Stand oder nur bestimmte Tests: `./testen.sh 22.04 test_monk.py`. GitHub prüft nicht von selbst, nur von Hand unter „Actions“, denn ein Lauf kostet rund 110 Minuten Guthaben.
 - `MONK_DEBUG=1` zeigt bei Fehlern alles und bei Sätzen, welche Regel gegriffen hat.
 - Neues kommt in `CHANGELOG.md`, die Versionsnummer steht nur in `monk/__init__.py`.
-- Reihenfolge und offene Punkte: `WEGPLAN.md`.
+- Reihenfolge und offene Punkte: `WEGPLAN.md`. Was es an Schnittfunktionen gibt und was fehlt: `STATUS.md`. Neue Bausteine mit Lizenz: `LICENSES.md`.
 
 | Datei | Zuständig für |
 |---|---|
@@ -27,8 +27,13 @@
 | `gestaltung.py`, `titel.py` | Feste Werte für alles Sichtbare, Titel und Abspann |
 | `rendern.py`, `ff.py`, `pruefen.py` | Rendern, FFmpeg, Endprüfung |
 | `timeline.py`, `handwerk.py`, `katalog.py` | Austausch mit Schnittprogrammen, sichern und archivieren, Nachschlagewerk |
-| `router.py`, `ki.py`, `urteil.py`, `zwischen.py` | KI-Server, Erzeugen, zweiter Blick, Zwischenbilder |
+| `router.py` (alle KI-Quellen), `ki.py`, `urteil.py`, `zwischen.py` | KI-Server, Erzeugen, zweiter Blick, Zwischenbilder |
+| `sprache.py`, `rede.py` | Mitschreiben mit Whisper auf dem Rechner, Sprechvideo nach Sätzen schneiden |
+| `kameras.py` | Mehrere Kameras über den Ton gleichsetzen und umschneiden |
 | `gedaechtnis.py`, `regel.py` | Noten und Merksätze, Handschrift aus korrigierten Timelines |
+| `tagebuch.py` | Alles Gemachte wiederfinden, zurückholen, sichern. Neues dort mit `halte_fest` eintragen |
+| `aktuell.py` | Sich selbst aktualisieren, ausprobieren, zurückgehen |
+| `mcp.py` | Werkzeugkasten für Agenten. Ein neuer Befehl für Agenten gehört in `WERKZEUGE` |
 | `aufraeumen.py` | Zwischenspeicher und alte Fassungen löschen |
 
 **Regeln**

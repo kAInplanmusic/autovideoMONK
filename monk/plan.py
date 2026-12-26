@@ -33,6 +33,13 @@ def dreissiger(f):
     return f > 26 and not any(abs(f - x) < .02 * x for x in (48, 50, 96, 100, 200))
 
 
+def form_und_rate(clips, fmt=None, fps=None):
+    """Bildformat und Bildrate: der Wunsch, sonst was zum Material passt"""
+    fpsn = [c.info["fps"] for c in clips if not c.info.get("foto")] or [c.info["fps"] for c in clips]
+    return (fmt or ("9:16" if np.mean([c.info["hoehe"] > c.info["breite"] for c in clips]) > .6 else "16:9"),
+            fps or (30 if np.mean([dreissiger(f) for f in fpsn]) > .5 else 25))
+
+
 def raster(m, ab, dauer, fps, tempo=1.0, faktor=None, tempo_bei=None):
     """Schnittpunkte in Bildern. Jeder Punkt wird einzeln aus der Musikzeit gerundet, Fehler summieren sich nie."""
     faktor = faktor or {}
@@ -492,12 +499,10 @@ def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None, slo
         hinweise.append(f"Zu wenig Material: {rest}, Stellen wiederholen sich. Kürzer wäre besser.")
     elif vorhanden < dauer:
         hinweise.append(f"Nur {vorhanden:.0f} s Material für {dauer:.0f} s Video, Stellen wiederholen sich.")
-    fpsn = [c.info["fps"] for c in clips if not c.info.get("foto")] or [c.info["fps"] for c in clips]
-    fps = auftrag.get("fps") or (30 if np.mean([dreissiger(f) for f in fpsn]) > .5 else 25)
+    fmt, fps = form_und_rate(clips, auftrag["format"], auftrag.get("fps"))
     from .musik import bester_start
     ab = auftrag.get("musik_ab") if auftrag.get("musik_ab") is not None else bester_start(m, dauer)
     ab = max(0.0, min(float(m.get("ab", ab)), m["dauer"] - dauer))
-    fmt = auftrag["format"] or ("9:16" if np.mean([c.info["hoehe"] > c.info["breite"] for c in clips]) > .6 else "16:9")
     plan = {"schema": "autovideomonk/1", "auftrag": auftrag, "fps": fps, "format": fmt, "groesse": masse(fmt, auftrag.get("aufloesung")),
             "bilder": round(dauer * fps), "musik": {"ab_s": round(ab, 4), "bpm": m["bpm"], "takt_sicher": m["takt_sicher"]},
             "plaetze": [], "hinweise": hinweise}

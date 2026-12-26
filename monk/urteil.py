@@ -4,10 +4,9 @@ Nur auf ausdrücklichen Wunsch, denn dabei verlassen Standbilder den Rechner.
 """
 import base64
 import json
-import os
 from pathlib import Path
 
-from . import MonkFehler
+from . import MonkFehler, router
 from .auftrag import chat
 
 MAX_TAUSCH = 6
@@ -18,7 +17,7 @@ Antworte NUR mit JSON: {"gesamt": "ein bis zwei deutsche Sätze", "schlecht": [{
 
 
 def frage(plan, bogen):
-    if not os.environ.get("MONK_LLM_URL"):
+    if not router.da():
         raise MonkFehler("Dafür brauche ich einen KI-Server, der Bilder versteht. Einrichten mit: monk ki --einrichten")
     bild = base64.b64encode(Path(bogen).read_bytes()).decode()
     szenen = [{"nr": s["nr"], "gesucht": s["suche"]} for s in plan["plaetze"] if s["suche"]]

@@ -63,6 +63,8 @@ class _Immer(TypedDict):
     ohne_musik: bool
     originalton: bool
     stimme_klar: bool
+    ton_rein: bool                  # Rauschen im Originalton mindern
+    stabil: bool                    # alle Szenen beruhigen
     untertitel: bool
     sprecher: str | None            # Datei mit gesprochenem Text
     musik_db: float
@@ -77,6 +79,7 @@ class Auftrag(_Immer, total=False):
     """Was der Nutzer will. Die Vorgaben stehen in auftrag.LEER, die folgenden Felder kommen erst beim Bauen dazu"""
     musik_ab: float | None          # fester Einstieg in die Musik in Sekunden
     lut: str                        # Datei mit Farbtabelle im Projektordner
+    bauart: str                     # "rede" (rede.py) oder "kameras" (kameras.py): Der Ton bestimmt den Schnitt, monk baut ihn nicht nach Musik um
 
 
 class Platz(TypedDict, total=False):
@@ -96,6 +99,8 @@ class Platz(TypedDict, total=False):
     originalton: bool
     ausschnitt: float               # Lage des Bildausschnitts, 0 links oder oben, .5 Mitte, 1 rechts oder unten
     ganz: bool                      # ganzes Bild vor unscharfem Rand, weil sonst Schrift abgeschnitten würde
+    nah: float                      # 1.1: zehn Prozent näher heran, verdeckt den Sprung zwischen zwei Sätzen
+    stabil: bool                    # diese Szene beruhigen, False: ausdrücklich nicht
     korrektur: list[float]          # Farbangleich: Helligkeit, Rot, Grün, Blau
     fest: bool                      # von Hand gewählt oder festgehalten, monk tauscht sie nicht von selbst
 
@@ -116,6 +121,7 @@ class Plan(TypedDict, total=False):
     gesperrt: list[dict]            # {"quelle", "ab_s", "dauer_s"}: schon abgelehnte Stellen
     umbau: list[str]                # was sich an Reihenfolge und Längen geändert hat, für den Bericht
     hinweise: list[str]
+    kameras: dict                   # nur bei mehreren Kameras: {Clip: [Beginn auf der Hauptzeit, Gangunterschied]}, siehe kameras.beginn
     erfahrung: dict                 # was das Gedächtnis dazu beigetragen hat, siehe gedaechtnis.py
 
 

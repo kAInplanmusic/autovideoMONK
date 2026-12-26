@@ -229,6 +229,9 @@ def _auftrag_aenderungen(alt, neu):
     ta, tb = (any(s.get("originalton") for s in x["plaetze"]) for x in (alt, neu))      # was zu hören ist, nicht was gewünscht war
     if ta != tb and bool(a.get("originalton")) != bool(b.get("originalton")):
         t.append("mit Originalton" if tb else "ohne Originalton")
+    for k, an, aus in (("ton_rein", "Rauschen im Ton gemindert", "Ton wieder unbearbeitet"), ("stabil", "Wackeln beruhigt", "Wackeln nicht mehr beruhigt")):
+        if bool(a.get(k)) != bool(b.get(k)):
+            t.append(an if b.get(k) else aus)
     if (a.get("aufloesung") or 1080) != (b.get("aufloesung") or 1080):
         t.append("4K" if b["aufloesung"] == 2160 else "Full HD")
     if alt["fps"] != neu["fps"]:
@@ -354,6 +357,8 @@ def satz(alt, neu):
             ea, eb = A[i].get("effekt"), B[i].get("effekt")
             if ea != eb:
                 gruppen.setdefault(_effektwort(eb), []).append(i + 1)
+            if (A[i].get("stabil") or False) != (B[i].get("stabil") or False) and bool(alt["auftrag"].get("stabil")) == bool(neu["auftrag"].get("stabil")):
+                gruppen.setdefault("beruhigt" if B[i].get("stabil") else "nicht mehr beruhigt", []).append(i + 1)
             fa, fb = dict(map(tuple, A[i].get("filter") or [])), dict(map(tuple, B[i].get("filter") or []))
             for f in fb:
                 if fa.get(f) != fb[f]:

@@ -79,6 +79,23 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 - [x] Eckdaten der Clips zwischenspeichern (spart Zeit bei hunderten Clips)
 - [ ] Vom Handy schon verlangsamt gespeicherte Clips erkennen
 
+## Etappe 4b: Whitepaper (26.12.)
+
+Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und mit Hermes? Die ganze Liste steht in `STATUS.md`.
+
+- [x] Mitschreiben auf dem eigenen Rechner, Sprechvideo nach Sätzen schneiden, Skript
+- [x] Mehrere Kameras und Playback-Takes über den Ton
+- [x] Wackeln beruhigen, Rauschen mindern, Ton bleibt dabei auf 1 ms am Bild
+- [x] Tagebuch über alles Gemachte, tägliche Sicherung, zurückholen
+- [x] Selbst aktualisieren mit Probevideo und Rückweg
+- [x] MCP für Hermes, lange Arbeiten als Auftrag
+- [x] NVIDIA NIM und DeepSeek als weitere Quellen
+- [ ] NVIDIA und DeepSeek einmal mit echtem Schlüssel ausprobieren
+- [ ] Sprechvideo und Kameras mit echten Aufnahmen ausprobieren, nicht nur mit künstlichen
+- [ ] `rede` und `kameras` auf der Handyseite
+- [ ] Greenscreen
+- [ ] Musik mitten im Song kürzen
+
 ## Etappe 5: Messen und verfeinern
 
 - [ ] Suche am eigenen Material messen, dann Grenze „finde ich nicht sicher“ anpassen

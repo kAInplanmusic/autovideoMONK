@@ -31,6 +31,8 @@ LEER = {
     "tonschnitt": None,
     "farbangleich": False,
     "stimme_klar": False,
+    "ton_rein": False,
+    "stabil": False,
     "balken": None,
     "wackeln_ok": False,
     "ein_take": False,
@@ -60,6 +62,30 @@ LEER = {
     "unklar": [],
     "schon": [],
 }       # fest: ausdrücklich gewünscht, auch wenn es der Standard ist; unklar: Worte, die nicht umgesetzt sind; schon: Hinweise auf das, was monk ohnehin tut
+
+
+_WEGMACHEN = r"(?:weg|raus|entfernen|rausnehmen|wegmachen|mindern|reduzieren|ausgleichen)"
+_STOER = r"(?:(?:hintergrund|grund|wind)?rauschen|(?:hintergrund|stör|wind)geräusche|brummen)"
+_STABIL = (
+    r"\b(?:(?:das|die|den|alle)\s+)?(?:(?:ganze\s+)?(?:video|film|bild(?:er)?|aufnahmen?|clips?|szenen?|kamera|handkamera|alles)\s+)?(?:bitte\s+)?(?:etwas\s+|mehr\s+)?"
+    r"(?:(?:bild)?stabilisier(?:en|t|ung)|entwackeln|entwackelt|beruhigen|beruhigt|weniger wackeln|weniger wackelig|(?:wackelt|wackeln) (?:zu (?:sehr|stark|viel)|so(?: sehr| stark)?))\b"
+    r"|\b(?:das\s+|die\s+)?(?:wackeln|wackler|gewackel|verwacklung(?:en)?)\s+(?:bitte\s+)?" + _WEGMACHEN + r"\b|\bohne\s+(?:wackeln|wackler|gewackel)\b"
+    r"|\b(?:beruhige?|stabilisiere?)\s+(?:bitte\s+)?(?:das|die|den|alle)\s+(?:video|film|bild(?:er)?|aufnahmen?|clips?|szenen?|kamera)\b"
+)
+_TONREIN = (rf"\b(?:(?:den|die|der)\s+)?(?:original)?(?:ton|sprache|stimmen?)\s+(?:bitte\s+)?(?:entrauschen|entrauscht|säubern|reinigen|sauberer|ohne rauschen)\b"
+            rf"|\b(?:das\s+|die\s+)?{_STOER}\s+(?:im|vom|aus dem|beim)\s+(?:original)?ton\s*{_WEGMACHEN}?\b"
+            rf"|\b(?:die\s+|das\s+)?(?:(?:hintergrund|grund|wind)rauschen|(?:hintergrund|stör|wind)geräusche|brummen)\s+(?:bitte\s+)?{_WEGMACHEN}\b"
+            r"|\bohne\s+(?:(?:hintergrund|grund|wind)rauschen|störgeräusche|brummen)\b")
+
+
+def ruhe_und_ton(feld, text):
+    """„Wackler raus“, „Ton entrauschen“ -> (True, False oder None, übriger Text)"""
+    muster = {"stabil": _STABIL, "ton_rein": _TONREIN}[feld]
+    m = re.search(rf"\b(?:nicht(?: mehr)?|kein(?:e|en)?)\s+(?:{muster})|(?:{muster})", text, re.I)
+    if not m:
+        return None, text
+    rest = text[:m.start()] + " , " + text[m.end():]
+    return not re.match(r"nicht|kein", m[0], re.I) and not re.search(r"\bnicht(?: mehr)?\s*$", text[:m.start()], re.I), re.sub(r"\bnicht(?: mehr)?\s*,", " , ", rest)
 
 
 def _saetze_datei():
@@ -775,6 +801,11 @@ def regeln(text, lieder=()):
     x, t = beschriftung(t) if re.search(rf"(?:titel|überschrift|schriftzug|text)[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)
     a["titel"] = x or a["titel"]
     t = " " + vs.frage_heisst_bitte(vs.glatt(t).strip()) + " "
+    for feld in ("stabil", "ton_rein"):
+        an, t = ruhe_und_ton(feld, t)
+        if an is not None:
+            a[feld] = an
+            a["originalton"] = a["originalton"] or feld == "ton_rein" and an
     t = _stelle_verneinungen_um(t)
     t = _logo_titel_abspann(a, t)
     t = _geht_nicht_oder_noch_nicht(a, t)
@@ -1018,7 +1049,8 @@ def ergaenze(a, text, lieder=()):
 
 def verstehe(text, material=None, musik=None, melde=print):
     a = None
-    if os.environ.get("MONK_LLM_URL"):
+    from . import router
+    if router.da():
         try:
             a, wer = ergaenze(frage_llm(text, material or {}, musik or []), text, musik or []), "Sprachmodell"
         except Exception as f:   # Netz, falsches JSON, falscher Schlüssel: Arbeit geht trotzdem weiter

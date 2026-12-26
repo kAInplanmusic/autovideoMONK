@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import MonkFehler, __version__, aufraeumen, grund, ki
+from . import MonkFehler, __version__, aktuell, aufraeumen, grund, kameras, ki, mcp, rede, tagebuch
 from .bau import aendere, bildmodell_von, fertig_rechnen, keine_szene, mach, melde, zweiter_blick
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
@@ -27,6 +27,7 @@ def bewerte(a):
     plan = p.plan_laden(a.version)
     with gd.offen() as g:
         noten = gd.bewerte(g, p.wurzel, plan, note, " ".join(worte))
+    tagebuch.halte_fest("note", p.wurzel, plan["version"], " ".join(filter(None, [f"Note {note}." if note else "", " ".join(worte)])))
     print(f"Gemerkt für: {gd.k_text(plan['erfahrung']['kontext'])}")
     for d, n in noten.items():
         w = plan["erfahrung"]["wahl"].get(d)
@@ -59,12 +60,20 @@ def merke(a):
     from . import gedaechtnis as gd
     with gd.offen() as g:
         n = gd.merke(g, " ".join(a.text), a.art)
+    tagebuch.halte_fest("merksatz", "", None, " ".join(a.text))
     print(f"Gemerkt als Nr. {n}.")
     return 0
 
 
 def gedaechtnis(a):
     from . import gedaechtnis as gd
+    if a.sichern:
+        print(f"Gesichert: {tagebuch.sichere(a.sichern)}\nDarin sind Gedächtnis, Tagebuch mit allen Schnittplänen und Regeln, aber keine Videos und keine Schlüssel.")
+        return 0
+    if a.holen:
+        da, davor = tagebuch.hole(a.holen)
+        print(f"Zurückgeholt: {', '.join(da)}." + (f"\nDer Stand von eben liegt hier: {davor}" if davor else ""))
+        return 0
     with gd.offen() as g:
         if a.vergiss is not None:
             vorher = len(g["notizen"])
@@ -400,18 +409,30 @@ def doktor(a):
             z(m, False, type(f).__name__)
     s = gs.schriften()
     z("Schrift für Titel", bool(s), s[0] if s else "eingebauter Notbehelf. Besser: sudo apt install fonts-dejavu-core", muss=False)
+    from . import sprache
+    z("Mitschreiben auf diesem Rechner", sprache.da(), "" if sprache.da() else "für Sprechvideos und Untertitel, freiwillig: bash install.sh --sprache", muss=False)
+    if ff:
+        z("Beruhigen (vidstab)", filter_da("vidstabdetect"), "" if filter_da("vidstabdetect") else "„Wackler raus“ geht mit diesem FFmpeg nicht", muss=False)
+    if n := aktuell.letzter():
+        z("Zuletzt nach Neuem geschaut", n["ok"], f"{n['wann']}, {n['text']}", muss=False)
     z("Bildmodell", Augen.vorhanden(), "" if Augen.vorhanden() else "wird beim ersten Lauf geladen (750 MB)", muss=False)
     frei = shutil.disk_usage(Path.cwd()).free / 1e9
     z("Freier Platz hier", frei >= 10, f"{frei:.0f} GB" + ("" if frei >= 10 else ". Für 4K und viele Clips ist das knapp, monk aufraeumen ORDNER schafft Platz"), muss=False)
+    from . import router
     u = os.environ.get("MONK_LLM_URL")
     if u:
-        from . import router
         try:
             n = len(router.modelle())
             z("Sprachmodell für Aufträge", n > 0, f"{u}, {n} Modelle bereit" if n else f"{u} antwortet, hat aber gerade kein Modell bereit", muss=False)
         except (MonkFehler, OSError, ValueError, AttributeError) as f:
             z("Sprachmodell für Aufträge", False, f"{u} antwortet nicht, eingebaute Regeln werden genutzt. {f}", muss=False)
-    else:
+    for k, name in router.quellen():
+        if k != "router":
+            try:
+                z(f"Sprachmodell {name}", True, router._auswahl(k, False)[0], muss=False)
+            except router.RouterFehler as f:
+                z(f"Sprachmodell {name}", False, str(f), muss=False)
+    if not router.da():
         z("Sprachmodell für Aufträge", False, "nicht gesetzt, eingebaute Regeln werden genutzt", muss=False)
     from .projekt import einstellungsdatei
     e = einstellungsdatei()
@@ -526,6 +547,8 @@ def parser():
     x.add_argument("--version", type=int, help="von dieser Planversion ausgehen")
     x.add_argument("--vorschau", action="store_true")
     ohne(x)
+    rede.melde_an(neu, bildform)
+    kameras.melde_an(neu, bildform)
     x = neu("looks", looks, "Alle Farblooks an einem Bild aus deinem Material zeigen")
     x.add_argument("ordner")
     x.add_argument("szene", nargs="?", type=int, help="an dieser Szene zeigen, sonst an der längsten")
@@ -595,7 +618,12 @@ def parser():
     x.add_argument("--vergiss", type=int, metavar="NR", help="Merksatz löschen")
     x.add_argument("--loesche", type=int, metavar="NR", help="eine Bewertung, Korrektur oder ein Vorbild löschen")
     x.add_argument("--annehmen", type=int, metavar="NR", help="Regelvorschlag annehmen")
+    x.add_argument("--sichern", metavar="ZIEL", help="alles Gelernte in einen Ordner sichern, oder verschlüsselt mit restic: restic:ABLAGE")
+    x.add_argument("--holen", metavar="DATEI", help="eine Sicherung zurückspielen")
     x.add_argument("--vergiss-regel", type=int, metavar="NR", help="Regel löschen")
+    tagebuch.melde_an(neu)
+    aktuell.melde_an(neu)
+    mcp.melde_an(neu)
     x = neu("saetze", saetze, "Zeigen, welche Sätze monk nicht verstanden hat")
     x.add_argument("--loeschen", action="store_true", help="Liste leeren")
     x = neu("katalog", katalog, "Nachschlagen: Begriffe, Filter, Effekte, Stile und was davon ausführbar ist")
@@ -636,7 +664,7 @@ def main(argv=None):
         from .projekt import sperre
         with sperre(getattr(a, "ordner", None), lesen=a.f in (suche, zeig)) as frei:
             a.nebenher = not frei
-            if a.f in (start, app):         # reden mit dem Menschen und passen selbst auf
+            if a.f in (start, app, mcp.mcp):         # reden mit dem Menschen und passen selbst auf
                 return a.f(a)
             from .bau import lebenszeichen
             with lebenszeichen():

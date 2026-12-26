@@ -918,6 +918,7 @@ LEER = {
     "pegel": None,
     "uebergang": None,
     "effekt": [],
+    "stabil": [],
     "szene_wo": [],
     "laenge": None,
     "neu": False,

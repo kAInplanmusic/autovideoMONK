@@ -225,7 +225,7 @@ def test_mitschreiben_und_untertitel(server, ordner):
     for v in list(ordner.rglob("*.mp4")):
         v.unlink()
     ff("-f", "lavfi", "-i", "testsrc2=s=640x360:r=25:d=8", "-f", "lavfi", "-i", "sine=300:d=8", "-c:v", "libx264", "-g", "25", "-pix_fmt", "yuv420p", "-c:a", "aac", ordner / "rede.mp4")
-    cli.main(["mitschreiben", str(ordner)])
+    cli.main(["mitschreiben", str(ordner), "--server"])
     assert b'filename="ton.mp3"' in server.anfragen[0][2]
     cli.main(["mach", str(ordner), "6 Sekunden, ein Take, mit Untertiteln", "--vorschau", "--ohne-bildmodell"])
     cli.main(["render", str(ordner), "--ziel", "schnell"])

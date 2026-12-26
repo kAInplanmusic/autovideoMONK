@@ -7,6 +7,8 @@
 | Befehl | Tut |
 |---|---|
 | `monk mach ORDNER "Wunsch"` | neue Fassung. `--vorschau` klein und schnell, `--nur-plan` ohne Rendern |
+| `monk rede ORDNER` | Sprechvideo: Pausen, Füllwörter, doppelte Anläufe heraus. `--text` zeigt nur die Sätze. `--raus`, `--nur`, `--rein NR`, `--skript DATEI`, `--auswahl "Wunsch"` (Sprachmodell, nur Text geht hinaus), `--alles`, `--mit-fuellwoertern`, `--pausen 0.35`, `--naeher`, `--untertitel`, `--musik NAME`, `--ton-rein`, `--stimme-klar`, `--sprache de` |
+| `monk kameras ORDNER` | Kameras oder Takes über den Ton gleichsetzen und umschneiden. `--ton DATEI`, `--laenge SEKUNDEN`, `--sprecher`, `--von`, `--bis` |
 | `monk aendere ORDNER "Wunsch"` | letzte Fassung ändern. `--version N` geht von Fassung N aus, `--neu` wählt alles neu |
 | `monk render ORDNER` | letzte Fassung in voller Größe |
 | `monk looks ORDNER` | alle Farblooks auf einem Blatt, an der längsten Szene. `monk looks ORDNER 3` nimmt Szene 3 |
@@ -26,6 +28,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 - Auswahl: „nur vom Samstag“, „nur aus Schwäbisch Gmünd“, „ohne verwackelte Clips“, „keine Gesichter“, „mit Fotos“, „chronologisch“
 - Je Szene: „am Anfang das Auto aus Schwäbisch Gmünd“. Ort und Zeit gelten dann nur dort
 - Nach der Vorschau: „Szene 4 raus“, „Szene 4 austauschen“, „Szene 4 länger“, „Szene 4 zwei Sekunden lang“, „tausche Szene 3 und 5“, „Szene 5 an den Anfang“, „Szene 5 vor Szene 2“, „kein Obst mehr“ und „ohne Stuttgart“ (findet die Szenen selbst, tauscht nur sie), „mehr Marschkapelle“ und „am Ende mehr Marschkapelle“ (zeigt mehr Szenen davon, gleiche Länge)
+- Ruhe und Ton: „Wackler raus“, „Szene 3 beruhigen“, „Ton entrauschen“, „Stimme klarer“
 - Ton: „ohne Musik“, „mit Originalton“, „Musik leiser“, „Originalton lauter“, „Musik am Ende leiser“, „am Anfang ohne Musik“, „mit Untertiteln“
 
 ## Material
@@ -36,7 +39,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 | `monk suche ORDNER "..."` | nach Inhalt, Zeit, Ort, Farbe, Eigenschaft, auch gemischt |
 | `monk bibliothek ["..."]` | bekannte Projekte zeigen oder in allen suchen, `--vergiss ORDNER` |
 | `monk beschreibe ORDNER` | Bildmodell beschreibt Clips für bessere Suche (KI-Server) |
-| `monk mitschreiben ORDNER` | Sprache zu Text (KI-Server) |
+| `monk mitschreiben ORDNER` | Sprache zu Text auf diesem Rechner, braucht einmal `bash install.sh --sprache`. `--server`: der KI-Server hört zu, der Ton verlässt den Rechner |
 | `monk shotlist ORDNER "..."` | welche Bilder noch fehlen |
 | `monk sichern KARTE ZIEL`, `monk archiv ORDNER ZIEL` | geprüft kopieren |
 | `monk saetze` | was monk nicht verstanden hat, nur auf diesem Rechner, `--loeschen` leert die Liste |
@@ -68,6 +71,15 @@ Alles Erzeugte heißt `KI_...`, damit es erkennbar bleibt.
 
 `monk bewerte ORDNER 4 "Grund"`, `monk vorbild DATEI "Grund"`, `monk merke "Satz"`, `monk gedaechtnis`, `monk lerne ORDNER korrigiert.otio`, `monk regel`, `monk katalog BEGRIFF`, `monk doktor`.
 
+| Befehl | Tut |
+|---|---|
+| `monk erinnere ["..."]` | Tagebuch durchsuchen: Videos, Wünsche, Noten, Merksätze aus allen Projekten. Auch „gestern“, „Dezember“, „2026-12-24“. `--anzahl`, `--lang` |
+| `monk erinnere --zurueckholen NR` | alten Schnitt als neueste Fassung ins Projekt legen |
+| `monk gedaechtnis --sichern ORDNER` | Gedächtnis, Tagebuch und Regeln sichern, `restic:ABLAGE` verschlüsselt. Keine Videos, keine Schlüssel |
+| `monk gedaechtnis --holen DATEI` | Sicherung zurückspielen, der jetzige Stand wird vorher gesichert |
+| `monk aktualisieren` | neuen Stand holen, ausprobieren, bei einem Fehler zurück. `--pruefen` schaut nur, `--automatisch an` oder `aus` |
+| `monk mcp --einrichten` | zeigt, wie ein Agent monk als Werkzeugkasten bekommt |
+
 Beim Tempo gilt: erst der Auftrag, dann die angenommene `monk regel` aus korrigierten Timelines, dann die Noten.
 
 ## Für den Menschen
@@ -94,10 +106,12 @@ Einstellungen stehen in `~/.config/autovideomonk/einstellungen.env`, je Zeile `N
 | `MONK_HARDWARE` | `aus` schaltet den Grafikchip ab |
 | `MONK_GRUENDLICH` | `1` sichtet jedes Bild, langsamer |
 | `MONK_LLM_URL`, `MONK_LLM_KEY`, `MONK_LLM_MODEL` | KI-Server, richtet `monk ki --einrichten` ein |
+| `MONK_NVIDIA_KEY`, `MONK_NVIDIA_MODELL`, `MONK_DEEPSEEK_KEY`, `MONK_DEEPSEEK_MODELL` | weitere Quellen, richtet `monk ki --einrichten --anbieter NAME` ein. Das Modell sucht monk sonst selbst |
+| `MONK_SPRACHMODELL` | Ordner mit dem Whisper-Modell |
 | `MONK_KI_BILD`, `MONK_KI_FILM`, `MONK_KI_HOEREN`, `MONK_KI_STIMME_MODELL` | festes Modell für Bild, Film, Mitschrift, Stimme |
 | `MONK_GEDAECHTNIS`, `MONK_REGEL`, `MONK_EINSTELLUNGEN` | andere Orte für diese Dateien |
 | `MONK_DEBUG` | `1` zeigt bei einem Fehler alles. Sonst steht es in `fehler.log` neben den Einstellungen |
 
 ## Wo was liegt
 
-`ORDNER/autovideomonk/`: `fertig/` Videos und `.srt`, `boegen/` Kontaktbögen, `plaene/` Schnittpläne (JSON), `export/` Timeline für DaVinci Resolve und Kdenlive, `cache/` Zwischenspeicher, aufräumen mit `monk aufraeumen ORDNER`.
+`ORDNER/autovideomonk/`: `fertig/` Videos und `.srt`, `boegen/` Kontaktbögen, `plaene/` Schnittpläne (JSON), `export/` Timeline für DaVinci Resolve und Kdenlive (OTIO, XML, EDL), `ton/` herausgelöster Kameraton, `cache/` Zwischenspeicher, aufräumen mit `monk aufraeumen ORDNER`.

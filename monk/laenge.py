@@ -18,7 +18,7 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
     Alle Nummern meinen die Fassung davor. Schreibt plan["umbau"], was geschah."""
     plan.setdefault("hinweise", [])
     fps, alt, idx = plan["fps"], plan["plaetze"], {c.name: c for c in clips}
-    raus, mit = set(raus), bool(plan["musik"].get("datei"))
+    raus, mit = set(raus), bool(plan["musik"].get("datei")) and not plan["auftrag"].get("bauart")        # in Sprechvideos gibt das Gesprochene die Länge vor
     if len(raus) >= len(alt):
         raise MonkFehler("Dann bliebe keine Szene übrig. Sag mir, was stattdessen zu sehen sein soll.")
     schlag = np.round((np.array(m["schlaege"]) - plan["musik"]["ab_s"]) * fps).astype(int) if mit else np.array([], int)

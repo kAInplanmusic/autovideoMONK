@@ -1,0 +1,80 @@
+# Was monk kann und was nicht
+
+Stand: 26. Dezember 2026. Grundlage ist die Funktionsliste aus dem Whitepaper „Highend-Videoschnitt als Open-Source-Agent nachbauen“.
+Maßstab: Es muss ohne Grafikkarte auf einem normalen Rechner gehen.
+
+**ja** = eingebaut und mit Tests geprüft. **teils** = geht, aber weniger als im Whitepaper beschrieben. **nein** = nicht eingebaut.
+Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neues mit fraglicher Lizenz nötig.
+
+## Schnitt
+
+| ID | Funktion | Stand | Wo | Was fehlt | Lizenzrisiko |
+|---|---|---|---|---|---|
+| S01 | Einfügen, Überschreiben, Ersetzen | teils | `bau.py`, `laenge.py` | Szene zusätzlich an beliebiger Stelle einfügen | kein |
+| S02 | Trimmen | ja | `laenge.py` | | kein |
+| S03 | Rollen, Slip, Slide | teils | `bau.py` (`--setze`) | Rollen und Slide als eigener Befehl | kein |
+| S04 | Magnetische Timeline | ja | `laenge.py` | Es gibt nur eine Bildspur | kein |
+| S05 | J- und L-Schnitt | teils | `effekte.py`, `rendern.py` | nicht frei in der Länge | kein |
+| S06 | Übergänge | ja | `effekte.py`, `rendern.py` | | kein |
+| S07 | Tempo und Zeitkurven | teils | `effekte.py`, `zwischen.py` | freie Kurven, Zwischenbilder mit RIFE (Grafikkarte) | RIFE prüfen |
+| S08 | Verschachtelte Timelines | nein | | ganz | kein |
+| S09 | Mehrere Formate | ja | `formate.py` | | kein |
+| S10 | Rückgängig und Versionen | ja | `fassung.py`, `tagebuch.py` | | kein |
+
+## Finden und vorschneiden
+
+| ID | Funktion | Stand | Wo | Was fehlt | Lizenzrisiko |
+|---|---|---|---|---|---|
+| V01 | Schnitterkennung | ja | `material.py` | TransNetV2 für schwierige Blenden | kein |
+| V02 | Suche nach Bildinhalt | ja | `sehen.py`, `bibliothek.py` | | kein |
+| V03 | Suche nach Gesprochenem | ja | `wissen.py`, `bibliothek.py` | springt auf den Satz, nicht aufs Wort | kein |
+| V04 | Textschnitt | ja | `rede.py`, `sprache.py` | | kein |
+| V05 | Rohschnitt aus Skript | ja | `rede.py` (`--skript`) | | kein |
+| V06 | Pausen und Füllwörter | ja | `rede.py` | | kein |
+| V07 | Doppelte Takes | teils | `rede.py` | nimmt den letzten vollständigen, bewertet Bild und Stimme nicht | kein |
+| V08 | Kameras gleichsetzen | ja | `kameras.py` | Timecode wird nicht gelesen, Kameras ohne Ton gehen nicht | kein |
+| V09 | Kamerawechsel nach Sprecher | teils | `kameras.py` (`--sprecher`) | nach dem lautesten Mikrofon, keine Stimmerkennung | pyannote-Modell CC BY 4.0 |
+| V10 | Schnitt auf Musik | ja | `musik.py`, `plan.py` | Songteile beim Namen | kein |
+| V11 | Klappen lesen | nein | | ganz | kein |
+| V12 | Höhepunkte finden | teils | `rede.py` (`--auswahl`), `plan.py` | Text und Bild gemeinsam bewerten | kein |
+
+## Bild
+
+| ID | Funktion | Stand | Wo | Was fehlt | Lizenzrisiko |
+|---|---|---|---|---|---|
+| B01 | Objektmaske und Verfolgung | nein | | braucht eine Grafikkarte | kein |
+| B02 | Greenscreen | nein | | ganz, ginge ohne Grafikkarte | kein |
+| B03 | Freistellen ohne Greenscreen | nein | | braucht eine Grafikkarte | MatAnyone 2 ungeklärt |
+| B04 | Hoch- und Querformat | teils | `material.py` | ein fester Ausschnitt je Szene, keine Mitfahrt | kein |
+| B05 | Stabilisieren | ja | `rendern.py` | Kreiseldaten (Gyroflow) | FFmpeg mit vidstab ist GPL |
+| B06 | Farbkorrektur | ja | `effekte.py`, `rendern.py` | OpenColorIO, ACES | kein |
+| B07 | Farbabgleich | ja | `effekte.py` (`--angleichen`) | Farbkarte | kein |
+| B08 | Farbe nur auf Maske | nein | | hängt an B01 | kein |
+| B09 | Entrauschen, Schärfen, Skalieren | teils | `rendern.py` | Bildrauschen entfernen, Hochrechnen mit KI | Real-ESRGAN prüfen |
+| B10 | Objekt entfernen | nein | | braucht eine Grafikkarte | je Modell prüfen |
+| B11 | Tiefenunschärfe | nein | | braucht eine Grafikkarte | kein |
+| B12 | Clip verlängern | teils | `effekte.py`, `ki.py` | Standbild und Tempo ja, erfundene Bilder nur über den KI-Server | LTX-2 eigene Lizenz |
+
+## Ton und Ausgabe
+
+| ID | Funktion | Stand | Wo | Was fehlt | Lizenzrisiko |
+|---|---|---|---|---|---|
+| T01 | Musik unter Sprache absenken | ja | `rendern.py` | | kein |
+| T02 | Sprache säubern | teils | `rendern.py` | mindert Rauschen, entfernt keinen Hall | kein |
+| T03 | Lautheit | ja | `rendern.py`, `pruefen.py` | | kein |
+| T04 | Musik auf Länge bringen | teils | `musik.py` | wählt den Ausschnitt und blendet aus, kürzt nicht mitten im Song | kein |
+| T05 | Spuren trennen | nein | | auf dem Prozessor sehr langsam | kein |
+| T06 | Untertitel | ja | `wissen.py` | | kein |
+| T07 | Titel | ja | `titel.py`, `gestaltung.py` | frei bewegte Grafik | kein |
+| T08 | An andere Programme geben | teils | `timeline.py` | FCPXML für neues Final Cut. OTIO, XML und EDL gehen | kein |
+| T09 | Endausgabe | ja | `rendern.py` | | kein |
+| T10 | Stapelverarbeitung | teils | `mcp.py`, `bau.py` | keine Warteschlange, Fertiges bleibt aber nach einem Abbruch erhalten | kein |
+
+## Rund um den Schnitt
+
+| Funktion | Stand | Wo |
+|---|---|---|
+| Hermes und andere Agenten | ja | `mcp.py`, `skill/` |
+| KI ohne eigene Grafikkarte: FreeLLMAPI, NVIDIA NIM, DeepSeek | ja, geprüft mit nachgebauten Gegenstellen | `router.py` |
+| Gedächtnis, Tagebuch, Sicherung | ja | `gedaechtnis.py`, `tagebuch.py` |
+| Selbst aktuell bleiben | ja | `aktuell.py` |

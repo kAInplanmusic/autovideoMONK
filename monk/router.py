@@ -1,4 +1,5 @@
 """Anschluss an einen OpenAI-kompatiblen KI-Server, eingestellt auf FreeLLMAPI (github.com/tashfeenahmed/freellmapi).
+Für Text und Bildverständnis dazu direkt NVIDIA NIM und DeepSeek, siehe ANBIETER. Fällt eine Quelle aus, fragt monk die nächste.
 
 Geprüft gegen dessen Quellcode vom 24.12.2026. Was er kann und wofür monk es nutzt:
   /chat/completions       Aufträge verstehen, Gespräch, Bilder beschreiben (Modelle mit Bildverständnis)
@@ -22,6 +23,16 @@ import uuid
 
 from . import MonkFehler
 from .projekt import einstellungsdatei
+
+# Kostenloses zuerst, was Geld kostet zuletzt. Bei NVIDIA wechseln die Modelle, deshalb eine Reihe von Vorlieben: Es zählt, was dort gerade angeboten wird.
+ANBIETER = {
+    "nvidia": {"name": "NVIDIA NIM", "url": "https://integrate.api.nvidia.com/v1", "schluessel": "MONK_NVIDIA_KEY", "modell": "MONK_NVIDIA_MODELL", "woher": "build.nvidia.com, beginnt mit nvapi-",
+               "text": (r"qwen/qwen\d.*-35b", r"nemotron.*super(?!.*vl)", r"z-ai/glm", r"qwen/", r"gemma-3"), "bild": (r"nemotron.*vl", r"gemma-3-(?:12|27)b", r"vision|[-/]vl"),
+               "kosten": "kostenlos zum Ausprobieren, rund 40 Anfragen je Minute"},
+    "deepseek": {"name": "DeepSeek", "url": "https://api.deepseek.com", "schluessel": "MONK_DEEPSEEK_KEY", "modell": "MONK_DEEPSEEK_MODELL", "woher": "platform.deepseek.com, beginnt mit sk-",
+                 "text": (r"deepseek-flash",), "bild": (r"deepseek-flash",), "kosten": "kostet Geld, für einen Auftrag deutlich unter einem Cent"},
+}
+AUSWEICHEN = {401, 402, 403, 404, 408, 410, 429, 500, 502, 503, 504, 529}
 
 MAX_WARTEN = 30         # länger wird nicht auf ein freies Kontingent gewartet
 MAX_TON = 24_000_000    # Router nimmt höchstens 25 MB je Tondatei
@@ -52,6 +63,16 @@ def basis():
     return re.sub(r"/chat/completions$", "", u)
 
 
+def quellen():
+    """Alle eingerichteten Sprachmodelle in der Reihenfolge, in der monk sie fragt: [(Kürzel, Name)]"""
+    return ([("router", "KI-Server")] if (os.environ.get("MONK_LLM_URL") or "").strip() else []) + [(k, a["name"]) for k, a in ANBIETER.items() if os.environ.get(a["schluessel"])]
+
+
+def da():
+    """Ist irgendein Sprachmodell eingerichtet?"""
+    return bool(quellen())
+
+
 def schluessel():
     return os.environ.get("MONK_LLM_KEY") or os.environ.get("FREELLMAPI_API_KEY") or ""       # so nennt ihn der Router selbst
 
@@ -60,6 +81,8 @@ def _erklaert(status, code, text):
     """Fehler des Routers in einen Satz, mit dem man etwas anfangen kann"""
     if status == 401 or status == 403:
         return "Der KI-Server nimmt den Schlüssel nicht an. Neu eintragen: monk ki --einrichten"
+    if status == 402:
+        return "Das Guthaben ist aufgebraucht."
     if code == "no_vision_model":
         return "Im Router ist kein Modell aktiv, das Bilder versteht. Dort unter Models eins mit dem Zeichen Vision einschalten."
     if code == "no_transcription_models":
@@ -114,17 +137,72 @@ def _json(b):
         raise RouterFehler("Der KI-Server hat etwas Unlesbares geantwortet. Stimmt die Adresse? Sie endet auf /v1.")
 
 
+_angebot = {}          # Anbieter -> Modelle, je Programmlauf einmal gefragt
+
+
+def _auswahl(kuerzel, bild):
+    """Die besten Modelle eines Anbieters für diese Aufgabe, höchstens drei"""
+    a = ANBIETER[kuerzel]
+    if fest := os.environ.get(a["modell"]):
+        return [fest]
+    if kuerzel not in _angebot:
+        d = _json(_ruf("/models", zeit=20, versuche=1, url=a["url"], key=os.environ[a["schluessel"]])[0])
+        _angebot[kuerzel] = [m["id"] for m in d.get("data") or [] if isinstance(m, dict) and isinstance(m.get("id"), str)] if isinstance(d, dict) else []
+    aus = []
+    for muster in a["bild" if bild else "text"]:
+        aus += [m for m in _angebot[kuerzel] if re.search(muster, m) and m not in aus and not re.search(r"embed|rerank|guard|reward|parse", m)][:1]
+    if not aus:
+        raise RouterFehler(f"{a['name']} bietet gerade kein passendes Modell an.", 404)
+    return aus[:3]
+
+
+def _frage_quelle(kuerzel, nachrichten, bild, zeit, modell, versuche):
+    if kuerzel == "router":
+        d = {"model": modell or os.environ.get("MONK_LLM_MODEL", "auto"), "temperature": 0, "messages": nachrichten}
+        return (*_ruf("/chat/completions", json.dumps(d).encode(), zeit=zeit, versuche=versuche, kopf={"X-FreeLLM-Task-Type": "chat"}), "")
+    a, letzter = ANBIETER[kuerzel], None
+    for m in _auswahl(kuerzel, bild):
+        d = {"model": m, "temperature": 0, "messages": nachrichten, **({"thinking": {"type": "disabled"}} if kuerzel == "deepseek" else {"max_tokens": 4096})}
+        try:
+            return (*_ruf("/chat/completions", json.dumps(d).encode(), zeit=zeit, versuche=versuche, url=a["url"], key=os.environ[a["schluessel"]]), f"{a['name']}/{m}")
+        except RouterFehler as f:
+            if f.status not in (400, 404, 410, 500, 503):        # dieses Modell will nicht, vielleicht das nächste
+                raise
+            letzter = f
+    raise letzter
+
+
+def _frage_alle(nachrichten, zeit, modell, versuche):
+    """Fragt die Quellen der Reihe nach, bis eine antwortet. Ein ausdrücklich genanntes Modell gibt es nur im eigenen KI-Server."""
+    q = [k for k, _ in quellen()]
+    if modell:
+        q = ["router"]
+    if not q:
+        basis()             # sagt, wie man es einrichtet
+    bild, fehler = any(isinstance(n.get("content"), list) and any(t.get("type") == "image_url" for t in n["content"]) for n in nachrichten), []
+    for i, k in enumerate(q):
+        letzte = i == len(q) - 1
+        try:
+            return _frage_quelle(k, nachrichten, bild, zeit, modell, versuche if letzte else 1)
+        except RouterFehler as f:
+            fehler.append(f)
+            if letzte or f.status not in AUSWEICHEN and f.code != "netz":
+                break
+    if len(fehler) == 1:
+        raise fehler[0]
+    raise RouterFehler("Keine Quelle hat geantwortet. " + " ".join(f"{ANBIETER[k]['name'] if k in ANBIETER else 'KI-Server'}: {f}" for k, f in zip(q, fehler)), fehler[-1].status, fehler[-1].code)
+
+
 def frage(nachrichten, zeit=90, modell=None, versuche=3):
     """Textantwort eines Sprachmodells. (Text, Name des Modells, das geantwortet hat)"""
-    b, k = _ruf("/chat/completions", json.dumps({"model": modell or os.environ.get("MONK_LLM_MODEL", "auto"), "temperature": 0, "messages": nachrichten}).encode(),
-                zeit=zeit, versuche=versuche, kopf={"X-FreeLLM-Task-Type": "chat"})
+    b, k, wer = _frage_alle(nachrichten, zeit, modell, versuche)
     try:
         t = _json(b)["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
         raise RouterFehler("Der KI-Server hat keine Antwort geliefert.")
     if isinstance(t, list):         # manche Anbieter liefern Teile
         t = "".join(x.get("text", "") for x in t if isinstance(x, dict))
-    return re.sub(r"<think>.*?</think>", "", t if isinstance(t, str) else "", flags=re.S).strip(), k.get("X-Routed-Via", "")
+    return re.sub(r"<think>.*?</think>", "", t if isinstance(t, str) else "", flags=re.S).strip(), k.get("X-Routed-Via") or wer
 
 
 def frage_json(nachrichten, zeit=90, modell=None, versuche=3):

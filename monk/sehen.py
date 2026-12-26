@@ -39,6 +39,52 @@ Sonnenaufgang;Nacht;Lichter in der Nacht;Feuerwerk;Feuer;Rauch;Blumen;Wiese;Luft
 ETIKETTEN = [e.strip() for e in ETIKETTEN.replace("\n", "").split(";") if e.strip()]
 
 
+def hole(repo, stand_, dateien, ort, groesse, name, melde=print):
+    """Lädt Modelldateien von Hugging Face, zeigt den Stand, bricht bei Stillstand ab und macht beim nächsten Mal dort weiter."""
+    ort.mkdir(parents=True, exist_ok=True)
+
+    def da():
+        n = 0
+        for f in ort.rglob("*"):
+            try:
+                n += f.stat().st_size if f.is_file() else 0
+            except OSError:         # gerade umbenannt
+                pass
+        return n
+    anfang, voll = da(), round(groesse / 1e6 / 10) * 10 if groesse != GROESSE else 750
+    stand = anfang
+    if shutil.disk_usage(ort).free < groesse - anfang + 2e8:
+        raise MonkFehler(f"Auf der Platte ist zu wenig Platz (nötig: {(groesse + 2e8) / 1e9:.0f} GB in {ort}).")
+    melde(f"Lade {name} (einmalig, rund {voll} MB) ..." if anfang < 1e7 else f"Lade {name} weiter, {anfang / 1e6:.0f} von {voll} MB sind schon da ...")
+    # Eigener Prozess, damit sich ein hängender Download beenden lässt. Ohne Xet wächst die Datei sichtbar und lässt sich fortsetzen.
+    umgebung = {**os.environ, "HF_HUB_DISABLE_XET": "1", "HF_HUB_DISABLE_PROGRESS_BARS": "1", "PYTHONWARNINGS": "ignore"}
+    rest, seit = Restzeit(groesse - anfang, melde), time.monotonic()
+    with tempfile.TemporaryFile() as fehler:
+        p = subprocess.Popen([sys.executable, "-c", LADER, repo, stand_, str(ort), *dateien], stdout=subprocess.DEVNULL, stderr=fehler, env=umgebung)
+        try:
+            while True:
+                try:
+                    p.wait(min(1, STILLSTAND / 4))
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                if (neu := da()) != stand:
+                    stand, seit = neu, time.monotonic()
+                    rest.stand(stand - anfang, f"{name}: {stand / 1e6:.0f} von {voll} MB")
+                elif time.monotonic() - seit > STILLSTAND:
+                    raise MonkFehler("Das Laden steht still, vermutlich hakt das Internet. Beim nächsten Mal lade ich an derselben Stelle weiter.")
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+        if p.returncode or not all((ort / f).exists() for f in dateien):
+            fehler.seek(0)
+            grund = fehler.read().decode("utf-8", "replace").strip().splitlines()[-1:]
+            if os.environ.get("MONK_DEBUG"):
+                melde(*grund)
+            raise MonkFehler("Es ließ sich nicht laden. Ist der Rechner im Internet? Beim nächsten Mal versuche ich es wieder.")
+
+
 class Augen:
     def __init__(self):
         self._bild = self._text = self._worte = None
@@ -54,50 +100,8 @@ class Augen:
 
     @classmethod
     def laden(cls, melde=print):
-        if cls.vorhanden():
-            return
-        ort = cls.ordner()
-        ort.mkdir(parents=True, exist_ok=True)
-
-        def da():
-            n = 0
-            for f in ort.rglob("*"):
-                try:
-                    n += f.stat().st_size if f.is_file() else 0
-                except OSError:         # gerade umbenannt
-                    pass
-            return n
-        anfang = stand = da()
-        if shutil.disk_usage(ort).free < GROESSE - anfang + 2e8:
-            raise MonkFehler(f"Auf der Platte ist zu wenig Platz (nötig: 1 GB in {ort}).")
-        melde("Lade Bildmodell (einmalig, rund 750 MB) ..." if anfang < 1e7 else f"Lade Bildmodell weiter, {anfang / 1e6:.0f} von 750 MB sind schon da ...")
-        # Eigener Prozess, damit sich ein hängender Download beenden lässt. Ohne Xet wächst die Datei sichtbar und lässt sich fortsetzen.
-        umgebung = {**os.environ, "HF_HUB_DISABLE_XET": "1", "HF_HUB_DISABLE_PROGRESS_BARS": "1", "PYTHONWARNINGS": "ignore"}
-        rest, seit = Restzeit(GROESSE - anfang, melde), time.monotonic()
-        with tempfile.TemporaryFile() as fehler:
-            p = subprocess.Popen([sys.executable, "-c", LADER, REPO, STAND, str(ort), *DATEIEN.values()], stdout=subprocess.DEVNULL, stderr=fehler, env=umgebung)
-            try:
-                while True:
-                    try:
-                        p.wait(min(1, STILLSTAND / 4))
-                        break
-                    except subprocess.TimeoutExpired:
-                        pass
-                    if (neu := da()) != stand:
-                        stand, seit = neu, time.monotonic()
-                        rest.stand(stand - anfang, f"Bildmodell: {stand / 1e6:.0f} von 750 MB")
-                    elif time.monotonic() - seit > STILLSTAND:
-                        raise MonkFehler("Das Laden steht still, vermutlich hakt das Internet. Beim nächsten Mal lade ich an derselben Stelle weiter.")
-            finally:
-                if p.poll() is None:
-                    p.kill()
-                    p.wait()
-            if p.returncode or not cls.vorhanden():
-                fehler.seek(0)
-                grund = fehler.read().decode("utf-8", "replace").strip().splitlines()[-1:]
-                if os.environ.get("MONK_DEBUG"):
-                    melde(*grund)
-                raise MonkFehler("Es ließ sich nicht laden. Ist der Rechner im Internet? Beim nächsten Mal versuche ich es wieder.")
+        if not cls.vorhanden():
+            hole(REPO, STAND, list(DATEIEN.values()), cls.ordner(), GROESSE, "Bildmodell", melde)
 
     def _sitzung(self, was):
         import onnxruntime as ort

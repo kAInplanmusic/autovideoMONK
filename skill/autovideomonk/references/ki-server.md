@@ -12,13 +12,27 @@ monk ki --test                                        # probiert jede Fähigkeit
 
 Den Schlüssel gibt der Mensch selbst ein. Nie im Chat danach fragen, nie auf die Befehlszeile schreiben. Steht `FREELLMAPI_API_KEY` schon in der Umgebung (so richtet `npx freellmapi setup-hermes` Hermes ein), nimmt monk ihn.
 
+## NVIDIA und DeepSeek direkt
+
+```bash
+monk ki --einrichten --anbieter nvidia       # Schlüssel von build.nvidia.com
+monk ki --einrichten --anbieter deepseek     # Schlüssel von platform.deepseek.com
+monk ki --weg nvidia                         # Quelle vergessen, Schlüssel löschen
+```
+
+- Reihenfolge: KI-Server, NVIDIA, DeepSeek. Bei leerem Kontingent (429), falschem Schlüssel, fehlendem Guthaben oder Ausfall fragt monk die nächste Quelle.
+- NVIDIA NIM: kostenlos fürs Entwicklerprogramm, laut Forum rund 40 Anfragen je Minute, zum Ausprobieren gedacht. Das Modell sucht monk aus dem aus, was dort gerade angeboten wird.
+- DeepSeek: kein Gratiskontingent. Ein Auftrag kostet deutlich unter einem Cent. Sparsamer ist es, den DeepSeek-Schlüssel im Router einzutragen und dort die Reihenfolge festzulegen.
+- Beide können hier Text und Bildverständnis. Ton, Stimme, Bild und Film gibt es nur über den KI-Server.
+- Stand der Angaben: 26. Dezember 2026. Geprüft mit nachgebauten Gegenstellen, nicht mit echten Schlüsseln.
+
 ## Was geht, und was der Router dafür braucht
 
 | Aufgabe | Befehl | Im Router einschalten |
 |---|---|---|
 | Aufträge frei verstehen, Gespräch | `monk start`, `monk mach` | irgendein Textmodell |
 | Clips beschreiben, Schnitt beurteilen | `monk beschreibe`, `monk blick` | Models: eins mit Zeichen Vision |
-| Sprache zu Text, Untertitel | `monk mitschreiben`, dann „mit Untertiteln“ | Models, Audio: Transkription (z. B. Groq, Cloudflare, Mistral) |
+| Sprache zu Text auf dem Server (sonst rechnet dieser Rechner) | `monk mitschreiben --server`, dann „mit Untertiteln“ | Models, Audio: Transkription (z. B. Groq, Cloudflare, Mistral) |
 | Sprecherstimme | `monk sprich ORDNER "Text"` | Models, Audio: Sprachausgabe |
 | Bild erzeugen | `monk erzeuge ORDNER bild "..."` | Models, Image |
 | Bild verändern | `... --vorlage clip@3.5` | nur Cloudflare FLUX.2 (bis 4 Bilder, je 512 × 512) oder AI Horde |
@@ -34,7 +48,7 @@ Festes Modell je Aufgabe: `MONK_LLM_MODEL`, `MONK_KI_HOEREN`, `MONK_KI_STIMME_MO
 ## Was den Rechner verlässt
 
 - Text, Dateinamen, Stichworte: bei jedem Auftrag, wenn ein Server eingerichtet ist.
-- Standbilder: nur bei `beschreibe`, `blick`, `--zweiter-blick`, `erzeuge ... --vorlage`. Ton: nur bei `mitschreiben`. Vorher fragen, vor allem wenn Personen zu sehen oder zu hören sind.
+- Standbilder: nur bei `beschreibe`, `blick`, `--zweiter-blick`, `erzeuge ... --vorlage`. Text des Gesagten: nur bei `rede --auswahl`. Ton: nur bei `mitschreiben --server`. Vorher fragen, vor allem wenn Personen zu sehen oder zu hören sind.
 - `auto` nutzt auch Anbieter ohne Schlüssel. Bei AI Horde rechnen Freiwillige und können Eingaben sehen. Für Privates im Router abschalten oder ein festes Modell wählen.
 
 ## Fehler

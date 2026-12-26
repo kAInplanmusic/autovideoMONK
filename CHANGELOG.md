@@ -4,6 +4,16 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Sprechvideos:** `monk rede ORDNER` schreibt auf deinem Rechner mit und schneidet lange Pausen, Ähms und doppelte Anläufe heraus. `--text` zeigt vorher die nummerierten Sätze, `--nur`, `--raus`, `--rein` und `--skript` wählen aus, `--untertitel`, `--naeher` und `--musik` machen es fertig
+- **Mehrere Kameras:** `monk kameras ORDNER` legt Kameras oder Playback-Takes über den Ton auf dieselbe Zeit und schneidet um. „Szene 3 austauschen“ zeigt dort die andere Kamera
+- **Mitschreiben ohne Internet:** `bash install.sh --sprache` holt Whisper. `monk mitschreiben` hört dann auf deinem Rechner zu. Nur mit `--server` geht der Ton noch hinaus
+- „Wackler raus“, „Szene 3 beruhigen“ und „Ton entrauschen“, im ersten Auftrag und danach
+- **Tagebuch:** monk merkt sich jede Fassung mit Schnittplan, jeden Wunsch, jede Note. `monk erinnere "Drehbank Dezember"` findet sie, `--zurueckholen NR` holt den alten Schnitt zurück
+- **Sicherung:** jeden Tag von selbst, die letzten 14 bleiben. `monk gedaechtnis --sichern STICK`, zurück mit `--holen DATEI`, verschlüsselt mit `restic:ABLAGE`
+- **Aktualisieren:** `monk aktualisieren` holt den neuen Stand, probiert ihn mit einem kleinen Video aus und geht bei einem Fehler zurück. `--automatisch an` macht das jeden Tag
+- **Direkter Anschluss für Hermes** und andere Agenten: `monk mcp --einrichten` zeigt, wie. Lange Arbeiten laufen als Auftrag weiter, kein Agent bricht mehr aus Ungeduld ab
+- **NVIDIA und DeepSeek direkt:** `monk ki --einrichten --anbieter nvidia`. Fällt eine Quelle aus, fragt monk die nächste, Kostenloses zuerst
+- Schnittliste als EDL für jedes Schnittprogramm, zusätzlich zu OTIO und XML
 - „Drachen am Himmel“ zeigt Drachen, nicht leeren Himmel. Gibt es zu wenig gute Stellen, kommt der Wunsch kürzer vor, und monk sagt es
 - „Mehr Marschkapelle“, „am Ende mehr Marschkapelle“: Es kommen wirklich mehr Szenen davon, und monk nennt die Zahl
 - „Keine Drachen mehr“ nimmt auch die Szenen weg, die für die Drachen ausgesucht waren

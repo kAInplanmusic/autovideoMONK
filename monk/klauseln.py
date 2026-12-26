@@ -92,6 +92,33 @@ def schrift_und_ausblenden(x):
         return True
 
 
+@regel
+def beruhigen_und_entrauschen(x):
+    """'Szene 3 beruhigen', 'Wackler raus', 'Ton entrauschen'"""
+    s, k, e, lieder = x.s, x.k, x.e, x.lieder
+    if re.search(r"\b(?:schnitt\w*|tempo|musik)\b", k) and not re.search(r"wackel|wackl|stabilisier", k):
+        return None
+    if x.nrs:
+        ohne = re.sub(r"^\W*(?:die|der|den|bei|in|ist|bitte)?\W*|\s+", " ", x.frei.lower()).strip(" .,!")
+        an, rest = auftrag.ruhe_und_ton("stabil", ohne)
+        if an is None and re.fullmatch(r"(?:ist |noch |etwas |bitte |viel |so |zu |sehr )*(?:wackelt|wackelig|ruhiger machen)(?: (?:zu )?(?:sehr|stark|viel|noch|etwas|so))*", ohne):
+            an, rest = True, ""
+        if an is None or re.search(r"\w{3,}", re.sub(rf"\b(?:{_NEBENBEI}|bild|ist|das|noch)\b", " ", rest, flags=re.I)):
+            return None
+        e["stabil"] += [(n, an) for n in x.nrs]
+        return True
+    if re.fullmatch(r"\W*(?:bitte\s+)?(?:(?:das|ohne|kein|weniger)\s+)?rauschen(?:\s+(?:bitte\s+)?(?:weg|raus|mindern|reduzieren))?\W*", k):
+        return "Rauschen gibt es im Ton und im Bild.", "Ton entrauschen", "Bild entrauschen"
+    if re.search(r"\b(?:stimmen?|sprache)\s+(?:bitte\s+)?(?:etwas\s+|viel\s+)?(?:klarer|deutlicher|verständlicher)\b", k):
+        e["felder"].update(stimme_klar=True, originalton=True)
+        return True
+    for feld in ("stabil", "ton_rein"):
+        an, rest = auftrag.ruhe_und_ton(feld, s)
+        if an is not None:
+            e["felder"].update({feld: an} | ({"originalton": True} if an and feld == "ton_rein" else {}))
+            return _auch(re.sub(r"^[\W]+|\W+$", "", rest), e, lieder) if re.search(r"\w", rest) else True
+
+
 @regel(nur="video")
 def ausgabe(x):
     """Qualität und Dateigröße"""

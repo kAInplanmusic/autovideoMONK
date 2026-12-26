@@ -87,3 +87,34 @@ class Browser:
         if s == 200:
             self.keks = re.match(r"monk=([^;]+)", k["Set-Cookie"])[1]
         return s, k, json.loads(b)
+
+
+def laute(worte, dauer, sr=16000, grund=.0006, seed=1):
+    """Künstliches Gesprochenes: je Wort [von, bis, Text] ein Klang mit Silben, dazwischen leises Rauschen"""
+    r = np.random.default_rng(seed)
+    x = r.normal(0, grund, int(dauer * sr))
+    for a, b, _ in worte:
+        n = np.arange(int((b - a) * sr)) / sr
+        ton = sum(np.sin(2 * np.pi * f * n + r.uniform(0, 6)) for f in r.uniform(150, 3500, 9)) + r.normal(0, .8, len(n))
+        x[int(a * sr):int(a * sr) + len(n)] += .03 * ton * np.minimum(1, np.minimum(n, n[::-1]) * 60) * (1 + .5 * np.sin(2 * np.pi * r.uniform(3, 8) * n))
+    return x.astype(np.float32)
+
+
+def video_mit_ton(ziel, x, sr=16000, bild="testsrc2", groesse="320x180", fps=25):
+    roh = ziel.with_suffix(".raw")
+    x.astype(np.float32).tofile(roh)
+    ff("-f", "lavfi", "-i", f"{bild}=s={groesse}:r={fps}:d={len(x) / sr}", "-f", "f32le", "-ar", sr, "-ac", 1, "-i", roh,
+       "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest", ziel)
+    roh.unlink()
+
+
+def ton_von(datei, sr=16000):
+    return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(datei), "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32)
+
+
+def verschoben(a, b):
+    """Um so viele Werte kommt b später als a"""
+    n = 1 << int(np.ceil(np.log2(len(a) + len(b))))
+    k = np.fft.irfft(np.fft.rfft(b, n) * np.conj(np.fft.rfft(a, n)), n)
+    i = int(np.argmax(k))
+    return i - n if i > n // 2 else i

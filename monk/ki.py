@@ -1,4 +1,4 @@
-"""Befehle rund um den KI-Server: monk ki, beschreibe, mitschreiben, sprich, erzeuge, zwischen"""
+"""Befehle rund um KI und Sprache: monk ki, beschreibe, mitschreiben, sprich, erzeuge, zwischen"""
 import os
 import re
 import sys
@@ -16,8 +16,26 @@ def _projekt(ordner, bildmodell=False):
 
 
 def ki(a):
+    if a.weg:
+        router.speichere(**({"MONK_LLM_URL": "", "MONK_LLM_KEY": ""} if a.weg == "router" else {router.ANBIETER[a.weg]["schluessel"]: ""}))
+        print("Schlüssel gelöscht. Diese Quelle fragt monk nicht mehr.")
+        return 0
     if a.einrichten:
-        return _einrichten(a)
+        return _einrichten(a) if a.anbieter == "router" else _einrichten_direkt(a.anbieter)
+    direkt = [k for k, _ in router.quellen() if k != "router"]
+    for k in direkt:
+        x = router.ANBIETER[k]
+        try:
+            info = f"Text {router._auswahl(k, False)[0]}, Bilder {router._auswahl(k, True)[0]}"
+        except router.RouterFehler as f:
+            info = str(f)
+        print(f"{x['name']}: {info} ({x['kosten']})")
+    if direkt and not os.environ.get("MONK_LLM_URL"):
+        if a.test:
+            for name, ok, info in router.pruefe()[:2]:
+                print(f"  {'ok    ' if ok else 'fehlt '} {name}: {info}")
+        print("Sprechen, Bilder und Filme erzeugen geht nur über einen KI-Server wie FreeLLMAPI: monk ki --einrichten")
+        return 0
     u = router.basis()
     ready = router.modelle()
     sehend = [m for m, s in ready if s]
@@ -91,6 +109,30 @@ def _einrichten(a):
     return 0
 
 
+def _einrichten_direkt(k):
+    """NVIDIA oder DeepSeek ohne eigenen KI-Server. Gespeichert wird erst, wenn eine winzige Anfrage geklappt hat."""
+    import getpass
+    x = router.ANBIETER[k]
+    if not sys.stdin.isatty():
+        raise MonkFehler(f"Bitte selbst im Terminal ausführen, damit der Schlüssel in keinem Gespräch landet: monk ki --einrichten --anbieter {k}")
+    print(f"{x['name']}: {x['kosten']}. Aufträge gehen als Text dorthin. Bilder nur bei beschreibe, blick und --zweiter-blick.")
+    key = getpass.getpass(f"Schlüssel (von {x['woher']}, bleibt beim Tippen unsichtbar): ").strip()
+    if not key or re.search(r"\s", key):
+        raise MonkFehler("Das ist kein Schlüssel. Es bleibt, wie es war.")
+    alt = os.environ.get(x["schluessel"])
+    os.environ[x["schluessel"]] = key
+    router._angebot.pop(k, None)
+    try:
+        _, _, wer = router._frage_quelle(k, [{"role": "user", "content": "Antworte nur mit dem Wort: bereit"}], False, 60, None, 2)
+    except router.RouterFehler as f:
+        os.environ.pop(x["schluessel"]) if alt is None else os.environ.update({x["schluessel"]: alt})
+        raise MonkFehler(f"{x['name']} nimmt den Schlüssel nicht an, es bleibt, wie es war." if f.status in (401, 403) else f"{x['name']}: {f} Es bleibt, wie es war.")
+    p = router.speichere(**{x["schluessel"]: key})
+    print(f"Verbindung steht, geantwortet hat {wer}. Gespeichert in {p}, nur für dich lesbar.")
+    print("Reihenfolge: " + ", dann ".join(n for _, n in router.quellen()) + ". Fällt eine aus, fragt monk die nächste.")
+    return 0
+
+
 def beschreibe(a):
     p, clips = _projekt(a.ordner)
     n = wissen.beschreibe(p, clips, lambda t: print(t, flush=True), a.neu)
@@ -105,7 +147,10 @@ def beschreibe(a):
 
 def mitschreiben(a):
     p, clips = _projekt(a.ordner)
-    n = wissen.schreibe_mit(p, clips, lambda t: print(t, flush=True), a.sprache, a.neu)
+    from . import sprache
+    if not a.server and not sprache.da():
+        raise MonkFehler(sprache.FEHLT + (".\nOder der KI-Server hört mit, dann verlässt der Ton diesen Rechner: monk mitschreiben ORDNER --server" if router.da() else ""))
+    n = wissen.schreibe_mit(p, clips, lambda t: print(t, flush=True), a.sprache, a.neu, a.server)
     wissen.lade(p, clips)
     for c in clips:
         for z in c.gesprochen:
@@ -168,13 +213,17 @@ def zwischen(a):
 def melde_an(neu, ohne):
     x = neu("ki", ki, "KI-Server (z. B. FreeLLMAPI) prüfen oder einrichten")
     x.add_argument("--einrichten", action="store_true")
+    x.add_argument("--anbieter", choices=("router", *router.ANBIETER), default="router",
+                   help="router: eigener KI-Server wie FreeLLMAPI (Vorgabe). nvidia, deepseek: direkt, nur Text und Bildverständnis")
+    x.add_argument("--weg", choices=("router", *router.ANBIETER), help="Quelle vergessen und Schlüssel löschen")
     x.add_argument("--url", help="Adresse, endet auf /v1")
     x.add_argument("--test", action="store_true", help="jede Fähigkeit mit einer winzigen Anfrage ausprobieren")
     x = neu("beschreibe", beschreibe, "Clips vom Bildmodell beschreiben lassen, für bessere Suche (Standbilder verlassen den Rechner)")
     x.add_argument("ordner")
     x.add_argument("--neu", action="store_true")
-    x = neu("mitschreiben", mitschreiben, "Gesprochenes in Text umwandeln, für Suche und Untertitel (Ton verlässt den Rechner)")
+    x = neu("mitschreiben", mitschreiben, "Gesprochenes in Text umwandeln, für Suche und Untertitel (auf diesem Rechner)")
     x.add_argument("ordner")
+    x.add_argument("--server", action="store_true", help="der KI-Server hört mit statt dieser Rechner (Ton verlässt den Rechner)")
     x.add_argument("--sprache", default="de")
     x.add_argument("--neu", action="store_true")
     x = neu("sprich", sprich, "Text von einer Stimme sprechen lassen")

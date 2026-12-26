@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
@@ -55,10 +56,34 @@ def _ab(c, ab, vor=()):
     return [*vor, "-noaccurate_seek", "-ss", f"{ab - _anlauf(c, ab):.6f}", "-i", c.pfad], f"setpts=PTS-{c.info.get('start', 0) + ab:.6f}/TB,"
 
 
-def _bildfilter(info, b, h, fps, s, d, marke, fein=False):
+def _blendlaenge(plan, i):
+    """So viele Bilder blendet Szene i (ab 0 gezählt) aus der vorigen heraus"""
+    s = plan["plaetze"][i] if 0 < i < len(plan["plaetze"]) else None
+    if s is None or s["uebergang"] not in ef.UEBERGANG:
+        return 0
+    k = min(max(2, round(ef.UEBERGANG[s["uebergang"]][1] * plan["fps"])), (s["bis"] - s["von"]) // 2)
+    return k if k >= 2 else 0
+
+
+def _beruhigt(c, ab, s, n, fps, hw, ordner, datei="weg.trf"):
+    """Erster Durchgang fürs Beruhigen: misst die Bewegung der Kamera an genau den Bildern, die später gezeigt werden. Liefert den Filter für den zweiten."""
+    if not (filter_da("vidstabdetect") and filter_da("vidstabtransform")):
+        raise MonkFehler("Zum Beruhigen fehlt deinem FFmpeg der Teil „vidstab“. Das FFmpeg aus Ubuntu hat ihn: sudo apt install ffmpeg")
+    d = n / fps
+    vor, _ = ef.zeitfilter(s.get("effekt"), d, fps, c.info["fps"])
+    ein, null = _ab(c, ab, hw)
+    zeit = ",".join((["bwdif=mode=send_frame:parity=auto:deint=interlaced"] if c.info.get("halbbilder") else []) + ([vor] if vor else []) + [f"fps={fps}:start_time=0"])
+    ffmpeg("-v", "error", "-copyts", *ein, "-filter_complex", f"[0:v:0]{null}{zeit},vidstabdetect=result={datei}:shakiness=7:accuracy=12,format=yuv420p[v]",
+           "-map", "[v]", "-an", "-frames:v", n, "-f", "null", "-", ein=ordner)
+    rand = round(min(c.info["breite"], c.info["hoehe"]) * .08)
+    return f"vidstabtransform=input={datei}:smoothing={max(8, round(fps * .6))}:maxshift={rand}:maxangle=0.08:optzoom=1:interpol=bicubic,unsharp=5:5:0.5:3:3:0"
+
+
+def _bildfilter(info, b, h, fps, s, d, marke, fein=False, ruhig=None):
     """Quelle -> fertiges Szenenbild: Zeit, HDR, Größe, Zuschnitt, Farbangleich, Szenenfilter."""
     vor, nach = ef.zeitfilter(s.get("effekt"), d, fps, info["fps"])
     f = (["bwdif=mode=send_frame:parity=auto:deint=interlaced"] if info.get("halbbilder") else []) + ([vor] if vor else []) + [f"fps={fps}:start_time=0"]
+    f += [ruhig] if ruhig else []
     f += hdr_filter(info)
     if info.get("gestaucht"):
         f += ["scale=trunc(iw*sar/2)*2:ih,setsar=1"]
@@ -69,7 +94,9 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False):
               f"boxblur={min(6, min(b, h) // 32)}:2,scale={b}:{h},eq=brightness=-0.12[{m}h];[{m}v]scale={voll}[{m}o];[{m}h][{m}o]overlay=(W-w)/2:(H-h)/2"]
     else:
         lage = min(1, max(0, float(s.get("ausschnitt", .5))))
-        f += [f"scale={b}:{h}:force_original_aspect_ratio=increase:flags={'lanczos+accurate_rnd+full_chroma_int' if fein else 'bicubic'}", f"crop={b}:{h}:(iw-ow)*{lage}:(ih-oh)/2"]
+        nah = min(1.5, max(1.0, float(s.get("nah") or 1)))
+        gb, gh, hoch = (b, h, .5) if nah == 1 else (round(b * nah / 2) * 2, round(h * nah / 2) * 2, .35)       # näher heran eher oben: dort sind die Gesichter
+        f += [f"scale={gb}:{gh}:force_original_aspect_ratio=increase:flags={'lanczos+accurate_rnd+full_chroma_int' if fein else 'bicubic'}", f"crop={b}:{h}:(iw-ow)*{lage}:(ih-oh)*{hoch}"]
     f += ["setsar=1"]
     if s.get("korrektur"):
         g, *rgb = s["korrektur"]
@@ -83,10 +110,8 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
     fps, s = plan["fps"], plan["plaetze"][i]
     n = s["bis"] - s["von"]
     vor = plan["plaetze"][i - 1] if i else None
-    art = s["uebergang"] if s["uebergang"] in ef.UEBERGANG and vor is not None else None
-    k = min(max(2, round(ef.UEBERGANG[art][1] * fps)), n // 2) if art else 0
-    if k < 2:
-        art = None
+    k = _blendlaenge(plan, i)
+    art = s["uebergang"] if k else None
     c = clips[s["quelle"]]
     teile = [c.name, c.pfad.stat().st_size, c.pfad.stat().st_mtime_ns // 2_000_000_000, n, b, h, fps, schnell, 8 if c.info.get("hdr") else 7, json.dumps(
         [s["ab_s"]] + [s.get(x) for x in ("ausschnitt", "effekt", "korrektur", "filter")] + ([True] if s.get("ganz") else []))]
@@ -94,10 +119,18 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
         teile.append("fein")
     if c.info.get("halbbilder"):
         teile.append("bwdif")
+    ruhig = lambda x: bool(x.get("stabil", plan["auftrag"].get("stabil")) and x.get("effekt") not in ("standbild", "haltebild"))
+    if s.get("nah"):
+        teile.append(f"nah{s['nah']}")
+    if ruhig(s):
+        teile.append(f"ruhig{_blendlaenge(plan, i + 1)}")
     if art:
         cv = clips[vor["quelle"]]
         vor_ab = vor["ab_s"] + (vor["bis"] - vor["von"]) / fps * ef.bedarf(vor.get("effekt"), cv.info["fps"], fps)
         vs = {x: vor.get(x) for x in ("korrektur", "filter")} | {"ausschnitt": vor.get("ausschnitt", .5), "effekt": None} | ({"ganz": True} if vor.get("ganz") else {})
+        vs |= {"nah": vor["nah"]} if vor.get("nah") else {}
+        if ruhig(vor) and not vor.get("effekt"):
+            teile.append(f"ruhig vorher {vor['bis'] - vor['von']}")
         teile += [cv.name, cv.pfad.stat().st_size, cv.pfad.stat().st_mtime_ns // 2_000_000_000, vor_ab, k, art, json.dumps(vs, sort_keys=True)]
     ziel = projekt.pfad("cache", "szenen", hashlib.sha1("|".join(map(str, teile)).encode()).hexdigest()[:24] + ".mkv")
     if nur_name or ziel.exists() and ziel.stat().st_size:
@@ -105,20 +138,27 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
     tmp = ziel.with_name(f"tmp_{os.getpid()}_{i}_{ziel.name}")
     halt = "tpad=stop_mode=clone:stop_duration=600"       # Quelle zu kurz: letztes Bild hält an, Bildzahl bleibt exakt
     ein, null = _ab(c, s["ab_s"], hw)
-    haupt = f"[0:v:0]{null}{_bildfilter(c.info, b, h, fps, s, n / fps, 'x', fein)},{halt},trim=end_frame={n},setpts=PTS-STARTPTS"
+    messung = tempfile.TemporaryDirectory(prefix="monk_") if ruhig(s) else None
+    weg = _beruhigt(c, s["ab_s"], s, n + _blendlaenge(plan, i + 1), fps, hw, messung.name) if messung else None
+    haupt = f"[0:v:0]{null}{_bildfilter(c.info, b, h, fps, s, n / fps, 'x', fein, weg)},{halt},trim=end_frame={n},setpts=PTS-STARTPTS"
     if art:
+        nv, ruhig_vor, start = vor["bis"] - vor["von"], None, "trim=start_frame=0"
+        if ruhig(vor) and not vor.get("effekt"):       # genauso beruhigt wie in seiner eigenen Szene, sonst springt das Bild beim Überblenden
+            messung = messung or tempfile.TemporaryDirectory(prefix="monk_")
+            ruhig_vor = _beruhigt(cv, vor["ab_s"], vor, nv + k, fps, hw, messung.name, "vor.trf")
+            vor_ab, start = vor["ab_s"], f"trim=start_frame={nv}"
         # Vorgänger läuft k Bilder weiter. Die Blende ersetzt genau die ersten k Bilder, die Szenenlänge ändert sich nie.
         ein2, null = _ab(cv, max(0, min(vor_ab, cv.info["dauer"] - 2 / max(1, cv.info["fps"]))), hw)
         ein += ein2
         gleich = f"settb=1/{fps},fps={fps},format=yuv420p"
         kette = (f"{haupt},split=2[n1][n2];[n1]trim=end_frame={k},setpts=PTS-STARTPTS,{gleich}[neu];[n2]trim=start_frame={k},setpts=PTS-STARTPTS[rest];"
-                 f"[1:v:0]{null}{_bildfilter(cv.info, b, h, fps, vs, k / fps, 'y', fein)},{halt},trim=end_frame={k},setpts=PTS-STARTPTS,{gleich}[alt];"
+                 f"[1:v:0]{null}{_bildfilter(cv.info, b, h, fps, vs, k / fps, 'y', fein, ruhig_vor)},{halt},{start},setpts=PTS-STARTPTS,trim=end_frame={k},setpts=PTS-STARTPTS,{gleich}[alt];"
                  f"{ef.blende(art, k, fps, b, h, xfades())};[blende]format=yuv420p,setsar=1,{halt},trim=end_frame={k},setpts=PTS-STARTPTS[bl];"
                  f"[bl][rest]concat=n=2:v=1:a=0,{halt}[v]")
     else:
         kette = f"{haupt}[v]"
     try:
-        _rechne_szene(ein, kette, n, fps, schnell, fein, tmp)
+        _rechne_szene(ein, kette, n, fps, schnell, fein, tmp, messung and messung.name)
     except MonkFehler:
         if not hw:
             raise
@@ -128,9 +168,9 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
     return ziel
 
 
-def _rechne_szene(ein, kette, n, fps, schnell, fein, tmp):
+def _rechne_szene(ein, kette, n, fps, schnell, fein, tmp, ordner=None):
     ffmpeg("-v", "error", "-copyts", *ein, "-filter_complex", kette, "-map", "[v]", "-an", "-frames:v", n, "-r", fps, "-c:v", "libx264",
-           "-preset", "ultrafast" if schnell else "veryfast", "-crf", 24 if schnell else 6 if fein else 15, "-g", fps, "-bf", 0, tmp)
+           "-preset", "ultrafast" if schnell else "veryfast", "-crf", 24 if schnell else 6 if fein else 15, "-g", fps, "-bf", 0, tmp, ein=ordner)
 
 
 def _rampe(huelle, a, b, wert, fade):
@@ -146,12 +186,25 @@ def _rampe(huelle, a, b, wert, fade):
             huelle[v:z] = np.minimum(huelle[v:z], f.astype(np.float32))
 
 
+def entrauscht(c):
+    """Filter gegen Lüfter, Klimaanlage und Vorverstärker, eingestellt auf das Grundrauschen genau dieses Clips. Leer, wenn es nichts zu tun gibt."""
+    roh = ffmpeg("-t", 300, "-i", c.pfad, "-map", f"0:a:{c.info.get('tonspur', 0)}", "-ac", 1, "-ar", 16000, "-f", "f32le", "-", roh=True)
+    x = np.frombuffer(roh, np.float32)
+    x = np.sqrt((x[:len(x) // 800 * 800].reshape(-1, 800) ** 2).mean(1))
+    x = x[x > 1e-5]
+    leise = 20 * np.log10(np.percentile(x, 8)) if len(x) else -99
+    # Der Filter gibt den Ton 25 ms zu spät heraus. Bei 48 kHz sind das 1200 Werte, die hinten angehängt und vorn abgeschnitten werden
+    return "" if leise < -62 else f",apad=pad_len=1200,highpass=f=70,afftdn=nr=16:nf={max(-79.0, min(-20.0, leise + 5)):.1f},atrim=start_sample=1200,asetpts=PTS-STARTPTS"
+
+
 def ton(projekt, clips, plan, ziel):
     """Mischt Musik und Originalton in einer Spur, exakt so lang wie das Bild."""
     fps = plan["fps"]
     n = round(plan["bilder"] / fps * SR)
     mix, spur = np.zeros((n, 2), np.float32), np.zeros((n, 2), np.float32)
-    duck = np.ones(n, np.float32)
+    duck, reden = np.ones(n, np.float32), []
+    klar = "," + STIMME if plan["auftrag"].get("stimme_klar") else ""
+    rein = {q: entrauscht(clips[q]) for q in {s["quelle"] for s in plan["plaetze"] if s.get("originalton")}} if plan["auftrag"].get("ton_rein") else {}
     if plan["musik"].get("datei"):
         x = lade(projekt.wurzel / plan["musik"]["datei"], SR, 2, round(plan["musik"]["ab_s"] * SR), n)
         mix[:len(x)] = x * 10 ** (plan["auftrag"].get("musik_db", 0) / 20)
@@ -170,7 +223,7 @@ def ton(projekt, clips, plan, ziel):
         # Beginnt der Ton später als das Bild oder fehlt ein Stück, wird mit Stille aufgefüllt statt nach vorn gerückt
         vor = _anlauf(c, ab)
         roh = ffmpeg("-copyts", "-ss", ab - vor, "-t", vor + (b - a) / SR + .1, "-i", c.pfad, "-map", f"0:a:{c.info.get('tonspur', 0)}",
-                     "-af", f"asetpts=PTS-{c.info.get('start', 0) + ab - vor:.6f}/TB,aresample={SR}:async=1:first_pts=0" + ("," + STIMME if plan["auftrag"].get("stimme_klar") else ""),
+                     "-af", f"asetpts=PTS-{c.info.get('start', 0) + ab - vor:.6f}/TB,aresample={SR}:async=1:first_pts=0" + rein.get(s["quelle"], "") + klar,
                      "-ac", 2, "-ar", SR, "-f", "f32le", "-", roh=True)
         x = np.frombuffer(roh, np.float32).reshape(-1, 2)[round(vor * SR):][:b - a].copy()
         if not len(x):
@@ -179,10 +232,20 @@ def ton(projekt, clips, plan, ziel):
         if r:
             x[:r] *= np.linspace(0, 1, r)[:, None]
             x[-r:] *= np.linspace(1, 0, r)[:, None]
+        if plan["auftrag"].get("bauart") == "rede":        # alle Sätze eines Clips gleich stark anheben, sonst pumpt die Lautstärke von Satz zu Satz
+            spur[a:a + len(x)] += x
+            reden.append((s["quelle"], a, a + len(x), float(np.sum(x ** 2))))
+            _rampe(duck, a, b, 10 ** (-13 / 20), int(.25 * SR))
+            continue
         pegel = float(np.sqrt(np.mean(x ** 2)))
         if pegel > 10 ** (-55 / 20):  # Stille nicht hochziehen
             spur[a:a + len(x)] += x * min(8.0, 10 ** (-19 / 20) / pegel) * 10 ** (plan["auftrag"].get("originalton_db", 0) / 20)
             _rampe(duck, a, b, 10 ** (-9 / 20), int(.25 * SR))
+    for q in {r[0] for r in reden}:
+        teile = [r for r in reden if r[0] == q]
+        pegel = float(np.sqrt(sum(r[3] for r in teile) / (2 * sum(r[2] - r[1] for r in teile))))
+        for _, a, b, _ in teile:
+            spur[a:b] *= min(10.0, 10 ** (-19 / 20) / max(pegel, 1e-5)) * 10 ** (plan["auftrag"].get("originalton_db", 0) / 20)
     _stelle_ein(mix, plan, "musik_db")
     _stelle_ein(spur, plan, "originalton_db")
     if plan["auftrag"].get("sprecher"):      # Stimme vorn, alles andere tritt zurück

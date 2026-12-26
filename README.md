@@ -52,6 +52,28 @@ Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alle
 
 Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit FreeLLMAPI (siehe unten) wird ein freies Gespräch daraus. Fällt der Server aus, geht es mit den festen Fragen weiter. `--gefuehrt` erzwingt sie.
 
+## Jemand spricht: Pausen, Ähms und Versprecher heraus
+
+```bash
+bash install.sh --sprache                   # einmal, lädt Whisper (rund 500 MB beim ersten Zuhören)
+monk rede ORDNER --text                     # zeigt jeden Satz mit Nummer und was wegfiele
+monk rede ORDNER --vorschau --untertitel    # schneidet lange Pausen, Ähms und doppelte Anläufe heraus
+```
+
+Von mehreren Anläufen bleibt der letzte vollständige. Sätze wählst du mit `--raus 3,5-7`, `--nur 1,4-6`, `--rein 3`. Mit `--skript text.txt` sucht monk zu jeder Zeile den besten Anlauf und nennt, was nie gesagt wurde. `--naeher` geht bei jedem zweiten Stück etwas näher heran, das verdeckt die Sprünge. `--musik NAME` legt leise Musik darunter. Der Ton bleibt auf deinem Rechner.
+
+## Mehrere Kameras
+
+```bash
+monk kameras ORDNER --vorschau              # findet über den Ton, was zusammengehört
+monk kameras ORDNER --ton song.wav          # Playback: alle Takes auf den Song legen
+monk aendere ORDNER "Szene 3 austauschen"   # an dieser Stelle die andere Kamera
+```
+
+Bei Musik wechselt monk auf den Takt, bei Gesprächen in Sprechpausen, mit `--sprecher` zur Kamera beim lautesten Mikrofon. Was vom Ton her nicht dazugehört, bleibt draußen und wird genannt. Kameras ohne Ton gehen nicht.
+
+**Verwackelt oder verrauscht?** Sag `Wackler raus`, `Szene 3 beruhigen` oder `Ton entrauschen`. Beruhigen schneidet einen schmalen Rand ab.
+
 ## Vom Handy aus
 
 ```bash
@@ -110,21 +132,33 @@ Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`.
 
 ## Mit einem Agenten
 
-`install.sh` verlinkt den Skill für Hermes (`~/.hermes`), Claude Code (`~/.claude`) und alle, die `~/.agents/skills` lesen, zum Beispiel Codex, Cursor, Gemini CLI und OpenCode. Danach reicht im Terminal-Chat: „Mach aus ~/meinvideo ein Reel mit den besten Funkenszenen.“ Ein MCP-Server ist nicht nötig.
+`install.sh` verlinkt den Skill für Hermes (`~/.hermes`), Claude Code (`~/.claude`) und alle, die `~/.agents/skills` lesen, zum Beispiel Codex, Cursor, Gemini CLI und OpenCode. Danach reicht im Terminal-Chat: „Mach aus ~/meinvideo ein Reel mit den besten Funkenszenen.“
+
+**Noch besser mit direktem Anschluss (MCP):** Der Agent bekommt monk als Werkzeugkasten und tippt keine Befehle mehr. Lange Arbeiten laufen weiter, auch wenn er zwischendurch neu startet.
+
+```bash
+hermes mcp add monk --command ~/.local/bin/monk --args mcp      # danach in Hermes: /reload mcp
+monk mcp --einrichten                                           # dasselbe für Claude Code und andere
+```
 
 ## KI-Server anschließen (freiwillig)
 
 ```bash
 monk ki --einrichten      # findet FreeLLMAPI auf diesem Rechner und fragt nach dem Schlüssel
 monk ki --test            # probiert jede Fähigkeit einmal aus
+monk ki --einrichten --anbieter nvidia      # NVIDIA NIM direkt, Schlüssel kostenlos auf build.nvidia.com
+monk ki --einrichten --anbieter deepseek    # DeepSeek direkt, kostet wenig Geld
 ```
+
+Du kannst mehrere einrichten. monk fragt zuerst den KI-Server, dann NVIDIA, dann DeepSeek, und nimmt bei leerem Kontingent oder Ausfall die nächste Quelle. NVIDIA erlaubt den kostenlosen Zugang zum Ausprobieren, nicht für den Dauerbetrieb. NVIDIA und DeepSeek können Text und Bildverständnis. Stimme, Bild und Film gehen nur über den KI-Server.
 
 | Dann geht auch | Befehl | Was den Rechner verlässt |
 |---|---|---|
 | Freies Gespräch, freie Aufträge | `monk`, `monk mach` | Text, Dateinamen, Stichworte, Szenenliste, Noten, Merksätze |
 | Bildmodell beurteilt den Schnitt | `monk blick`, `--zweiter-blick` | Standbilder |
 | Clips genau beschreiben | `monk beschreibe` | Standbilder |
-| Untertitel, Suche im Gesprochenen | `monk mitschreiben`, dann „mit Untertiteln“ | Ton |
+| Mitschreiben auf dem Server statt hier | `monk mitschreiben --server` | Ton |
+| Sätze nach Wunsch aussuchen | `monk rede ORDNER --auswahl "das Wichtigste in 60 Sekunden"` | Text des Gesagten |
 | Sprecherstimme | `monk sprich ORDNER "Text"` | Text |
 | Bild oder kurzen Film erzeugen | `monk erzeuge ORDNER bild "..."` | Text, mit `--vorlage` ein Standbild |
 
@@ -196,6 +230,29 @@ Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du 
 
 **Wer gewinnt beim Tempo?** Zuerst das, was du im Auftrag sagst. Dann deine korrigierten Timelines, denn dort hast du selbst geschnitten. Erst danach die Noten. `monk regel --vergiss` schaltet die Timelines wieder ab.
 
+## Es vergisst nichts
+
+```bash
+monk erinnere                               # das Neueste
+monk erinnere "Drehbank Dezember"           # alle Videos, Wünsche und Noten dazu, aus allen Projekten
+monk erinnere --zurueckholen 12             # den alten Schnitt wieder als neueste Fassung
+monk gedaechtnis --sichern /media/stick     # alles Gelernte mitnehmen
+monk gedaechtnis --holen DATEI.zip          # und zurück
+```
+
+- Im Tagebuch steht jede Fassung mit ihrem Schnittplan, jeder Wunsch, jede Note und jeder Merksatz. Alles liegt nur auf deinem Rechner, in `~/.config/autovideomonk/tagebuch.sqlite`.
+- An jedem Tag, an dem etwas dazukommt, legt monk eine Sicherung daneben und behält die letzten 14. Geht die Platte kaputt, sind auch sie weg. Sichere deshalb ab und zu auf einen Stick oder verschlüsselt mit [restic](https://restic.net): `monk gedaechtnis --sichern restic:/media/platte/ablage`.
+- Deine Videos stecken nicht darin, nur Text und Schnittpläne. Die Videos sicherst du mit `monk archiv`. Schlüssel kommen nie in die Sicherung.
+
+## Es hält sich selbst aktuell
+
+```bash
+monk aktualisieren                          # neuen Stand holen, einrichten, ausprobieren
+monk aktualisieren --automatisch an         # ab jetzt jeden Tag von selbst
+```
+
+monk baut mit dem neuen Stand erst ein winziges Probevideo. Klappt das nicht, geht es zurück zum alten und sagt warum. Eigene Änderungen am Programm überschreibt es nie, und mitten in einer Arbeit wechselt es nicht. Wann es zuletzt geklappt hat, zeigt `monk doktor`. FFmpeg und Linux aktualisiert weiterhin dein System. Versprechen lässt sich nur das: Ein neuer Stand, der hier nicht läuft, bleibt nicht liegen.
+
 ## Material sichern und prüfen
 
 | Du willst | Befehl |
@@ -211,6 +268,7 @@ Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du 
 |---|---|
 | Szenen, Schärfe, Wackeln, Bewegung | PyAV, OpenCV, PySceneDetect |
 | Bildinhalt, deutsche Suche | SigLIP 2 (Google) als ONNX |
+| Gesprochenes | Whisper small mit faster-whisper, auf dem Prozessor |
 | Schläge, Takteins, Dynamik | librosa |
 | Szenenwahl | Bewertung aus Inhalt, Schärfe, Bewegung passend zur Musik, Abwechslung |
 | Rendern | FFmpeg, jede Szene mit exakter Bildzahl, Ton getrennt gemischt |
@@ -225,10 +283,13 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 - Handschriften und Stile sind Annäherungen im Schnitt. Licht, Kamera und Schauspiel entstehen beim Dreh.
 - Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
 - Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
-- Reden und Interviews schneidet es nicht nach Sinn.
+- Reden schneidet es nach Pausen, Füllwörtern und doppelten Anläufen. Nach Sinn wählt nur ein Sprachmodell aus (`monk rede --auswahl`), und das kann danebenliegen.
+- Whisper verhört sich bei Dialekt, Namen und lautem Hintergrund. Sieh dir vor dem Schneiden `monk rede ORDNER --text` an.
 - Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K rund 50 s, eine Minute Full HD rund 22 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher. monk zeigt Prozent und Restzeit. Kommt minutenlang gar nichts mehr, brich mit Strg+C ab und starte neu, Fertiges bleibt gemerkt.
 - Ab einer Stunde Material schaut monk in größeren Abständen hin (zwei Stunden: alle vier Sekunden), damit es nicht ewig dauert. `MONK_GRUENDLICH=1` schaut genauer und braucht viel länger.
 - Schnell geht es, weil monk erst grob schaut: Es springt von Vollbild zu Vollbild (Kameras speichern meist eines je Sekunde) und entpackt nur dort alles, wo sich über die Hälfte des Bildes ändert. Bei Dateien mit seltenen Vollbildern nimmt es den gründlichen, langsameren Weg. `MONK_GRUENDLICH=1` erzwingt ihn.
 - Musikrechte klärst du selbst, bevor du etwas veröffentlichst.
+
+Was monk von einem großen Schnittprogramm kann und was nicht: [STATUS.md](STATUS.md). Fremde Bausteine und ihre Lizenzen: [LICENSES.md](LICENSES.md).
 
 Messwerte: [tests/messung.md](tests/messung.md). Tests: `pip install -e ".[test]" && pytest`.

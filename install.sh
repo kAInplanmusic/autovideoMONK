@@ -3,6 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 unset PYTHONPATH PYTHONHOME        # sonst mischen sich Pakete eines anderen Python ein, etwa von einem Agenten
+sprache=""
+for a in "$@"; do
+  case "$a" in
+    --sprache) sprache=ja ;;
+    *) echo "Unbekannt: $a. Möglich ist: bash install.sh --sprache" >&2; exit 1 ;;
+  esac
+done
 rot() { printf '\033[31m%s\033[0m\n' "$*" >&2; }
 
 if [ "$(uname -s)" != Linux ]; then
@@ -63,7 +70,12 @@ lade() {
 }
 echo "Lade Programmpakete (belegen rund 1 GB, je nach Internet ein paar Minuten) ..."
 lade --upgrade pip
-lade -e .
+# Wer das Sprachpaket einmal wollte, behält es auch beim Aktualisieren
+if [ -n "$sprache" ] || "$umgebung/bin/python" -c 'import faster_whisper' 2>/dev/null; then
+  lade -e ".[sprache]"
+else
+  lade -e .
+fi
 
 # Liegt das Programm auf einer anderen Platte als der Benutzerordner, kommt auch das Bildmodell (750 MB) dorthin
 einst="$HOME/.config/autovideomonk/einstellungen.env"
@@ -112,7 +124,9 @@ done
 
 echo
 "$umgebung/bin/monk" doktor
-echo
+if [ -d "$HOME/.hermes" ]; then
+  echo "Hermes soll monk direkt bedienen? Einmal ausführen:  hermes mcp add monk --command $HOME/.local/bin/monk --args mcp"
+fi
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) echo "Fertig. Los geht's: einfach  monk  eintippen, oder autovideoMONK im Startmenü öffnen." ;;
   *) echo "Fertig. Einmal neu anmelden, damit der Befehl 'monk' gefunden wird (oder $HOME/.local/bin/monk nutzen)." ;;

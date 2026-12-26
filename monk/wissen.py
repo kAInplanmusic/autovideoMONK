@@ -1,6 +1,6 @@
 """Was über das Material bekannt ist: Beschreibungen von einem Bildmodell und mitgeschriebene Sprache.
 
-Beides entsteht nur auf ausdrücklichen Wunsch über den KI-Server und bleibt danach im Projekt. Die Suche und der Schnitt nutzen es ohne Netz.
+Beides entsteht nur auf ausdrücklichen Wunsch und bleibt danach im Projekt: Beschreibungen über den KI-Server, Mitschriften auf diesem Rechner. Die Suche und der Schnitt nutzen es ohne Netz.
 """
 import io
 import re
@@ -110,10 +110,21 @@ def beschreibe(projekt, clips, melde=print, neu=False):
     return fertig
 
 
-def schreibe_mit(projekt, clips, melde=print, sprache="de", neu=False):
-    """Sprache zu Text für alle Clips mit Ton. Liefert die Zahl der Clips, in denen gesprochen wird."""
+def schreibe_mit(projekt, clips, melde=print, sprache="de", neu=False, server=False, worte=False):
+    """Sprache zu Text für alle Clips mit Ton. Liefert die Zahl der Clips, in denen gesprochen wird.
+
+    Geht vor allem auf diesem Rechner. Den Ton bekommt der KI-Server nur mit server=True. worte: Mitschriften ohne Wortzeiten zählen nicht."""
+    from . import sprache as sp
     d = _lies(projekt, "gesprochen.json")
-    offen = [c for c in clips if c.info["ton"] and (neu or eintrag(projekt, d, c.pfad) is None)]
+    fertig = lambda e: e is not None and not (worte and any("worte" not in z for z in e.get("stellen") or [] if isinstance(z, dict)))
+    offen = [c for c in clips if c.info["ton"] and (neu or not fertig(eintrag(projekt, d, c.pfad)))]
+    if not server:
+        ohr = sp.Ohr(melde) if offen else None
+        for i, c in enumerate(offen, 1):
+            melde(f"höre {c.name} an ({i} von {len(offen)}), auf diesem Rechner")
+            d[_schluessel(c.pfad)] = {"datei": c.name, "stellen": sp.schreibe_mit(c, ohr, sprache, melde)}
+            schreibe_json(_datei(projekt, "gesprochen.json"), d)
+        return sum(bool((eintrag(projekt, d, c.pfad) or {}).get("stellen")) for c in clips)
     for i, c in enumerate(offen, 1):
         melde(f"höre {c.name} an ({i} von {len(offen)})")
         stellen, ab = [], 0.0
@@ -149,6 +160,33 @@ def _umbruch(text, breite):
     return zeilen
 
 
+FUELL = r"(?:ä+h+m*|ö+h+m*|e+h+m+|h+m+|ä+hm+|mh+m*|u+h+m*|u+m+)"
+
+
+def fuellwort(w):
+    return bool(re.fullmatch(FUELL, re.sub(r"[^\wäöü]", "", w.lower())))
+
+
+def _karten(worte, versatz, ende, breite, je=3.5):
+    """Untertitel aus Wörtern mit genauer Zeit: höchstens zwei Zeilen und rund drei Sekunden, neue Karte nach Satzende oder Pause"""
+    karten, jetzt = [], []
+    for w in worte:
+        if fuellwort(w[2]):
+            continue
+        if jetzt and (len(_umbruch(" ".join([*(x[2] for x in jetzt), w[2]]), breite)) > 2 or w[1] - jetzt[0][0] > je or w[0] - jetzt[-1][1] > .7
+                      or re.search(r"[.!?]$", jetzt[-1][2]) and jetzt[-1][1] - jetzt[0][0] > 1):
+            karten.append(jetzt)
+            jetzt = []
+        jetzt.append(w)
+    karten += [jetzt] if jetzt else []
+    aus = []
+    for i, k in enumerate(karten):
+        folgt = karten[i + 1][0][0] + versatz if i + 1 < len(karten) else ende
+        t = " ".join(x[2] for x in k)
+        aus.append((round(max(0, k[0][0] + versatz), 3), round(min(folgt, max(k[-1][1] + .25, k[0][0] + min(1.2, .06 * len(t) + .3)) + versatz), 3), "\n".join(_umbruch(t, breite))))
+    return aus
+
+
 def untertitel(plan, clips):
     """[(von_s, bis_s, Text)] auf der Zeitachse des fertigen Videos, nur wo der Originalton zu hören ist"""
     fps, idx, aus = plan["fps"], {c.name: c for c in clips}, []
@@ -160,6 +198,9 @@ def untertitel(plan, clips):
             continue
         a, d = s["von"] / fps, (s["bis"] - s["von"]) / fps
         for z in getattr(c, "gesprochen", ()):
+            if z.get("worte"):
+                aus += _karten([w for w in z["worte"] if s["ab_s"] <= (w[0] + w[1]) / 2 < s["ab_s"] + d], a - s["ab_s"], a + d, breite)
+                continue
             v, b = max(z["von"], s["ab_s"]), min(z["bis"], s["ab_s"] + d)
             if b - v < .35:
                 continue

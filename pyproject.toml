@@ -24,6 +24,8 @@ dependencies = [
   "OpenTimelineIO-Plugins>=0.17,<0.19",
 ]
 [project.optional-dependencies]
+# Spracherkennung auf dem eigenen Rechner, siehe monk/sprache.py. Freiwillig: bash install.sh --sprache
+sprache = ["faster-whisper>=1.1,<2"]
 test = ["pytest>=8", "pytest-xdist>=3.5", "ruff>=0.6"]
 [project.scripts]
 monk = "monk.cli:main"

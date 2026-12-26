@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import MonkFehler, auftrag as at, effekte as ef, gedaechtnis as gd, grund, verstehen as vs
+from . import MonkFehler, auftrag as at, effekte as ef, gedaechtnis as gd, grund, router, verstehen as vs
 from .formate import LAGE, MASSE, absage, verhaeltnis
 from .projekt import nummer
 
@@ -172,7 +172,7 @@ class Gespraech:
         self._aus = aus or (lambda t="": print(t, file=bildschirm, flush=True))
         self._oeffne = oeffne or self._oeffnen
         self.ordner, self.ohne = ordner, ohne_modell
-        self.frei = bool(os.environ.get("MONK_LLM_URL")) and not gefuehrt
+        self.frei = router.da() and not gefuehrt
         self.au = json.loads(json.dumps(at.LEER))
         self.art = None
         self.wunsch = []            # Worte des Nutzers, für Bericht und Gedächtnis
@@ -227,7 +227,7 @@ class Gespraech:
                 raise Zurueck
             elif vs.ist(t, "stand"):
                 self.sage(self.zusammenfassung())
-            elif k == "sprachmodell" and os.environ.get("MONK_LLM_URL"):
+            elif k == "sprachmodell" and router.da():
                 self.frei, self.pannen = True, 0
                 self.sage("Gut, ab der nächsten Runde versuche ich es wieder mit dem Sprachmodell.")
             elif m := re.match(r"(?:was (?:ist|sind|heißt|bedeutet|kann)|erklär(?:e)?(?: mir)?)\s+(?:ein(?:e[nr]?)?\s+|d(?:er|ie|as)\s+)?(.+?)\??$", k):
