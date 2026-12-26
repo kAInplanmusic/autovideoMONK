@@ -162,7 +162,7 @@ def test_timeline_austausch(ordner):
     cli.main(["mach", str(ordner), "12 Sekunden", "--vorschau"])
     p = plan_von(ordner)
     soll = [(s["von"], s["bis"] - s["von"]) for s in p["plaetze"]]
-    for f in (ordner / "autovideomonk" / "export").iterdir():
+    for f in (ordner / "autovideomonk" / "export").glob("schnitt_*.*"):
         assert timeline.laengen(f, p["fps"]) == soll, f.suffix
 
 

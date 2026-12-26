@@ -29,7 +29,7 @@ def fassung(o, nr, video=("_vorschau.mp4",), plan=None, **mehr):
     for x in video:
         lege(e / "fertig" / f"Dreh_{v}{x}")
     lege(e / "boegen" / f"schnitt_{v}.jpg"), lege(e / "berichte" / f"bericht_{v}.json")
-    lege(e / "export" / f"schnitt_{v}.otio"), lege(e / "export" / f"schnitt_{v}.xml")
+    lege(e / "export" / f"schnitt_{v}.otio"), lege(e / "export" / f"schnitt_{v}.xml"), lege(e / "export" / f"schnitt_{v}.edl")
 
 
 @pytest.fixture

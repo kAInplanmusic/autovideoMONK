@@ -94,7 +94,7 @@ def _fassung(p, nr):
     """(Videos, Kontaktbogen und so weiter, Pläne) einer Fassung"""
     v = f"v{nr:03}"
     videos = _finde(p, "fertig", rf"(?s:.*)_{v}(?:_(?!v\d)[a-z0-9]+)?\.(?:mp4|mov|mkv|srt)")
-    mehr = _alle(p, [("boegen", rf"schnitt_{v}\.jpg|messbild_{v}_[\d.]+s\.png"), ("berichte", rf"bericht_{v}\.json"), ("export", rf"schnitt_{v}\.(?:otio|xml)")])
+    mehr = _alle(p, [("boegen", rf"schnitt_{v}\.jpg|messbild_{v}_[\d.]+s\.png"), ("berichte", rf"bericht_{v}\.json"), ("export", rf"schnitt_{v}\.(?:otio|xml|edl)")])
     return videos, mehr, [f for f in _finde(p, "plaene", r"plan_v\d+\.json") if nummer(f) == nr]
 
 
