@@ -24,6 +24,10 @@ def _film(r, g, b, satt=1.0):
     return kette
 
 
+def _grau(r, g, b):
+    return "colorchannelmixer=" + ":".join(f"{z}r={r}:{z}g={g}:{z}b={b}" for z in "rgb")
+
+
 # Name: (Suchwörter, Kette aus Stärke v). {i} wird durch eine laufende Nummer ersetzt, damit Marken eindeutig bleiben.
 FILTER = {
     "kurven": (["rgb curves", "kurven", "s-kurve"], lambda v: f"curves=master='0/0 {_wert((0.25, 0.25 - 0.12 * v))} {_wert((0.75, 0.75 + 0.12 * v))} 1/1'"),
@@ -124,6 +128,22 @@ FILTER = {
         ["farbbluten", "farben verlaufen"],
         lambda v: f"gblur=sigma={_k(v, 1, 8)}:planes=6,gblur=sigma={_k(v, 0.2, 1.6)}:planes=1,chromashift=cbh={round(_k(v, 1, 6))}:crh={round(_k(v, 1, 4))}",
     ),
+    # Schwarz-Weiß wie mit einem Farbfilter vor dem Objektiv
+    "sw_rot": (["rotfilter", "schwarzweiß mit rotfilter", "red filter"], lambda v: _grau(.85, .25, -.1) + f",eq=contrast={_k(v, 1, 1.35)}"),
+    "sw_weich": (["soft black and white", "weiche graustufen"], lambda v: _grau(.35, .5, .15) + f",curves=master='0/{round(.09 * v, 3)} 0.5/{round(.5 + .05 * v, 3)} 1/{round(1 - .06 * v, 3)}'"),
+    "sw_hart": (["hard black and white", "harte graustufen"], lambda v: _grau(.4, .45, .15) + f",curves=master='0/0 0.25/{round(.25 - .17 * v, 3)} 0.75/{round(.75 + .15 * v, 3)} 1/1'"),
+    "nur_rot": (["nur rot bleibt", "alles grau nur rot", "nur rot farbig", "only red in color"], lambda v: f"colorhold=color=0xD02020:similarity={_k(v, .3, .2)}:blend=0.08"),
+    "nur_blau": (["nur blau bleibt", "alles grau nur blau", "nur blau farbig"], lambda v: f"colorhold=color=0x2050D0:similarity={_k(v, .3, .2)}:blend=0.08"),
+    "negativ": (["negativ-effekt", "farben umkehren", "farben umgekehrt", "invert colors"], lambda v: "negate"),
+    "skizze": (["skizzeneffekt", "zeichnungseffekt", "comic-effekt", "pencil sketch effect"],
+               lambda v: f"edgedetect=low={_k(v, .3, .04)}:high={_k(v, .7, .1)}:mode=colormix,format=yuv420p"),
+    "spiegel": (["spiegeleffekt", "gespiegelte hälfte", "mirror effect"],
+                lambda v: "split=2[s{i}a][s{i}b];[s{i}b]crop=iw/2:ih:0:0,hflip[s{i}c];[s{i}a][s{i}c]overlay=W-w:0,format=yuv420p"),
+    "nacht": (["tag als nacht", "amerikanische nacht", "day for night"],
+                 lambda v: f"eq=gamma={_k(v, 1, .55)}:saturation={_k(v, 1, .5)},colorbalance=rm={_k(v, 0, -.18)}:bm={_k(v, 0, .22)}:bh={_k(v, 0, .12)}"),
+    "neon": (["neonfarben"],
+                 lambda v: f"eq=contrast={_k(v, 1, 1.3)}:saturation={_k(v, 1, 1.6)},colorbalance=rs={_k(v, 0, .1)}:bs={_k(v, 0, .3)}:rh={_k(v, 0, .18)}:gh={_k(v, 0, -.12)}:bh={_k(v, 0, .18)}"),
+    "dreifarben": (["technicolorfarben"], _film((0, .2, .55, .86, 1), (0, .21, .51, .8, 1), (0, .2, .47, .77, .97), 1.45)),
     # Bausteine für Stile
     "kino": (
         ["teal and orange", "teal & orange", "kinofarben"],
@@ -158,6 +178,16 @@ UEBERGANG = {
     "blitz": (["flash transition", "blitz-übergang", "blitz-übergänge", "blitzübergänge"], .2, "fadewhite", None),
     "luma": (["luma wipe", "luma-blende"], .5, "custom", None),
     "verlauf": (["gradient wipe", "verlaufsblende"], .5, "smoothleft", None),
+    "aufloesen": (["dissolve-übergang", "krümelblende", "körnige blende"], .5, "dissolve", None),
+    "pixel": (["pixel-übergang", "pixelblende", "pixel transition"], .4, "pixelize", "fade"),
+    "verwischen": (["unschärfe-übergang", "verwischte blende", "blur transition"], .4, "hblur", "fade"),
+    "diagonal": (["diagonalblende", "schräge blende", "diagonal wipe"], .5, "diagtl", None),
+    # selbst gerechnet, siehe EIGENE
+    "jalousie": (["jalousieblende", "jalousie-übergang", "venetian blinds"], .5, "custom", None),
+    "kacheln": (["kachelblende", "kachel-übergang", "schachbrettblende", "checkerboard wipe"], .5, "custom", None),
+    "welle": (["wellenblende", "wellen-übergang", "wave transition"], .5, "custom", None),
+    "herz": (["herzblende", "herz-übergang", "heart transition"], .6, "custom", None),
+    "tinte": (["tintenblende", "tinten-übergang", "tintenklecks-übergang", "ink transition"], .7, "custom", None),
 }
 
 # Name: (Suchwörter, Quellbedarf als Vielfaches der Szenenlänge)
@@ -207,6 +237,15 @@ STIL = {
     "camcorder": (["camcorder", "90er camcorder"], False, dict(filter=[("film_video", 1), ("farbverlaufen", .55), ("schaerfe", .3), ("korn", .22)])),
     "film16mm": (["16 mm", "16mm", "16-mm-film", "schmalfilm"], False, dict(filter=[("film_16", 1), ("unschaerfe", .03), ("lichthof", .3), ("grobkorn", .45), ("vignette", .5)])),
     "sofortbild": (["sofortbild"], False, dict(filter=[("film_sofort", 1), ("lichthof", .2), ("vignette", .25)])),
+    "hartes_sw": (["harter schwarzweiß", "kontrastreiches schwarzweiß", "hartes schwarzweiß"], True, dict(filter=[("sw_hart", 1), ("korn", .15)])),
+    "weiches_sw": (["weicher schwarzweiß", "sanftes schwarzweiß", "weiches schwarzweiß"], True, dict(filter=[("sw_weich", 1), ("gluehen", .12)])),
+    "rotfilter_sw": (["rotfilter-schwarzweiß", "dramatischer schwarzweiß"], False, dict(filter=[("sw_rot", 1), ("vignette", .2)])),
+    "nur_rot": (["nur-rot"], False, dict(filter=[("nur_rot", .6)])),
+    "goldene_stunde": (["goldene-stunde", "goldene stunde", "golden hour", "abendsonne"], False, dict(filter=[("warm", .7), ("gluehen", .22), ("schatten_lichter", .3)])),
+    "nacht": (["nacht", "mondlicht"], False, dict(filter=[("nacht", .8), ("vignette", .3)])),
+    "neon": (["neon", "cyberpunk"], False, dict(filter=[("neon", .7), ("gluehen", .2)])),
+    "pastell": (["pastell"], False, dict(filter=[("verblasst", .55), ("belichtung", .2), ("dynamik", .2)])),
+    "technicolor": (["technicolor", "dreifarbenfilm"], False, dict(filter=[("dreifarben", 1), ("lichthof", .12)])),
     "onetake": (["one-take", "one take", "onetake", "ohne schnitt", "eine einstellung"], True, dict(ein_take=True)),
 }
 
@@ -304,6 +343,15 @@ REGIE = {
         dict(tempo=1.2, schnittart="jump", wackeln_ok=True),
         "Lange Einstellung drehen und später Stücke herausschneiden. In die Kamera sprechen lassen.",
     ),
+}
+
+# Selbst gerechnete Übergänge: Wert je Bildpunkt von 0 bis 1. Wo er klein ist, kommt das neue Bild zuerst. u und v laufen von 0 bis 1 übers Bild
+EIGENE = {
+    "jalousie": "mod(Y/H*8,1)",
+    "kacheln": "mod(sin(floor(X/W*8)*12.9+floor(Y/H*5)*78.2)*437.5+1000,1)",
+    "welle": "X/W*0.8+0.1+0.1*sin(Y/H*18)",
+    "herz": "clip(pow(pow((X/W-0.5)*1.6*W/max(W,H),2)+pow((Y/H-0.46)*1.7*H/max(W,H)+0.5*sqrt(abs(X/W-0.5)*W/max(W,H)),2),0.5)*1.15,0,1)",
+    "tinte": "clip(1.25*hypot((X-W*0.5)/W,(Y-H*0.5)/H)+0.09*sin(X/W*21+3*sin(Y/H*13))+0.07*sin(Y/H*27+4*sin(X/W*9)),0,1)",
 }
 
 SCHNITTART = {   # wirkt auf die Szenenwahl
@@ -514,8 +562,12 @@ def blende(name, k, fps, b, h, xfades):
         return (f"[alt][neu]{xf(x)},format=gbrp[bas];gradients=s=64x36:c0={c0}:c1={c1}:x0=6:y0=30:x1=58:y1=4:n=2:r={fps}:d={d + 1:.3f}:speed=0.02,trim=end_frame={k},"
                 f"scale={b}:{h}:flags=bicubic,setsar=1,format=gbrp,fade=t=in:st=0:d={d * .45:.5f},fade=t=out:st={d * .5:.5f}:d={d * .5:.5f}[licht];"
                 f"[bas][licht]blend=all_mode=screen:shortest=1,format=yuv420p[blende]")
+    if name in EIGENE:
+        weich = 9 if name == "tinte" else 30
+        e = f"A+(B-A)*clip(((1-P)*1.2-0.1-({EIGENE[name]}))*{weich}+0.5,0,1)"       # ohne st/ld: Die teilen sich alle Rechenkerne
+        return f"[alt]format=yuv444p[a];[neu]format=yuv444p[n];[a][n]xfade=transition=custom:duration={d:.5f}:offset=0:expr='{e}',format=yuv420p[blende]"
     if name == "luma":
-        e = "st(0,clip((a0(X,Y)/255-P*1.3+0.15)*6+0.5,0,1));A*(1-ld(0))+B*ld(0)"
+        e = "A+(B-A)*clip((a0(X,Y)/255-P*1.3+0.15)*6+0.5,0,1)"
         return f"[alt]format=yuv444p[a];[neu]format=yuv444p[n];[a][n]xfade=transition=custom:duration={d:.5f}:offset=0:expr='{e}',format=yuv420p[blende]"
     return f"[alt][neu]{xf(x)}[blende]"
 

@@ -25,13 +25,14 @@
 | `projekt.py`, `eckdaten.py` | Ordner, Sperre, sicheres Schreiben, Fingerabdruck der Dateien |
 | `musik.py`, `plan.py`, `effekte.py`, `formate.py` | Takt, Szenenwahl, Looks, Bildformat und Bildrate |
 | `looks.py` | Alle Looks an einem Bild zeigen, welche es gibt und wie man sie sagt |
+| `varianten.py` | Mehrere Vorschauen zum selben Auftrag, nachmessen, wählen lassen |
 | `warum.py` | „Warum Szene 5?“: Fragen erkennen, Gründe aus dem Schnittplan in Worte fassen |
 | `gestaltung.py`, `titel.py` | Feste Werte für alles Sichtbare, Titel und Abspann |
 | `rendern.py`, `ff.py`, `pruefen.py` | Rendern, FFmpeg, Endprüfung |
 | `timeline.py`, `handwerk.py`, `katalog.py` | Austausch mit Schnittprogrammen, sichern und archivieren, Nachschlagewerk |
 | `router.py` (alle KI-Quellen), `ki.py`, `urteil.py`, `zwischen.py` | KI-Server, Erzeugen, zweiter Blick, Zwischenbilder |
 | `beiwerk.py`, `zusammen.py` | Namen, zweite Bilder, Greenscreen, Vorbild, Geräusche: verstehen und eintragen. `zusammen.py` rechnet Szenen aus mehreren Quellen vorab |
-| `farbe.py`, `klang.py` | Farben nach einem Vorbild, Geräusche auf den Schnitten |
+| `farbe.py`, `klang.py` | Farben nach einem Vorbild, Rauschen messen und mindern, Farbtabellen, Geräusche auf den Schnitten |
 | `kamera.py`, `kritik.py` | Schwenk, Zoom und feste Kamera erkennen, den fertigen Schnitt gegenprüfen |
 | `personen.py` | Personen und Tiere lernen und wiederfinden. Echte Namen und Gesichter gehören nie ins Repo, auch nicht in Tests |
 | `sprache.py`, `rede.py` | Mitschreiben mit Whisper auf dem Rechner, Sprechvideo nach Sätzen schneiden |

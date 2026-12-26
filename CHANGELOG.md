@@ -17,6 +17,14 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Kamerabewegung:** „am Anfang ein Schwenk“, „nur feste Einstellungen“, „keine Zooms“
 - monk warnt, wenn ein Schnitt eintönig ist, ungewollt springt oder sich wiederholt
 - `monk rede ORDNER --wort Farbe` reiht alle Stellen aneinander, an denen das Wort fällt
+- **Varianten zur Auswahl:** `monk varianten ORDNER "Auftrag"` baut drei Vorschauen, zählt doppelte Stellen und Bildsprünge und lässt dich wählen. Was du ausdrücklich gesagt hast, bleibt in allen gleich
+- **Spannungsbogen:** „mit Spannungsbogen“, „Höhepunkt in der Mitte“, „Tempo in Wellen“, „ruhig ausklingen lassen“
+- **Material verbessern:** misst jede Szene, mindert Rauschen, wo es rauscht, und schärft nach, wo das Bild vergrößert wird
+- **Neun neue Looks:** drei weitere Schwarzweiß, Nur-Rot, Goldene Stunde, Nacht, Neon, Pastell, Technicolor. Dazu Spiegel, Skizze und Negativ als Effekt
+- **Neun neue Übergänge,** fünf davon rechnet monk selbst: Tinte, Herz, Welle, Kacheln, Jalousie
+- **Eigene Farbtabellen:** `monk looks ORDNER --lut super8` oder `--lut vorbild.jpg` macht eine `.cube`-Datei
+- **Für die Webseite:** „für die Webseite“ oder `--ziel web` gibt WebM mit Titelbild. Untertitel liegen auch als `.vtt` daneben
+- Die Luma-Blende hatte bunte Störstreifen. Behoben
 
 ## 0.3.0 (26. Dezember 2026)
 

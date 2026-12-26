@@ -105,14 +105,15 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 
 ## Etappe 4c: Zweite Wunschliste
 
-- [ ] Ausgabe fürs Web (WebM mit Titelbild), Untertitel auch als `.vtt`
-- [ ] Kürzen ohne neu zu rechnen, wenn nur geschnitten wird
-- [ ] Mehr fertige Stile, Varianten von Schwarz-Weiß, eigene Farbtabellen erzeugen
-- [ ] Mehr Übergänge und Bildeffekte, Zwischenbilder selbst erzeugen
-- [ ] Fertige Anfänge und Schlüsse, Spannungsbogen wählbar
-- [ ] Mehrere Varianten bauen, selbst messen, dich wählen lassen
-- [ ] Material verbessern: Bildrauschen, Schärfe, Hochrechnen
-- [ ] Stichworte schon beim Ansehen vergeben und danach suchen
+- [x] Ausgabe fürs Web (WebM mit Titelbild), Untertitel auch als `.vtt`
+- [x] Mehr fertige Stile, Varianten von Schwarz-Weiß, eigene Farbtabellen erzeugen
+- [x] Mehr Übergänge und Bildeffekte, fünf Übergänge rechnet monk Bild für Bild selbst
+- [x] Spannungsbogen wählbar
+- [x] Mehrere Varianten bauen, selbst messen, dich wählen lassen
+- [x] Material verbessern: Bildrauschen und Schärfe. Echtes Hochrechnen mit KI braucht eine Grafikkarte und bleibt weg
+- [x] Stichworte beim Ansehen: gab es schon, sie stehen in `material.json`, gesucht wird mit `monk suche`
+- Weggelassen: Kürzen ohne neu zu rechnen. Das geht nur an wenigen Stellen des Videos genau, der Schnitt läge neben dem Takt. Fertige Szenen verwendet monk ohnehin wieder
+- Weggelassen: fertige Vorspänne. Titel, Logo, Abspann und starker Einstieg sind schon da
 
 ## Etappe 5: Messen und verfeinern
 

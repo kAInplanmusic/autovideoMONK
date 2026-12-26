@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, grund, kameras, ki, lexikon, mcp, personen, rede, sichten, tagebuch
+from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, grund, kameras, ki, lexikon, mcp, personen, rede, sichten, tagebuch, varianten
 from .bau import aendere, bildmodell_von, fertig_rechnen, keine_szene, mach, melde, zweiter_blick
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
@@ -265,6 +265,14 @@ def looks(a):
     from .projekt import Projekt
     p = Projekt(a.ordner)
     plan = p.plan_laden(a.version) if p.plaene() or a.version else None
+    if a.lut:
+        from . import farbe
+        datei, weg = farbe.tabelle_von(p, a.lut)
+        print(f"Farbtabelle: {datei}")
+        if weg:
+            print("Nur die Farben passen hinein, nicht Korn, Schärfe, Glühen oder dunkle Ränder.")
+        print(f"In monk: monk aendere ORDNER --lut {datei.name}. Kdenlive und andere Schnittprogramme lesen sie auch.")
+        return
     if a.szene and plan is None:
         raise MonkFehler("Es gibt noch keine Fassung, also auch keine Szenen. Ohne Nummer nehme ich ein Bild aus deinem Material.")
     print(f"Alle Looks auf einem Bild: {lo.uebersicht(p, plan, a.szene)}")
@@ -560,6 +568,8 @@ def parser():
     x.add_argument("ordner")
     x.add_argument("szene", nargs="?", type=int, help="an dieser Szene zeigen, sonst an der längsten")
     x.add_argument("--version", type=int)
+    x.add_argument("--lut", metavar="LOOK|BILD", help="aus einem Look oder einem Vorbild eine Farbtabelle (.cube) machen")
+    varianten.melde_an(neu, bildform, ohne)
     x = neu("warum", warum, "Erklären, warum monk eine Szene gewählt hat")
     x.add_argument("ordner")
     x.add_argument("szene", nargs="*", help="Nummer der Szene, auch mehrere. Ohne Nummer: alle in Kurzform")
@@ -587,7 +597,7 @@ def parser():
     x = neu("render", render, "Plan (auch von Hand bearbeitet) rendern")
     x.add_argument("ordner")
     x.add_argument("--plan", help="Pfad zu einer Plandatei")
-    x.add_argument("--ziel", help="qualitaet (Vorgabe), ausgewogen, klein, schnell, youtube, social, h265, av1, prores, archiv")
+    x.add_argument("--ziel", help="qualitaet (Vorgabe), ausgewogen, klein, schnell, youtube, social, web, h265, av1, prores, archiv")
     x.add_argument("--version", type=int)
     x.add_argument("--vorschau", action="store_true")
     x.add_argument("--aufloesung", type=_hoehe, metavar="4k|1080", help="Größe ändern, z. B. nach der Vorschau in 4K rechnen")

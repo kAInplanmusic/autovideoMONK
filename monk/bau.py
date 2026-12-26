@@ -281,6 +281,8 @@ def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
         raise MonkFehler("Der Schnittplan ist fehlerhaft:\n- " + "\n- ".join(fehler))
     setze_aufloesung(plan, clips)
     filterkette(plan["auftrag"].get("filter", []))
+    from .farbe import verbessere
+    plan["hinweise"] = [h for h in plan.get("hinweise", []) if not h.startswith("Verbessert: ")] + verbessere(plan, {c.name: c for c in clips})
     m = musikdaten(p, plan)
     _beigaben(p, plan["auftrag"])
     ziel = ausgabe(plan, ziel)
@@ -381,6 +383,9 @@ def mach(a):
         au["logo"] = p.logo()
     au["musik_ab"] = a.musik_ab
     _gestaltung(au, a)
+    for k, v in (getattr(a, "variante", None) or {}).items():       # eine Variante ändert nur, was offen gelassen ist
+        if au[k] == auftrag.LEER[k] and k not in au["fest"] and not (k == "uebergang" and a.uebergang):
+            au[k] = v
     if a.uebergang:
         from . import effekte as ef
         au["uebergang"] = "schnitt" if a.uebergang.lower() in ("schnitt", "keiner") else ef.finde(ef.UEBERGANG, a.uebergang, "Übergang")
@@ -761,7 +766,7 @@ class _Aenderung:
         a.musik_neu = (felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name
                        or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"])
         felder.update(bib.auswahl_dazu(au, {k: v for k, v in e["felder"].items() if k in ("nur", "ohne", "fotos")}))
-        auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "musik_passend"))
+        auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "musik_passend", "bogen"))
         self.bauen = (a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2
                       or felder.get("format") and felder["format"] != plan["format"] or felder.get("fps") and felder["fps"] != plan["fps"])
         if "originalton" in felder:

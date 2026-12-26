@@ -55,7 +55,7 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | B06 | Farbkorrektur | ja | `effekte.py`, `rendern.py` | OpenColorIO, ACES | kein |
 | B07 | Farbabgleich | ja | `effekte.py` (`--angleichen`), `farbe.py` (Vorbild) | Farbkarte | kein |
 | B08 | Farbe nur auf Maske | nein | | hängt an B01 | kein |
-| B09 | Entrauschen, Schärfen, Skalieren | teils | `rendern.py` | Bildrauschen entfernen, Hochrechnen mit KI | Real-ESRGAN prüfen |
+| B09 | Entrauschen, Schärfen, Skalieren | teils | `farbe.py`, `rendern.py` | Hochrechnen mit KI, braucht eine Grafikkarte | Real-ESRGAN prüfen |
 | B10 | Objekt entfernen | nein | | braucht eine Grafikkarte | je Modell prüfen |
 | B11 | Tiefenunschärfe | nein | | braucht eine Grafikkarte | kein |
 | B12 | Clip verlängern | teils | `effekte.py`, `ki.py` | Standbild und Tempo ja, erfundene Bilder nur über den KI-Server | LTX-2 eigene Lizenz |

@@ -35,6 +35,7 @@ ZIELE = {
     "klein": ("mp4", ["-c:v", "libx264", "-preset", "slow", "-crf", 27, "-pix_fmt", "yuv420p"], ["-c:a", "aac", "-b:a", "128k"], "libx264"),
     "h265": ("mp4", ["-c:v", "libx265", "-preset", "medium", "-crf", 21, "-tag:v", "hvc1", "-pix_fmt", "yuv420p", "-x265-params", "log-level=error"], ["-c:a", "aac", "-b:a", "256k"], "libx265"),
     "av1": ("mp4", ["-c:v", "libsvtav1", "-preset", 7, "-crf", 30, "-pix_fmt", "yuv420p"], ["-c:a", "aac", "-b:a", "256k"], "libsvtav1"),
+    "web": ("webm", ["-c:v", "libvpx-vp9", "-crf", 31, "-b:v", 0, "-row-mt", 1, "-deadline", "good", "-cpu-used", 3, "-pix_fmt", "yuv420p"], ["-c:a", "libopus", "-b:a", "128k"], "libvpx-vp9"),
     "prores": ("mov", ["-c:v", "prores_ks", "-profile:v", 3, "-vendor", "apl0", "-pix_fmt", "yuv422p10le"], ["-c:a", "pcm_s24le"], "prores_ks"),
     "archiv": ("mkv", ["-c:v", "ffv1", "-level", 3, "-g", 1, "-slicecrc", 1, "-pix_fmt", "yuv420p"], ["-c:a", "pcm_s24le"], "ffv1"),
 }
@@ -95,6 +96,9 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False, ruhig=None):
     f = (["bwdif=mode=send_frame:parity=auto:deint=interlaced"] if info.get("halbbilder") else []) + ([vor] if vor else []) + [f"fps={fps}:start_time=0"]
     f += [ruhig] if ruhig else []
     f += hdr_filter(info)
+    besser = dict(map(tuple, s.get("besser") or []))
+    if "entrauschen" in besser:         # vor dem Vergrößern, sonst wächst das Rauschen mit
+        f += [farbe.entrausche(besser["entrauschen"])]
     if info.get("gestaucht"):
         f += ["scale=trunc(iw*sar/2)*2:ih,setsar=1"]
     quelle, ziel = info["breite"] / max(1, info["hoehe"]), b / h
@@ -113,6 +117,8 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False, ruhig=None):
             f += [f"scale={gb}:{gh}:force_original_aspect_ratio=increase:flags={'lanczos+accurate_rnd+full_chroma_int' if fein else 'bicubic'}",
                   f"crop={b}:{h}:(iw-ow)*{lage}:(ih-oh)*{hoch}"]
     f += ["setsar=1"]
+    if "schaerfe" in besser:
+        f += [ef.filterkette([("schaerfe", besser["schaerfe"])])]
     if s.get("korrektur"):
         g, *rgb = s["korrektur"]
         f += [f"eq=gamma={g}", "colorchannelmixer=rr={}:gg={}:bb={}".format(*rgb)]
@@ -132,7 +138,7 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
     c = clips[s["quelle"]]
     teile = [c.name, c.pfad.stat().st_size, c.pfad.stat().st_mtime_ns // 2_000_000_000, n, b, h, fps, schnell, 8 if c.info.get("hdr") else 7, json.dumps(
         [s["ab_s"]] + [s.get(x) for x in ("ausschnitt", "effekt", "korrektur", "filter")] + ([True] if s.get("ganz") else []))]
-    teile += [f"{x}{json.dumps(s[x])}" for x in ("wandert", "kurve") if s.get(x)]
+    teile += [f"{x}{json.dumps(s[x])}" for x in ("wandert", "kurve", "besser") if s.get(x)]
     if fein:
         teile.append("fein")
     if c.info.get("halbbilder"):
@@ -147,7 +153,7 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
         vor_ab = vor["ab_s"] + (vor["bis"] - vor["von"]) / fps * ef.bedarf(vor.get("effekt"), cv.info["fps"], fps)
         vs = {x: vor.get(x) for x in ("korrektur", "filter")} | {"ausschnitt": vor.get("ausschnitt", .5), "effekt": None} | ({"ganz": True} if vor.get("ganz") else {})
         vs |= {"nah": vor["nah"]} if vor.get("nah") else {}
-        vs |= {"kurve": vor["kurve"]} if vor.get("kurve") else {}
+        vs |= {x: vor[x] for x in ("kurve", "besser") if vor.get(x)}
         vs |= {"ausschnitt": vor["wandert"][-1][1]} if vor.get("wandert") else {}         # am Ende angekommen
         if ruhig(vor) and not vor.get("effekt"):
             teile.append(f"ruhig vorher {vor['bis'] - vor['von']}")
@@ -495,4 +501,8 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     tmp.replace(ziel)
     if zeilen and not vorschau:         # auch lose, für YouTube und andere Programme
         ziel.with_suffix(".srt").write_text(wissen.srt(zeilen), encoding="utf-8")
+        ziel.with_suffix(".vtt").write_text(wissen.vtt(zeilen), encoding="utf-8")        # dasselbe für Webseiten
+    if ziel_art == "web" and not vorschau:          # Titelbild, bis jemand auf Abspielen tippt
+        mitte = plan["plaetze"][0]
+        ffmpeg("-v", "error", "-y", "-ss", f"{(mitte['von'] + mitte['bis']) / 2 / fps:.3f}", "-i", ziel, "-frames:v", 1, "-vf", "format=yuvj420p", ziel.with_suffix(".jpg"))
     return ziel

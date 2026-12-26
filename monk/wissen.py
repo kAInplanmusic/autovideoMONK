@@ -241,6 +241,12 @@ def srt(zeilen):
     return "".join(f"{i}\n{z(a)} --> {z(b)}\n{t}\n\n" for i, (a, b, t) in enumerate(zeilen, 1))
 
 
+def vtt(zeilen):
+    """Dasselbe wie srt() in der Schreibweise für Webseiten"""
+    t = srt([(a, b, t.replace("&", "&amp;").replace("<", "&lt;")) for a, b, t in zeilen])
+    return "WEBVTT\n\n" + re.sub(r"(?m)^(\d\d:\d\d:\d\d),(\d{3} --> \d\d:\d\d:\d\d),(\d{3})$", r"\1.\2.\3", t)
+
+
 def _wortweise(zeile):
     """Je Wort ein Stück der Karte: der ganze Text, das gerade gesprochene Wort farbig"""
     von, bis, text = zeile

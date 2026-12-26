@@ -51,6 +51,8 @@ class _Immer(TypedDict):
     tempo: float                    # 0.3 sehr ruhig, 1 normal, 2.5 sehr schnell
     tempo_anfang: float             # Faktor nur für diesen Teil
     tempo_ende: float
+    bogen: str | None               # Spannungsbogen: "steigend", "mitte", "wellen", "ausklingend", siehe plan.bogen
+    verbessern: bool                # Rauschen und Schärfe je Szene nach Messung, siehe farbe.verbesserung
     titel: str | None
     abspann: str | None
     titel_groesse: float            # 1 ist die Größe, die monk wählt. Gilt auch für den Abspann
@@ -113,6 +115,7 @@ class Platz(TypedDict, total=False):
     originalton: bool
     ausschnitt: float               # Lage des Bildausschnitts, 0 links oder oben, .5 Mitte, 1 rechts oder unten
     wandert: list[list[float]]      # [[Anteil der Szene, Lage]]: Der Ausschnitt läuft mit dem Motiv mit
+    besser: list                    # [[Filter, Stärke]] aus der Messung, siehe farbe.verbesserung
     kurve: dict                     # Farben zum Vorbild hin, siehe farbe.kurve
     name: list[str]                 # [Name, Aufgabe], unten links eingeblendet
     dazu: dict                      # {"art": neben, ueber, klein, gitter, "teile": [{"quelle", "ab_s", "ausschnitt"}]}: weitere Bilder zugleich

@@ -148,6 +148,23 @@ def deute(text):
     nimm(rf"\b(?:(?:mit|with|und|add)\s+)?(?:{einzeln}[\s-]*{schrift}|{schrift}\s+(?:bitte\s+)?(?:(?:im|als|in|mit)\s+)?{einzeln}(?:[\s-]*(?:stil|style|effekt|einblenden|zeigen))?)\b",
          lambda m: aus["felder"].update(untertitel=True, originalton=True, untertitel_art="wort"))
 
+    # --- Spannungsbogen ---
+    nimm(r"\b(?:ohne|kein(?:en)?|no)\s+spannungsbogen\b", lambda m: aus["felder"].update(bogen=None))
+    nimm(r"\b(?:mit\s+)?(?:(?:der|dem|einem)\s+)?(?:höhepunkt|climax|peak)\s+(?:in\s+der\s+mitte|in\s+the\s+middle)\b", lambda m: aus["felder"].update(bogen="mitte"))
+    nimm(r"\b(?:(?:tempo|schnitt)\s+)?(?:in\s+wellen|wellenförmig|abwechselnd\s+(?:ruhig\s+und\s+schnell|schnell\s+und\s+ruhig|langsam\s+und\s+schnell))\b",
+         lambda m: aus["felder"].update(bogen="wellen"))
+    nimm(r"\b(?:(?:soll\s+)?(?:ruhig|sanft|langsam)\s+(?:ausklingen|auslaufen)(?:\s+lassen)?|ausklingend(?:er)?(?:\s+spannungsbogen)?)\b", lambda m: aus["felder"].update(bogen="ausklingend"))
+    nimm(r"\b(?:(?:mit|with|a|einem?n?|steigende[mnr]?|klassische[mnr]?|gutem?n?)\s+)*(?:spannungsbogen|spannung\s+(?:langsam\s+)?(?:aufbauen|steigern)"
+         r"|(?:langsam\s+)?(?:build(?:ing)?|builds)\s+(?:up\s+)?(?:the\s+)?tension)\b", lambda m: aus["felder"].update(bogen="steigend"))
+    nimm(r"\b(?:(?:das\s+)?tempo\s+)?(?:soll\s+)?(?:sich\s+)?(?:langsam|immer\s+mehr|nach\s+und\s+nach|allmählich)\s+(?:steigern|steigernd|schneller\s+werden(?:d)?)\b",
+         lambda m: aus["felder"].update(bogen="steigend"))
+
+    # --- Bild verbessern ---
+    material = r"(?:(?:das|die|den|the|mein|alle)\s+)?(?:(?:schlechte[ns]?|altes?|verrauschte[ns]?|old|bad)\s+)?(?:material|bildqualität|qualität|aufnahmen|videoqualität|footage"\
+               r"|(?:image|video)\s+quality)"
+    nimm(rf"\b{material}\s+(?:bitte\s+)?(?:nicht\s+(?:mehr\s+)?(?:verbessern|aufbessern)|unverändert\s+lassen)\b", lambda m: aus["felder"].update(verbessern=False))
+    nimm(rf"\b(?:{material}\s+(?:bitte\s+)?(?:automatisch\s+)?(?:verbessern|aufbessern|optimieren)|(?:verbessere|improve|enhance)\s+{material})\b", lambda m: aus["felder"].update(verbessern=True))
+
     # --- Musik mit ihrem echten Ende ---
     lied = r"(?:die\s+|der\s+|den\s+|das\s+|the\s+)?(?:musik|song|lied|music|track)"
     nimm(rf"\b{lied}\s+(?:am\s+ende\s+)?(?:einfach|wieder)\s+(?:am\s+ende\s+)?(?:aus|ab)blenden\b", lambda m: aus["felder"].update(musik_passend=False))

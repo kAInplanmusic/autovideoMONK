@@ -38,7 +38,7 @@ Das Innere von Premiere und Resolve ist nicht öffentlich. Hier steht das üblic
 | Lücken schließen sich selbst | Wird eine Szene kürzer, rücken alle dahinter nach | ja |
 | Rollen und Schieben | Nur die Grenze zwischen zwei Szenen wandert, die Gesamtlänge bleibt | teils |
 | Ton vor oder nach dem Bild | Der Ton wechselt etwas früher oder später als das Bild. Wirkt weicher, vor allem bei Gesprächen | ja, feste Länge |
-| Übergänge | Zwei Szenen laufen kurz gleichzeitig und werden verrechnet | ja, 22 Stück |
+| Übergänge | Zwei Szenen laufen kurz gleichzeitig und werden verrechnet | ja, 31 Stück, davon 6 Bild für Bild selbst gerechnet |
 | Zeitlupe und Rampe | Bilder werden länger gezeigt. Sauber nur, wenn mit 50 Bildern oder mehr gefilmt wurde | ja, feste Formen |
 | Mehrere Kameras | Der Klang aller Kameras wird übereinandergeschoben, bis er am besten passt | ja |
 | Mehrere Bilder zugleich | Zwei Szenen nebeneinander oder klein über groß | nein |
@@ -47,7 +47,7 @@ Das Innere von Premiere und Resolve ist nicht öffentlich. Hier steht das üblic
 
 | Funktion | Wie sie funktioniert | monk |
 |---|---|---|
-| Looks und LUTs | Jede Farbe wird nach einer Tabelle durch eine andere ersetzt | ja, 34 fertige Looks |
+| Looks und LUTs | Jede Farbe wird nach einer Tabelle durch eine andere ersetzt | ja, 43 fertige Looks. `monk looks ORDNER --lut NAME` schreibt eigene Tabellen |
 | Szenen angleichen | Helligkeit und Farbstich jeder Szene werden gemessen und zueinandergeschoben | ja |
 | An ein Vorbild angleichen | Dunkelste und hellste Stelle einer Szene werden auf die Werte eines Vorbilds gelegt | nein |
 | Beruhigen | Erst wird die Kamerabewegung gemessen, dann das Bild gegenläufig verschoben und etwas vergrößert | ja |

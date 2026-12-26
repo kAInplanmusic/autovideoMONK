@@ -276,6 +276,10 @@ def _auftrag_aenderungen(alt, neu):
         t.append(f"statt der grünen Wand: {b['gruen']}" if b.get("gruen") else "grüne Wand bleibt")
     if (a.get("blau") or None) != (b.get("blau") or None):
         t.append(f"statt der blauen Wand: {b['blau']}" if b.get("blau") else "blaue Wand bleibt")
+    if (a.get("bogen") or None) != (b.get("bogen") or None):
+        t.append({"steigend": "Spannung baut sich auf", "mitte": "Höhepunkt in der Mitte", "wellen": "Tempo in Wellen", "ausklingend": "klingt ruhig aus"}.get(b.get("bogen"), "ohne Spannungsbogen"))
+    if bool(a.get("verbessern")) != bool(b.get("verbessern")):
+        t.append("Aufnahmen verbessert" if b.get("verbessern") else "Aufnahmen unverändert")
     if (a.get("vorbild") or None) != (b.get("vorbild") or None):
         t.append(f"Farben wie {b['vorbild']['name']}" if b.get("vorbild") else "Farben ohne Vorbild")
     if (a.get("geraeusche") or None) != (b.get("geraeusche") or None):

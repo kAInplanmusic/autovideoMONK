@@ -573,6 +573,19 @@ def umgerechnet(slots, alt, neu, m, ab):
     return [(punkt(a), punkt(b), s) for a, b, s in slots]
 
 
+def bogen(form, x):
+    """Faktor fürs Schnitttempo an der Stelle x (0 bis 1) im Video"""
+    if form == "steigend":          # aufbauen bis kurz vor Schluss, dann durchatmen
+        return .6 + 1.1 * x / .85 if x < .88 else .75
+    if form == "mitte":
+        return .65 + 1.0 * np.exp(-((x - .5) / .17) ** 2)
+    if form == "wellen":
+        return 1 - .45 * np.cos(4 * np.pi * x)
+    if form == "ausklingend":
+        return 1.45 - .9 * x
+    return 1
+
+
 def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
     ta, te = auftrag.get("tempo_anfang", 1), auftrag.get("tempo_ende", 1)
     fps, ab, dauer = plan["fps"], plan["musik"]["ab_s"], plan["bilder"] / plan["fps"]
@@ -580,7 +593,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
         slots = [(0, plan["bilder"], "ruhig")]
     elif not slots:
         slots = raster(m, ab, dauer, fps, auftrag["tempo"], regel.get("tempo"),
-                   lambda x: ta if x < .25 else te if x > .75 else 1)
+                   lambda x: (ta if x < .25 else te if x > .75 else 1) * bogen(auftrag.get("bogen"), x))
     aw = Auswahl(clips, augen, list(auftrag["meiden"]) + list(regel.get("meiden", [])), auftrag["chronologisch"],
                  auftrag.get("wackeln_ok", False), auftrag.get("schnittart"), auftrag.get("nur"), auftrag.get("ohne"), auftrag.get("takes"))
     aw.reden = bool(auftrag.get("untertitel"))

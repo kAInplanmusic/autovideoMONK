@@ -133,6 +133,11 @@ Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinat
 | Szene entfernen oder ersetzen | `monk aendere ORDNER "Szene 7 raus, statt Szene 3 die Drehbank"` |
 | Erklären lassen, warum eine Szene drin ist | `monk warum ORDNER 5` |
 | Alle Looks am eigenen Bild sehen | `monk looks ORDNER` |
+| Aus einem Look oder Bild eine Farbtabelle machen | `monk looks ORDNER --lut super8`, `--lut vorbild.jpg` |
+| Drei Varianten sehen und wählen | `monk varianten ORDNER "30 Sekunden, am Ende das fertige Teil"` |
+| Tempo über das Video verteilen | „mit Spannungsbogen“, „Höhepunkt in der Mitte“, „Tempo in Wellen“, „ruhig ausklingen lassen“ |
+| Verrauschte oder kleine Aufnahmen | „Material verbessern“ |
+| Video für die eigene Seite | „für die Webseite“ oder `monk render ORDNER --ziel web` |
 | Szene länger oder kürzer | `monk aendere ORDNER "Szene 4 länger, Szene 6 eine Sekunde kürzer"` |
 | Genau diese Stelle einsetzen | `monk aendere ORDNER --setze 3 clip.mp4@12.5` |
 | Tempo ändern | `monk aendere ORDNER "Anfang ruhiger"` |
@@ -240,7 +245,7 @@ Alles geht im Satz ("im VHS-Look", "mit Light Leaks", "die Maschine in Zeitlupe"
 monk mach ORDNER "..." --stil cinematic --uebergang reissschwenk
 monk aendere ORDNER --effekt 5 zeitlupe --filter korn:0.3 --uebergang 8 lichteinfall
 monk mach ORDNER "..." --regie tarkowski        # Schnitt-Handschrift
-monk render ORDNER --ziel youtube               # social, klein, h265, av1, prores, archiv
+monk render ORDNER --ziel youtube               # social, klein, web, h265, av1, prores, archiv
 monk katalog                                    # alle Begriffe, z. B. "monk katalog Übergang" oder "monk katalog Zukunft"
 ```
 
@@ -263,7 +268,7 @@ monk katalog                                    # alle Begriffe, z. B. "monk kat
 | Kleine Datei | `--ziel klein` | 5 MB | 6 MB |
 | Schnell fertig | `--ziel schnell` | 12 MB | 49 MB |
 
-Deine eigene Vorgabe setzt du mit `MONK_AUSGABE=ausgewogen` in `~/.config/autovideomonk/einstellungen.env`. Weitere Ziele: `youtube`, `social`, `h265`, `av1`, `prores`, `archiv`.
+Deine eigene Vorgabe setzt du mit `MONK_AUSGABE=ausgewogen` in `~/.config/autovideomonk/einstellungen.env`. Weitere Ziele: `youtube`, `social`, `web`, `h265`, `av1`, `prores`, `archiv`.
 
 **4K:** `--aufloesung 4k`, auch nach der Vorschau mit `monk render ORDNER --aufloesung 4k`. Lohnt nur mit 4K-Material. Gemessen ohne Grafikkarte auf zwei Kernen: 10 Sekunden 4K in 89 Sekunden. Ein Grafikchip beschleunigt nur die Vorschau, wenn er den Probelauf besteht.
 

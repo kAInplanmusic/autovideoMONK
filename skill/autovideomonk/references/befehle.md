@@ -12,7 +12,8 @@
 | `monk kameras ORDNER` | Kameras oder Takes über den Ton gleichsetzen und umschneiden. `--ton DATEI`, `--laenge SEKUNDEN`, `--sprecher`, `--von`, `--bis` |
 | `monk aendere ORDNER "Wunsch"` | letzte Fassung ändern. `--version N` geht von Fassung N aus, `--neu` wählt alles neu |
 | `monk render ORDNER` | letzte Fassung in voller Größe |
-| `monk looks ORDNER` | alle Farblooks auf einem Blatt, an der längsten Szene. `monk looks ORDNER 3` nimmt Szene 3 |
+| `monk looks ORDNER` | alle Farblooks auf einem Blatt, an der längsten Szene. `monk looks ORDNER 3` nimmt Szene 3. `--lut super8` oder `--lut vorbild.jpg` macht daraus eine Farbtabelle (`.cube`) |
+| `monk varianten ORDNER "Auftrag"` | drei Vorschauen als eigene Fassungen, mit Messwerten. `--anzahl 2` bis `4`. Die Wahl trifft der Mensch |
 | `monk warum ORDNER 5` | warum Szene 5 gewählt wurde. Ohne Nummer alle Szenen kurz. Ändert nichts |
 | `monk blick ORDNER` | Bildmodell prüft den Schnitt (KI-Server, Standbilder verlassen den Rechner) |
 
@@ -20,7 +21,7 @@ Schalter bei `mach`: `--dauer SEKUNDEN`, `--format 16:9|9:16|1:1|4:5|4:3|21:9`, 
 
 Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austauschen NR` (anderes Bild, gleiche Länge), `--tausche NR BILD`, `--laenge NR 2.5` oder `NR +1`, `--setze NR clip.mp4@12.5`, `--effekt NR zeitlupe`, `--uebergang NR NAME`, `--sprecher DATEI` (oder `aus`), dazu Format, Bildrate, Tempo, Titel, Stil, Filter wie oben.
 
-`--ziel` bei `render`: `qualitaet` (Vorgabe), `ausgewogen`, `klein`, `schnell`, `youtube`, `social`, `h265`, `av1`, `prores`, `archiv`.
+`--ziel` bei `render`: `qualitaet` (Vorgabe), `ausgewogen`, `klein`, `schnell`, `youtube`, `social`, `web` (WebM mit Titelbild), `h265`, `av1`, `prores`, `archiv`.
 
 ## Was der Satz versteht
 
@@ -121,4 +122,4 @@ Einstellungen stehen in `~/.config/autovideomonk/einstellungen.env`, je Zeile `N
 
 ## Wo was liegt
 
-`ORDNER/autovideomonk/`: `fertig/` Videos und `.srt`, `boegen/` Kontaktbögen, `plaene/` Schnittpläne (JSON), `export/` Timeline für DaVinci Resolve und Kdenlive (OTIO, XML, EDL), `ton/` herausgelöster Kameraton, `cache/` Zwischenspeicher, aufräumen mit `monk aufraeumen ORDNER`.
+`ORDNER/autovideomonk/`: `fertig/` Videos, `.srt` und `.vtt`, `boegen/` Kontaktbögen, `plaene/` Schnittpläne (JSON), `export/` Timeline für DaVinci Resolve und Kdenlive (OTIO, XML, EDL), `ton/` herausgelöster Kameraton, `cache/` Zwischenspeicher, aufräumen mit `monk aufraeumen ORDNER`.

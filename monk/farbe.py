@@ -1,4 +1,8 @@
 """Farben nach einem Vorbild: dunkelste, mittlere und hellste Stelle je Farbkanal messen und die Szenen dorthin schieben, dazu die Sattheit."""
+import re
+import tempfile
+from pathlib import Path
+
 import numpy as np
 
 from . import MonkFehler
@@ -99,3 +103,97 @@ def nach_vorbild(plan, idx):
         for x in alle:
             if c := idx.get(x["quelle"]):
                 x["kurve"] = kurve(miss(_aus_datei(c.pfad, x["ab_s"], lang)), soll)
+
+
+# --- Aufnahmen verbessern ---------------------------------------------------------------
+RAUSCHT = 1.6          # ab hier sieht man das Rauschen, gemessen in Helligkeitsstufen von 255
+
+
+def rauschen(clip, ab, dauer):
+    """Bildrauschen in Helligkeitsstufen: Was sich zwischen zwei Nachbarbildern in glatten Flächen ändert"""
+    n, b, h = 4, 480, 270
+    roh = ffmpeg("-v", "error", "-ss", max(0, ab), "-t", max(.4, dauer), "-i", clip.pfad, "-map", "0:v:0", "-an", "-vf", f"crop='min(iw,{b})':'min(ih,{h})',format=gray",
+                 "-frames:v", n, "-f", "rawvideo", "-", roh=True)
+    b, h = min(b, clip.info["breite"]), min(h, clip.info["hoehe"])
+    zahl = len(roh) // (b * h)
+    if zahl < 1 or min(b, h) < 24:
+        return 0.0
+    x = np.frombuffer(roh, np.uint8, zahl * b * h).reshape(zahl, h, b).astype(np.float32)
+    # Muster, das Flächen, Kanten und Verläufe weglässt und nur das Körnige übrig lässt
+    k = x[:, :-2, :-2] - 2 * x[:, :-2, 1:-1] + x[:, :-2, 2:] - 2 * (x[:, 1:-1, :-2] - 2 * x[:, 1:-1, 1:-1] + x[:, 1:-1, 2:]) + x[:, 2:, :-2] - 2 * x[:, 2:, 1:-1] + x[:, 2:, 2:]
+    k = np.abs(k[:, :k.shape[1] // 16 * 16, :k.shape[2] // 16 * 16]).reshape(zahl, -1, 16, k.shape[2] // 16, 16).mean((2, 4))
+    return float(np.percentile(k, 20) * (np.pi / 2) ** .5 / 6)          # das ruhigste Fünftel der Fläche, sonst zählt Gras als Rauschen
+
+
+def entrausche(r):
+    """Kette gegen gemessenes Rauschen r. Je mehr es rauscht, desto größere Unterschiede zwischen Nachbarn gelten als Rauschen."""
+    return f"hqdn3d={1.9 * r:.1f}:{1.4 * r:.1f}:{2.3 * r:.1f}:{1.7 * r:.1f}"
+
+
+def verbesserung(clip, s, plan):
+    """[["entrauschen", gemessenes Rauschen], ["schaerfe", Stärke]] für diese Szene: Rauschen mindern, wo es rauscht, und nachschärfen, wo das Bild vergrößert wird"""
+    from .plan import vergroesserung
+    aus, eigen = [], {f[0] for f in (s.get("filter") or []) + (plan["auftrag"].get("filter") or [])}
+    if clip.info.get("foto") or s.get("dazu") or s.get("hinten"):
+        return aus
+    if (r := rauschen(clip, s["ab_s"], (s["bis"] - s["von"]) / plan["fps"])) >= RAUSCHT and "entrauschen" not in eigen:
+        aus.append(["entrauschen", round(min(r, 16), 1)])
+    if (mal := vergroesserung(clip.info, *plan["groesse"]) * float(s.get("nah") or 1)) > 1.15 and "schaerfe" not in eigen:
+        aus.append(["schaerfe", round(float(np.clip((mal - 1) * .35, .12, .5)), 2)])
+    return aus
+
+
+def verbessere(plan, idx):
+    """Misst jede Szene neu, denn seit der letzten Fassung kann etwas anderes darin stehen. Liefert Meldungen."""
+    for s in plan["plaetze"]:
+        s.pop("besser", None)
+    au = plan.get("auftrag")
+    if not isinstance(au, dict) or not au.get("verbessern"):
+        return []
+    n = {"entrauschen": 0, "schaerfe": 0}
+    for s in plan["plaetze"]:
+        if (c := idx.get(s["quelle"])) and (neu := verbesserung(c, s, plan)):
+            s["besser"] = neu
+            for f, _ in neu:
+                n[f] += 1
+    teile = [f"{n[k]} {'Szene' if n[k] == 1 else 'Szenen'} {w}" for k, w in (("entrauschen", "vom Rauschen befreit"), ("schaerfe", "beim Vergrößern nachgeschärft")) if n[k]]
+    return ["Verbessert: " + (" und ".join(teile) + ". Was nicht gefilmt wurde, kommt dadurch nicht dazu." if teile else "nichts nötig, die Aufnahmen rauschen kaum und sind groß genug.")]
+
+
+# --- Eigene Farbtabellen ------------------------------------------------------------------
+NICHT_IN_TABELLE = {"korn", "grobkorn", "vignette", "gluehen", "lichthof", "unschaerfe", "bewegungsunschaerfe", "schaerfe", "entrauschen", "farbsaum", "objektiv", "entflackern", "farbverlaufen",
+                    "skizze", "spiegel", "dunst_weg"}
+
+
+def tabelle(kette, ziel, name, kanten=33):
+    """Schreibt eine Farbtabelle (.cube): Jede Farbe läuft einmal durch die Filterkette, das Ergebnis wird abgelesen."""
+    n, block = kanten, 8           # je Farbe eine kleine Fläche, damit die gröbere Farbauflösung im Video nichts vermischt
+    g = np.round(np.linspace(0, 255, n)).astype(np.uint8)
+    farben = np.stack(np.meshgrid(g, g, g, indexing="ij"), -1).reshape(-1, 3)[:, ::-1]          # Rot läuft am schnellsten
+    spalten = n * n
+    bild = farben.reshape(n, spalten, 3).repeat(block, 0).repeat(block, 1)
+    with tempfile.TemporaryDirectory(prefix="monk_") as o:
+        (Path(o) / "farben.rgb").write_bytes(bild.tobytes())
+        roh = ffmpeg("-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{spalten * block}x{n * block}", "-i", "farben.rgb", "-vf", f"{kette},format=rgb24",
+                     "-frames:v", 1, "-f", "rawvideo", "-", roh=True, ein=o)
+    x = np.frombuffer(roh, np.uint8).reshape(n * block, spalten * block, 3)[block // 2::block, block // 2::block].reshape(-1, 3) / 255
+    ziel.write_text(f'TITLE "{name}"\nLUT_3D_SIZE {n}\n' + "\n".join(f"{r:.5f} {gr:.5f} {b:.5f}" for r, gr, b in x) + "\n", encoding="utf-8")
+    return ziel
+
+
+def tabelle_von(p, wunsch):
+    """„super8“, „vhs“ oder „vorbild.jpg“ -> (Datei im Projektordner, was nicht hineinpasst)"""
+    from . import effekte as ef
+    if re.search(r"\.(?:jpe?g|png|webp|heic|mp4|mov|mkv)$", wunsch, re.I):
+        soll = lies_vorbild(p, {"plaetze": []}, [], wunsch)
+        neutral = {"kanal": [[.06, .25, .5, .75, .94]] * 3, "satt": .25}        # gewöhnlich belichtete Aufnahme
+        kette, weg, name = als_filter(kurve(neutral, soll)), [], wunsch.rsplit(".", 1)[0]
+    else:
+        n = ef.finde(ef.STIL, wunsch, "Look")
+        liste = ef.STIL[n][2].get("filter") or []
+        weg = [f[0] for f in liste if f[0] in NICHT_IN_TABELLE]
+        liste = [f for f in liste if f[0] not in NICHT_IN_TABELLE]
+        if not liste:
+            raise MonkFehler(f"Der Look „{wunsch}“ ändert keine Farben, daraus wird keine Farbtabelle.")
+        kette, name = ef.filterkette(liste), n
+    return tabelle(kette, p.wurzel / f"KI_{re.sub(r'[^A-Za-z0-9ÄÖÜäöüß_-]+', '_', name)}.cube", name), weg

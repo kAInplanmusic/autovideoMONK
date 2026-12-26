@@ -18,6 +18,8 @@ LEER = {
     "tempo": 1.0,
     "tempo_anfang": 1.0,
     "tempo_ende": 1.0,
+    "bogen": None,
+    "verbessern": False,
     "titel": None,
     "abspann": None,
     "originalton": False,
@@ -332,8 +334,10 @@ def format_und_groesse(t, v=None):
 
 
 # Was beim Rechnen in voller Größe zählt. Ohne Angabe: beste Qualität.
-AUSGABE = {"standard": "Beste Qualität", "ausgewogen": "Ausgewogen", "klein": "Kleine Datei", "schnell": "Schnell fertig"}
+AUSGABE = {"standard": "Beste Qualität", "ausgewogen": "Ausgewogen", "klein": "Kleine Datei", "schnell": "Schnell fertig", "web": "Für die Webseite (WebM mit Titelbild)"}
 _AUSGABE = (
+    ("web", r"\b(?:(?:für|auf)\s+(?:die|der|meine[rn]?|unsere[rn]?|eine[rn]?)\s+(?:web\s?seite|website|homepage|internetseite)|fürs\s+(?:web|internet)"
+     r"|for\s+(?:(?:the|my|our)\s+)?(?:website|web\s?page|homepage)|(?:als|as)\s+webm)\b"),
     (
         "klein",
         r"(?:(?:als|eine?|mit)\s+)?\bklein(?:e|ere|er|en)?\s+datei(?:en|größe)?\b|\bdatei(?:größe)?\s+(?:soll\s+|muss\s+|bitte\s+)?(?:möglichst\s+)?klein(?:er)?(?:\s+(?:sein|werden|bleiben))?\b"
@@ -1032,6 +1036,8 @@ HANDFEST = (
     "kamera_nur",
     "kamera_ohne",
     "gruen",
+    "bogen",
+    "verbessern",
     "blau",
     "vorbild",
     "geraeusche",

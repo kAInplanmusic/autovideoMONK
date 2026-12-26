@@ -42,9 +42,13 @@ def test_jeder_filter_wirkt_und_behaelt_bildzahl(probe, tmp_path, name):
         ff("-i", probe, "-filter_complex", f"[0:v]{ef.filterkette([(name, v)])},format=yuv420p[a]", "-map", "[a]", "-c:v", "ffv1", z)
         a, b = bilder(probe, 160, 90), bilder(z, 160, 90)
         assert len(a) == len(b)
+        if name in ("sw_hart", "skizze"):       # schon bei kleinster Stärke ein ganz anderes Bild: Die Stärke zeigt sich gegenüber Stärke 0
+            if v == .2:
+                ff("-i", probe, "-filter_complex", f"[0:v]{ef.filterkette([(name, 0)])},format=yuv420p[a]", "-map", "[a]", "-c:v", "ffv1", tmp_path / "0.mkv")
+            a = bilder(tmp_path / "0.mkv", 160, 90)
         werte.append(np.abs(a.astype(int) - b.astype(int)).mean())
     assert werte[1] > .4, werte
-    if name not in ("schwarzweiss", "duoton", "entflackern"):
+    if name not in ("schwarzweiss", "duoton", "entflackern", "negativ", "spiegel"):
         assert werte[1] > werte[0], werte
 
 
