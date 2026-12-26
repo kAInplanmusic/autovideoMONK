@@ -35,7 +35,7 @@ def haupt(tmp_path, monkeypatch):
 
 
 def _gesehen(o):
-    return len(list((o / EIGEN / "cache" / "sicht").glob("*.npz")))
+    return len(list((o / EIGEN / "cache" / "sicht").glob("*[0-9].npz")))
 
 
 # --- Zeiten --------------------------------------------------------------------------------------

@@ -158,7 +158,7 @@ def test_einzelne_fassungen(dreh, capsys):
     vorher = inhalt(dreh)
     assert raeume(dreh, "--fassung", "2", "4", "--ja") == 0
     weg = set(vorher) - set(inhalt(dreh))
-    assert len(weg) == 2 * 10 + 1 and all("_v002" in x or "_v004" in x for x in weg) and "autovideomonk/fertig/Dreh_v002_v003.mp4" not in weg
+    assert len(weg) == 2 * 11 + 1 and all("_v002" in x or "_v004" in x for x in weg) and "autovideomonk/fertig/Dreh_v002_v003.mp4" not in weg
     t = capsys.readouterr().out
     assert "Fassung 2" in t and "Dreh_v002.mp4" in t and "voller Größe" in t
     assert [x.name for x in Projekt(dreh).plaene()] == ["plan_v001.json", "plan_v003.json"]

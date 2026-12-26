@@ -154,7 +154,7 @@ def test_marke_wo_handarbeit_noetig_ist(dreh):
     s = plan["plaetze"]
     s[0]["effekt"], s[1]["uebergang"], s[2]["filter"] = "rampe", "wischen", [["sepia", 1]]
     timeline.exportiere(p, plan, clips)
-    assert [(m.findtext("in"), m.findtext("comment")) for m in _xml(p).findall("./sequence/marker")] == [("0", "Tempo-Rampe"), ("50", "Übergang „wipe“ davor"), ("100", "Look: sepia")]
+    assert [(m.findtext("in"), m.findtext("comment")) for m in _xml(p).findall("./sequence/marker")] == [("0", "Tempo-Rampe"), ("50", "Übergang „wipes“ davor"), ("100", "Look: sepia")]
     tl = _otio(p)
     assert [bool(c.markers) for c in _bild(tl)] == [True, True, True, False]
 

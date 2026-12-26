@@ -46,6 +46,8 @@ class Clip:
     gesprochen: list = field(default_factory=list)
     merkmale: dict = field(default=None)      # siehe bibliothek.merkmale
     tafel: np.ndarray = field(default=None)   # Messpunkte mit Texttafel statt gefilmtem Bild
+    ablage: Path = field(default=None)        # Datei der Sichtung, daneben liegen kamera.py und personen.py ihre Messwerte ab
+    kamera: dict = field(default=None)        # siehe kamera.arten, erst auf Nachfrage gemessen
 
 
 def _schluessel(p):
@@ -460,6 +462,7 @@ def _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, 
             rest.fertig = vor + offen.get(p, 0)
         clips.append(Clip(p, name, i, d["szenen"].tolist(), d["t"], d["schaerfe"], d["hell"],
                           d["bewegung"], d["wackeln"], d["kontrast"], d["farbe"], d.get("vek") if augen is not None else None))
+        clips[-1].ablage = ablage
         clips[-1].merkmale = bib.merkmale(clips[-1], d["klein"])
         clips[-1].tafel = _tafeln(clips[-1], d["klein"])
 

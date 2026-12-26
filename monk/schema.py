@@ -33,6 +33,8 @@ class _Immer(TypedDict):
     meiden: list[str]               # Motive, die nicht vorkommen sollen
     nur: list[Merkmal]
     ohne: list[Merkmal]
+    kamera_nur: list[str]           # nur diese Kamerabewegungen, siehe kamera.NAMEN
+    kamera_ohne: list[str]
     fotos: bool                     # auch Fotos als kurze Clips
     takes: bool                     # gleiche Aufnahmen dürfen nebeneinander
     chronologisch: bool
@@ -81,6 +83,7 @@ class Auftrag(_Immer, total=False):
     musik_ab: float | None          # fester Einstieg in die Musik in Sekunden
     lut: str                        # Datei mit Farbtabelle im Projektordner
     bauart: str                     # "rede" (rede.py), "kameras" (kameras.py) oder "drehbuch" (drehbuch.py): Ton oder Text bestimmt den Schnitt, monk baut ihn nicht nach Musik um
+    wort: str                       # Zusammenschnitt nach einem gesprochenen Wort, siehe rede.fundstellen
     drehbuch: list[list]            # [von_s, bis_s, Satz]: was wann gesprochen wird
 
 

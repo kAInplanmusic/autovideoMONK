@@ -7,7 +7,7 @@ import json
 import os
 import re
 
-from . import englisch, bibliothek as bib, effekte as ef, formate as fo, verstehen as vs
+from . import englisch, bibliothek as bib, effekte as ef, formate as fo, kamera, verstehen as vs
 from .projekt import einstellungsdatei
 
 LEER = {
@@ -56,6 +56,8 @@ LEER = {
     "ohne_musik": False,  # aufloesung: 1080 oder 2160; fps: Bilder je Sekunde, None = passend zum Material; musik: Name, mehrere mit " + " oder "alle"
     "nur": [],
     "ohne": [],
+    "kamera_nur": [],
+    "kamera_ohne": [],
     "fotos": False,
     "takes": False,  # nur, ohne: Listen von {"art", "wert"}, siehe bibliothek.deute; takes: gleiche Aufnahmen dürfen nebeneinander
     "fest": [],
@@ -848,6 +850,7 @@ def regeln(text, lieder=()):
         if an is not None:
             a[feld] = an
             a["originalton"] = a["originalton"] or feld == "ton_rein" and an
+    a["kamera_nur"], a["kamera_ohne"], t = kamera.wunsch(t)
     t = _stelle_verneinungen_um(t)
     t = _logo_titel_abspann(a, t)
     t = _geht_nicht_oder_noch_nicht(a, t)
@@ -957,6 +960,7 @@ def pruefe(d):
         if isinstance(e, dict) and name(e.get("name"), ef.SZENENEFFEKT):
             a["effekte"].append({"wo": e.get("wo") if e.get("wo") in WO else "ueberall", "name": e["name"]})
     a["nur"], a["ohne"], a["fotos"], a["takes"] = bib.gueltig(d.get("nur")), bib.gueltig(d.get("ohne")), d.get("fotos") is True, d.get("takes") is True
+    a["kamera_nur"], a["kamera_ohne"] = kamera.gueltig(d.get("kamera_nur")), kamera.gueltig(d.get("kamera_ohne"))
     a["farbangleich"], a["hook"], a["stille"] = (d.get(x) is True for x in ("farbangleich", "hook", "stille"))
     if name(d.get("regie"), ef.REGIE):
         ef.wende_regie_an(a, d["regie"])
@@ -1011,6 +1015,8 @@ HANDFEST = (
     "nur",
     "ohne",
     "fotos",
+    "kamera_nur",
+    "kamera_ohne",
     "takes",
 )
 

@@ -16,6 +16,7 @@ PAUSE = .55                 # längere Pausen werden auf VOR + NACH gekürzt
 SATZ = 1.0                  # so lange Stille beendet einen Satz auch ohne Punkt
 SUCHE_S = 60                # so weit liegen zwei Anläufe desselben Satzes höchstens auseinander
 AEHNLICH = .8
+LUFT = .15                  # beim Zusammenschnitt nach einem Wort
 NAEHER = 1.12               # jeder zweite Schnitt so viel näher heran
 
 
@@ -139,6 +140,60 @@ def stuecke(saetze_, toene, pause=PAUSE, fueller=True):
     return aus
 
 
+def wortwunsch(text):
+    """„Jede Stelle, an der jemand Farbe sagt, hochkant“ -> ("Farbe", "hochkant"). None, wenn etwas anderes gemeint ist."""
+    w = r"[„“\"'‚»«]?(?P<w>[^„“\"'‚»«,.;!?]+?)[“”\"'‘»«]?"
+    satz = r"(?:gesagt\s+wird|gesagt\s+hat|sagt|sage|sagen|fällt|vorkommt|gesprochen\s+wird|ausspricht|erwähnt(?:\s+wird)?|says?|is\s+said|mentions?)"
+    alle = r"(?:alle?s?|jede[rsn]?|every|all|each)\s+(?:einzelne[nr]?\s+)?(?:stellen?|mal|momente?|szenen?|clips?|times?|moments?|parts?)?"
+    art = r"(?:(?:das|dem)\s+(?:wort|begriff)|der\s+(?:begriff|satz|name)|the\s+word)?\s*"
+    for m in (rf"\b{alle}\s*,?\s*(?:an\s+denen|an\s+der|in\s+denen|in\s+der|wo|bei\s+de(?:nen|r)|when|where|that|(?:die|das))\s+"
+              r"(?:(?:jemand|ich|wir|er|sie|man|einer|someone|somebody|anyone|i|we)\s+)?" rf"{art}{w}\s+{satz}\b",
+              rf"\b{alle}\s*,?\s*(?:when|where|that)?\s*(?:someone|somebody|anyone|i|we|he|she|they)\s+(?:says?|mentions?)\s+{art}{w}(?=\s*(?:[,.;!?]|$))",
+              rf"\b(?:zusammenschnitt|supercut|word\s?cut)\s+(?:von|vom|mit|aus|nach|zum|zu|of|for)?\s*"
+              rf"(?:allen\s+stellen\s+mit\s+)?(?:dem\s+|the\s+)?(?:wort|begriff|word)\s+{w}(?=\s*(?:[,.;!?]|$))"):
+        if (t := re.search(m, text, re.I)) and len(t["w"].split()) <= 5:
+            rest = re.sub(r"^\W*(?:(?:bitte|zeig\w*|nimm|mach\w*|schneide?|show|me|mir|ein|eine[nrm]?|video|film|aus|und|zusammen|aneinander)\b\W*)+"
+                          r"|\b(?:zusammen|aneinander|hintereinander)\b", " ",
+                          re.sub(r"\bmit\s*$", "", text[:t.start()]) + " , " + text[t.end():], flags=re.I)
+            return t["w"].strip(), re.sub(r"\s*,\s*(?:,\s*)*", ", ", " ".join(rest.split())).strip(" ,.;!?")
+    return None
+
+
+def _grundform(w):
+    return re.sub(r"(?:e[nrsm]?|n|s)$", "", w) if len(w) > 4 else w
+
+
+def fundstellen(liste, wunsch):
+    """Alle Stellen, an denen das Wort oder die Wortfolge fällt: [(Satz, erstes, letztes Wort)]. „Farbe“ findet auch „Farben“, nicht „Hautfarbe“."""
+    rein = lambda t: re.sub(r"[^\wäöüß]", "", t.lower())
+    ziel, aus = [_grundform(rein(x)) for x in wunsch.split() if rein(x)], []
+    if not ziel:
+        raise MonkFehler("Welches Wort? Zum Beispiel: monk rede ORDNER --wort Farbe")
+    for s in liste:
+        w = [_grundform(rein(x[2])) for x in s["worte"]]
+        aus += [(s, i, i + len(ziel) - 1) for i in range(len(w) - len(ziel) + 1) if w[i:i + len(ziel)] == ziel]
+    return aus
+
+
+def wortstuecke(funde, toene, luft=LUFT):
+    """Je Fundstelle ein Stück mit etwas Luft. Geschnitten wird an der leisesten Stelle vor und nach dem Wort, damit keine Silbe hängen bleibt."""
+    aus = []
+    for s, i, j in funde:
+        ton, w = toene[s["quelle"]], s["worte"]
+        a, b, ende = w[i][0], w[j][1], len(ton.db) / 100
+        vor, nach = w[i - 1] if i else None, w[j + 1] if j + 1 < len(w) else None
+        ab = ton.luecke((vor[0] + vor[1]) / 2, (a + min(b, a + .1)) / 2)[1] if vor and a - vor[1] < luft else a
+        bis = ton.luecke((b + max(a, b - .1)) / 2, (nach[0] + nach[1]) / 2)[0] if nach and nach[0] - b < luft else b
+        ab = min(ab, a + .05) - (luft if not vor or a - vor[1] >= luft else .02)
+        bis = max(bis, b - .05) + (luft if not nach or nach[0] - b >= luft else .02)
+        ab, bis = max(0, ab), min(ende, bis)
+        if aus and aus[-1][0] == s["quelle"] and ab < aus[-1][2]:         # zweimal kurz hintereinander: ein Stück
+            aus[-1][2] = max(bis, aus[-1][2])
+        else:
+            aus.append([s["quelle"], ab, bis, [x[2] for x in w[i:j + 1]], len(aus)])
+    return aus
+
+
 def aus_skript(liste, zeilen):
     """Ordnet jeder Zeile den besten Anlauf zu, bei Gleichstand den letzten. Liefert die Zeilen ohne Aufnahme."""
     norm, fehlt = [_normal(s["text"]) for s in liste], []
@@ -182,12 +237,15 @@ def lies(p, clips, sprache="de", melde=print):
     return liste, toene
 
 
-def plan(liste, toene, fps, fmt, pause=PAUSE, fueller=True, naeher=False):
-    """Fertiger Schnittplan mit durchgehendem Originalton"""
+def plan(liste, toene, fps, fmt, pause=PAUSE, fueller=True, naeher=False, st=None):
+    """Fertiger Schnittplan mit durchgehendem Originalton. st: fertige Stücke statt ganzer Sätze"""
     from .auftrag import LEER
     from .formate import MASSE
     import json
-    st = sorted(stuecke(liste, toene, pause, fueller), key=lambda x: (x[4], x[1])) if any("ordnung" in s for s in liste) else stuecke(liste, toene, pause, fueller)
+    if st is None:
+        st = stuecke(liste, toene, pause, fueller)
+        if any("ordnung" in s for s in liste):
+            st.sort(key=lambda x: (x[4], x[1]))
     if not st:
         raise MonkFehler("Es bleibt nichts übrig. Behalte mehr Sätze, die Liste zeigt: monk rede ORDNER --text")
     plaetze, pos = [], 0
@@ -247,6 +305,34 @@ def zeige(liste, fueller=True):
     print("\nEin Minus heißt: kommt nicht ins Video. Eckige Klammern: Füllwort, wird herausgeschnitten.")
 
 
+def _nach_wort(a, p, clips, probleme, liste, toene):
+    """monk rede --wort Farbe: alle Stellen, an denen das Wort fällt, hintereinander"""
+    from .bau import erfahrung_ohne_wahl, fertig_rechnen, musik_unter_rede
+    from .plan import form_und_rate
+    funde = fundstellen(liste, a.wort)
+    if not funde:
+        nah = difflib.get_close_matches(a.wort.lower(), {re.sub(r"[^\wäöüß]", "", w[2].lower()) for s in liste for w in s["worte"]}, 3, .7)
+        raise MonkFehler(f"„{a.wort}“ habe ich nirgends gehört." + (f" Ähnlich klingt: {', '.join(nah)}." if nah else "") + " Alles Gesagte zeigt: monk rede ORDNER --text")
+    print(f"„{a.wort}“ fällt {'einmal' if len(funde) == 1 else f'{len(funde)} Mal'}:")
+    for s, i, j in funde:
+        t = s["worte"][i][0]
+        print(f"  {int(t) // 60}:{int(t) % 60:02}  {s['quelle']}  " + " ".join(w[2] if not i <= k <= j else f"[{w[2]}]" for k, w in enumerate(s["worte"]) if i - 4 <= k <= j + 4))
+    if a.text:
+        return 0
+    genau = [c for c in clips if c.name in {s["quelle"] for s, _, _ in funde}]
+    fmt, fps = form_und_rate(genau, a.format, a.fps)
+    pl = plan(liste, toene, fps, fmt, st=wortstuecke(funde, toene, a.luft))
+    pl["text"] = f"Jede Stelle mit „{a.wort}“"
+    pl["auftrag"].update(wort=a.wort, untertitel=a.untertitel, ton_rein=a.ton_rein, stimme_klar=a.stimme_klar)
+    if a.musik:
+        musik_unter_rede(p, pl, a.musik)
+    pl["hinweise"] = probleme + pl["hinweise"]
+    pl["erfahrung"] = erfahrung_ohne_wahl(pl, "Sprechvideo")
+    r = fertig_rechnen(p, clips, pl, a.vorschau)
+    print("Klingt ein Wort abgeschnitten? Mehr Luft: --luft 0.3")
+    return r
+
+
 def rede(a):
     """Befehl monk rede"""
     from .bau import erfahrung_ohne_wahl, fertig_rechnen, melde, musik_unter_rede
@@ -262,6 +348,8 @@ def rede(a):
             raise MonkFehler(f"Das Skript {a.skript} finde ich im Projektordner nicht.")
     clips, probleme = einlesen(p, None, melde)
     liste, toene = lies(p, clips, a.sprache, melde)
+    if a.wort:
+        return _nach_wort(a, p, clips, probleme, liste, toene)
     n, fehlt = len(liste), []
     if skript:
         fehlt = aus_skript(liste, skript)
@@ -307,6 +395,8 @@ def melde_an(neu, bildform):
     x.add_argument("--rein", action="append", metavar="NR", help="diese Sätze doch behalten")
     x.add_argument("--nur", action="append", metavar="NR", help="nur diese Sätze")
     x.add_argument("--skript", metavar="DATEI", help="Textdatei im Projektordner: nimmt je Satz den besten Anlauf, in dieser Reihenfolge")
+    x.add_argument("--wort", metavar="WORT", help="nur die Stellen, an denen dieses Wort fällt, hintereinander. Mit --text erst einmal zeigen")
+    x.add_argument("--luft", type=float, default=LUFT, metavar="SEKUNDEN", help=f"beim Zusammenschnitt nach einem Wort: so viel davor und danach (Vorgabe {LUFT})")
     x.add_argument("--auswahl", metavar="WUNSCH", help='ein Sprachmodell sucht die Sätze aus, z. B. "das Wichtigste in 60 Sekunden" (der Text verlässt den Rechner)')
     x.add_argument("--alles", action="store_true", help="doppelte Anläufe behalten")
     x.add_argument("--mit-fuellwoertern", action="store_true", help="Ähm und Öh behalten")

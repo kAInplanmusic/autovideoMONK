@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import MonkFehler, bibliothek as bib, lexikon
+from . import MonkFehler, bibliothek as bib, kamera, lexikon
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
 from .formate import LAGE, MASSE, RATEN, masse
 from .material import RAND, als_zeitlupe, bildlage
@@ -235,8 +235,27 @@ class Auswahl:
             f, rest = bib.deute(text, da=lambda x: any(c.merkmale and bib.liegt_in(c.merkmale["wo"], x) for c in self.clips))
             f = [x for x in f if x["art"] in ("zeit", "tageszeit", "ort")]
             ja = np.array([bool(self.clips[c].merkmale) and all(bib.passt(x, self.clips[c], s) for x in f) for c, s in zip(self.ci, self.sz)], bool)
-            self._merk[text] = (rest, ja) if f and ja.any() else (text, None)
+            rest, ja = (rest, ja) if f and ja.any() else (text, None)
+            arten, ohne = kamera.deute(rest)
+            if arten:
+                da = kamera.wo(self.clips, arten)
+                rest, ja = ohne, da if ja is None else da & ja
+            self._merk[text] = (rest, ja)
         return self._merk[text]
+
+    def nur_kamera(self, auftrag):
+        """„Nur feste Einstellungen“, „keine Zooms“: Was nicht passt, zählt wie ein unerwünschtes Motiv"""
+        nur, ohne = auftrag.get("kamera_nur") or [], auftrag.get("kamera_ohne") or []
+        if nur:
+            self.tabu = self.tabu | ~kamera.wo(self.clips, nur)
+        if ohne:
+            self.tabu = self.tabu | kamera.wo(self.clips, ohne)
+        return self
+
+    @staticmethod
+    def _bild(text):
+        """Der Wunsch ohne die Kamerabewegung, die misst das Bildmodell nicht"""
+        return kamera.deute(text)[1] if text else text
 
     def passt(self, text):
         text, ja = self._wann_wo(text)
@@ -246,6 +265,8 @@ class Auswahl:
     def sicherheit(self, text):
         """Bester Rohtreffer. Unter SCHWELLE heißt: vermutlich nicht im Material."""
         text, ja = self._wann_wo(text)
+        if ja is not None and not ja.any():         # „Schwenk über die Landschaft“, aber nirgends ein Schwenk
+            return 0.0
         if not text:
             return 1.0
         if self._fehlt(text):
@@ -280,6 +301,9 @@ class Auswahl:
 
     def strenge(self, text):
         """Abzug für Stellen, die deutlich schlechter passen als die besten Treffer."""
+        text = self._bild(text)
+        if not text:
+            return np.zeros(len(self.t))
         if self.augen is None:
             return -2.0 * (self._name(text) == 0) if self._name(text).any() else np.zeros(len(self.t))
         s = self._naehe(text)
@@ -295,7 +319,8 @@ class Auswahl:
         if not text:
             return None
         w = self.passt(text) + self.strenge(text)
-        if self.augen is None:
+        text = self._bild(text)
+        if self.augen is None or not text:
             return w
         s, ende = self._naehe(text), np.zeros(len(self.t))
         for i in range(len(self.clips)):
@@ -417,7 +442,8 @@ class Auswahl:
 
     def suche(self, text, n=8, d=2.0):
         p = (self._fenster(self.passt(text), d) if text else 0) + .3 * self.scharf - .5 * self.wackel
-        aus, weg, s = [], np.zeros(len(p), bool), self._naehe(text) if text else np.zeros(len(p))
+        rest = self._bild(text)
+        aus, weg, s = [], np.zeros(len(p), bool), self._naehe(rest) if rest else np.zeros(len(p))
         for i in np.argsort(-p):
             if weg[i] or self.unbrauchbar[i] or not self.erlaubt[i]:
                 continue
@@ -554,6 +580,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
     aw = Auswahl(clips, augen, list(auftrag["meiden"]) + list(regel.get("meiden", [])), auftrag["chronologisch"],
                  auftrag.get("wackeln_ok", False), auftrag.get("schnittart"), auftrag.get("nur"), auftrag.get("ohne"), auftrag.get("takes"))
     aw.reden = bool(auftrag.get("untertitel"))
+    aw.nur_kamera(auftrag)
     parallel = auftrag.get("schnittart") == "parallel"
     allg = [aw.passt(s["suche"]) for s in auftrag["szenen"] if s["wo"] == "ueberall"]
     wahl, grob = [None] * len(slots), _wuensche(slots, auftrag["szenen"], parallel, fps)
@@ -625,9 +652,25 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
         plan["hinweise"].append("Keine Stelle gefunden, an der die Musik deutlich lauter wird, deshalb keine Stille eingebaut.")
     if auftrag.get("ein_take") and len(slots) > 1:
         plan["hinweise"].append(f"Keine Einstellung ist lang genug für One-Take, das Video braucht {len(slots)} Einstellungen.")
+    _kamerahinweis(plan, aw)
     _zuschnitt(plan, clips, plan["plaetze"])
     _hinweise(plan, clips)
     return plan
+
+
+def _kamerahinweis(plan, aw):
+    nur, ohne = (plan["auftrag"].get(k) or [] for k in ("kamera_nur", "kamera_ohne"))
+    if not nur and not ohne:
+        return
+    nrn, name = [], {c.name: i for i, c in enumerate(aw.clips)}
+    for s in plan["plaetze"]:
+        j = np.flatnonzero(aw.ci == name[s["quelle"]])
+        da = {a for a, feld in kamera.arten(aw.clips[name[s["quelle"]]]).items() if feld[np.argmin(np.abs(aw.t[j] - s["ab_s"]))]}
+        if nur and not da & set(nur) or da & set(ohne):
+            nrn.append(str(s["nr"]))
+    if nrn:
+        was = "Nur " + " und ".join(kamera.NAMEN[a] for a in nur) if nur else "Ganz ohne " + " und ".join(kamera.NAMEN[a] for a in ohne)
+        plan["hinweise"].append(f"{was}: So viel gibt das Material nicht her. Nicht passend: Szene {', '.join(nrn)}.")
 
 
 def vergroesserung(info, b, h):
@@ -815,7 +858,7 @@ def szenen_mit(plan, clips, augen, text):
 def mehr_davon(plan, clips, m, augen, text, wo=None, regel=None):
     """„Mehr Marschkapelle“: Szenen neben den vorhandenen zeigen jetzt auch das Motiv. Liefert (vorher, nachher), None: nicht sicher gefunden."""
     au, pl = plan["auftrag"], plan["plaetze"]
-    aw = Auswahl(clips, augen, list(au["meiden"]), nur=au.get("nur"), ohne=au.get("ohne"), takes=True)
+    aw = Auswahl(clips, augen, list(au["meiden"]), nur=au.get("nur"), ohne=au.get("ohne"), takes=True).nur_kamera(au)
     gut = aw.gute(text)
     if gut is None:
         return None
@@ -847,7 +890,8 @@ def mehr_davon(plan, clips, m, augen, text, wo=None, regel=None):
 def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
     """Ersetzt einzelne Plätze. Die bisherigen Stellen sind gesperrt, alles andere bleibt unverändert."""
     au = plan["auftrag"]
-    aw = Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False), nur=au.get("nur"), ohne=au.get("ohne"), takes=au.get("takes"))
+    aw = Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False),
+                 nur=au.get("nur"), ohne=au.get("ohne"), takes=au.get("takes")).nur_kamera(au)
     idx = {c.name: i for i, c in enumerate(clips)}
     for s in plan["plaetze"]:
         aw.belegt.append((idx[s["quelle"]], s["ab_s"], s["ab_s"] + quellzeit(s, clips[idx[s["quelle"]]].info, plan["fps"])))

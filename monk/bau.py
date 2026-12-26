@@ -258,7 +258,7 @@ def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
         from .wissen import untertitel
         if not untertitel(plan, clips):
             plan["hinweise"] = [*plan.get("hinweise", []), "An den gewählten Stellen spricht niemand, deshalb gibt es keine Untertitel."]
-    from . import pruefen, rendern, tagebuch, timeline
+    from . import kritik, pruefen, rendern, tagebuch, timeline
     from .effekte import filterkette
     from .plan import pruefe, setze_aufloesung
     fehler = pruefe(plan, clips)                         # Fehler melden, bevor eine neue Version entsteht
@@ -274,6 +274,7 @@ def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
     pfad = p.plan_speichern(plan)           # erst jetzt: Nach einem Fehler oder Abbruch bleibt keine Fassung ohne Video zurück
     melde("Prüfe das Ergebnis ...")
     b = pruefen.pruefe_video(p, plan, video, m)
+    b["hinweise"] += kritik.hinweise(plan, clips)
     exporte = timeline.exportiere(p, plan, clips)
     for x in b["punkte"]:
         print(f"  {'ok    ' if x['ok'] else 'FEHLER'} {x['was']}: {x['wert']}")
@@ -302,13 +303,30 @@ def nach_text(a, name, wunsch, augen=None):
     return b.f(b)
 
 
+def nach_wort(a, wort, rest):
+    """„Jede Stelle, an der jemand Farbe sagt“: derselbe Weg wie monk rede --wort. Vom übrigen Satz gilt, was dort geht, der Rest wird genannt."""
+    from . import auftrag
+    from .cli import parser
+    b = parser().parse_args(["rede", a.ordner, "--wort", wort, *(["--vorschau"] if a.vorschau else [])])
+    au = auftrag.regeln(rest) if rest else auftrag.LEER
+    b.format, b.fps = getattr(a, "format", None) or au["format"], getattr(a, "fps", None) or au["fps"]
+    b.untertitel, b.musik = bool(au["untertitel"]), getattr(a, "musik", None) or au["musik"]
+    geht_nicht = [n for n, ja in (("die Länge", au["dauer_s"]), ("die Farben", au["filter"] or au["stil"]), ("den Titel", au["titel"]), ("bestimmte Szenen", au["szenen"])) if ja]
+    if geht_nicht:
+        melde(f"Beim Zusammenschnitt nach Worten übergehe ich zuerst {' und '.join(geht_nicht)}. Sag es danach als Änderung.")
+    return b.f(b)
+
+
 def mach(a):
-    from . import auftrag, drehbuch, material, musik, plan as pl, regel
+    from . import auftrag, drehbuch, material, musik, plan as pl, rede, regel
     from .projekt import Projekt, lies_text
     t0, p = time.time(), Projekt(a.ordner)
     text = " ".join(a.auftrag).strip()
-    if not getattr(a, "fertiger_auftrag", None) and (d := drehbuch.gemeint(p, text)):
-        return nach_text(a, *d, augen=getattr(a, "augen", None))
+    if not getattr(a, "fertiger_auftrag", None):
+        if w := rede.wortwunsch(text):
+            return nach_wort(a, *w)
+        if d := drehbuch.gemeint(p, text):
+            return nach_text(a, *d, augen=getattr(a, "augen", None))
     datei = p.wurzel / "auftrag.txt"
     fertig = getattr(a, "fertiger_auftrag", None)
     if fertig:
@@ -713,7 +731,7 @@ class _Aenderung:
         a.musik_neu = (felder.get("musik", au["musik"]) != au["musik"] and felder.get("musik") != Path(plan["musik"].get("datei") or "").name
                        or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"])
         felder.update(bib.auswahl_dazu(au, {k: v for k, v in e["felder"].items() if k in ("nur", "ohne", "fotos")}))
-        auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos"))
+        auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne"))
         self.bauen = (a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2
                       or felder.get("format") and felder["format"] != plan["format"] or felder.get("fps") and felder["fps"] != plan["fps"])
         if "originalton" in felder:
@@ -735,7 +753,8 @@ class _Aenderung:
         buch = self.au["bauart"] == "drehbuch"
         fremd = (["laenge", "tempo", "anfang_tempo", "ende_tempo", "laengen", "platz"] + ([] if buch else ["szene_wo", "mehr_davon", "nicht_mehr"])
                  + (["weg", "tausche"] if rede else ["raus", "schieben"]))
-        geht_nicht = [k for k in fremd if e[k]] + [k for k in ("nur", "ohne", "fotos", "dauer_s", "chronologisch", *(() if rede or buch else ("musik", "ohne_musik"))) if felder.get(k)]
+        geht_nicht = [k for k in fremd if e[k]] + [
+            k for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "dauer_s", "chronologisch", *(() if rede or buch else ("musik", "ohne_musik"))) if felder.get(k)]
         if buch and (geht_nicht or a.neu or felder.get("fps") and felder["fps"] != plan["fps"]):
             raise MonkFehler("Hier gibt dein Text vor, was wann kommt, deshalb bleiben Reihenfolge und Länge. Es geht: Szene 3 austauschen, statt Szene 3 die Drehbank, Farben, Titel, Musik, Format. "
                              "Für alles andere ändere den Text und sag noch einmal: monk drehbuch ORDNER")

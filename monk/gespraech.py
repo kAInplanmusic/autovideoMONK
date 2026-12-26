@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, router, verstehen as vs
+from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, kamera, rede, router, verstehen as vs
 from .formate import LAGE, MASSE, absage, verhaeltnis
 from .projekt import nummer
 
@@ -231,7 +231,7 @@ class Gespraech:
                 raise Zurueck
             elif vs.ist(t, "stand"):
                 self.sage(self.zusammenfassung())
-            elif hasattr(self, "p") and drehbuch.gemeint(self.p, t):
+            elif hasattr(self, "p") and (rede.wortwunsch(t) or drehbuch.gemeint(self.p, t)):
                 raise NachText(t)
             elif k == "sprachmodell" and router.da():
                 self.frei, self.pannen = True, 0
@@ -1015,6 +1015,8 @@ class Gespraech:
         if a.get("nur") or a.get("ohne"):
             from .bibliothek import satz
             z.append("  Auswahl: " + satz(a.get("nur") or [], a.get("ohne") or []))
+        if a.get("kamera_nur") or a.get("kamera_ohne"):
+            z.append("  Kamera: " + kamera.satz(a["kamera_nur"], a["kamera_ohne"]))
         if a.get("fotos") and not any(x["wert"] == "foto" for x in a.get("nur") or []):
             z.append("  Auch deine Fotos")
         look = [
@@ -1503,7 +1505,8 @@ Erfahrung mit diesem Menschen: {erfahrung}"""
         if phase == "klaeren":
             self._setze(d.get("setze"))
             gesagt, felder = at.regeln(letzte, self._lieder()), d.get("setze") if isinstance(d.get("setze"), dict) else {}
-            for k in ("dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "nur", "ohne", "fotos", "takes"):      # was eindeutig gesagt ist, darf das Modell nicht verschlucken
+            for k in ("dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "nur", "ohne", "fotos", "kamera_nur", "kamera_ohne",
+                      "takes"):      # was eindeutig gesagt ist, darf das Modell nicht verschlucken
                 if k not in felder and gesagt[k] != at.LEER[k]:
                     self.au[k] = gesagt[k]
         if akt == "suche" and text:

@@ -146,3 +146,34 @@ def test_ton_beginnt_mit_dem_bild(tmp_path):
     y = sprache.ton(c)
     laut = np.flatnonzero(np.abs(y) > .02) / 16000
     assert abs(laut[0] - 1.0) < .03
+
+
+@pytest.mark.parametrize("text, wort, rest", [
+    ("jede Stelle, an der jemand Farbe sagt", "Farbe", ""),
+    ("Zeig alle Stellen, an denen ich „eigentlich“ sage, hochkant", "eigentlich", "hochkant"),
+    ("alle Stellen wo das Wort Nadel fällt", "Nadel", ""),
+    ("every time someone says black ink", "black ink", ""),
+    ("Zusammenschnitt vom Wort Farbe, mit Untertiteln", "Farbe", "mit Untertiteln"),
+])
+def test_wortwunsch(text, wort, rest):
+    assert rede.wortwunsch(text) == (wort, rest)
+
+
+@pytest.mark.parametrize("text", ["alle Stellen mit der Nadel", "30 Sekunden, am Anfang die Werkstatt", "alle Songs", "jede Szene zwei Sekunden", "alle Clips vom Samstag", "Zusammenschnitt vom Sommer"])
+def test_kein_wortwunsch(text):
+    assert rede.wortwunsch(text) is None
+
+
+def test_zusammenschnitt_nach_wort(werkstatt, capsys):
+    o, m, _ = werkstatt
+    assert cli.main(["mach", str(o), "--vorschau", "jede Stelle, an der jemand braucht sagt"]) == 0
+    p = plan_von(o)
+    woerter = [w for s in m for w in s["worte"] if w[2] == "braucht"]
+    assert len(p["plaetze"]) == len(woerter) == 2 and p["auftrag"]["wort"] == "braucht"
+    for s, (a, b, _) in zip(p["plaetze"], woerter):
+        ende = s["ab_s"] + (s["bis"] - s["von"]) / p["fps"]
+        assert a - .25 < s["ab_s"] <= a + .02 and b - .02 <= ende < b + .25
+    assert "2 Mal" in capsys.readouterr().out
+    assert cli.main(["rede", str(o), "--wort", "Gedult"]) == 2
+    assert "geduld" in capsys.readouterr().err
+    assert len(rede.fundstellen([{"worte": [[0, 1, "Die"], [1, 2, "Farben,"], [2, 3, "Hautfarbe"]]}], "Farbe")) == 1

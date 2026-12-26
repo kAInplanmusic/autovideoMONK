@@ -1,7 +1,9 @@
 """Von Fassung zu Fassung: behalten, was schon gut war, und aus dem Vergleich der Pläne sagen, was sich geändert hat."""
 import copy
 
-from . import MonkFehler, bibliothek as bib, plan as pl
+import numpy as np
+
+from . import MonkFehler, bibliothek as bib, kamera, plan as pl
 from .effekte import FILTER, STIL, SZENENEFFEKT, UEBERGANG
 from .formate import NAME as FORMAT, absage
 from .material import RAND
@@ -140,9 +142,22 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
             j = next((j for j, (a, b) in enumerate(c.szenen) if a - 1e-6 <= t < b), len(c.szenen) - 1)
             return frei[name][j] and (auftrag.get("fotos") or not c.info.get("foto"))
         return ja
+
+    def dreht(auftrag):
+        nur, ohne = auftrag.get("kamera_nur") or [], auftrag.get("kamera_ohne") or []
+
+        def ja(name, t):
+            if not nur and not ohne:
+                return True
+            c = idx[name]
+            i = int(np.argmin(np.abs(c.t - t)))
+            da_ = {a for a, feld in kamera.arten(c).items() if feld[i]}
+            return (not nur or bool(da_ & set(nur))) and not da_ & set(ohne)
+        return ja
     # Hat sich die Auswahl geändert, fliegt nur raus, was nicht mehr passt, und nur das kommt rein, was vorher nicht erlaubt war
-    if any((au.get(k) or []) != (war.get(k) or []) for k in ("nur", "ohne", "fotos")):
-        jetzt, vorher = darf(au), darf(war)
+    if any((au.get(k) or []) != (war.get(k) or []) for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne")):
+        (j1, k1), (j0, k0) = (darf(au), dreht(au)), (darf(war), dreht(war))
+        jetzt, vorher = lambda name, t: j1(name, t) and k1(name, t), lambda name, t: j0(name, t) and k0(name, t)
     else:
         jetzt = vorher = lambda name, t: True
     for j, i in _zuordnung(A, N).items():
@@ -163,7 +178,8 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
             if s.get(k):
                 z[k] = s[k]
         da.add(j)
-    aw = pl.Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False), nur=au.get("nur"), ohne=au.get("ohne"), takes=au.get("takes"))
+    aw = pl.Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False),
+                    nur=au.get("nur"), ohne=au.get("ohne"), takes=au.get("takes")).nur_kamera(au)
     nr = {c.name: i for i, c in enumerate(clips)}
     aw.belegt = [(nr[N[j]["quelle"]], N[j]["ab_s"], N[j]["ab_s"] + _bedarf(N[j], N[j]["bis"] - N[j]["von"], fps)) for j in da]
     aw.belegt += [(nr[q["quelle"]], q["ab_s"], q["ab_s"] + q["dauer_s"]) for q in neu["gesperrt"] if q["quelle"] in nr]
@@ -249,6 +265,8 @@ def _auftrag_aenderungen(alt, neu):
     if (a.get("nur") or []) != (b.get("nur") or []) or (a.get("ohne") or []) != (b.get("ohne") or []):
         from .bibliothek import satz
         t.append(f"Auswahl: {satz(b.get('nur') or [], b.get('ohne') or [])}" if b.get("nur") or b.get("ohne") else "wieder alles Material")
+    if any((a.get(k) or []) != (b.get(k) or []) for k in ("kamera_nur", "kamera_ohne")):
+        t.append(kamera.satz(b.get("kamera_nur") or [], b.get("kamera_ohne") or []) or "wieder jede Kamerabewegung")
     t += [f"ohne „{x}“" for x in b.get("meiden") or [] if x not in (a.get("meiden") or [])]
     if bool(a.get("fotos")) != bool(b.get("fotos")):
         t.append("mit Fotos" if b.get("fotos") else "ohne Fotos")

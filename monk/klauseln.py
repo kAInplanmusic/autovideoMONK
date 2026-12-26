@@ -10,7 +10,7 @@ import re
 import sys
 from functools import cached_property
 
-from . import auftrag, bibliothek as bib, effekte as ef, formate
+from . import auftrag, bibliothek as bib, effekte as ef, formate, kamera
 from .verstehen import (LEER, NEUTRAL, NR, SCHRIFT_FEST, _ANDERS, _ANF, _AUF, _BLENDET, _END, _HOCH, _LOBWORT, _NEBENBEI, _RAUS, _RUNTER, _UNNOETIG, _WEG, _auch,
                         _aus_dem_bild, _fremd, _gegenteil, _jede_text, _motiv, _nummern, _szenenlaenge, _tempo, dauer, lesbar, logo, musik, nenne,
                         ordnungspunkte, pegel, schild, schlussblende, schriftwunsch, untertitel)
@@ -203,7 +203,14 @@ def auswahl_des_materials(x):
         r"|szenen))?(?:\s+(?:nehmen|benutzen|verwenden|erlauben))?$|\balles\s+material\b|\balle\s+clips\s+(?:nehmen|benutzen|verwenden|erlauben)",
         k,
     ):
-        e["felder"].update(nur=[], ohne=[])
+        e["felder"].update(nur=[], ohne=[], kamera_nur=[], kamera_ohne=[])
+        return True
+    if re.fullmatch(r"(?:die\s+)?kamera\s+(?:darf|kann)\s+sich\s+wieder\s+bewegen|wieder\s+(?:jede|alle|mit)\s+(?:kamerabewegung(?:en)?|einstellungen)", k):
+        e["felder"].update(kamera_nur=[], kamera_ohne=[])
+        return True
+    nur, ohne, rest = kamera.wunsch(s)
+    if (nur or ohne) and not re.sub(rf"\b(?:{_NEBENBEI}|mehr|nehmen|verwenden|zeigen)\b|[\s,.!]", "", rest, flags=re.I):
+        e["felder"].update({x: y for x, y in (("kamera_nur", nur), ("kamera_ohne", ohne)) if y})
         return True
     if (m := re.search(r"\bnicht\s+(?:mehr\s+)?(?:bloß\s+)?nur\s+(.+)", s, re.I)) and (f := bib.deute(m[1], streng=True))[0] and not f[1]:
         e["felder"]["nur"] = []
