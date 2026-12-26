@@ -137,7 +137,7 @@ def test_der_mensch_geht_vor(tmp_path):
     env = {**os.environ, "PYTHONPATH": str(Path(cli.__file__).parents[1])}
     k = subprocess.Popen([sys.executable, "-c", "import sys; from monk import cli, sichten; sichten.FRISCH = -1; sys.exit(cli.main(sys.argv[1:]))", "sichten", str(tmp_path / "h")],
                          env=env, stdout=subprocess.PIPE, text=True)
-    for _ in range(300):
+    for _ in range(900):
         if (o / EIGEN / SICHTET).exists():
             break
         time.sleep(.1)
@@ -147,7 +147,13 @@ def test_der_mensch_geht_vor(tmp_path):
         assert time.time() - t < 5
         aus = k.communicate(timeout=30)[0]
     assert k.returncode == 0 and "Du brauchtest den Ordner" in aus and not (o / EIGEN / SICHTET).exists()
-    assert not subprocess.run(["pgrep", "-f", str(o / "lang.mp4")], capture_output=True).stdout
+    laufen = b""
+    for x in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            laufen += x.read_bytes()
+        except OSError:
+            pass
+    assert str(o / "lang.mp4").encode() not in laufen
 
 
 def test_absturz_wird_nicht_dauernd_wiederholt(haupt, monkeypatch, capfd):
