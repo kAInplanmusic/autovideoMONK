@@ -170,7 +170,7 @@ def _namen(plan, b, h, eigene=None):
         unten = min(unten, h - rest - .02 * h)
     if plan["auftrag"].get("untertitel"):
         unten -= min(b, h) * g.NAME_UEBER_UNTERTITEL
-    for s in plan["plaetze"]:
+    for s in plan.get("plaetze") or []:
         if not s.get("name"):
             continue
         bilder = []

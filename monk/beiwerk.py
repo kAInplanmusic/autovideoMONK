@@ -150,7 +150,7 @@ def deute(text):
 
     # --- Musik mit ihrem echten Ende ---
     lied = r"(?:die\s+|der\s+|den\s+|das\s+|the\s+)?(?:musik|song|lied|music|track)"
-    nimm(rf"\b{lied}\s+(?:(?:am\s+ende|einfach|wieder)\s+)+(?:aus|ab)blenden\b", lambda m: aus["felder"].update(musik_passend=False))
+    nimm(rf"\b{lied}\s+(?:am\s+ende\s+)?(?:einfach|wieder)\s+(?:am\s+ende\s+)?(?:aus|ab)blenden\b", lambda m: aus["felder"].update(musik_passend=False))
     nimm(rf"\b(?:{lied}\s+(?:bitte\s+)?(?:soll\s+|muss\s+)?(?:am\s+(?:ende|schluss)\s+)?(?:passend|sauber|richtig|ordentlich|properly|cleanly)\s+(?:gekürzt|gekuerzt|kürzen|enden|aufhören|zu\s+ende\s+(?:gehen|sein)|schneiden|end|kürzer)"
          rf"|(?:make\s+)?{lied}\s+(?:end|ends)\s+(?:properly|cleanly)|(?:mit|with)\s+(?:dem|the)\s+(?:echten|richtigen|real|actual)\s+(?:ende|schluss|ending|end)\s+(?:des|der|vom|von|of)\s+(?:the\s+)?(?:songs?|lied(?:es|s)?|musik|music))\b",
          lambda m: aus["felder"].update(musik_passend=True))

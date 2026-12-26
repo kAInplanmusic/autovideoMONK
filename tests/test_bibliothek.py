@@ -483,7 +483,7 @@ def test_auswahl_nach_der_vorschau_aendern():
     f = lambda t: vs.aenderung(t)["felder"]
     assert f("nur Clips vom Sonntag") == {"nur": [{"art": "zeit", "wert": "wochentag:sonntag"}]}
     assert f("keine verwackelten Clips mehr") == {"ohne": [{"art": "eigenschaft", "wert": "wild"}]}
-    assert f("wieder alles Material") == {"nur": [], "ohne": []}
+    assert f("wieder alles Material") == {"nur": [], "ohne": [], "kamera_nur": [], "kamera_ohne": []}
     assert f("auch die Fotos") == {"fotos": True} and f("Fotos raus") == {"fotos": False}
     assert "ohne" not in f("ohne Musik") and "nur" not in f("nur hochkant")
 

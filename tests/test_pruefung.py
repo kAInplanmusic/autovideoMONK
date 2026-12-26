@@ -89,7 +89,7 @@ def test_auftrag_sagt_was_gemeint_war(satz, soll):
     ("alles außer Samstag", {"felder": {"ohne": [SA]}}),
     ("die Aufnahmen vom Sonntag raus", {"felder": {"ohne": [SO]}}),
     ("mach das nur mit den Videos vom Samstag", {"felder": {"nur": [SA]}}),
-    ("wieder alle Clips", {"felder": {"nur": [], "ohne": []}}),
+    ("wieder alle Clips", {"felder": {"nur": [], "ohne": [], "kamera_nur": [], "kamera_ohne": []}}),
     ("nur Fotos", {"felder": {"nur": [FOTO], "fotos": True}}),
     ("die Fotos wieder raus", {"felder": {"fotos": False}}),
     ("bitte die Fotos noch dazu", {"felder": {"fotos": True}}),
