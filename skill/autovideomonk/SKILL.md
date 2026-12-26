@@ -43,6 +43,8 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 ## Gestaltung
 
 - Bevor du einen Effekt, Stil oder Fachbegriff zusagst: `monk katalog BEGRIFF`. Nur "automatisch" und "auf Wunsch" sind machbar. Bei "Wissen" gib den Rat weiter, bei "Zukunft", "nicht umsetzbar" und "Unsinn" sag das offen.
+- Der Wunsch darf Deutsch, Englisch oder gemischt sein. Gib ihn unverändert weiter, nicht übersetzen. Was monk unter einem Fachwort sucht, zeigt `monk lexikon WORT`.
+- Namen von Menschen, Tieren und Dingen kann das Bildmodell nicht kennen. Frag, was man sieht, und merke es: `monk lexikon "Bello" "brauner Hund"`.
 - `--stil`, `--regie`, `--filter NAME:0.4`, `--uebergang`, `--effekt NR NAME`, `--lut look.cube`, `--angleichen`. Sparsam: ein Stil, höchstens zwei Extras.
 
 ## Gedächtnis: bei jedem Auftrag benutzen

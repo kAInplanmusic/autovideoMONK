@@ -4,174 +4,174 @@ Ideenskizze | wissen | Ein Satz: Wer tut was, und warum sieht man hin?
 Treatment | wissen | Halbe Seite Fließtext im Präsens, was man nacheinander sieht und hört.
 Moodboard | befehl | monk zeig legt Kontaktbögen des eigenen Materials an. Fremde Bilder sammelt der Mensch.
 Referenzvideo | wissen | Beschreiben, was daran gefällt (Tempo, Farbe, Übergänge), dann als Stil, Filter und Tempo übersetzen. Nicht Bild für Bild kopieren.
-Zielgruppe | wissen | Bestimmt Format, Länge und Tempo: Reel 9:16 bis 60 s, YouTube 16:9.
-Kernbotschaft | wissen | Ein Satz, der im Titel oder Abspann stehen könnte. Ohne ihn wird der Schnitt beliebig.
+Zielgruppe = target audience, target group | wissen | Bestimmt Format, Länge und Tempo: Reel 9:16 bis 60 s, YouTube 16:9.
+Kernbotschaft = key message, core message | wissen | Ein Satz, der im Titel oder Abspann stehen könnte. Ohne ihn wird der Schnitt beliebig.
 Storyline | befehl | Reihenfolge im Auftrag angeben: "am Anfang ..., dann ..., am Ende ...".
 Konzeptpapier | wissen | Kernbotschaft, Zielgruppe, Storyline, Stil, Länge, Musik auf einer Seite. Daraus wird auftrag.txt.
 Projektumfang | wissen | Anzahl Videos, Längen, Formate und Korrekturrunden vorher festlegen.
-Zeitplan | wissen | Faustregel: 1 Drehtag braucht 2 bis 3 Tage für Sichtung, Schnitt und Abnahme.
-Budgetrahmen | wissen | Musikrechte, Miete, Fahrt, Speicher und 10 bis 15 % Reserve einplanen.
+Zeitplan = schedule, production schedule | wissen | Faustregel: 1 Drehtag braucht 2 bis 3 Tage für Sichtung, Schnitt und Abnahme.
+Budgetrahmen = budget | wissen | Musikrechte, Miete, Fahrt, Speicher und 10 bis 15 % Reserve einplanen.
 
 # 2 Vorbereitung (Pre-Production)
-Drehbuch | wissen | Nur nötig bei Dialog oder Spielszenen. Für Musikvideos reichen Szenenliste und Shotlist.
+Drehbuch = script, screenplay, Skript | wissen | Nur nötig bei Dialog oder Spielszenen. Für Musikvideos reichen Szenenliste und Shotlist.
 Storyboard | befehl | Der Kontaktbogen jedes Schnitts (boegen/schnitt_vNNN.jpg) ist das Storyboard des fertigen Videos.
-Shotlist | befehl | monk shotlist ORDNER "Wünsche" prüft gegen das Material: vorhanden, unsicher, fehlt. Ergebnis als CSV.
-Szenenliste | auto | Steht im Plan (plaene/plan_vNNN.json) mit Quelle, Zeit und Begründung je Szene.
-Drehplan | wissen | Nach Ort und Licht sortieren, nicht nach Reihenfolge im Film.
-Call Sheet | wissen | Ein Blatt pro Drehtag: Ort, Uhrzeit, Personen mit Telefon, Wetter, Sonnenstand, Notfallkontakt.
-Location Scouting | wissen | Ort vorher zur Drehzeit ansehen: Licht, Lärm, Strom, Genehmigung.
-Recce | wissen | Technische Begehung mit Kamera: Blickwinkel, Tonprobe, Steckdosen, Parken.
+Shotlist = shot list, Einstellungsliste | befehl | monk shotlist ORDNER "Wünsche" prüft gegen das Material: vorhanden, unsicher, fehlt. Ergebnis als CSV.
+Szenenliste = scene list, shot log | auto | Steht im Plan (plaene/plan_vNNN.json) mit Quelle, Zeit und Begründung je Szene.
+Drehplan = shooting schedule | wissen | Nach Ort und Licht sortieren, nicht nach Reihenfolge im Film.
+Call Sheet = Tagesdisposition, Dispo | wissen | Ein Blatt pro Drehtag: Ort, Uhrzeit, Personen mit Telefon, Wetter, Sonnenstand, Notfallkontakt.
+Location Scouting = Drehortsuche, Motivsuche | wissen | Ort vorher zur Drehzeit ansehen: Licht, Lärm, Strom, Genehmigung.
+Recce = tech scout, Motivbesichtigung, Vorbesichtigung | wissen | Technische Begehung mit Kamera: Blickwinkel, Tonprobe, Steckdosen, Parken.
 Casting | wissen | Schriftliche Einwilligung aller erkennbaren Personen einholen, bei Kindern von den Eltern.
-Equipmentliste | wissen | Kamera, Objektive, Stativ, Ton, Licht, Akkus, Karten, Klebeband, Reinigungstuch.
+Equipmentliste = gear list, Technikliste, equipment list | wissen | Kamera, Objektive, Stativ, Ton, Licht, Akkus, Karten, Klebeband, Reinigungstuch.
 Akku-/Speicherplan | wissen | Doppelte erwartete Laufzeit an Akkus. 4K bei 100 Mbit/s braucht etwa 45 GB pro Stunde.
-Backup-Strategie | befehl | 3-2-1: drei Kopien, zwei Datenträger, eine außer Haus. Kopieren mit monk sichern.
+Backup-Strategie = backup, 3-2-1-Regel, Datensicherung | befehl | 3-2-1: drei Kopien, zwei Datenträger, eine außer Haus. Kopieren mit monk sichern.
 
 # 3 Aufnahme
 Kamera-Setup | wissen | Alle Kameras gleich einstellen: Bildrate, Auflösung, Farbprofil, Uhrzeit.
-Objektivwahl | wissen | Weitwinkel für Raum, 50 bis 85 mm für Gesichter, Makro für Details.
-Brennweite | wissen | Wechsel um mindestens 30 % oder 30 Grad, sonst wirkt der Schnitt wie ein Sprung.
-Blende | wissen | Offen (f/1.8 bis 2.8) trennt vom Hintergrund, f/5.6 bis 8 hält Werkstücke scharf.
-ISO | wissen | So niedrig wie möglich. Lieber mehr Licht als hohe ISO.
-Shutter | wissen | Verschlusszeit etwa 1/(2 x Bildrate): 1/50 bei 25 fps.
-Weißabgleich | wissen | Fest einstellen, nie automatisch. Reste gleicht --angleichen aus.
-Belichtung | wissen | Auf Haut oder Werkstück belichten. Ausgebrannte Lichter sind nicht zu retten.
-Framing | auto | Bei Formatwechsel folgt der Ausschnitt dem, was sich bewegt.
-Bildkomposition | wissen | Drittelregel, Blickraum lassen, Hintergrund aufräumen.
-Kamerabewegung | auto | Ruhige Bewegung wird bevorzugt, ruckartige abgewertet.
-Schwenk | wissen | Langsam, Anfang und Ende je 3 Sekunden stehen lassen.
-Dolly | wissen | Gleichmäßige Fahrt, zur Not mit Rollwagen oder Slider.
-Gimbal | wissen | Vorher ausbalancieren, weich in den Knien gehen, Start und Ziel festlegen.
-Stativ | wissen | Für Details und Interviews. Einstellungen mindestens 8 Sekunden laufen lassen.
-Tonaufnahme | wissen | Pegel um -12 dB, 30 Sekunden Raumton je Ort aufnehmen.
-Mikrofonierung | wissen | Abstand schlägt Preis: Mikrofon so nah wie möglich, 20 bis 30 cm.
-Lavalier | wissen | Handbreit unter dem Kinn, Kabel entlasten, Kleidungsgeräusche prüfen.
+Objektivwahl = lens choice, Objektiv | wissen | Weitwinkel für Raum, 50 bis 85 mm für Gesichter, Makro für Details.
+Brennweite = focal length, 30-Grad-Regel, 30 degree rule | wissen | Wechsel um mindestens 30 % oder 30 Grad, sonst wirkt der Schnitt wie ein Sprung.
+Blende = aperture, f-stop, Blendenzahl, T-Stop | wissen | Offen (f/1.8 bis 2.8) trennt vom Hintergrund, f/5.6 bis 8 hält Werkstücke scharf.
+ISO = sensor sensitivity, Lichtempfindlichkeit, Gain | wissen | So niedrig wie möglich. Lieber mehr Licht als hohe ISO.
+Shutter = shutter speed, Verschlusszeit, Belichtungszeit | wissen | Verschlusszeit etwa 1/(2 x Bildrate): 1/50 bei 25 fps.
+Weißabgleich = white balance, WB | wissen | Fest einstellen, nie automatisch. Reste gleicht --angleichen aus.
+Belichtung = exposure | wissen | Auf Haut oder Werkstück belichten. Ausgebrannte Lichter sind nicht zu retten.
+Framing = Bildausschnitt, Reframing, auto reframe, smart crop, Kadrierung | auto | Bei Formatwechsel folgt der Ausschnitt dem, was sich bewegt.
+Bildkomposition = composition, rule of thirds, Drittelregel, Bildaufbau | wissen | Drittelregel, Blickraum lassen, Hintergrund aufräumen.
+Kamerabewegung = camera movement, camera move | auto | Ruhige Bewegung wird bevorzugt, ruckartige abgewertet.
+Schwenk = pan, tilt, panning, Kameraschwenk | wissen | Langsam, Anfang und Ende je 3 Sekunden stehen lassen.
+Dolly = dolly shot, Kamerafahrt, tracking shot, push-in | wissen | Gleichmäßige Fahrt, zur Not mit Rollwagen oder Slider.
+Gimbal = gimbal stabilizer, handheld gimbal | wissen | Vorher ausbalancieren, weich in den Knien gehen, Start und Ziel festlegen.
+Stativ = tripod, Dreibein | wissen | Für Details und Interviews. Einstellungen mindestens 8 Sekunden laufen lassen.
+Tonaufnahme = sound recording, audio recording | wissen | Pegel um -12 dB, 30 Sekunden Raumton je Ort aufnehmen.
+Mikrofonierung = miking, mic placement, boom mic, Tonangel, shotgun mic | wissen | Abstand schlägt Preis: Mikrofon so nah wie möglich, 20 bis 30 cm.
+Lavalier = lav mic, Ansteckmikrofon, Knopfmikrofon, clip-on mic | wissen | Handbreit unter dem Kinn, Kabel entlasten, Kleidungsgeräusche prüfen.
 
 # 4 Licht und Bildstil
-Lichtsetzung | wissen | Erst Raumlicht ausschalten, dann Licht für Licht aufbauen.
-Key Light | wissen | Hauptlicht 45 Grad seitlich, leicht über Augenhöhe.
-Fill Light | wissen | Aufhellung gegenüber, halb so hell. Weniger davon wirkt dramatischer.
-Backlight | wissen | Von hinten oben, löst Person vom Hintergrund. Bei Metall sehr wirkungsvoll.
-Practical | wissen | Sichtbare Lampe im Bild, etwa Werkstattlampe. Gibt Tiefe.
-Diffusion | wissen | Softbox oder Backpapier vor der Lampe macht Licht weich. Auf Hitze achten.
-Reflektor | wissen | Weiße Styroporplatte genügt als Aufhellung.
-Farbtemperatur | wissen | Nicht mischen: Tageslicht 5600 K oder Kunstlicht 3200 K.
-ND-Filter | wissen | Sonnenbrille der Kamera: draußen offene Blende bei 1/50 möglich.
-Zeitlupe | befehl | "in Zeitlupe" im Auftrag oder --effekt NR zeitlupe. Sauber nur mit 50 fps Aufnahme oder mehr.
+Lichtsetzung = lighting, three-point lighting, Dreipunktlicht, light setup | wissen | Erst Raumlicht ausschalten, dann Licht für Licht aufbauen.
+Key Light = Führungslicht, Hauptlicht | wissen | Hauptlicht 45 Grad seitlich, leicht über Augenhöhe.
+Fill Light = Aufhelllicht, Fülllicht | wissen | Aufhellung gegenüber, halb so hell. Weniger davon wirkt dramatischer.
+Backlight = Gegenlicht, rim light, Spitzlicht, Kantenlicht | wissen | Von hinten oben, löst Person vom Hintergrund. Bei Metall sehr wirkungsvoll.
+Practical = practical light, sichtbare Lichtquelle | wissen | Sichtbare Lampe im Bild, etwa Werkstattlampe. Gibt Tiefe.
+Diffusion = diffuser, softbox, weiches Licht | wissen | Softbox oder Backpapier vor der Lampe macht Licht weich. Auf Hitze achten.
+Reflektor = reflector, bounce board, Aufheller | wissen | Weiße Styroporplatte genügt als Aufhellung.
+Farbtemperatur = color temperature, colour temperature, Kelvin | wissen | Nicht mischen: Tageslicht 5600 K oder Kunstlicht 3200 K.
+ND-Filter = neutral density filter, Graufilter | wissen | Sonnenbrille der Kamera: draußen offene Blende bei 1/50 möglich.
+Zeitlupe = slow motion, slow mo, super slow motion, Superzeitlupe | befehl | "in Zeitlupe" im Auftrag oder --effekt NR zeitlupe. Sauber nur mit 50 fps Aufnahme oder mehr.
 
 # 5 Einstellungen und Bildsprache
 Master Shot | wissen | Ganze Handlung einmal in der Totalen durchdrehen, das rettet jeden Schnitt.
-Close-up | befehl | Als Wunsch nutzbar: "Hände in Nahaufnahme".
-Wide Shot | befehl | Als Wunsch nutzbar: "Werkstatt in der Totalen". Trefferquote geringer als bei Dingen.
-Medium Shot | wissen | Person ab Hüfte, Standard für Erklärungen.
-Over-the-Shoulder | wissen | Über die Schulter auf Hände oder Gegenüber, zieht den Zuschauer hinein.
-POV | wissen | Blick aus den Augen der Person, etwa mit Kopfkamera.
-Establishing Shot | befehl | "am Anfang das Gebäude von außen" setzt ihn an den Start.
-Reaktion | befehl | Als Wunsch nutzbar: "lachende Menschen".
+Close-up = Nahaufnahme, Großaufnahme, extreme close-up, ECU | befehl | Als Wunsch nutzbar: "Hände in Nahaufnahme".
+Wide Shot = Totale, long shot, Panoramaeinstellung | befehl | Als Wunsch nutzbar: "Werkstatt in der Totalen". Trefferquote geringer als bei Dingen.
+Medium Shot = Halbnahe, mid shot, Halbnahaufnahme | wissen | Person ab Hüfte, Standard für Erklärungen.
+Over-the-Shoulder = OTS, Schulterblick, over the shoulder | wissen | Über die Schulter auf Hände oder Gegenüber, zieht den Zuschauer hinein.
+POV = Point of View, Subjektive, Ego-Perspektive, subjektive Kamera | wissen | Blick aus den Augen der Person, etwa mit Kopfkamera.
+Establishing Shot = Establisher, Eröffnungstotale | befehl | "am Anfang das Gebäude von außen" setzt ihn an den Start.
+Reaktion = reaction shot, Reaktionsbild | befehl | Als Wunsch nutzbar: "lachende Menschen".
 Take | wissen | Jede Wiederholung laut ansagen. Aus ähnlichen Takes wählt monk nach Schärfe und Ruhe.
-Setup | wissen | Kamera- und Lichtposition. Alle Einstellungen eines Setups am Stück drehen.
-B-Roll | befehl | --tausche NR "Bild" legt gezielt Schnittbilder ein. Je Thema 5 Details drehen.
-A-Roll | wissen | Hauptmaterial mit Sprache. Sinnschnitt von Interviews kann monk noch nicht.
+Setup = camera setup, Kameraposition | wissen | Kamera- und Lichtposition. Alle Einstellungen eines Setups am Stück drehen.
+B-Roll = Schnittbilder, Schnittbild, cutaway footage | befehl | --tausche NR "Bild" legt gezielt Schnittbilder ein. Je Thema 5 Details drehen.
+A-Roll = Hauptmaterial, main footage | wissen | Hauptmaterial mit Sprache. Interviews nach Sätzen schneiden: monk rede ORDNER.
 
 # 6 Einlesen und Rohschnitt
-Ingest | auto | Alle Clips werden beim ersten Lauf erfasst, defekte gemeldet und übersprungen.
-Offloading | befehl | monk sichern KARTE ZIEL kopiert und prüft. Karte erst danach löschen, und nur von Hand.
-Proxy-Erstellung | auto | Sichtung läuft auf kleinen Kopien, --vorschau rendert klein.
+Ingest = import, Einlesen, media import | auto | Alle Clips werden beim ersten Lauf erfasst, defekte gemeldet und übersprungen.
+Offloading = data offload, Karten kopieren | befehl | monk sichern KARTE ZIEL kopiert und prüft. Karte erst danach löschen, und nur von Hand.
+Proxy-Erstellung = proxies, Proxy, proxy files, Arbeitskopien | auto | Sichtung läuft auf kleinen Kopien, --vorschau rendert klein.
 DIT | wissen | Rolle, die Daten sichert und prüft. Hier: monk sichern plus monk messbild.
-Checksumme | befehl | SHA-256 je Datei, später prüfbar mit sha256sum -c.
+Checksumme = checksum, Prüfsumme, hash | befehl | SHA-256 je Datei, später prüfbar mit sha256sum -c.
 Logging | auto | Inhalt je Clip steht in material.json, Anzeige mit monk zeig.
 Marker | wissen | Setzt man im Schnittprogramm. Die Begründung je Szene steht in der OTIO-Datei.
-Stringout | befehl | monk mach ORDNER "chronologisch, ruhig" reiht das Material der Reihe nach auf.
-Rough Cut | auto | Das ist die erste Fassung.
-Fine Cut | befehl | monk aendere, so oft nötig. Jede Fassung bleibt erhalten.
-Lock Cut | befehl | Version merken und mit monk render --version N ausgeben.
-J/L-Cut | befehl | "mit J-Cut" oder "mit L-Cut" im Auftrag. Braucht Originalton.
+Stringout = assembly cut, assembly edit, Rohmontage | befehl | monk mach ORDNER "chronologisch, ruhig" reiht das Material der Reihe nach auf.
+Rough Cut = Rohschnitt, first cut, erste Fassung | auto | Das ist die erste Fassung.
+Fine Cut = Feinschnitt | befehl | monk aendere, so oft nötig. Jede Fassung bleibt erhalten.
+Lock Cut = picture lock, locked cut, Bildabnahme | befehl | Version merken und mit monk render --version N ausgeben.
+J/L-Cut = versetzter Schnitt | befehl | "mit J-Cut" oder "mit L-Cut" im Auftrag. Braucht Originalton.
 
 # 7 Farbe
-Color Correction | befehl | --angleichen gleicht Helligkeit und Farbstich der Szenen an.
-Color Grading | befehl | Fertiger Look mit --stil, eigene LUT mit --lut oder einzelne Filter.
-Primary Correction | befehl | Wirkt auf das ganze Bild: --angleichen, Belichtung, Kontrast, Farbbalance.
-Secondary Correction | zukunft | Gezielt nur Haut oder Himmel ändern. Bis dahin in DaVinci Resolve, Übergabe per OTIO.
-LUT | befehl | --lut look.cube, Datei im Projektordner.
-Scopes | befehl | monk messbild ORDNER --szene 5 zeigt alle Messanzeigen auf einem Bild.
-Waveform | befehl | Im Messbild als RGB-Parade: Helligkeit über die Bildbreite.
-Vectorscope | befehl | Im Messbild: Farbton als Richtung, Sättigung als Abstand zur Mitte.
-Histogramm | befehl | Im Messbild: Stau links heißt abgesoffen, Stau rechts ausgebrannt.
+Color Correction = Farbkorrektur, colour correction | befehl | --angleichen gleicht Helligkeit und Farbstich der Szenen an.
+Color Grading = Farbgebung, colour grading, Grading, color grade | befehl | Fertiger Look mit --stil, eigene LUT mit --lut oder einzelne Filter.
+Primary Correction = Primärkorrektur, primaries | befehl | Wirkt auf das ganze Bild: --angleichen, Belichtung, Kontrast, Farbbalance.
+Secondary Correction = Sekundärkorrektur, secondaries, qualifier, power window | zukunft | Gezielt nur Haut oder Himmel ändern. Bis dahin in DaVinci Resolve, Übergabe per OTIO.
+LUT = look-up table, lookup table, Farbtabelle | befehl | --lut look.cube, Datei im Projektordner.
+Scopes = video scopes, Messinstrumente | befehl | monk messbild ORDNER --szene 5 zeigt alle Messanzeigen auf einem Bild.
+Waveform = Wellenform, waveform monitor | befehl | Im Messbild als RGB-Parade: Helligkeit über die Bildbreite.
+Vectorscope = Vektorskop | befehl | Im Messbild: Farbton als Richtung, Sättigung als Abstand zur Mitte.
+Histogramm = histogram | befehl | Im Messbild: Stau links heißt abgesoffen, Stau rechts ausgebrannt.
 
 # 8 Ton
-Audio-Sync | zukunft | Getrennt aufgenommenen Ton automatisch anlegen. Bis dahin vorher in Resolve oder Kdenlive. Ton in der Videodatei bleibt automatisch synchron.
-EQ | befehl | "klare Sprache" im Auftrag: Tiefen weg, Verständlichkeit angehoben. Wirkt auf den Originalton.
-Kompressor | befehl | In "klare Sprache" enthalten. Musik wird nicht komprimiert.
+Audio-Sync = audio synchronization, sync sound, Ton anlegen, dual system sound | befehl | monk kameras ORDNER --ton DATEI legt getrennt aufgenommenen Ton über den Klang an. Ton in der Videodatei bleibt automatisch synchron.
+EQ = Equalizer, equaliser, Klangregelung | befehl | "klare Sprache" im Auftrag: Tiefen weg, Verständlichkeit angehoben. Wirkt auf den Originalton.
+Kompressor = compressor, audio compression, Dynamikkompression | befehl | In "klare Sprache" enthalten. Musik wird nicht komprimiert.
 
 # 9 Ausgabe, Verteilung, Archiv
-Render | auto | Unveränderte Szenen kommen aus dem Zwischenspeicher.
-Export | befehl | monk render ORDNER --ziel youtube, social, klein, h265, av1, prores oder archiv.
-Queue | wissen | Mehrere Befehle mit && verketten, der Rechner arbeitet sie nacheinander ab.
+Render = rendering, Rendern, Berechnen | auto | Unveränderte Szenen kommen aus dem Zwischenspeicher.
+Export = Ausgabe, Ausspielung, exportieren | befehl | monk render ORDNER --ziel youtube, social, klein, h265, av1, prores oder archiv.
+Queue = render queue, Renderliste, Warteschlange | wissen | Mehrere Befehle mit && verketten, der Rechner arbeitet sie nacheinander ab.
 Codec | befehl | Über --ziel: H.264 läuft überall, H.265 und AV1 sind kleiner, ProRes für Weiterbearbeitung, FFV1 verlustfrei.
-Container | auto | Folgt dem Ziel: MP4, MOV (ProRes) oder MKV (Archiv).
-Bitrate | auto | Ziel social etwa 8 Mbit/s, sonst nach Qualität.
-VBR/CBR | auto | Variable Bitrate mit Qualitätsvorgabe, bei social gedeckelt. CBR braucht nur Live-Streaming.
-Auflösung | auto | 1080p. 16:9, 9:16 oder 1:1 je nach Auftrag oder Material.
-Framerate | auto | 25 oder 30, nach Mehrheit des Materials.
-Color Space | auto | Ausgabe Rec.709. HDR-Handyvideos werden umgerechnet.
-Transcoding | befehl | monk render mit anderem --ziel erzeugt weitere Formate aus demselben Schnitt.
-Master | befehl | --ziel prores oder archiv als Masterdatei, danach monk archiv ORDNER ZIEL.
+Container = Dateiformat, MP4, MOV, MKV, wrapper | auto | Folgt dem Ziel: MP4, MOV (ProRes) oder MKV (Archiv).
+Bitrate = Datenrate, bit rate, Mbps, Mbit/s | auto | Ziel social etwa 8 Mbit/s, sonst nach Qualität.
+VBR/CBR = variable bitrate, constant bitrate | auto | Variable Bitrate mit Qualitätsvorgabe, bei social gedeckelt. CBR braucht nur Live-Streaming.
+Auflösung = resolution, 1080p, Full HD | auto | 1080p. 16:9, 9:16 oder 1:1 je nach Auftrag oder Material.
+Framerate = frame rate, Bildrate, fps, Bilder pro Sekunde | auto | 25 oder 30, nach Mehrheit des Materials.
+Color Space = Farbraum, colour space, Rec.709, BT.709 | auto | Ausgabe Rec.709. HDR-Handyvideos werden umgerechnet.
+Transcoding = Umwandeln, transcode, Umkodieren | befehl | monk render mit anderem --ziel erzeugt weitere Formate aus demselben Schnitt.
+Master = Masterdatei, master file, Archivkopie | befehl | --ziel prores oder archiv als Masterdatei, danach monk archiv ORDNER ZIEL.
 
 # Filter
-Color Lookup / LUT-Filter | befehl | --lut look.cube
-RGB Curves | befehl | --filter kurven
-Color Balance | befehl | --filter farbbalance
-Hue/Saturation | befehl | --filter saettigung oder entsaettigt
-Vibrance | befehl | --filter dynamik. Hebt blasse Farben, schont Haut.
-Exposure/Gamma | befehl | --filter belichtung oder dunkler
-Brightness/Contrast | befehl | --filter kontrast
-Levels | befehl | --filter tonwerte
-Shadows/Highlights | befehl | --filter schatten_lichter
-Black & White | befehl | --filter schwarzweiss
-Sepia/Tint | befehl | --filter sepia
-Bleach Bypass | befehl | --filter bleichbad. Hart und entsättigt, gut für Metall.
-Cross-Process | befehl | --filter crossprocess
-Film Grain | befehl | --filter korn
-Vignette | befehl | --filter vignette
-Soft Glow | befehl | --filter gluehen
-Gaussian Blur | befehl | --filter unschaerfe
-Directional Blur | befehl | --filter bewegungsunschaerfe
-Sharpen/Unsharp Mask | befehl | --filter schaerfe
-Noise Reduction | befehl | --filter entrauschen. Rechnet langsam.
-Chromatic Aberration | befehl | --filter farbsaum
-Lens Distortion | befehl | --filter objektiv
-Deflicker | befehl | --filter entflackern. Gegen Lampenflimmern.
-Dehaze | befehl | --filter dunst_weg. Näherung über Tonwerte und lokalen Kontrast.
-Duotone/Gradient Map | befehl | --filter duoton
+Color Lookup / LUT-Filter = LUT anwenden, apply LUT | befehl | --lut look.cube
+RGB Curves = Gradationskurven, Farbkurven, tone curves | befehl | --filter kurven
+Color Balance = Farbbalance, colour balance | befehl | --filter farbbalance
+Hue/Saturation = Farbton und Sättigung, Sättigung, saturation | befehl | --filter saettigung oder entsaettigt
+Vibrance = Dynamik der Farben | befehl | --filter dynamik. Hebt blasse Farben, schont Haut.
+Exposure/Gamma = gamma, Helligkeit | befehl | --filter belichtung oder dunkler
+Brightness/Contrast = Helligkeit und Kontrast, contrast | befehl | --filter kontrast
+Levels = Tonwertkorrektur, Tonwerte | befehl | --filter tonwerte
+Shadows/Highlights = Schatten und Lichter | befehl | --filter schatten_lichter
+Black & White = Schwarzweiß, B&W, black and white, monochrome | befehl | --filter schwarzweiss
+Sepia/Tint = Sepiaton, Brauntönung | befehl | --filter sepia
+Bleach Bypass = Bleichbadüberbrückung, skip bleach | befehl | --filter bleichbad. Hart und entsättigt, gut für Metall.
+Cross-Process = cross processing, Crossentwicklung | befehl | --filter crossprocess
+Film Grain = Filmkorn, grain, Körnung | befehl | --filter korn
+Vignette = vignetting, Randabdunklung | befehl | --filter vignette
+Soft Glow = bloom, Weichlicht, pro mist, glow | befehl | --filter gluehen
+Gaussian Blur = Weichzeichner, Unschärfe | befehl | --filter unschaerfe
+Directional Blur = motion blur, Bewegungsunschärfe | befehl | --filter bewegungsunschaerfe
+Sharpen/Unsharp Mask = Schärfen, Nachschärfen, sharpening | befehl | --filter schaerfe
+Noise Reduction = Bildrauschen mindern, video denoise, Rauschunterdrückung | befehl | --filter entrauschen. Rechnet langsam.
+Chromatic Aberration = Farbsaum, RGB split, chromatische Aberration | befehl | --filter farbsaum
+Lens Distortion = Objektivverzerrung, Linsenverzerrung | befehl | --filter objektiv
+Deflicker = Entflackern, flicker removal | befehl | --filter entflackern. Gegen Lampenflimmern.
+Dehaze = Dunst entfernen, haze removal | befehl | --filter dunst_weg. Näherung über Tonwerte und lokalen Kontrast.
+Duotone/Gradient Map = Duoton, Verlaufsumsetzung, two-tone | befehl | --filter duoton
 
 # Schnitteffekte
-Jump Cut | befehl | "mit Jump Cuts": bleibt in derselben Einstellung und springt nach vorn.
-Match Cut | befehl | "mit Match Cuts": sucht als nächste Szene ein ähnliches Bild. Bildmodell nötig.
-Cut on Action | befehl | "Cut on Action": bevorzugt Szenen, die mitten in Bewegung beginnen.
+Jump Cut = Sprungschnitt, jumpcut | befehl | "mit Jump Cuts": bleibt in derselben Einstellung und springt nach vorn.
+Match Cut = graphic match, matchcut | befehl | "mit Match Cuts": sucht als nächste Szene ein ähnliches Bild. Bildmodell nötig.
+Cut on Action = Schnitt in der Bewegung, Bewegungsschnitt, cutting on action | befehl | "Cut on Action": bevorzugt Szenen, die mitten in Bewegung beginnen.
 L-Cut | befehl | "mit L-Cut": Ton läuft eine halbe Sekunde über den Schnitt weiter.
 J-Cut | befehl | "mit J-Cut": Ton kommt eine halbe Sekunde vor dem Bild.
-Smash Cut | befehl | "Smash Cut": sucht als nächste Szene einen möglichst starken Gegensatz.
-Hard Cut | auto | Der Normalfall.
+Smash Cut = Kontrastschnitt | befehl | "Smash Cut": sucht als nächste Szene einen möglichst starken Gegensatz.
+Hard Cut = harter Schnitt, straight cut | auto | Der Normalfall.
 Whip-Pan-Cut | befehl | --uebergang reissschwenk
-Freeze Frame | befehl | --effekt NR standbild
-Speed Ramp | befehl | --effekt NR rampe: erst schnell, dann Zeitlupe.
-Time Remap | befehl | zeitlupe, zeitraffer oder rampe. Freie Kurven nur im Schnittprogramm.
-Reverse Clip | befehl | --effekt NR rueckwaerts
-Flash Frame | befehl | --effekt NR blitz
-Insert Cut | befehl | --tausche NR "Detail"
-Cutaway | befehl | --tausche NR "Bild daneben"
-Reaction Cut | befehl | --tausche NR "Gesicht, das reagiert"
-Montage Cut | auto | Schnelle Bildfolge auf Musik, das ist die Grundfunktion.
+Freeze Frame = Standbild, freeze | befehl | --effekt NR standbild
+Speed Ramp = Tempo-Rampe, speed ramping, ramping, velocity edit | befehl | --effekt NR rampe: erst schnell, dann Zeitlupe.
+Time Remap = time remapping, Zeitneuzuordnung | befehl | zeitlupe, zeitraffer oder rampe. Freie Kurven nur im Schnittprogramm.
+Reverse Clip = rückwärts, reverse, rewind | befehl | --effekt NR rueckwaerts
+Flash Frame = Blitzbild | befehl | --effekt NR blitz
+Insert Cut = insert shot, Zwischenschnitt, Insert | befehl | --tausche NR "Detail"
+Cutaway = Zwischenbild, cut away | befehl | --tausche NR "Bild daneben"
+Reaction Cut = Reaktionsschnitt | befehl | --tausche NR "Gesicht, das reagiert"
+Montage Cut = montage sequence, Montagesequenz | auto | Schnelle Bildfolge auf Musik, das ist die Grundfunktion.
 Split Edit | befehl | "mit Split Edit": J- und L-Cut zusammen.
-Cross-Cutting | befehl | "Parallelmontage": wechselt zwischen den Wünschen der Mitte hin und her.
-Rhythmic Cutting | auto | Jeder Schnitt liegt auf einem Schlag, das Tempo folgt der Lautstärke.
-Elliptical Editing | auto | Langes Material wird auf Momente gekürzt. Mit "chronologisch" bleibt die Reihenfolge.
-Continuity Cut | nein | Anschlüsse (Hand links, Hand rechts) beurteilt nur ein Mensch.
-Invisible Cut | nein | Muss beim Dreh geplant werden, etwa Schnitt im Vorbeigehen.
-Sound-Bridge Cut | befehl | "mit Tonbrücke": Originalton überlappt den Schnitt auf beiden Seiten.
-Frame Hold | befehl | --effekt NR haltebild: läuft an und friert dann ein.
+Cross-Cutting = Parallelmontage, intercutting, parallel editing, Parallelschnitt | befehl | "Parallelmontage": wechselt zwischen den Wünschen der Mitte hin und her.
+Rhythmic Cutting = rhythmischer Schnitt | auto | Jeder Schnitt liegt auf einem Schlag, das Tempo folgt der Lautstärke.
+Elliptical Editing = Ellipse, Zeitsprung | auto | Langes Material wird auf Momente gekürzt. Mit "chronologisch" bleibt die Reihenfolge.
+Continuity Cut = continuity, Anschlussfehler, continuity error, Anschluss | nein | Anschlüsse (Hand links, Hand rechts) beurteilt nur ein Mensch.
+Invisible Cut = unsichtbarer Schnitt, hidden cut | nein | Muss beim Dreh geplant werden, etwa Schnitt im Vorbeigehen.
+Sound-Bridge Cut = Tonbrücke, sound bridge | befehl | "mit Tonbrücke": Originalton überlappt den Schnitt auf beiden Seiten.
+Frame Hold = Haltebild, hold frame | befehl | --effekt NR haltebild: läuft an und friert dann ein.
 
 # Stilrichtungen
-Cinematic | befehl | --stil cinematic: Kinofarben, Korn, Balken 2,39:1, ruhiger.
+Cinematic | befehl | --stil cinematic: Kinofarben, mehr Kontrast, Balken 2,39:1, ruhiger.
 Documentary | befehl | --stil doku: Originalton, ruhig, Farben angeglichen.
 Corporate | befehl | --stil firma: hell, sauber, weiche Blenden.
 Commercial | befehl | --stil werbung: kräftig, scharf, zügig.
@@ -195,48 +195,48 @@ Mockumentary | befehl | --stil mockumentary: Handkamera und Originalton. Der Wit
 Experimental | befehl | --stil experimentell: Falschfarben, Störungen, sehr schnell.
 Minimalist | befehl | --stil minimal: wenige, lange Einstellungen.
 Handheld/Verité | befehl | --stil handkamera: Wackeln erlaubt, Originalton.
-One-Take | befehl | --stil onetake: eine einzige Einstellung, wenn eine lang genug ist.
+One-Take = oner, Plansequenz, single take, long take | befehl | --stil onetake: eine einzige Einstellung, wenn eine lang genug ist.
 
 # Filmmaterial und Kameras (angenähert)
-Porträtfilm | befehl | --stil portraetfilm: warm und weich wie Farbnegativfilm. Annäherung aus eigenen Kurven, Korn und Lichthof.
-Diafilm | befehl | --stil diafilm: kräftige Farben, tiefe Schatten. Annäherung, kein bestimmtes Material.
+Porträtfilm = color negative film, Farbnegativfilm | befehl | --stil portraetfilm: warm und weich wie Farbnegativfilm. Annäherung aus eigenen Kurven, Korn und Lichthof.
+Diafilm = slide film, reversal film, Umkehrfilm | befehl | --stil diafilm: kräftige Farben, tiefe Schatten. Annäherung, kein bestimmtes Material.
 Kinofilm Tageslicht | befehl | --stil kinofilm_tag: sanfter Kontrast, warme Lichter, kühle Schatten. Annäherung.
 Kinofilm Kunstlicht | befehl | --stil kinofilm_kunstlicht: kühl, rötlicher Lichthof um Lampen. Annäherung.
-Körniger Schwarzweißfilm | befehl | --stil koernig_sw: grobes Korn, harter Kontrast. Annäherung.
+Körniger Schwarzweißfilm = grainy black and white | befehl | --stil koernig_sw: grobes Korn, harter Kontrast. Annäherung.
 Digitalkamera um 2005 | befehl | --stil digicam: überschärft, bunt, ausgefressene Lichter. Annäherung, die Auflösung bleibt.
 Camcorder der 90er | befehl | --stil camcorder: weich, verlaufende Farben, Rauschen. Annäherung ohne Bandfehler und Datumseinblendung.
-16-mm-Film | befehl | --stil film16mm: Korn, Lichthof, Vignette. Annäherung ohne Bildstandsschwankung und Kratzer.
-Sofortbild | befehl | --stil sofortbild: matte Schwärzen, cremige Lichter. Annäherung.
-Lichthof (Halation) | befehl | --filter lichthof: rötlicher Schein um helle Stellen.
+16-mm-Film = 16mm film, Super 16 | befehl | --stil film16mm: Korn, Lichthof, Vignette. Annäherung ohne Bildstandsschwankung und Kratzer.
+Sofortbild = instant film, Polaroid-Look | befehl | --stil sofortbild: matte Schwärzen, cremige Lichter. Annäherung.
+Lichthof (Halation) = halation, Lichthof | befehl | --filter lichthof: rötlicher Schein um helle Stellen.
 Grobes Korn | befehl | --filter grobkorn: Korn in Klumpen wie bei empfindlichem Film.
-Farbbluten | befehl | --filter farbverlaufen: Farben laufen seitlich aus wie auf Videoband.
+Farbbluten = color bleed, chroma bleed | befehl | --filter farbverlaufen: Farben laufen seitlich aus wie auf Videoband.
 
 # Überblendungen
-Cross Dissolve | befehl | --uebergang weich
-Dip to Black | befehl | --uebergang schwarz
-Dip to White | befehl | --uebergang weiss
-Dip to Color | befehl | --uebergang farbe (Rot)
-Fade In/Out | auto | Jedes Video blendet am Ende aus, die Musik am Anfang ein und am Ende aus.
-Wipe | befehl | --uebergang wischen
-Clock Wipe | befehl | --uebergang uhr
-Iris Wipe | befehl | --uebergang iris
-Barn Door Wipe | befehl | --uebergang tor
-Push | befehl | --uebergang schieben
-Slide | befehl | --uebergang gleiten
-Roll | befehl | --uebergang rollen
-Flip | befehl | --uebergang klappen. Zusammenfalten, keine echte 3D-Drehung.
-Page Peel | unsinn | Blätterseite aus den Neunzigern. Lenkt ab und braucht 3D, bewusst weggelassen.
-Zoom Transition | befehl | --uebergang zoom
-Whip-Pan Transition | befehl | --uebergang reissschwenk
-Whip-Zoom Transition | befehl | --uebergang reisszoom
-Spin Transition | befehl | --uebergang drehen
-Glitch Transition | befehl | --uebergang stoerung
-Light Leak | befehl | --uebergang lichteinfall
-Film Burn | befehl | --uebergang filmbrand
-Flash Transition | befehl | --uebergang blitz
-Luma Wipe | befehl | --uebergang luma. Helle Stellen wechseln zuerst.
-Gradient Wipe | befehl | --uebergang verlauf
-Morph Cut | zukunft | Braucht Gesichtsverformung. Bis dahin in Premiere oder Resolve (Smooth Cut) lösen.
+Cross Dissolve = crossfade, cross fade, Überblendung, dissolve | befehl | --uebergang weich
+Dip to Black = Schwarzblende, fade through black | befehl | --uebergang schwarz
+Dip to White = Weißblende, fade through white | befehl | --uebergang weiss
+Dip to Color = Farbblende, dip to colour | befehl | --uebergang farbe (Rot)
+Fade In/Out = Aufblende, Abblende, fade to black, fade from black, Ausblenden | auto | Jedes Video blendet am Ende aus, die Musik am Anfang ein und am Ende aus.
+Wipe = Wischblende, Schiebeblende | befehl | --uebergang wischen
+Clock Wipe = Uhrblende, radial wipe | befehl | --uebergang uhr
+Iris Wipe = Irisblende, Kreisblende, circle wipe | befehl | --uebergang iris
+Barn Door Wipe = Torblende | befehl | --uebergang tor
+Push = push transition, Schieben | befehl | --uebergang schieben
+Slide = slide transition, Gleiten | befehl | --uebergang gleiten
+Roll = roll transition, Rollblende | befehl | --uebergang rollen
+Flip = flip transition, Klappen | befehl | --uebergang klappen. Zusammenfalten, keine echte 3D-Drehung.
+Page Peel = page curl, page turn, Seitenblättern | unsinn | Blätterseite aus den Neunzigern. Lenkt ab und braucht 3D, bewusst weggelassen.
+Zoom Transition = Zoomübergang, zoom through | befehl | --uebergang zoom
+Whip-Pan Transition = Reißschwenk, swish pan, whip transition | befehl | --uebergang reissschwenk
+Whip-Zoom Transition = Reißzoom, crash zoom, snap zoom | befehl | --uebergang reisszoom
+Spin Transition = Drehübergang, rotation transition | befehl | --uebergang drehen
+Glitch Transition = glitch effect, Bildstörung | befehl | --uebergang stoerung
+Light Leak = Lichteinfall, Lichtleck | befehl | --uebergang lichteinfall
+Film Burn = Filmbrand | befehl | --uebergang filmbrand
+Flash Transition = Blitzübergang, white flash | befehl | --uebergang blitz
+Luma Wipe = luma fade, Luma-Blende | befehl | --uebergang luma. Helle Stellen wechseln zuerst.
+Gradient Wipe = Verlaufsblende, soft wipe | befehl | --uebergang verlauf
+Morph Cut = smooth cut, flow cut | zukunft | Braucht Gesichtsverformung. Bis dahin in Premiere oder Resolve (Smooth Cut) lösen.
 
 # Für Fortgeschrittene
 Color-Managed Workflow | wissen | Quelle, Arbeitsraum und Ausgabe bewusst festlegen. monk arbeitet durchgehend in Rec.709.
@@ -245,58 +245,58 @@ ACES | nein | Szenenbezogener Farbraum fürs Kino. In Resolve graden, monk liefe
 IDT/ODT | nein | Ein- und Ausgabe-Umrechnung von ACES. Für Log-Material ersatzweise die Hersteller-LUT nach Rec.709 mit --lut.
 CDL – Color Decision List | zukunft | Slope, Offset, Power je Szene als Austauschformat. Stattdessen als LUT exportieren und --lut nutzen.
 3D-LUT-Interpolation | auto | LUTs werden tetraedrisch interpoliert, das vermeidet Farbstufen.
-False Color | befehl | Im Messbild: Farben zeigen Helligkeitsstufen.
-Zebra | befehl | Im Messbild: Streifen auf ausgebrannten Stellen.
+False Color = Falschfarben, false colour | befehl | Im Messbild: Farben zeigen Helligkeitsstufen.
+Zebra = zebra pattern, Zebramuster | befehl | Im Messbild: Streifen auf ausgebrannten Stellen.
 RGB-Parade/Waveform | befehl | Im Messbild. Stehen die drei Kanäle bei Grau gleich hoch, stimmt der Weißabgleich.
-Vectorscope/Skin-Tone-Line | befehl | Im Messbild: Haut liegt zwischen Gelb und Rot, etwa auf 11 Uhr.
-Chroma Subsampling | wissen | 4:2:0 reicht fürs Ansehen, 4:2:2 (Ziel prores) für Weiterbearbeitung. Fehlende Farbe kommt nie zurück.
-Bit Depth | wissen | 8 Bit fürs Ansehen, 10 Bit gegen Streifen im Himmel. monk rechnet mit 8 Bit.
-Log vs. RAW | wissen | Log braucht eine LUT, sonst flau. RAW vorher in Resolve entwickeln.
+Vectorscope/Skin-Tone-Line = skin tone line, Hautton-Linie | befehl | Im Messbild: Haut liegt zwischen Gelb und Rot, etwa auf 11 Uhr.
+Chroma Subsampling = 4:2:2, 4:2:0, 4:4:4, Farbunterabtastung | wissen | 4:2:0 reicht fürs Ansehen, 4:2:2 (Ziel prores) für Weiterbearbeitung. Fehlende Farbe kommt nie zurück.
+Bit Depth = Farbtiefe, 10 bit, 8 bit, 10-bit | wissen | 8 Bit fürs Ansehen, 10 Bit gegen Streifen im Himmel. monk rechnet mit 8 Bit.
+Log vs. RAW = log footage, S-Log, C-Log, V-Log, D-Log, LOG | wissen | Log braucht eine LUT, sonst flau. RAW vorher in Resolve entwickeln.
 Dual Native ISO | wissen | Zwei rauscharme Empfindlichkeiten. Die Werte stehen im Kamerahandbuch.
-Shutter Angle | wissen | 180 Grad entspricht 1/(2 x Bildrate) und wirkt natürlich.
-Genlock/Timecode | wissen | Hält mehrere Kameras bildgleich. Ohne Gerät: einmal klatschen.
+Shutter Angle = 180 degree shutter, Verschlusswinkel | wissen | 180 Grad entspricht 1/(2 x Bildrate) und wirkt natürlich.
+Genlock/Timecode = time code, SMPTE timecode, TC | wissen | Hält mehrere Kameras bildgleich. Ohne Gerät: einmal klatschen.
 Timecode Jam-Sync | wissen | Uhren der Geräte morgens und mittags abgleichen, sie laufen auseinander.
-Offline/Online Editing | befehl | --vorschau ist offline, monk render rechnet denselben Schnitt aus den Originalen.
+Offline/Online Editing = offline edit, online edit | befehl | --vorschau ist offline, monk render rechnet denselben Schnitt aus den Originalen.
 Proxy-Workflow mit Checksumme | befehl | monk sichern für die Originale, Vorschau für den Schnitt.
-Conform | auto | Der Plan verweist immer auf die Originale, die Ausgabe wird daraus gebaut.
-XML/AAF/EDL-Round-Trip | befehl | OTIO und FCP7-XML in export/, zurück mit monk lerne. AAF und EDL nicht.
-Media Relinking | auto | Projektordner darf umziehen, Pfade sind relativ. Dateien nicht umbenennen.
-Render Cache/Pre-Render | auto | cache/ darf jederzeit gelöscht werden.
-Loudness Normalization nach LUFS/True Peak | auto | -14 LUFS, Spitzen unter -1 dBTP, wird nachgemessen.
+Conform = conforming, Konformieren | auto | Der Plan verweist immer auf die Originale, die Ausgabe wird daraus gebaut.
+XML/AAF/EDL-Round-Trip = EDL, AAF, round trip, Schnittliste | befehl | OTIO, FCP7-XML und EDL in export/, zurück mit monk lerne. AAF nicht.
+Media Relinking = relink, media offline, Medien neu verknüpfen | auto | Projektordner darf umziehen, Pfade sind relativ. Dateien nicht umbenennen.
+Render Cache/Pre-Render = render cache, Zwischenspeicher | auto | cache/ darf jederzeit gelöscht werden.
+Loudness Normalization nach LUFS/True Peak = LUFS, loudness, Lautheit, True Peak | auto | -14 LUFS, Spitzen unter -1 dBTP, wird nachgemessen.
 Audio-Phase-Alignment | zukunft | Mehrere Mikrofone zeitlich ausrichten: in der Audiosoftware vor dem Schnitt.
 
 # Wirkung: Zuschauer verstehen
 Aufmerksamkeit in Sekunde 1 | auto | Bei Hochkant bis 60 s nimmt monk als erstes Bild Bewegung, Schärfe und Kontrast. Sonst "mit starkem Einstieg". Die oft genannten 1,7 s sind die mittlere Verweildauer je Beitrag im Facebook-Feed (Studie, 2017), keine Entscheidungszeit.
 Emotionale Intensität | wissen | Stärke des Gefühls zählt oft mehr als gut oder schlecht. Je Video ein Gefühl wählen.
-Pacing als Strukturvariable | auto | Tempo folgt der Musik. Schnell für aufgeladene Bilder, ruhig für neutrale. Was bei dir wirkt, lernt das Gedächtnis.
+Pacing als Strukturvariable = pacing, Schnitttempo | auto | Tempo folgt der Musik. Schnell für aufgeladene Bilder, ruhig für neutrale. Was bei dir wirkt, lernt das Gedächtnis.
 Soziale Ko-Präsenz | wissen | Lachende oder staunende Menschen im Bild stecken an. Als Wunsch: "lachende Menschen".
 Orientierung, Führung, Belohnung | wissen | Drei Fragen an jeden Schnitt: Was ist los? Was soll ich fühlen? Hat es sich gelohnt?
 Laufzeit | befehl | Kurz hilft beim Zu-Ende-Schauen: 15 bis 30 s für Reels, 60 bis 90 s zum Erklären. Startwerte, das Gedächtnis korrigiert sie.
-Hochformat als eigene Sprache | auto | Format 9:16 mit Ausschnitt, der dem Geschehen folgt. Näher drehen, weniger Totale.
+Hochformat als eigene Sprache = vertical video, Hochkantvideo, 9:16 | auto | Format 9:16 mit Ausschnitt, der dem Geschehen folgt. Näher drehen, weniger Totale.
 Text in der ersten Sekunde | auto | Der Titel steht bei Hochkant ab dem ersten Bild.
 Musik lenkt Gefühl | wissen | Musik und Bild sollen dasselbe wollen. Passt sie nicht, lieber weglassen: Sie kann auch Abstand schaffen.
 Kausales, semantisches, reduziertes Hören | wissen | Woher kommt der Klang, was bedeutet er, wie fühlt er sich an? Am stärksten, wenn alle drei passen.
 Stille als Werkzeug | befehl | "mit Stille vor dem Höhepunkt": ein Schlag Pause direkt vor dem stärksten Anstieg der Musik.
 Einzelnes präzises Geräusch | befehl | Szene mit Originalton nehmen, etwa Klick oder Säge. Auftrag: "mit Originalton".
-Dolby Atmos | nein | Braucht Objekttonspuren und lizenzierte Werkzeuge. Ausgabe ist Stereo.
+Dolby Atmos = spatial audio, Raumklang | nein | Braucht Objekttonspuren und lizenzierte Werkzeuge. Ausgabe ist Stereo.
 KI-generierte Musik | zukunft | Lokal möglich, aber Rechte und Qualität vorher klären.
 KI-Klanglandschaften | zukunft | Passende Umgebungsgeräusche je Szene. Heute besser selbst Raumton aufnehmen.
 
 # Wirkung: Montage
-Kuleschow-Effekt | wissen | Bedeutung entsteht zwischen zwei Bildern: Gesicht, dann das, was es sieht. Mit --tausche gezielt nebeneinander legen.
-Montage als Kollision (Eisenstein) | befehl | "Smash Cut": sucht als nächste Szene den Gegensatz.
+Kuleschow-Effekt = Kuleshov effect | wissen | Bedeutung entsteht zwischen zwei Bildern: Gesicht, dann das, was es sieht. Mit --tausche gezielt nebeneinander legen.
+Montage als Kollision (Eisenstein) = Kollisionsmontage, intellectual montage | befehl | "Smash Cut": sucht als nächste Szene den Gegensatz.
 Montage als Konstruktion (Pudowkin) | wissen | Jedes neue Bild deutet das vorige um. Reihenfolge ändern und prüfen, was sich ändert.
-Rule of Six (Walter Murch) | wissen | Reihenfolge beim Bewerten eines Schnitts: Gefühl, Geschichte, Rhythmus, Blickführung, Bildfläche, Raum. Bei Konflikt von hinten opfern.
+Rule of Six (Walter Murch) = Sechserregel | wissen | Reihenfolge beim Bewerten eines Schnitts: Gefühl, Geschichte, Rhythmus, Blickführung, Bildfläche, Raum. Bei Konflikt von hinten opfern.
 Law of Two-and-a-Half (Walter Murch) | wissen | Betrifft den TON, nicht die Augen: Mehr als etwa zweieinhalb Klangquellen verfolgt niemand einzeln. Die Liste hatte das verwechselt.
 Schnitt als Partitur (Thelma Schoonmaker) | auto | Rhythmus trägt das Gefühl. Deshalb liegt hier jeder Schnitt auf der Musik.
 Suspense durch Präzision (George Tomasini) | wissen | Spannung kommt vom genauen Zeitpunkt, nicht vom Tempo. Eine Szene länger stehen lassen als bequem.
 Materieller Klang (Skip Lievsay) | wissen | Echte Geräusche von Metall, Holz, Schritten verankern den Ort. Immer Originalton mitdrehen.
-Match on Action, Eyeline Match | befehl | "Cut on Action" sucht Bewegung am Schnitt. Blickrichtung muss ein Mensch prüfen.
+Match on Action, Eyeline Match = Blickachse, eyeline | befehl | "Cut on Action" sucht Bewegung am Schnitt. Blickrichtung muss ein Mensch prüfen.
 Flash Cuts | zukunft | Einzelbilder von 1 bis 3 Frames. Vorsicht: Schnelles Flackern kann epileptische Anfälle auslösen.
 Distance Montage (Pelechian) | wissen | Ähnliche Bilder weit auseinander wiederholen, etwa das gleiche Motiv am Anfang und am Ende.
 Polyvalent Editing | wissen | Bilder bewusst mehrdeutig lassen. Gut für Kunst, schlecht für Anleitungen.
 Microdrama-Editing | wissen | Frage öffnen, Antwort hinauszögern, dann einlösen. Nie die Antwort schuldig bleiben.
-Split-Screen, Desktop Montage | zukunft | Zwei Bilder gleichzeitig. Geplant als eigene Szenenart.
+Split-Screen, Desktop Montage = split screen, Bildteilung, geteilter Bildschirm | zukunft | Zwei Bilder gleichzeitig. Geplant als eigene Szenenart.
 
 # Trends und eigene Haltung
 Dialogisches Schneiden | befehl | monk aendere in normaler Sprache, Schritt für Schritt.
@@ -337,3 +337,226 @@ Ingmar Bergman | befehl | --regie bergman: sehr lange Einstellungen, Farbe: schw
 Wong Kar-wai | befehl | --regie wong: ruhig, weiche Blenden, Zeitlupen, Farbe: warm, saettigung. Beim Dreh: Durch Türen und Scheiben filmen, dasselbe Musikstück und denselben Weg wiederholen.
 Denis Villeneuve | befehl | --regie villeneuve: sehr lange Einstellungen, Stille vor dem Höhepunkt, Farbe: entsaettigt, dunst_weg. Beim Dreh: Kleine Menschen in riesigen Räumen, Nebel, sehr tiefe Töne.
 Jean-Luc Godard | befehl | --regie godard: schnell, Jump Cuts. Beim Dreh: Lange Einstellung drehen und später Stücke herausschneiden. In die Kamera sprechen lassen.
+
+# Tattoo: Vorbereitung im Bild
+Tattoo-Beratung = Beratungsgespräch, consultation | wissen | Kundin und Tätowierer klären Motiv, Stelle und Größe. Über die Schulter auf die Skizze filmen, dazu ein kurzes Stück Ton. Private Gründe für das Motiv nur zeigen, wenn die Kundin das will.
+Skizze am iPad = Zeichnen am iPad, digital sketch | wissen | Viele Motive entstehen am Tablet. Schräg von der Seite filmen, dann spiegelt die Scheibe weniger. Das Tablet kann den Zeichenweg oft selbst als Film ausgeben, der passt als Einlage.
+Flash Sheet = Tattoo Flash, Motivblatt, Wannado | wissen | Ein Blatt mit fertigen Motiven, die man so stechen lassen kann. Gerade von oben filmen, dann nah über einzelne Motive fahren. Fremde Blätter nur mit Erlaubnis zeigen.
+Walk-in/Flash Day = Walk-in Day | wissen | Kunden kommen ohne Termin. Gut für ein Video vom ganzen Tag: Tür, Auswahl am Motivblatt, Stechen, fertiges Tattoo. Wartende vorher fragen, ob sie ins Bild dürfen.
+Haut rasieren und reinigen = skin prep, Vorbereitung der Haut | wissen | Vor dem Stencil wird die Stelle rasiert und desinfiziert. Eine bis zwei Sekunden reichen. Das Bild zeigt nebenbei, dass sauber gearbeitet wird.
+Stencil = Matrize, Hektografie, stencil transfer | wissen | Violette Vorzeichnung, die vom Papier auf die Haut übertragen wird. Fest vom Stativ filmen und nach dem Abziehen drei Sekunden stehen lassen. So passt später das fertige Tattoo genau darüber.
+Stencil abziehen = stencil peel | befehl | Der Moment, in dem das Papier weggeht und die Linien bleiben. Starkes erstes Bild. Auftrag: "am Anfang Stencil abziehen". Nah und von der Seite filmen, damit man das Papier abheben sieht.
+Platzierung = placement, Sitz des Motivs | wissen | Vor dem Stechen prüft die Kundin den Sitz im Spiegel. Einmal ganz im Stehen filmen: Man versteht sofort, wo das Motiv am Körper liegt.
+Freehand = Freihand, auf die Haut zeichnen | wissen | Das Motiv wird mit Stiften direkt auf die Haut gezeichnet, ohne Stencil. Ganz mitfilmen, Zeichnen ist der halbe Reiz. Im Schnitt als Zeitraffer zeigen.
+Arbeitsplatz aufbauen = tattoo setup, station setup | wissen | Folie, Farbbecher, Tücher und Maschine werden frisch hergerichtet. Drei kurze Nahaufnahmen von oben, jede etwa eine Sekunde. Originalton mitnehmen, das Knistern ist gut.
+
+# Tattoo: Geräte im Bild
+Spulenmaschine = coil machine, Coil | wissen | Zwei Kupferspulen bewegen die Nadel. Sie ist lauter und schwerer als andere Maschinen. Ihr Brummen ist ein guter Ton für den Einstieg. Von der Seite filmen, dann sieht man das Teil schwingen.
+Rotary = Rotary-Maschine, rotary machine | wissen | Ein kleiner Elektromotor treibt die Nadel, leiser als bei Spulen. Heute sehr verbreitet, oft in Stiftform. Von der Seite filmen, dann bleibt der Griff im Bild.
+Pen-Maschine = Pen, Wireless Pen | wissen | Tätowiermaschine in Stiftform, oft mit Akku. Ohne Kabel wirkt das Bild ruhiger. Metall spiegelt, darum das Licht weich machen.
+Tattoo Gun = Tattoopistole | unsinn | So sagen es viele, in der Szene hört man es ungern. Im Titel lieber Tattoomaschine schreiben, auf Englisch tattoo machine. Gemeint ist dasselbe.
+Cartridge = Nadelmodul | wissen | Fertige Nadelspitze zum Einstecken, nur für eine Person und einmal benutzt. Das Einklicken nah und mit Ton filmen, das gibt einen guten Schnittpunkt.
+Nadelarten = Liner, Shader, Magnum, needle groupings | wissen | Liner sticht Linien, Shader legt Schatten, Magnum ist breit und füllt Flächen. Die Spitzen nebeneinander vor dunklem Hintergrund und mit Makro filmen, sonst sieht man keinen Unterschied.
+Farbkappen = ink caps | wissen | Winzige Becher für die Farbe, nach der Sitzung kommen sie weg. Das Einfüllen von schräg oben in Zeitlupe zeigen, das ist ein ruhiges Bild zwischen zwei schnellen Szenen.
+Greywash = Graywash, verdünntes Schwarz | wissen | Schwarz in mehreren Verdünnungen für weiche Grautöne. Die Reihe der Becher von dunkel nach hell filmen, das erklärt den Schatten ohne Worte.
+Grüne Seife = green soap | wissen | Milde Seifenlösung zum Abwischen beim Stechen. Vor dem wichtigen Bild kurz abwischen lassen, sonst verdeckt Farbe die Linien.
+
+# Tattoo: Technik im Bild
+Linework = Linien stechen, lining | befehl | Die Umrisse und Linien, meist der erste Teil. Nah und fest filmen, eine lange Linie ohne Schnitt zeigen. Auftrag: "am Anfang das Stencil, dann Linework, am Ende das fertige Tattoo".
+Schattieren = Shading | befehl | Übergänge von dunkel nach hell geben dem Motiv Tiefe. Mit Licht von der Seite filmen. Auftrag: "das Schattieren in Zeitlupe".
+Whip Shading | wissen | Kurze, schwungvolle Bewegungen, bei denen die Nadel aus der Haut gleitet. Es bleibt ein körniger Verlauf. Die Hand mit ins Bild nehmen, sonst sieht man den Schwung nicht.
+Pepper Shading = stipple shading | wissen | Schatten aus sichtbaren einzelnen Punkten. Ganz nah filmen und mindestens zwei Sekunden stehen lassen, aus der Ferne sieht er wie Grau aus.
+Dotwork = Punkttechnik | wissen | Flächen und Schatten nur aus Punkten. Erst ganz nah zeigen, dann das ganze Motiv. Dieser Wechsel ist der Aha-Moment.
+Packing = Color Packing, Farbe packen | wissen | Eine Fläche wird dicht und satt gefüllt. Dauert lang, darum gut für Zeitraffer. Danach das saubere Abwischen in normalem Tempo zeigen.
+Bloodline | wissen | Hilfslinie, die nur mit Wasser gestochen wird und nach dem Heilen verschwindet. Sieht im Video wie ein roter Kratzer aus. Mit einem kurzen Text erklären, sonst wirkt es wie ein Fehler.
+Haut spannen = stretching | wissen | Die freie Hand hält die Haut straff, damit die Linie sauber wird. Achte darauf, dass sie die Nadel nicht verdeckt. Meist sieht die Kamera von der Seite der Maschinenhand besser.
+Handpoke = Stick and Poke | wissen | Punkt für Punkt von Hand, ohne Maschine. Leise und ruhig. Lange Einstellungen und Originalton passen besser als schnelle Schnitte.
+Tebori | wissen | Japanische Technik mit Nadeln an einem langen Griff, von Hand geschoben. Von der Seite filmen, damit man Griff und Rhythmus sieht. Den Originalton mitnehmen.
+Farbe abwischen = wiping the tattoo | befehl | Das Tuch gibt die Linien wieder frei. Der beste Schnittpunkt im Tattoo-Video: vor dem Tuch die eine Szene, danach die nächste. Mit "Cut on Action" sucht monk Szenen, die in Bewegung beginnen.
+
+# Tattoo: Ergebnis und Heilung
+Frisches Tattoo = fresh tattoo | wissen | Direkt nach dem Stechen glänzt es, die Haut ist oft rot. Vor dem Filmen sauber abwischen lassen und weiches Licht nehmen. Schreib "frisch" dazu, dann ist die Rötung erklärt.
+Abgeheiltes Tattoo = healed tattoo, Healed Shot | befehl | So sieht das Tattoo nach dem Heilen aus, matter und ruhiger. Zeigt ehrlich, wie gut die Arbeit hält. Nach einigen Wochen neu filmen. Auftrag: "am Ende das abgeheilte Tattoo".
+Fresh vs. Healed = frisch und abgeheilt | befehl | Beide Male gleiche Stelle, gleicher Abstand, gleiches Licht. Auftrag: "am Anfang das frische Tattoo, am Ende das abgeheilte Tattoo". Beide Bilder gleichzeitig zeigt monk noch nicht.
+Reveal am Ende = Tattoo-Reveal, big reveal | befehl | Das fertige Tattoo wird freigegeben, oft mit dem letzten Wischen. Lange stehen lassen. Auftrag: "am Ende das fertige Tattoo in Zeitlupe" oder "mit Stille vor dem Höhepunkt".
+Spiegelblick = mirror reveal | wissen | Die Kundin sieht ihr Tattoo zum ersten Mal. Das gibt es nur einmal, darum Kamera vorher anstellen. Seitlich stehen, sonst bist du selbst im Spiegel.
+Vorher und nachher = before and after | befehl | Beide Bilder aus gleichem Winkel drehen. Auftrag: "am Anfang das alte Tattoo, am Ende das Cover-up". Nebeneinander in einem Bild geht noch nicht.
+Cover-up | wissen | Ein neues Motiv überdeckt ein altes. Ohne das alte Bild versteht niemand die Leistung, also vor dem Stechen filmen. Das alte Tattoo nicht lächerlich machen, es gehört zu einem Menschen.
+Blast over | wissen | Ein neues Motiv kommt offen über das alte, das alte bleibt sichtbar. Mit einem Satz erklären, sonst halten es Zuschauer für ein misslungenes Cover-up.
+Touch-up = Nachstechen | wissen | Nach dem Heilen werden blasse Stellen ausgebessert. Ehrlich zeigen, das gehört zum Handwerk. Erst nah auf die Lücke, dann das Ergebnis.
+Blowout | wissen | Farbe ist unter der Haut verlaufen, die Linie wirkt verschwommen. Für Erklärvideos nah und scharf filmen, sonst sieht es nach falschem Fokus aus. Fremde Arbeiten dabei nicht vorführen.
+Second Skin = Tattoofolie | wissen | Klare Klebefolie als Schutz über dem frischen Tattoo. Sie spiegelt stark. Licht von der Seite, dann den Moment beim Abziehen zeigen. Wie lange sie bleibt, sagt das Studio.
+Tattoopflege = aftercare | wissen | Waschen und dünn eincremen lassen sich gut zeigen. Im Video keine Heilversprechen und keine festen Fristen. Besser: "Halte dich an die Hinweise deines Studios." Bei Beschwerden zum Arzt.
+Laserentfernung = tattoo removal | wissen | Licht lässt das Tattoo über mehrere Termine verblassen. Nur mit Erlaubnis der Praxis filmen. Nie ohne Schutzbrille in der Nähe stehen, der Strahl kann auch der Kamera schaden.
+
+# Tattoo: Stile gut zeigen
+Fineline = single needle | wissen | Sehr dünne, zarte Linien. Kamera ruhig halten und nah heran, sonst frisst die Plattform die feinen Linien beim Verkleinern. Kein Korn und keine Unschärfe darüber legen.
+Blackwork/Blackout | wissen | Große schwarze Flächen. Sie glänzen frisch wie Lack. Weiches Licht von der Seite, etwas heller belichten, damit Schwarz noch Struktur hat.
+Realistic/Micro Realism = Realistik | wissen | Sieht aus wie ein Foto. Erst das ganze Bild, dann ein Detail wie das Auge. Farbe und Kontrast nicht verstärken, sonst wirkt das Tattoo unecht.
+Old School/Neo Traditional = American Traditional | wissen | Dicke Umrisse und klare Farben, bei Neo Traditional mehr Töne und Details. Wirkt auch klein auf dem Handy. Verträgt schnelle Schnitte.
+Japanisches Tattoo = Irezumi | wissen | Große Motive wie Drache, Koi und Wellen, die dem Körper folgen. Weiter weg gehen und die Person langsam drehen lassen. Einzelne Ausschnitte erst danach.
+Trash Polka | wissen | Mischt Fotomotive, Schrift und Pinselspuren, meist in Schwarz und Rot. Verträgt harte Schnitte und laute Musik. Das Rot nicht verstärken, sonst verliert es Struktur.
+Watercolor = Aquarell-Tattoo | wissen | Sieht aus wie Aquarell, die Farben laufen weich aus. Weißabgleich fest einstellen, sonst kippen die zarten Töne. Vor hellem, ruhigem Hintergrund filmen.
+Lettering = Schrift-Tattoo | wissen | Schrift muss man lesen können: gerade davor filmen und mindestens zwei Sekunden zeigen. Nicht spiegeln. Namen und Daten nur mit Erlaubnis zeigen.
+Full Sleeve/Half Sleeve = Sleeve | wissen | Ganzer oder halber Arm. Den Arm langsam drehen lassen, die Kamera bleibt stehen. Eine Drehung in etwa sechs Sekunden zeigt alles.
+Traditionelle Muster = Tribal, Maori, Sak Yant, Polynesisches Tattoo | wissen | Viele dieser Muster haben eine Bedeutung in ihrer Kultur. Den richtigen Namen nennen und nicht alles Tribal nennen. Wenn du die Bedeutung nicht kennst, lass sie weg.
+
+# Tattoo: Licht und Kamera
+Glanz auf frischer Haut = glare, Spiegelung auf dem Tattoo | wissen | Lampe nicht neben die Kamera stellen. Große weiche Lampe von der Seite, dann den Winkel ändern, bis der Glanz verschwindet. Ringlicht spiegelt oft als heller Kreis.
+Polfilter für Tattoos = cross polarization | wissen | Ein Polfilter vor der Kamera nimmt Glanz weg, am besten mit Polfolie auch vor der Lampe. Er schluckt Licht, also heller beleuchten. Farbe danach prüfen.
+Tattoo-Makro = macro, Nadel ganz nah | wissen | Zeigt, wie die Nadel arbeitet. Stativ nehmen und Schärfe fest einstellen. Abstand halten: Nichts darf die Nadel, die Haut oder den sauberen Tisch berühren.
+Nadel in Zeitlupe = slow motion needle | befehl | Die Nadel bewegt sich viel schneller, als man sieht. Mit 120 oder 240 Bildern je Sekunde und viel Licht filmen. Auftrag: "die Nadel in Zeitlupe". Clips ab 95 Bildern je Sekunde werden wirklich weich.
+Zeitraffer der Session = tattoo timelapse | befehl | Stunden in Sekunden. Kamera fest aufstellen und nicht mehr bewegen. Auftrag: "das Tätowieren als Zeitraffer", das macht monk viermal so schnell. Für ganze Sitzungen schon in der Kamera als Zeitraffer aufnehmen.
+Flackernde Studiolampe = LED flicker | befehl | Manche Lampen flackern im Video. In Europa hilft oft eine Verschlusszeit von 1/50 oder 1/100. Ist es schon passiert: --filter entflackern.
+Echte Hautfarbe = Tattoo-Farben treu zeigen | befehl | Weißabgleich fest einstellen und Mischlicht vermeiden. "Farben angleichen" macht die Szenen ähnlich. Starke Looks verändern die Tattoofarbe, bei Arbeitsproben besser weglassen.
+Kamera auf der Seite der Maschinenhand = Blickwinkel beim Tätowieren | wissen | Frag vorher, wo du stehen darfst. Nie über der offenen Haut hantieren und dem Tätowierer nicht das Licht nehmen. Er bestimmt, wann Pause ist.
+
+# Tattoo: Schnitt und Wirkung
+Hook im Tattoo-Reel = die ersten zwei Sekunden | befehl | Zuerst das Stärkste zeigen: Stencil abziehen, Nadel nah oder das fertige Tattoo. Auftrag: "mit starkem Einstieg". Für immer merken: monk merke "Tattoo in den ersten zwei Sekunden zeigen" --art tattoo-reel.
+Ergebnis zuerst zeigen = result first | befehl | Kurz das fertige Tattoo, dann der Weg dorthin, am Schluss wieder das Ergebnis. Auftrag: "am Anfang das fertige Tattoo, dann Stencil, dann Linework, am Ende das fertige Tattoo". Dafür zwei verschiedene Clips drehen.
+Ablauf im Tattoo-Video = tattoo process video | befehl | Skizze, Stencil, Linien, Schatten, Farbe, Reveal. Diese Reihe versteht jeder. Mit "chronologisch" bleibt die Reihenfolge der Aufnahme.
+Vom Stencil zum fertigen Tattoo = stencil to finished match cut | befehl | Gleicher Ausschnitt, erst violett, dann fertig. Beim Dreh Boden und Stativ markieren. "mit Match Cuts" sucht ähnliche Bilder. Ob sie genau aufeinander passen, prüfst du selbst.
+Maschinengeräusch = tattoo machine sound | befehl | Das Summen gehört dazu, macht manchen aber Angst. Kurz und leise einsetzen. Auftrag: "mit Originalton", danach "Originalton leiser".
+Fehlende Szenen vor der Session = Tattoo-Shotlist | befehl | monk shotlist ORDNER "am Anfang das Stencil, dann Linework, am Ende das fertige Tattoo" zeigt, welche Bilder schon da sind und welche fehlen.
+Portfolio-Video = Arbeitsproben | wissen | Fünf bis zehn fertige Tattoos, jedes etwa zwei Sekunden, gleicher Hintergrund. Nur eigene Arbeiten zeigen. Das beste an den Anfang, das zweitbeste ans Ende.
+
+# Tattoo: Menschen, Regeln, Ehrlichkeit
+Einwilligung der Kundin = consent, Tattoo filmen erlaubt | wissen | Vor dem Dreh schriftlich fragen: Was wird gezeigt, wo erscheint es, mit Gesicht oder ohne? Auch ein Tattoo kann jemanden erkennbar machen. Wer Nein sagt, bekommt sein Tattoo ohne Kamera.
+Minderjährige im Tattoo-Video | wissen | Am besten gar nicht zeigen. Sonst brauchst du die Eltern und bei älteren Kindern auch das Kind selbst. Jugend und nackte Haut zusammen gehören nie ins Netz.
+Intime Körperstellen = Intimbereich | wissen | Eng auf das Tattoo filmen, den Rest mit Tuch oder Kleidung abdecken. Die Kundin sieht jede Aufnahme zuerst. Niemand sonst muss im Raum sein.
+Gesicht nicht zeigen = anonym bleiben | befehl | Am sichersten so filmen, dass kein Gesicht im Bild ist. "keine Gesichter" im Auftrag meidet solche Szenen. Danach selbst prüfen, auch Spiegel und Fenster.
+Gesicht verpixeln = blur face | nein | monk kann nichts im Bild unkenntlich machen. Szene austauschen oder die Stelle in einem Schnittprogramm abdecken.
+Hygiene im Bild = Handschuhe, sauberer Arbeitsplatz | wissen | Zuschauer vom Fach sehen alles: frische Handschuhe, abgedeckter Tisch, Nadel aus der Packung. Handy und Kamera nicht mit Arbeitshandschuhen anfassen. Was nicht sauber war, nicht schönschneiden.
+Blut im Tattoo-Video | befehl | Etwas Blut und Wundwasser kommen vor. Vor der Nahaufnahme abwischen lassen. "ohne Blut" im Auftrag meidet solche Szenen, danach selbst nachsehen. Zu viel Blut kann die Verbreitung bremsen.
+Rötung wegretuschieren = Tattoo glätten, skin smoothing | unsinn | Rote Haut ist bei einem frischen Tattoo normal. Wer sie wegmacht oder Linien schärfer malt, täuscht Kunden. monk retuschiert keine Haut. Zeig lieber zusätzlich das abgeheilte Tattoo.
+Plattformregeln zu Haut und Blut = TikTok-Regeln, Instagram-Regeln, YouTube-Regeln | wissen | Viel nackte Haut oder viel Blut kann eine Altersgrenze bringen oder die Reichweite senken. Die Regeln ändern sich oft. Vor dem Hochladen dort nachlesen und ein harmloses erstes Bild wählen.
+Fremde Tattoomotive = Urheberrecht am Tattoo | wissen | Auch ein Tattoo-Motiv kann geschützt sein. Vorlagen anderer nur mit Erlaubnis stechen und zeigen. Bei fremden Arbeiten den Namen nennen und vorher fragen.
+Schmerz zeigen = Schmerzgesicht | wissen | Ein kurzer Blick ist menschlich und oft lustig. Nur zeigen, wenn die Person es danach noch gut findet. Nicht behaupten, dass es nicht wehtut oder allen gleich wehtut.
+Tattoo Convention = Tattoomesse | wissen | Viel los und wechselndes Licht. Erst die Halle, dann Stände, dann Hände bei der Arbeit. An jedem Stand fragen. Laufende Musik im Originalton kann geschützt sein.
+
+# Plattformen und Reichweite
+Hook = Aufhänger, Scroll Stopper, Scrollstopper, starker Einstieg | befehl | "mit Hook": Das erste Bild hat viel Bewegung, Schärfe und Kontrast. Die Frage oder das Versprechen dahinter musst du liefern.
+Retention = Haltequote, Zuschauerbindung, audience retention, Retention Rate | wissen | Anteil der Zuschauer, die an einer Stelle noch dabei sind. Fällt die Kurve, dort kürzen.
+Watch Time = Wiedergabezeit, Watchtime | wissen | Gesamte Zeit, die ein Video angesehen wurde. Langweilige Stellen streichen hilft mehr als strecken.
+Completion Rate = Durchsehrate, Abschlussrate, view-through rate, VTR | wissen | Anteil der Leute, die bis zum Ende schauen. Kurze Videos schaffen das leichter.
+Loop = Endlosschleife, seamless loop, perfect loop, nahtlose Schleife | zukunft | Letztes Bild geht unbemerkt ins erste über. monk blendet am Ende immer aus, deshalb geht das noch nicht.
+CTA = Call to Action, Handlungsaufforderung, Handlungsaufruf | befehl | Eine klare Bitte am Schluss. Beispiel: Abspann "Jetzt anmelden".
+Safe Zone = Safe Area, sicherer Bereich, title safe, Titelschutzbereich | auto | Bei Hochkant 9:16 hält monk Titel und Untertitel von den Knöpfen der Apps fern. Das Bild selbst wird nicht verschoben.
+Trend-Sound = trending audio, trending sound, viraler Sound | wissen | Musik, die gerade viele benutzen. In der App auswählen, dort ist sie meist auch freigegeben. Für Firmen gelten oft andere Rechte.
+Duett = duet, Duett-Video | nein | Dein Video läuft neben einem fremden. Das geht nur in der App der Plattform.
+Stitch = Remix, Reel Remix | nein | Ein Stück eines fremden Videos vor dem eigenen. Das geht nur in der App der Plattform.
+Carousel = Karussell, Karussell-Post, Swipe Post, Galerie-Beitrag | nein | Mehrere Bilder oder Videos zum Wischen in einem Beitrag. monk baut nur einzelne Videos.
+Thumbnail = Vorschaubild, Titelbild, Coverbild, cover image | zukunft | Das Bild, das man vor dem Klick sieht. Gesicht oder ein klares Ding, wenig Text. YouTube empfiehlt 16:9 für normale Videos.
+Caption = Beitragstext, Bildunterschrift, post caption | wissen | Text unter dem Beitrag. Im Englischen heißen auch Untertitel im Bild so, also nachfragen.
+Kapitelmarken = YouTube-Kapitel, video chapters, chapters, Zeitstempel, timestamps | zukunft | YouTube braucht mindestens drei Zeiten in der Beschreibung, jedes Kapitel ab 10 Sekunden. monk schreibt sie noch nicht.
+Endscreen = end screen, Endkarte, end card, outro card | wissen | Ruhige letzte Sekunden mit Platz für Knöpfe und Vorschläge. Der Abspann von monk lässt sich dafür nehmen.
+Teaser = Anteaser, sneak peek, teaser video | befehl | Kurz neugierig machen, das Beste nicht verraten. Beispiel: "15 Sekunden, schnelle Schnitte, mit Hook".
+Trailer = movie trailer, Filmtrailer, Kampagnentrailer | befehl | Fängt ruhig an und steigert sich. Beispiel: "60 Sekunden, am Anfang ruhig, am Ende schneller, im Kino-Look".
+Aftermovie = after movie, event recap, Eventrückblick, Recap | befehl | Rückblick auf ein Fest oder Festival. Beispiel: "60 Sekunden, im Event-Look".
+Day in the Life = Tagesablauf, DITL, ein Tag mit mir | befehl | Ein Tag der Reihe nach. Beispiel: "chronologisch, nur vom Samstag".
+Tutorial = How-to, howto, Anleitung, Erklärvideo, explainer video | befehl | Schritte in fester Folge. Beispiel: "zuerst das Brett sägen, dann schleifen, am Ende der fertige Tisch".
+Before and After = Vorher-Nachher, Transformation, glow up | befehl | Erst der alte Zustand, dann der neue. Beispiel: "am Anfang das rostige Blech, am Ende die fertige Maschine".
+Photo Dump = Fotoshow, Diashow, slideshow, Slide Show | befehl | Fotos im Takt der Musik. Beispiel: "nur Fotos, 30 Sekunden".
+Repurposing = Crossposting, Mehrfachverwertung, content recycling | befehl | Ein Schnitt für mehrere Plattformen. Nach der Vorschau "hochkant" oder "in 4:5" sagen, die alte Fassung bleibt.
+Wasserzeichen = Watermark, Logo-Einblendung, Senderlogo, logo bug | befehl | logo.png in den Ordner legen und "mit Logo unten rechts" sagen.
+Algorithmus = algorithm, Empfehlungssystem, For You Page, FYP | wissen | Zeigt Leuten, was sie vermutlich zu Ende schauen. Genaue Regeln kennt nur die Plattform.
+Reichweite = Reach, Impressionen, impressions | wissen | Reach zählt Menschen, Impressions zählt Anzeigen. Eine Person kann mehrmals zählen.
+Engagement = Interaktion, engagement rate, Interaktionsrate | wissen | Likes, Kommentare, Teilen und Speichern im Verhältnis zur Reichweite.
+CTR = Klickrate, click-through rate, click rate | wissen | Anteil der Leute, die nach dem Vorschaubild klicken. Titel und Vorschaubild entscheiden.
+A/B-Test = Split-Test, AB-Test, split testing | zukunft | Zwei Fassungen gegeneinander testen. Heute von Hand: zweimal bauen und beide zeigen. Nur eine Sache ändern.
+Viral gehen = viral, going viral, Viralität | unsinn | Lässt sich nicht einstellen oder versprechen. Beeinflussen kannst du Einstieg, Länge und Thema.
+Faceless Video = faceless content, Video ohne Gesicht | befehl | Beispiel: "keine Gesichter". Hände, Dinge und Orte tragen die Geschichte. Ergebnis ansehen, die Suche kann irren.
+Open Loop = Cliffhanger, curiosity gap, offene Frage | wissen | Eine Frage am Anfang, die Antwort erst am Ende. Die Antwort muss wirklich kommen.
+Pattern Interrupt = Musterbruch, pattern break | wissen | Etwas Unerwartetes holt die Aufmerksamkeit zurück: Ortswechsel, Stille, anderer Ausschnitt.
+Werbekennzeichnung = ad disclosure, bezahlte Partnerschaft, paid partnership, sponsored post | wissen | Bezahlte Beiträge deutlich als Werbung kennzeichnen. Ein Hashtag am Ende reicht oft nicht.
+Content ID = copyright claim, copyright strike, Urheberrechtsanspruch | wissen | Plattformen erkennen geschützte Musik. Das Video kann gesperrt werden oder das Geld geht an andere.
+Musiklizenz = music license, royalty free, lizenzfreie Musik, GEMA-frei, sync license | wissen | Lizenzfrei heißt nicht kostenlos oder ohne Regeln. Lizenztext lesen und aufheben.
+YouTube Shorts = Shorts, YouTube Short | befehl | Quadratisch oder hochkant, höchstens drei Minuten. Beispiel: "als YouTube Short, 45 Sekunden".
+Instagram Story = Insta-Story, WhatsApp-Status, Story-Format | befehl | Hochkant und kurz. Beispiel: "als Instagram Story, 15 Sekunden".
+Feed-Post = Instagram-Feed, feed post, Feed-Beitrag | befehl | "für den Instagram-Feed" ergibt 4:5. Das füllt mehr vom Handy als quadratisch.
+
+# Werkzeuge im Schnittraum
+Multicam = Multicam-Schnitt, multi-camera editing, multi-cam, Mehrkameraschnitt | befehl | monk kameras ORDNER legt alle Kameras über den Ton aufeinander und wechselt. Beispiel: monk kameras ORDNER --vorschau.
+Playback-Dreh = lip sync, Lippensynchron, playback take, Playback | befehl | Alle Durchläufe passend zum Song legen. Beispiel: monk kameras ORDNER --ton song.wav.
+Textbasierter Schnitt = text-based editing, paper edit, Papierschnitt, transcript editing | befehl | monk rede ORDNER --text zeigt nummerierte Sätze. Beispiel: monk rede ORDNER --raus 3,5-7.
+Pausen entfernen = silence removal, remove silence, auto cut silence, Stille herausschneiden | befehl | Beispiel: monk rede ORDNER --pausen 0.4. Längere Pausen werden auf dieses Maß gekürzt.
+Füllwörter entfernen = filler words, filler word removal, Ähms entfernen | befehl | Beispiel: monk rede ORDNER --vorschau. Ähm und Öh fallen weg, mit --mit-fuellwoertern bleiben sie.
+Versprecher = retake, false start, doppelter Anlauf, bad take | befehl | monk rede ORDNER behält von mehreren Anläufen den letzten vollständigen.
+Punch-in = Punch-in-Zoom, digital zoom, Digitalzoom, reinzoomen, jump zoom | befehl | Beispiel: monk rede ORDNER --naeher. Jedes zweite Stück ist etwas näher, das verdeckt Sprünge.
+Slip Edit = Slip, Slippen, Inhalt verschieben | befehl | Gleiche Länge, andere Stelle im Clip. Beispiel: monk aendere ORDNER --setze 3 clip.mp4@12.5.
+Ripple Delete = Ripple-Löschen, Lücke schließen, close gap | befehl | Beispiel: "Szene 3 raus". Der Rest rückt auf, das Video wird kürzer.
+Trimmen = Trim, trimming, Ripple Trim, Szene kürzen | befehl | Beispiel: "Szene 3 eine Sekunde kürzer". Der Schnitt rastet auf dem Takt ein.
+Rolling Edit = Roll Edit, Rolltrimmen, Rollen-Schnitt | zukunft | Verschiebt den Schnitt zwischen zwei Szenen, die Gesamtlänge bleibt. Bis dahin im Schnittprogramm.
+Slide Edit = Slide-Trimmen, Clip verschieben | zukunft | Verschiebt eine Szene zwischen ihren Nachbarn, die sich anpassen. Bis dahin im Schnittprogramm.
+Replace Edit = Clip ersetzen, replace footage, swap clip | befehl | Neues Bild an derselben Stelle und gleich lang. Beispiel: "statt Szene 3 die Drehbank".
+Handles = Fleisch, Anschnitt, Schnittreserve | wissen | Ein paar Bilder mehr vor und nach der genutzten Stelle. Ohne sie gibt es keine Blenden. Lieber länger drehen.
+Beat Sync = Beatsync, cut to the beat, Schnitt auf den Takt, beat matching | auto | Schnitte liegen auf den Schlägen der Musik.
+Beat Drop = Drop, bass drop | befehl | Die Stelle, an der die Musik mit voller Kraft einsetzt. Beispiel: "mit Stille vor dem Drop".
+Einstellungslänge = average shot length, ASL, shot length, Szenenlänge | befehl | Wie lange eine Szene steht. Beispiel: "jede Szene 3 Sekunden". Das gilt im Mittel, der Takt entscheidet.
+Highlight Reel = Best-of, Highlightvideo, sizzle reel, Showreel | auto | monk bevorzugt scharfe Stellen ohne Wackeln. Was dir wichtig ist, nenne trotzdem.
+Dailies = Rushes, Muster, Tagesmuster | befehl | Aufnahmen des Drehtags ansehen. monk zeig ORDNER macht einen Bogen mit Bildern.
+Cold Open = Kaltstart, kalter Einstieg | befehl | Mitten in der Handlung anfangen, Titel später. Beispiel: "am Anfang die Explosion".
+180-Grad-Regel = 180 degree rule, Achsensprung, Handlungsachse, line of action | wissen | Kamera bleibt auf einer Seite der Personen. Sonst tauschen sie im Schnitt plötzlich die Plätze.
+Schuss-Gegenschuss = shot reverse shot, Gegenschuss, reverse angle | wissen | Gespräch im Wechsel von zwei Seiten. Mit zwei Kameras hilft monk kameras ORDNER --sprecher.
+Coverage = Einstellungen zur Auswahl, Deckungsmaterial | wissen | Dieselbe Handlung aus mehreren Größen und Winkeln drehen. Dann findet sich für jeden Schnitt ein Bild.
+Vorspann = Titelsequenz, title sequence, opening titles, intro title | befehl | monk zeigt einen Titel am Anfang. Beispiel: Titel "Neubau". Eine animierte Folge geht nicht.
+Nachspann = Credits, end credits, closing credits, Rolltitel, credit roll | befehl | Beispiel: Abspann "Danke an alle". Der Text steht, er läuft nicht durch.
+Bauchbinde = lower third, lower thirds, Namenseinblendung | zukunft | Name und Funktion unten im Bild. Bis dahin im Schnittprogramm.
+Picture in Picture = PiP, Bild-in-Bild | zukunft | Kleines Bild über dem großen. Geht wie Split-Screen noch nicht.
+Greenscreen = Green Screen, Chroma Key, Keying, Bluescreen | zukunft | Hintergrund austauschen. Beim Dreh Stoff glatt und gleichmäßig beleuchten, Abstand halten.
+Rotoskopie = rotoscoping, Freistellen, masking, Maskieren | nein | Eine Person Bild für Bild ausschneiden. Das braucht eine starke Grafikkarte oder viel Handarbeit.
+Motion Tracking = Tracking, Objektverfolgung, object tracking | nein | Text oder Grafik klebt an etwas Bewegtem. Dafür ein Compositing-Programm nehmen.
+Keyframe-Animation = Keyframes, Keyframing, Schlüsselbilder | nein | Werte über die Zeit von Hand ändern. monk kennt nur fertige Effekte.
+Motion Graphics = Mograph, Motion Design, animierte Grafik | nein | Bewegte Schrift und Formen. Fertig als Video in den Ordner legen, ohne Durchsicht.
+Ken-Burns-Effekt = Ken Burns, Ken Burns effect, pan and zoom, Fotofahrt | auto | Fotos bekommen eine langsame Bewegung. Fotos kommen mit "mit Fotos" ins Video.
+Dolly Zoom = Vertigo-Effekt, vertigo effect, zolly | nein | Kamera fährt, während das Objektiv dagegen zoomt. Muss beim Dreh entstehen.
+Letterbox = Kinobalken, cinematic bars, cinema bars, schwarze Balken | befehl | "im Kino-Look" legt Balken auf ein 16:9-Bild. Echtes Breitbild gibt es mit "in 21:9".
+Pillarbox = Seitenbalken, blurred background fill, unscharfer Rand | auto | Hochkant in einem Querformat bekommt einen unscharfen Hintergrund statt schwarzer Streifen.
+Stabilisierung = stabilization, video stabilizer, Warp Stabilizer, Entwackeln | befehl | Beispiel: "Wackler raus" oder "Szene 3 beruhigen". Schneidet einen schmalen Rand ab.
+Zwischenbildberechnung = frame interpolation, optical flow, Twixtor, frame blending | befehl | Weicher Übergang zwischen zwei Standbildern. Beispiel: monk zwischen ORDNER clipA@ende clipB@0.
+Upscaling = Hochskalieren, AI upscaling, KI-Hochrechnen, super resolution | nein | monk vergrößert nur einfach und erfindet keine Details. 4K lohnt nur mit 4K-Material.
+Versionierung = Versionen, revisions, Korrekturschleife, version history | auto | Jede Änderung wird eine neue Fassung, alte bleiben. "zurück" holt die vorige.
+
+# Untertitel und Tontechnik
+Untertitel = subtitles, closed captions, burned-in subtitles, open captions | befehl | Erst monk mitschreiben ORDNER, dann "mit Untertiteln". Bei Sprechvideos: monk rede ORDNER --untertitel.
+SRT-Datei = SRT, subtitle file, Untertiteldatei | auto | Mit Untertiteln legt monk eine .srt neben das Video. Viele Plattformen nehmen sie an.
+Animierte Untertitel = animated captions, karaoke captions, word-by-word captions, Wort-für-Wort-Untertitel | zukunft | Jedes Wort leuchtet beim Sprechen auf. monk zeigt bisher ruhige, stehende Zeilen.
+Ducking = auto ducking, sidechain ducking, Musikabsenkung | auto | Die Musik wird leiser, sobald jemand spricht oder Originalton läuft.
+Voice-over = Voiceover, Sprecherstimme, narration, Off-Text, Off-Stimme | befehl | Aufnahme in den Ordner legen. Beispiel: monk aendere ORDNER --sprecher stimme.wav.
+Atmo = ambience, ambient sound, room tone, Raumton | befehl | Der Klang des Ortes ohne Sprache. Beispiel: "mit Originalton".
+Foley = Geräuschemacher, foley sound | wissen | Schritte, Stoff und Griffe nachträglich passend zum Bild aufnehmen.
+SFX = sound effects, Soundeffekte, Whoosh, Riser, Klangeffekte | zukunft | Zusätzliche Geräusche auf Schnitten. Eine eigene Tonspur dafür fehlt monk noch.
+Audio Clipping = Clipping, Übersteuerung, übersteuerter Ton | wissen | Zu laut aufgenommen, die Spitzen sind abgeschnitten und krachen. Kaum zu retten, also leiser aufnehmen.
+Limiter = Begrenzer, Peak Limiter | auto | Fängt laute Spitzen ab, damit am Ende nichts übersteuert.
+Hall entfernen = de-reverb, dereverb, Raumhall mindern | nein | monk mindert Rauschen, aber keinen Hall. Beim Dreh näher ans Mikrofon, Decken und Teppiche helfen.
+Ton entrauschen = audio denoise, Rauschminderung im Ton, remove background noise | befehl | Beispiel: "Ton entrauschen". Mindert gleichmäßiges Rauschen, einzelne Geräusche bleiben.
+Hochpass = high-pass filter, low cut, Trittschallfilter, Lowcut | befehl | Nimmt tiefes Rumpeln weg. In "klare Sprache" enthalten.
+Stems = stem separation, vocal remover, Gesang entfernen, Spuren trennen | nein | Musik in Gesang, Bass und Schlagzeug zerlegen. Vorher mit einem anderen Programm machen.
+dBFS = Dezibel, dB, decibel | wissen | 0 dBFS ist die Grenze, darüber kracht es. Sprache beim Aufnehmen um -12 lassen.
+Sample Rate = Abtastrate, 48 kHz, 44.1 kHz, sampling rate | auto | Messpunkte des Tons je Sekunde. monk mischt mit 48 kHz, dem üblichen Wert für Video.
+BPM = beats per minute, Schläge pro Minute, song tempo | auto | monk misst das Tempo der Musik und legt danach die Schnitte.
+
+# Technik von Kamera und Datei
+VFR = variable frame rate, variable Bildrate, schwankende Bildrate | auto | Handys filmen oft ungleichmäßig. monk rechnet auf eine feste Bildrate um, der Ton bleibt am Bild.
+Interlaced = Halbbilder, Zeilensprung, deinterlacing, 1080i | auto | Alte Kameras speichern halbe Bilder, das gibt Kammlinien. monk fügt sie zusammen, wenn die Datei es angibt.
+GOP = I-Frame, keyframe interval, Long GOP, All-Intra | wissen | Abstand zwischen zwei vollständigen Bildern in der Datei. All-Intra schneidet sich flüssiger, braucht aber mehr Platz.
+H.264 = AVC, x264, h264 | auto | Das übliche Format für Videos, läuft fast überall. monk nimmt es, wenn du nichts anderes sagst.
+H.265 = HEVC, x265, h265 | befehl | Kleiner als H.264 bei ähnlicher Qualität, läuft nicht überall. Beispiel: monk render ORDNER --ziel h265.
+ProRes = Apple ProRes, ProRes 422, ProRes 422 HQ | befehl | Große Datei zum Weiterbearbeiten, 10 Bit und 4:2:2. Beispiel: monk render ORDNER --ziel prores.
+Kamera-RAW = BRAW, Blackmagic RAW, R3D, ARRIRAW, ProRes RAW | nein | Rohdaten der Kamera. Vorher mit dem Programm des Herstellers oder in Resolve umwandeln.
+HDR = HDR10, HLG, Dolby Vision, high dynamic range | auto | monk rechnet HDR in normale Farben um. Ausgeben kann es HDR nicht.
+Dynamikumfang = dynamic range, Blendenstufen, stops of dynamic range | wissen | Abstand zwischen dunkelster und hellster Stelle mit Zeichnung. Mehr davon rettet Himmel und Schatten.
+Banding = Farbabrisse, Streifenbildung, color banding | wissen | Sichtbare Stufen im Himmel oder an Wänden. Hilft: 10 Bit filmen, wenig nachbearbeiten, etwas Korn.
+Rolling Shutter = jello effect, Wackelpudding-Effekt | wissen | Schnelle Schwenks machen gerade Linien schief. Langsamer schwenken, nachträglich schwer zu retten.
+Schärfentiefe = depth of field, DoF, Tiefenschärfe, bokeh | wissen | Bereich, der scharf ist. Offene Blende und Nähe machen ihn klein. Nachträglich kann monk das nicht.
+Schärfeverlagerung = rack focus, focus pull, pull focus, follow focus | wissen | Die Schärfe wandert von vorn nach hinten. Entfernung vorher ausprobieren und merken.
+Crop-Faktor = crop factor, APS-C, full frame, Vollformat, Sensorgröße | wissen | Kleinerer Sensor zeigt weniger vom Bild. 35 mm wirken bei Faktor 1,5 wie rund 52 mm.
+Anamorphot = anamorphic lens, anamorphic, Anamorph, desqueeze | wissen | Objektiv, das ein breites Bild zusammenstaucht. Es muss später wieder gestreckt werden.
+HFR = high frame rate, high-speed, 120 fps, 240 fps | auto | Viele Bilder je Sekunde für weiche Zeitlupe. monk erkennt solche Clips und nimmt sie dafür bevorzugt.
+4K = UHD, Ultra HD, 2160p | befehl | Viermal so viele Bildpunkte wie Full HD. Beispiel: "in 4K".
+8K = 4320p, 8K UHD | nein | monk gibt höchstens 4K aus. 8K braucht kaum jemand.
+Seitenverhältnis = aspect ratio, Bildformat, Bildverhältnis | befehl | Breite zu Höhe. Beispiel: "in 4:5". Es gehen 16:9, 9:16, 1:1, 4:5, 4:3 und 21:9.
+24p = 24 fps, 23.976, Kinobildrate, film frame rate | befehl | Die Bildrate des Kinos. Beispiel: "mit 24 fps". Am besten auch so filmen.
+360-Grad-Video = 360 video, VR180, VR video, Rundumvideo | nein | monk schneidet flache Bilder. Ausschnitt vorher im Programm der Kamera festlegen.
+Metadaten = metadata, EXIF, Kameradaten | auto | Zeit, Ort und Kamera aus der Datei. Damit gehen Wünsche wie "nur vom Samstag".
+Upload-Kompression = platform compression, re-encoding, Qualitätsverlust beim Hochladen | wissen | Plattformen rechnen jedes Video neu. Gute Datei hochladen und nicht vorher per Messenger verschicken.

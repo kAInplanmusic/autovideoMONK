@@ -32,7 +32,7 @@ monk = "monk.cli:main"
 [tool.setuptools]
 packages = ["monk"]
 [tool.setuptools.package-data]
-monk = ["katalog.txt", "app.html", "orte.tsv.xz", "ORTE_QUELLE.txt"]
+monk = ["katalog.txt", "lexikon.txt", "woerter.txt", "app.html", "orte.tsv.xz", "ORTE_QUELLE.txt"]
 [tool.setuptools.dynamic]
 version = {attr = "monk.__version__"}
 [tool.pytest.ini_options]
@@ -46,3 +46,4 @@ select = ["E9", "E501", "F", "B006", "B007"]
 max-line-length = 200
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
+"monk/englisch.py" = ["E501"]     # Tabelle mit Mustern, je Zeile eine Regel

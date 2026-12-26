@@ -128,7 +128,15 @@ Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`.
 
 **Logo und Schrift:** Leg `logo.png` in den Projektordner und sag `mit Logo` oder `Logo unten links`. Eine eigene Schriftdatei nimmst du mit `--schrift meine.ttf`.
 
-**Was der Wunsch versteht:** Länge ("60 Sekunden", "1:30"), Format ("hochkant", "Reel", "16:9", "4:5", "21:9"), Bilder je Sekunde ("mit 60 fps"), Reihenfolge ("am Anfang", "dann", "am Ende"), Ausschlüsse ("keine Gesichter"), Tempo ("ruhig", "schnelle Schnitte"), Übergänge ("weiche Übergänge"), Ton ("mit Originalton"), "chronologisch", Titel und Abspann in Anführungszeichen. Alles geht auch als fester Schalter: `monk mach --help`.
+**Was der Wunsch versteht:** Länge ("60 Sekunden", "1:30"), Format ("hochkant", "Reel", "16:9", "4:5", "21:9"), Bilder je Sekunde ("mit 60 fps"), Reihenfolge ("am Anfang", "dann", "am Ende"), Ausschlüsse ("keine Gesichter"), Tempo ("ruhig", "schnelle Schnitte"), Übergänge ("weiche Übergänge"), Ton ("mit Originalton"), "chronologisch", Titel und Abspann in Anführungszeichen. Deutsch, Englisch und gemischt ("start with the stencil, 30 seconds, hochkant"). Alles geht auch als fester Schalter: `monk mach --help`.
+
+**Fachwörter und eigene Namen:** monk kennt über 350 Begriffe vom Tätowieren, Filmen und für Gefühle, auf Deutsch und Englisch. Aus „Zukunft“ wird die Straße zum Horizont, aus „Matrize“ das Stencil. Namen bringst du ihm selbst bei, sie bleiben auf deinem Rechner:
+
+```bash
+monk lexikon stencil                                   # wonach monk dann sucht
+monk lexikon "Bello" "brauner Hund mit weißer Pfote"   # danach geht: "am Anfang Bello"
+monk lexikon --weg Bello                               # wieder vergessen
+```
 
 ## Mit einem Agenten
 

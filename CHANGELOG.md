@@ -4,6 +4,12 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Englisch und gemischt:** „make it shorter, lose scene 3 and music down a bit“ versteht monk jetzt wie den deutschen Satz, auch „mach das Intro snappier“ und lockeres Deutsch
+- **Lexikon:** monk kennt über 350 Fachwörter und Gefühle auf Deutsch und Englisch, vom Tätowieren (Stencil, Whip Shading, Cover-up) über Kamera und Film (Dutch Angle, Froschperspektive) bis zu „Zukunft“ und „Verbindung“. Damit findet das Bildmodell deutlich mehr. `monk lexikon stencil` zeigt, wonach es sucht
+- **Eigene Wörter:** `monk lexikon "Bello" "brauner Hund mit weißer Pfote"` oder `monk merke "Bello ist mein brauner Hund"`. Danach geht „am Anfang Bello“. Das bleibt auf deinem Rechner
+- Das Nachschlagewerk hat rund 200 neue Einträge, darunter acht Kapitel übers Tätowieren im Film. Es findet Begriffe auch unter ihrem englischen Namen
+- Rund 1000 weitere Wörter für Looks, Übergänge und Schnittarten. „16 mm Film Look“ ist jetzt 16 mm und nicht Kino
+- „Insta Story, Kaffee zuerst“ verschluckt keinen Buchstaben mehr, „harte Schnitte“ sucht kein Bild namens „harte“, EDL-Schnittlisten werden mit der richtigen Bildrate gelesen
 - **Sprechvideos:** `monk rede ORDNER` schreibt auf deinem Rechner mit und schneidet lange Pausen, Ähms und doppelte Anläufe heraus. `--text` zeigt vorher die nummerierten Sätze, `--nur`, `--raus`, `--rein` und `--skript` wählen aus, `--untertitel`, `--naeher` und `--musik` machen es fertig
 - **Mehrere Kameras:** `monk kameras ORDNER` legt Kameras oder Playback-Takes über den Ton auf dieselbe Zeit und schneidet um. „Szene 3 austauschen“ zeigt dort die andere Kamera
 - **Mitschreiben ohne Internet:** `bash install.sh --sprache` holt Whisper. `monk mitschreiben` hört dann auf deinem Rechner zu. Nur mit `--server` geht der Ton noch hinaus

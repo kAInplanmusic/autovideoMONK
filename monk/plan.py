@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import MonkFehler, bibliothek as bib
+from . import MonkFehler, bibliothek as bib, lexikon
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
 from .formate import LAGE, MASSE, RATEN, masse
 from .material import RAND, als_zeitlupe, bildlage
@@ -102,6 +102,7 @@ def _schritt(clip):
 
 class Auswahl:
     """Bewertet Fenster [t, t+d] im Material. Alle Werte liegen als Felder vor, daher schnell auch bei Stunden an Material."""
+    gebiete = ()
 
     def __init__(self, clips, augen=None, meiden=(), chronologisch=False, wackeln_ok=False, schnittart=None, nur=(), ohne=(), takes=False):
         self.clips, self.augen, self.chrono = clips, augen, chronologisch
@@ -119,6 +120,7 @@ class Auswahl:
         self.leer = np.maximum(self.leer, np.clip(1.2 - np.log10(np.concatenate([c.schaerfe for c in clips]) + 1), 0, 1))      # ein Himmel mit Verlauf hat Kontrast, aber keine Kanten
         self.tafel = np.concatenate([np.zeros(len(c.t)) if getattr(c, "tafel", None) is None else c.tafel for c in clips]).astype(float)
         self.vek = np.concatenate([c.vek for c in clips]) if augen is not None else None
+        self.gebiete = self._gebiete()
         # Szene zu jedem Messpunkt
         self.sz = np.zeros(len(self.t), int)
         self.sa, self.sb = np.zeros(len(self.t)), np.zeros(len(self.t))
@@ -152,8 +154,18 @@ class Auswahl:
     def _sim(self, text):
         s = np.zeros(len(self.t))
         if self.augen is not None:
-            s = self.vek @ self.augen.texte([text])[0]
+            s = np.max([self.vek @ self._mittel(x) for x in lexikon.suchtexte(text, self.gebiete)], 0)
         return s
+
+    def _mittel(self, texte):
+        v = np.average(self.augen.texte([t for t, _ in texte]), 0, [g for _, g in texte])
+        return v / max(float(np.linalg.norm(v)), 1e-9)
+
+    def _gebiete(self):
+        """Wovon das Material handelt, zum Beispiel vom Tätowieren. Dann heißt „Flash“ nicht Blitz."""
+        if self.augen is None:
+            return ()
+        return tuple(g for g, texte in lexikon.PROBE.items() if ((self.vek @ self.augen.texte(list(texte)).T).max(1) > lexikon.PROBE_SCHWELLE).mean() >= lexikon.ANTEIL)
 
     def _naehe(self, text):
         """Wie _sim, aber „Drachen am Himmel“ ist kein leerer Himmel: Wo die Umgebung besser passt als das Motiv selbst, zählt der Treffer kaum."""
@@ -177,6 +189,10 @@ class Auswahl:
         namen = [c.name.rsplit(".", 1)[0] for c in self.clips]
         genau = self._genau(text, namen)
         treffer = np.array(genau if any(genau) else [passt(n) for n in namen], float)
+        if not treffer.any():           # „Stencil“ findet auch matrize_01.mp4
+            andere = [[x for x in re.findall(r"[^\W\d_]+", s.lower()) if len(x) >= 3] for s in lexikon.gleiche_worte(text, self.gebiete)]
+            klein = [n.lower() for n in namen]
+            treffer = np.array([any(s and all(x in n for x in s) for s in andere) for n in klein], float)
         return treffer[self.ci]
 
     @staticmethod

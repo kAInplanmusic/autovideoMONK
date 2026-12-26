@@ -62,6 +62,26 @@ Schrift im Bild, 127 Stellen aus 50 Clips, Ausschnitt 9:16: Bei 19 Stellen fand 
 
 Texttafeln (mehr als ein Fünftel genau einfarbig, dazu eine Zeile Schrift): Beide Tafeln in den 50 Clips erkannt, kein anderer Clip fälschlich.
 
+## Fachwörter und Englisch (26. Dezember 2026)
+
+729 Fotos und Filmbilder in 38 Gruppen, davon 19 zum Tätowieren, dazu 16 Begriffe, die nicht vorkommen. Gezählt wird die mittlere Genauigkeit: 1 heißt, alle passenden Bilder stehen vorn.
+
+| Suche mit | alle | Tattoo | Einstellungsgröße | Film und Foto |
+|---|---:|---:|---:|---:|
+| deutsches Wort | 0,66 | 0,75 | 0,28 | 0,74 |
+| englisches Wort | 0,75 | 0,83 | 0,30 | 0,86 |
+| deutsches Wort und deutsche Beschreibung | 0,72 | 0,74 | 0,39 | 0,88 |
+| **beide Wörter und englische Beschreibung** | **0,81** | **0,87** | **0,46** | **0,91** |
+
+Mit den Texten aus `lexikon.txt`, gleiche Bilder, 57 Suchwörter: 0,49 vorher, 0,60 nachher, 41 besser, 9 schlechter. Beste Gewichte: deutsch 1, englisch 2, Beschreibung 0,5; bei Einstellungsgrößen alle gleich. Sie sind an denselben Bildern gefunden.
+
+- „Ein Foto von …“ und der Höchstwert statt des Mittels schaden. Deutsche Beschreibungen helfen beim Tätowieren nicht.
+- Halbnah, Nah und Halbtotale findet das Bildmodell kaum (höchstens 0,35, Raten wäre 0,14).
+- Schwelle 0,07: In 40 fremden Bildern liegt auch bei Fehlendem meist eines darüber. Nur jedes fünfte Fehlende fällt auf. Höher setzen ginge auf Kosten des Vorhandenen.
+- Die Tattoo-Stile sind nach Augenschein eingeteilt, ohne Fachmann. Manche Gruppen haben nur 4 bis 8 Bilder.
+
+Sätze verstehen, `saetze.json`, 199 Sätze: 42 % vorher, 98 % nachher. Das sind die Sätze, an denen entwickelt wurde.
+
 ## Genauigkeit (automatische Tests)
 
 - Jedes einzelne Bild stammt aus der geplanten Quelle, gemischte Bildraten 25, 30, 29,97 und 60.

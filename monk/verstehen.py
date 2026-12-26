@@ -174,9 +174,12 @@ def _woerter(text):
 
 def ist(text, *klassen):
     """Besteht die ganze Antwort nur aus Wendungen dieser Art (und Floskeln)? 'ja, aber kürzer' ist kein Ja."""
+    from . import englisch
     w = _woerter(text)
     if not w or len(w) > 12:
         return False
+    if englisch.antwort(text) in klassen:
+        return True
     saetze = set().union(*(SATZ[k] for k in klassen))
     stand = {(0, False)}
     while stand:
@@ -883,7 +886,7 @@ _WEG = (
     r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders|doof\w*|blöd\w*|schlecht\w*|hässlich\w*"
     r"|doppelt\w*|unscharf\w*|verwackelt\w*|langweilig\w*|nervt|stört|schneid\w* raus|verschwinden)\b"
 )
-_RAUS = r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich\w*|verschwinden)\b"        # entfernen, das Video wird kürzer
+_RAUS = r"\b(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich(?!el)\w*|verschwinden)\b"        # entfernen, das Video wird kürzer
 _UNNOETIG = r"\b(?:brauch\w*|will|möchte|muss)\b[^,]*\bnicht\b(?! mehr so)|\bnicht\s+(?:gebraucht|nötig)|\b(?:unnötig|überflüssig)\b"
 _ANDERS = r"\b(?:austausch\w*|tausch\w*|ersetz\w*|änder\w*|andere[sr]?|anders)\b"
 _LOBWORT = r"\b(?:behalt\w*|bleib\w*|lass\w*|gefällt|gut|super|toll|passt|schön|stark|klasse|perfekt|mag|geil|drin|liebe)\b"
@@ -1045,7 +1048,7 @@ def _szenenlaenge(k):
 
 _SZENENWORT = r"(?:clips?|szenen?|bild(?:er)?|aufnahmen?|einstellung(?:en)?|stellen?|videos?|dinge?|sachen?)"
 _TUWORT = (
-    r"(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich\w*|verschwinden|schneid\w*|nimm|nehm\w*|mach\w*|hau\w*|schmeiß\w*|wirf|werf\w*|tu|tun|kann\w*|könn\w*"
+    r"(?:raus\w*|weg\w*|entfern\w*|lösch\w*|streich(?!el)\w*|verschwinden|schneid\w*|nimm|nehm\w*|mach\w*|hau\w*|schmeiß\w*|wirf|werf\w*|tu|tun|kann\w*|könn\w*"
     r"|soll\w*|muss|müss\w*|will|möcht\w*|brauch\w*|lass\w*|retuschier\w*|radier\w*|nicht|kein\w*|ohne|"
     r"sehen|unbedingt|komplett|getrost|ruhig|sofort|mehr|doof\w*|blöd\w*|schlecht\w*|hässlich\w*|langweilig\w*|unscharf\w*|verwackelt\w*|doppelt\w*|unnötig"
     r"|überflüssig|nötig|gebraucht|gefällt|passt|gut|schön|werden|gehört|dort|drin|drauf|sie|dieser?|~?\d+)"
@@ -1250,7 +1253,8 @@ def aenderung(text, lieder=(), anzahl=None):
     anzahl: Szenen im Video. Ohne sie stehen Sätze wie "jede zweite Szene raus" nur in e['jede'], Nummern werden nicht erfunden."""
     import copy
     e = copy.deepcopy(LEER)
-    from . import auftrag, bibliothek
+    from . import auftrag, bibliothek, englisch
+    text = englisch.deutsch(text, aendern=True)
     halter = []         # Wörtliches in Anführungszeichen schützen, sonst zerlegt es ein Komma
 
     def halte(m):

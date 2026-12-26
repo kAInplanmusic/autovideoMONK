@@ -5,7 +5,7 @@
 **Du sollst am Programm arbeiten?**
 
 - Python-Paket `monk`, ohne Grafikkarte lauffähig, muss mit FFmpeg 4.4 und 6.1 gehen. Python ab 3.10.
-- Tests: `pip install -e ".[test]" && pytest -n 3`. Das dauert etwa eine halbe Stunde, gezielt also `pytest tests/test_verstehen.py`. Bausteine für Tests stehen in `tests/hilfen.py` und `tests/conftest.py`. `ruff check .` muss sauber sein. Auf `main` kommt nur, was mit `./testen.sh` auf beiden Ubuntu-Ständen grün ist.
+- Tests: `pip install -e ".[test]" && pytest -n 3`. Das dauert etwa eine halbe Stunde, gezielt also `pytest tests/test_verstehen.py`. Wie viele Sätze monk versteht: `python tests/saetze_messen.py v`. Neue Sätze kommen in `tests/saetze.json`. Bausteine für Tests stehen in `tests/hilfen.py` und `tests/conftest.py`. `ruff check .` muss sauber sein. Auf `main` kommt nur, was mit `./testen.sh` auf beiden Ubuntu-Ständen grün ist.
 - `./testen.sh` prüft alles auf dem eigenen Rechner, in Docker mit Ubuntu 22.04 und 24.04. Nur ein Stand oder nur bestimmte Tests: `./testen.sh 22.04 test_monk.py`. GitHub prüft nicht von selbst, nur von Hand unter „Actions“, denn ein Lauf kostet rund 110 Minuten Guthaben.
 - `MONK_DEBUG=1` zeigt bei Fehlern alles und bei Sätzen, welche Regel gegriffen hat.
 - Neues kommt in `CHANGELOG.md`, die Versionsnummer steht nur in `monk/__init__.py`.
@@ -17,6 +17,8 @@
 | `bau.py` | Bauen, ändern, fertig rechnen. Alle drei Oberflächen rufen genau das auf |
 | `ablage.py` | Projekte und Dateien der Oberfläche: finden, benennen, löschen |
 | `auftrag.py`, `verstehen.py`, `klauseln.py` | Sprache verstehen. In `klauseln.py` steht je Änderungswunsch eine kleine Regel |
+| `englisch.py` | Englisch, Gemischtes und lockeres Deutsch in die Form bringen, die die deutschen Regeln kennen. Läuft vor `regeln()` und `aenderung()` |
+| `lexikon.py`, `lexikon.txt`, `woerter.txt` | Fachwörter, Gefühle und eigene Namen in Suchtexte fürs Bildmodell übersetzen; weitere Wörter für Looks und Übergänge |
 | `fassung.py`, `laenge.py` | Was sich von Fassung zu Fassung ändert, einzelne Szenen verschieben, kürzen, ersetzen |
 | `material.py`, `sehen.py`, `bibliothek.py`, `wissen.py` | Sichten, Bildinhalt, Zeit, Ort, Farbe, Beschreibungen |
 | `schema.py` | Alle Felder von Auftrag und Schnittplan mit Erklärung. Neue Felder gehören hier hinein |

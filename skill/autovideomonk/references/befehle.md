@@ -69,7 +69,7 @@ Alles Erzeugte heißt `KI_...`, damit es erkennbar bleibt.
 
 ## Lernen und Nachschlagen
 
-`monk bewerte ORDNER 4 "Grund"`, `monk vorbild DATEI "Grund"`, `monk merke "Satz"`, `monk gedaechtnis`, `monk lerne ORDNER korrigiert.otio`, `monk regel`, `monk katalog BEGRIFF`, `monk doktor`.
+`monk bewerte ORDNER 4 "Grund"`, `monk vorbild DATEI "Grund"`, `monk merke "Satz"`, `monk gedaechtnis`, `monk lerne ORDNER korrigiert.otio`, `monk regel`, `monk katalog BEGRIFF`, `monk lexikon WORT`, `monk lexikon "NAME" "was man sieht"`, `monk lexikon --weg NAME`, `monk doktor`.
 
 | Befehl | Tut |
 |---|---|

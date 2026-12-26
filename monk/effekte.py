@@ -1,4 +1,5 @@
 """Bildfilter, Übergänge, Szeneneffekte und Stile. Jeder Eintrag hier ist ausführbar, siehe tests."""
+from pathlib import Path
 import re
 
 from . import MonkFehler
@@ -82,7 +83,7 @@ FILTER = {
         ["chromatic aberration", "chromatische aberration", "farbsaum", "rgb-versatz"],
         lambda v: f"rgbashift=rh={-round(_k(v, 1, 11))}:bh={round(_k(v, 1, 11))}",
     ),
-    "objektiv": (["lens distortion", "linsenverzerrung", "tonnenverzerrung"], lambda v: f"lenscorrection=k1={_k(v, 0, -0.32)}:k2=0:i=bilinear"),
+    "objektiv": (["lens distortion", "linsenverzerrung"], lambda v: f"lenscorrection=k1={_k(v, 0, -0.32)}:k2=0:i=bilinear"),
     "entflackern": (["deflicker", "entflackern", "flackern entfernen"], lambda v: f"deflicker=size={round(_k(v, 3, 15))}:mode=pm"),
     "dunst_weg": (
         ["dehaze", "dunst entfernen", "nebel entfernen"],
@@ -353,6 +354,32 @@ EINWORT = {
 }
 DINGWORT = {"kurven", "gamma", "exposure", "levels", "tint", "glühen", "push", "slide", "roll", "flip", "wipe", "s-kurve"}       # nur mit ausdrücklichem Zusatz
 STIL_VAGE = {"vintage", "retro", "horror", "lifestyle"}
+STIL_STRENG = set()       # „Festival“, „Hochglanz“: ohne „Look“ oder „Stil“ daneben ist das ein Bildwunsch
+REGIE_AUCH = {}           # andere Schreibweisen: „tarkovsky“ -> tarkowski
+EINWORT |= {"brighter", "brighten", "darker", "darken", "moody", "contrast", "contrasty", "kontraste", "punchy", "sharper", "sharpness", "saturation", "saturated", "kälter", "grain", "vibrancy"}
+
+
+def _mehr_woerter():
+    """Weitere Suchwörter aus woerter.txt, deutsch und englisch: TABELLE | Schlüssel | Wort, Wort. Mit ? vor der Tabelle gilt das Wort nur neben „Look“ oder „Stil“."""
+    tabellen = {"FILTER": FILTER, "UEBERGANG": UEBERGANG, "SZENENEFFEKT": SZENENEFFEKT, "STIL": STIL, "SCHNITTART": SCHNITTART, "TONSCHNITT": TONSCHNITT}
+    for z in (Path(__file__).parent / "woerter.txt").read_text(encoding="utf-8").splitlines():
+        if not z.strip() or z.startswith("#"):
+            continue
+        tab, k, worte = (x.strip() for x in z.split("|"))
+        worte = [w.strip().lower() for w in worte.split(",") if w.strip()]
+        if tab == "REGIE":
+            REGIE_AUCH.update(dict.fromkeys(worte, k))
+            continue
+        v = tabellen[tab.lstrip("?")][k]
+        liste = v if isinstance(v, list) else v[0]
+        liste[:0] = [w for w in worte if w not in liste]        # vorn, denn das letzte Wort der Liste ist der Name, den monk anzeigt
+        if tab == "?STIL":
+            STIL_STRENG.update(worte)
+        elif tab == "?FILTER":
+            EINWORT.update(worte)
+
+
+_mehr_woerter()
 _ZUSATZ = r"filter|look|effekt|effekte|übergang|übergänge|übergängen|transition|optik|blende|farbfilter|stil"
 _BEIWERK = set(
     """mach mache macht machen mir bitte es das die der den dem alles ganze ganzen video bild bilder farben farbe insgesamt überall mehr etwas bisschen viel
@@ -402,7 +429,10 @@ def im_text(tabelle, text, nur=None):
     """Sucht Begriffe im Freitext. Liefert (Treffer, Text ohne die Begriffe); längste Begriffe zuerst."""
     treffer = []
     worte = sorted(((w, k) for k, v in tabelle.items() if nur is None or nur(k) for w in (v if isinstance(v, list) else v[0])), key=lambda x: -len(x[0]))
+    klein = text.lower()
     for w, k in worte:
+        if w not in klein:          # spart hunderte Muster je Satz
+            continue
         muster = r"(?<![\w-])" + re.escape(w) + rf"(?:n|en|s)?(?:-(?:{_ZUSATZ})\b|(?![\w-]))"
         ab = 0
         while m := re.compile(muster, re.I).search(text, ab):

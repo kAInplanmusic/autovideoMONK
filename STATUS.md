@@ -27,6 +27,7 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 |---|---|---|---|---|---|
 | V01 | Schnitterkennung | ja | `material.py` | TransNetV2 für schwierige Blenden | kein |
 | V02 | Suche nach Bildinhalt | ja | `sehen.py`, `bibliothek.py` | | kein |
+| V02b | Fachwörter und Gefühle, Deutsch und Englisch | ja | `lexikon.py`, `englisch.py` | Einstellungsgrößen wie Halbnah erkennt das Bildmodell kaum | kein |
 | V03 | Suche nach Gesprochenem | ja | `wissen.py`, `bibliothek.py` | springt auf den Satz, nicht aufs Wort | kein |
 | V04 | Textschnitt | ja | `rede.py`, `sprache.py` | | kein |
 | V05 | Rohschnitt aus Skript | ja | `rede.py` (`--skript`) | | kein |

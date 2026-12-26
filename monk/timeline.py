@@ -49,7 +49,7 @@ def _edl(ziel, plan):
 def laengen(pfad, fps):
     """Szenenlängen der ersten Videospur in Bildern, als (start, laenge)."""
     try:
-        tl = otio.adapters.read_from_file(str(pfad))
+        tl = otio.adapters.read_from_file(str(pfad), **({"rate": fps} if str(pfad).lower().endswith(".edl") else {}))
     except Exception as f:
         raise MonkFehler(f"Timeline nicht lesbar: {pfad} ({type(f).__name__})")
     spur = next((t for t in tl.tracks if t.kind == "Video" and len(t)), None)

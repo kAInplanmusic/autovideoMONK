@@ -7,7 +7,7 @@ import json
 import os
 import re
 
-from . import bibliothek as bib, effekte as ef, formate as fo, verstehen as vs
+from . import englisch, bibliothek as bib, effekte as ef, formate as fo, verstehen as vs
 from .projekt import einstellungsdatei
 
 LEER = {
@@ -122,7 +122,7 @@ FUELL = set(
     """mach mache mir bitte ein eine einen einer eines das der die den dem des daraus aus und dann danach mit von vom zum zur für über video videos clip
 clips film musikvideo filmchen lang langes langer länge sekunden sekunde minuten minute sek min kurzes kurz kurzen schönes schön cooles cool geiles
 geil ordner meinem meinen meine mein unserem unsere unser davon dazu soll sollen sein ist sind wird werden ich will möchte hätte gern gerne lieber
-eher stattdessen doch klein kleine kleines kleinen tolles tolle neues neue einfaches einfach nettes lustiges witziges spannendes gutes professionelles
+eher stattdessen doch klein kleine kleines kleinen tolles tolle neues einfaches einfach nettes lustiges witziges spannendes gutes professionelles
 schnitt schnitte schneide schnell schnelle schneller schnellen ruhig ruhige ruhiger ruhigen langsam langsame langsamer beat takt musik auf im in am
 hochkant hochformat querformat quadratisch reel reels tiktok shorts short story youtube instagram fürs als etwas so sehr viel viele alles alle zeig
 zeige zeigen soll sieht sehen man wie es kommen kommt komm sollte refrain strophe drop dauer laut leise verwackelte verwackelten sollte erst zuerst
@@ -259,7 +259,8 @@ _FORMAT = (
     (
         "21:9",
         3,
-        r"\b(?:breitbild|breitwand|cinemascope)[- ]?(?:format|video|film)\b|\bkino[- ]?format\b|\b(?:breitbild|breitwand|cinemascope|ultra[- ]?(?:wide|breit))\b(?![- ]?(?:tv|fernseh))",
+        r"\b(?:breitbild|breitwand|cinemascope)[- ]?(?:format|video|film)\b|\bkino[- ]?format\b"
+        r"|\b(?:breitbild|breitwand|cinemascope|ultra[- ]?(?:wide|breit))\b(?!\s+angle|\s+lens|\s+shot)(?![- ]?(?:tv|fernseh))",
     ),
     ("16:9", 1, r"\bbreitbild[- ]?(?:tv|fernseh\w*)"),
     ("4:5", 2, _FEED),
@@ -311,8 +312,10 @@ def format_und_groesse(t, v=None):
             if not quelle:
                 groesse = (1080 if h == 2160 else groesse) if vs.verneint(t, m.start()) else h
             weg.append(m.span())
-    for a, b in sorted(set(weg), reverse=True):
-        t = t[:a] + " " + t[b:]
+    bis = len(t)
+    for a, b in sorted(set(weg), key=lambda x: (-x[1], x[0])):         # „Insta Story“ und „Instagram“ überlappen: nichts doppelt wegnehmen
+        if a < bis:
+            t, bis = t[:a] + " " + t[min(b, bis):], a
     return fmt, groesse, re.sub(rf"\b{vs._NEG}(?=\s*(?:[,.;!?]|$|\blieber\b|\bsondern\b))", " ", t, flags=re.I) if nein else t
 
 
@@ -346,25 +349,34 @@ def ausgabe(t):
     return None, t
 
 
+HARTE_SCHNITTE = r"\b(?:nur\s+|mit\s+)*harte[nr]?\s+(?:schnitte?n?|cuts?)\b"
+
+
 def _gestaltung(a, t):
     """Stil, Filter, Übergänge und Effekte aus dem Text holen. Gibt den Text ohne diese Wörter zurück."""
     stil = None
-    for k, (worte, eindeutig, _) in ef.STIL.items():
-        for w in sorted(worte, key=len, reverse=True):
-            e = re.escape(w)
-            m = re.search(
-                rf"(?:\b(?:im|in|als|mit)\s+)?(?:\bstil(?:e)?\s+(?:von\s+|eines\s+|einer\s+)?{e}\b(?:[- ]?(?:stil|look|style))?|(?<![\w-]){e}(?:s|r|e[nrs]?)?[- ]?(?:stil|look|style|optik)\b)",
-                t,
-                re.I,
-            ) or (
-                re.search(rf"(?:\b(?:im|als|mit)\s+)?(?<![\w-]){e}(?:e[nrs]?)?(?![\w-])", t, re.I)
-                if eindeutig or w in ("cinematic", "filmisch", "minimalistisch", "dokumentarisch")
-                else None
-            )
-            if m and w in ef.STIL_VAGE and not re.search(r"stil|look|style|optik", m[0], re.I) and not ef.allein(t, m):
-                m = None        # "ein Vintage Motorrad" ist ein Bildwunsch
-            if m and stil is None:
-                stil, t = k, t.replace(m[0], " , ")
+    if re.search(HARTE_SCHNITTE, t, re.I):
+        a["uebergang"], t = "schnitt", re.sub(HARTE_SCHNITTE, " , ", t, flags=re.I)
+        a["fest"].append("uebergang")
+    klein = t.lower()
+    # das längste Wort zuerst: „16 mm Film Look“ ist 16 mm und nicht Kino
+    for w, k, eindeutig in sorted(((w, k, v[1]) for k, v in ef.STIL.items() for w in v[0] if w in klein), key=lambda x: -len(x[0])):
+        e = re.escape(w)
+        m = re.search(
+            rf"(?:\b(?:im|in|als|mit)\s+)?(?:\bstil(?:e)?\s+(?:von\s+|eines\s+|einer\s+)?{e}\b(?:[- ]?(?:stil|look|style))?|(?<![\w-]){e}(?:s|r|e[nrs]?)?[- ]?(?:stil|look|style|optik)\b)",
+            t,
+            re.I,
+        ) or (
+            re.search(rf"(?:\b(?:im|als|mit)\s+)?(?<![\w-]){e}(?:e[nrs]?)?(?![\w-])", t, re.I)
+            if eindeutig or w in ("cinematic", "filmisch", "minimalistisch", "dokumentarisch")
+            else None
+        )
+        if m and w in ef.STIL_VAGE and not re.search(r"stil|look|style|optik", m[0], re.I) and not ef.allein(t, m):
+            m = None        # "ein Vintage Motorrad" ist ein Bildwunsch
+        if m and w in ef.STIL_STRENG and not re.search(r"stil|look|style|optik", m[0], re.I):
+            m = None
+        if m and stil is None:
+            stil, t = k, t.replace(m[0], " , ")
     if stil is None and (m := re.search(r"\bwie (?:im|in einem) (?:kino|kinofilm)\b(?:\s+so\b)?", t, re.I)):
         stil, t = "cinematic", t.replace(m[0], " , ")
     for feld, muster in (("hook", r"(?:mit )?(?:einem )?(?:starke[mnr]?|kräftige[mnr]?) (?:einstieg|hook|anfang)|(?:mit )?hook\b"),
@@ -389,6 +401,8 @@ def _gestaltung(a, t):
     a["filter"] = [[x, .5] for x in f]
     if stil:
         ef.wende_stil_an(a, stil)
+    for w in sorted((w for w in ef.REGIE_AUCH if w in t.lower()), key=len, reverse=True):
+        t = re.sub(rf"\b(im stil von|wie(?: bei| von)?|à la|a la)\s+{re.escape(w)}(?!\w)", lambda m: f"{m[1]} {ef.REGIE_AUCH[w]}", t, flags=re.I)
     for k, (name, _, _) in ef.REGIE.items():
         nach = re.escape(name.split(" ", 1)[1].split()[0])
         m = re.search(rf"\b(?:im stil von|im stil|wie(?: bei| von)?|à la|a la)\s+(?:{re.escape(name)}|{nach}|{k})(?![\w])(?:[- ]kar-wai|[- ]joon-ho|[- ]ford coppola)?", t, re.I)
@@ -794,6 +808,7 @@ def regeln(text, lieder=()):
     a = json.loads(json.dumps(LEER))
     if vs.ist(text, "egal", "nein"):
         return a
+    text = englisch.deutsch(text)
     t = " " + vs.ordnungspunkte(woertlich(text.strip())) + " "
     a["titel"], a["abspann"], t = text_an_stelle(t)
     x, t = beschriftung(t, "abspann") if re.search(rf"abspann[^,;]{{0,25}}?(?:{WOERTLICH})", t, re.I) else (None, t)

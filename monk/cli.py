@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import MonkFehler, __version__, aktuell, aufraeumen, grund, kameras, ki, mcp, rede, tagebuch
+from . import MonkFehler, __version__, aktuell, aufraeumen, grund, kameras, ki, lexikon, mcp, rede, tagebuch
 from .bau import aendere, bildmodell_von, fertig_rechnen, keine_szene, mach, melde, zweiter_blick
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
@@ -62,6 +62,9 @@ def merke(a):
         n = gd.merke(g, " ".join(a.text), a.art)
     tagebuch.halte_fest("merksatz", "", None, " ".join(a.text))
     print(f"Gemerkt als Nr. {n}.")
+    if eigen := lexikon.aus_merksatz(" ".join(a.text)):
+        lexikon.merke(*eigen)
+        print(f"Bei „{eigen[0]}“ suche ich ab jetzt nach „{eigen[1]}“.")
     return 0
 
 
@@ -624,6 +627,7 @@ def parser():
     tagebuch.melde_an(neu)
     aktuell.melde_an(neu)
     mcp.melde_an(neu)
+    lexikon.melde_an(neu)
     x = neu("saetze", saetze, "Zeigen, welche Sätze monk nicht verstanden hat")
     x.add_argument("--loeschen", action="store_true", help="Liste leeren")
     x = neu("katalog", katalog, "Nachschlagen: Begriffe, Filter, Effekte, Stile und was davon ausführbar ist")

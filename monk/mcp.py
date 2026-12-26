@@ -73,6 +73,9 @@ WERKZEUGE = {
     "erinnere": ("Im Tagebuch suchen: frühere Videos, Wünsche, Noten und Merksätze aus allen Projekten", {"text": _T("z. B. Drehbank schwarzweiß, gestern, Dezember. Leer: das Neueste")}, [],
                  lambda a: ["erinnere", "--lang", "--", *([a["text"]] if a.get("text") else [])]),
     "merke": ("Einen Merksatz des Menschen dauerhaft behalten", {"text": _T("z. B. Bei Reels immer hochkant")}, ["text"], lambda a: ["merke", "--", a["text"]]),
+    "lexikon": ("Fachwort nachsehen, deutsch oder englisch, oder einen Namen beibringen: Dann sucht monk bei „Bello“ nach dem braunen Hund",
+                {"wort": _T("z. B. Stencil, Dutch Angle, Bello"), "bild": _T("nur zum Beibringen: was man sieht, z. B. brauner Hund")}, ["wort"],
+                lambda a: ["lexikon", "--", a["wort"], *([a["bild"]] if a.get("bild") else [])]),
     "geschmack": ("Was sich bei welcher Videoart bewährt hat", {}, [], lambda a: ["gedaechtnis"]),
     "doktor": ("Installation prüfen, wenn etwas nicht geht", {}, [], lambda a: ["doktor"]),
 }
@@ -117,7 +120,10 @@ def starte(befehl):
 def _laeuft(gruppe, nr):
     """Gehört die Prozessgruppe noch zu diesem Auftrag? Nach einem Neustart des Rechners kann die Nummer etwas anderem gehören."""
     try:
-        return str(_ablage() / str(nr)).encode() in Path(f"/proc/{gruppe}/cmdline").read_bytes().split(b"\0")
+        zeile = Path(f"/proc/{gruppe}/cmdline").read_bytes()
+        if not zeile:           # gerade erst gestartet: Der Name steht noch nicht da. Bei einem beendeten Prozess (Z) kommt er nicht mehr.
+            return Path(f"/proc/{gruppe}/stat").read_text().rsplit(")", 1)[1].split()[0] not in "ZX"
+        return str(_ablage() / str(nr)).encode() in zeile.split(b"\0")
     except OSError:
         return False
 
@@ -138,11 +144,12 @@ def stand(nr=None, warten=WARTE, prozess=None):
         time.sleep(.2)
     if prozess is not None:
         prozess.poll()
+    lebt = _laeuft(d["gruppe"], nr)         # zuerst fragen: Wird er genau jetzt fertig, steht danach das Ende da
     if ende.exists():
         code = ende.read_text().strip()
         t = text()
         return (t if len(t) <= ZEICHEN else t[:ZEICHEN // 3] + "\n[...]\n" + t[-ZEICHEN * 2 // 3:]) or "Erledigt.", code not in ("0", "3")
-    if not _laeuft(d["gruppe"], nr):
+    if not lebt:
         return f"Auftrag {nr} ({d['befehl']}) wurde beendet, bevor er fertig war.\n{text()[-1500:]}", True
     letzte = "\n".join(text().splitlines()[-4:])
     return f"Auftrag {nr} ({d['befehl']}) läuft seit {time.time() - d['seit']:.0f} s und braucht noch. Frag gleich wieder mit stand, Nummer {nr}. Nicht neu starten.\n{letzte}", False

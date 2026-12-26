@@ -119,7 +119,7 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
         teile.append("fein")
     if c.info.get("halbbilder"):
         teile.append("bwdif")
-    ruhig = lambda x: bool(x.get("stabil", plan["auftrag"].get("stabil")) and x.get("effekt") not in ("standbild", "haltebild"))
+    ruhig = lambda x: bool(x.get("stabil", plan.get("auftrag", {}).get("stabil")) and x.get("effekt") not in ("standbild", "haltebild"))
     if s.get("nah"):
         teile.append(f"nah{s['nah']}")
     if ruhig(s):

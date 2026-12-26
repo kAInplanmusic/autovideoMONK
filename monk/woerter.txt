@@ -1,0 +1,148 @@
+# Weitere Suchwörter für vorhandene Looks, Übergänge und Effekte: TABELLE | Schlüssel | Wort, Wort
+# Mit ? davor gilt das Wort nur neben „Look“ oder „Stil“, sonst ist es ein Bildwunsch
+FILTER | kurven | rgb-kurven, farbkurven, gradationskurve, gradationskurven, tonwertkurve, tone curve, tone curves, s-curve, color curves, colour curves
+FILTER | farbbalance | colour balance, farbgleichgewicht, colorbalance
+FILTER | saettigung | saturation, saturated, oversaturated, farbsättigung, kräftige farben, kräftigere farben, knallige farben, knalligere farben, sattere farben, vivid colors, vivid colours, hue and saturation
+FILTER | entsaettigt | entsättigen, entsättigte farben, desaturated, desaturate, desaturation, muted colors, muted colours, gedämpfte farben, blassere farben
+FILTER | dynamik | farbdynamik, vibrancy, vibrant colors, vibrant colours, lebhafte farben, lebendigere farben
+FILTER | belichtung | brighter, brighten, bild aufhellen, video aufhellen, alles aufhellen, hellerer look, high key look, high-key-look, highkey-look
+FILTER | dunkler | darker, darken, moody, dark and moody, bild abdunkeln, video abdunkeln, düsterer look, düstere stimmung, dunkler look, low key look, low-key-look, lowkey-look
+FILTER | kontrast | contrast, high contrast, more contrast, contrasty, kontraste, kontrastreich, kontrastreicher, kontrastreicher look, starke kontraste, punchy
+FILTER | tonwerte | tonwertspreizung, color levels, auto levels, autolevels, schwarzpunkt setzen, weißpunkt setzen
+FILTER | schatten_lichter | shadows and highlights, shadows & highlights, highlights and shadows, schatten anheben, tiefen anheben, tiefen aufhellen, tiefen/lichter, lift shadows, lift the shadows, lichter absenken, lichter zurückholen, highlight recovery
+FILTER | schwarzweiss | schwarzweiss, schwarz-weiss, black-and-white, black&white, b&w, b & w, b/w, bnw, s&w, s & w, monochrom, monochrome, graustufen, grayscale, greyscale, schwarzweißfilm
+FILTER | sepia | sepiaton, sepia-ton, sepiafarben, sepiatönung, sepia tone, sepia toned, brauntönung
+FILTER | bleichbad | bleach-bypass, bleachbypass, skip bleach, bleichbadüberbrückung, silver retention
+FILTER | crossprocess | cross processing, cross-processing, crossprocessing, crossprocess, cross processed, cross-entwicklung, kreuzentwicklung, x-process, xpro
+FILTER | korn | grainy, film-grain, fine grain, feines korn, feine körnung, bildkorn, filmkörnung, analogkorn, körniger look, körniges bild
+FILTER | vignette | vignettierung, vignetting, randabdunklung, abgedunkelte ränder, dunkle ränder, dunkler rand, ecken abdunkeln
+FILTER | gluehen | bloom effect, bloom-effekt, bloom effekt, glow effect, soft-glow, soft focus, softfilter, pro mist, pro-mist, promist, mist filter, diffusionsfilter, orton effect, orton-effekt, dreamy look, verträumter look
+FILTER | unschaerfe | gauß-weichzeichner, gaußscher weichzeichner, gaussscher weichzeichner, gaussian-blur, weichzeichnen, blur effect, blur-effekt, blur filter, verschwommener look
+FILTER | bewegungsunschaerfe | motion blur, motion-blur, motionblur, directional-blur, richtungsunschärfe
+FILTER | schaerfe | sharpening, sharper, sharpness, unsharp-mask, unschärfemaske, unscharf maskieren, unscharfmaske, schärfe erhöhen, mehr schärfe, bildschärfe, gestochen scharf
+FILTER | entrauschen | denoise, de-noise, denoising, denoiser, noise-reduction, noise removal, rauschunterdrückung, rauschreduzierung, rauschminderung, bildrauschen entfernen, bildrauschen reduzieren, bildrauschen mindern
+FILTER | farbsaum | chromatic-aberration, rgb split, rgb-split, rgb shift, rgb-shift, rgb versatz, farbversatz, farbsäume, farbquerfehler, color fringing, colour fringing
+FILTER | objektiv | lens-distortion, pincushion distortion, kissenverzerrung, kissenverzeichnung, objektivverzerrung
+FILTER | entflackern | de-flicker, deflickern, flicker removal, anti-flicker, anti flicker, flackern reduzieren, flackern raus, flimmern entfernen, flimmern reduzieren, flimmern raus
+FILTER | dunst_weg | dehazing, de-haze, remove haze, haze removal, dunst reduzieren, dunstentfernung, entnebeln
+FILTER | duoton | duo-tone, duo tone, zweifarbiger look, gradient-map
+FILTER | lichthof | halo-effekt, halo effekt, halo effect, lichthöfe
+FILTER | grobkorn | coarse grain, heavy grain, starkes korn, grobe körnung, starke körnung, grobkörnig, dickes korn
+FILTER | farbverlaufen | color bleed, color bleeding, colour bleed, colour bleeding, chroma bleed, verlaufende farben, auslaufende farben
+FILTER | kino | teal orange, teal-orange, teal-and-orange, orange teal, orange-teal, orange and teal, orange & teal, kino-farben, blockbuster-farben, türkis-orange
+FILTER | warm | warme töne, warme farbtöne, wärmere farben, wärmere töne, warmer look, warme lichtstimmung, warm tones, warm colors, warm colours, warmer tones, golden look, goldener look
+FILTER | kuehl | kühle töne, kalte töne, kühle farbtöne, kalte farbtöne, kältere farben, kühlere farben, kühler look, kalter look, kälter, cool tones, cold tones, cool colors, cold colors, cool look, cold look
+FILTER | verblasst | washed out, washed-out, ausgewaschen, ausgewaschene farben, ausgeblichen, verwaschene farben, matte look, matter look, faded look, fade look, lifted blacks, angehobene schwarztöne, milchiger look
+UEBERGANG | weich | crossfade, cross-fade, cross fade, crossfades, crossdissolve, cross-dissolve, dissolve, film dissolve, soft fade, xfade, x-fade, soft transition, soft transitions, smooth transition, smooth transitions, überblenden, ineinander blenden, weicher übergang, sanfter übergang
+UEBERGANG | schwarz | dip-to-black, fade through black, fade-through-black, dip through black, fade to black transition, fade to black transitions, black fade, durch schwarz, schwarzüberblendung, schwarz-blende
+UEBERGANG | weiss | dip-to-white, fade through white, fade-through-white, dip through white, fade to white transition, fade to white transitions, white fade, durch weiß, weißüberblendung, weiß-blende, weissblende, weissblenden
+UEBERGANG | farbe | dip-to-color, dip to colour, dip-to-colour, fade through color, fade through colour, color fade, colour fade, farbüberblendung, farb-blende, rotblende
+UEBERGANG | wischen | wipes, wipe transition, wipe transitions, linear wipe, wipe left, wisch-blende, wisch-übergang, wisch-übergänge, wischübergang, wischübergänge, wischeffekt, schiebeblende, schiebeblenden
+UEBERGANG | uhr | clock-wipe, clock transition, radial wipe, uhr-blende, uhrenblende, uhrzeigerblende, radialblende
+UEBERGANG | iris | iris-wipe, iris transition, iris-übergang, iris-blende, circle wipe, circle transition, kreis-blende, kreis-übergang, kreisübergang, rundblende
+UEBERGANG | tor | barn-door-wipe, barn door transition, door wipe, split wipe, tor-blende, scheunentorblende, schiebetür-übergang
+UEBERGANG | schieben | push transition, push transitions, push-übergänge, push left, slide push, schiebe-übergang, schiebe-übergänge, schiebeübergang, schiebeübergänge, schiebe-effekt
+UEBERGANG | gleiten | slide transition, slide transitions, slide-übergänge, slide-in, slide over, cover transition, cover wipe, gleit-übergang, gleitübergang, gleitübergänge
+UEBERGANG | rollen | roll transition, roll transitions, roll-übergänge, rollblende, rollblenden, roll-blende, vertical push, push up transition, rollübergang
+UEBERGANG | klappen | flip transition, flip transitions, flip-übergänge, squeeze transition, klapp-übergang, klappübergang, klappübergänge
+UEBERGANG | zoom | zoom-transition, zoom transitions, zoomübergang, zoomübergänge, zoom-blende, zoomblende, zoomblenden, zoom through, zoom-through, smooth zoom, seamless zoom, zoom in transition
+UEBERGANG | reissschwenk | whip pans, whip-pans, whippan, whip transition, whip transitions, swish pan, swish-pan, swish pans, zip pan, reissschwenk, reiß-schwenk, wischschwenk
+UEBERGANG | reisszoom | whip zoom, whip zooms, crash zoom, crash-zoom, crash zoom transition, snap zoom, snap-zoom, snap zoom transition, reisszoom, reiß-zoom, blitzzoom
+UEBERGANG | drehen | spin transitions, spin-transition, spinning transition, spin-übergang, spin-übergänge, spin effect, rotation transition, rotate transition, twirl transition, drehübergang, drehübergänge, rotationsübergang
+UEBERGANG | stoerung | glitches, glitch effect, glitch transitions, glitch cut, glitch cuts, glitchy, digital glitch, rgb glitch, bildstörungen, signalstörung, digitale störung, störbild
+UEBERGANG | lichteinfall | light-leak, light-leaks, lightleak, lightleaks, light leak transition, leak transition, light flare transition, lens flare transition, lichtleck, lichtlecks, lichteinfälle
+UEBERGANG | filmbrand | film-burn, film burns, film-burns, filmburn, film burn transition, burn transition, durchgebrannter film
+UEBERGANG | blitz | flash transitions, flash-transition, flash-übergang, flash-übergänge, blitzübergang, blitzblende, weißer blitz, white flash, camera flash transition, fotoblitz-übergang, strobe transition
+UEBERGANG | luma | luma-wipe, luma fade, luma transition, luma key transition, luma matte transition, luminance wipe, luma-übergang, luma blende, lumablende, luminanzblende, helligkeitsblende
+UEBERGANG | verlauf | gradient-wipe, gradient transition, soft wipe, soft-edge wipe, feathered wipe, verlaufs-blende, verlaufsübergang, verlaufs-übergang, weiche wischblende
+SZENENEFFEKT | zeitlupe | slow mo, slow-motion, slomo, slo-mo, slo mo, super slow mo, super slow-mo, super slowmo, super slow motion, super-slow-motion, superslowmo, superzeitlupe, super-zeitlupe, super zeitlupe, ultra slow motion, extreme zeitlupe, verlangsamt, overcranked, half speed, halbe geschwindigkeit
+SZENENEFFEKT | zeitraffer | time lapse, timelapses, time-lapses, hyperlapse, hyper-lapse, fast motion, fast-motion, fast forward, fast-forward, schnelldurchlauf, im schnelllauf, undercranked, vorspulen, sped up
+SZENENEFFEKT | rampe | speed-ramp, speed-ramps, speed ramping, speed-ramping, speedramping, ramping, time ramp, time-remap, time remapping, time-remapping, velocity edit, velocity edits, velocity effect, tempo rampe, temporampe, temporampen, geschwindigkeitsrampe, geschwindigkeitsrampen, zeit-neuzuordnung, zeitneuzuordnung
+SZENENEFFEKT | rueckwaerts | reversed, reverse effect, reverse playback, reverse-clip, in reverse, play backwards, rewind, rewind effect, zurückspulen, zurückgespult, rückwärtslauf, rückwärts abgespielt, rückwärts abspielen
+SZENENEFFEKT | standbild | freeze-frame, freeze frames, freeze-frames, freezeframe, freeze effect, still frame, einfrieren, bild einfrieren, eingefrorenes bild
+SZENENEFFEKT | haltebild | frame-hold, frame holds, hold frame, end freeze, letztes bild halten, letztes bild anhalten
+SZENENEFFEKT | blitz | flash-frame, flash frames, flash-frames, flash effect, flash-effekt, blitz-effekt, blitzeffekt, weißblitz
+STIL | cinematic | kinoreif, cineastisch, cinematisch, filmic, anamorphic
+STIL | doku | dokumentarfilm, documentaries, docu, docuseries, doku-serie, reportagen, non-fiction
+STIL | firma | firmenfilm, unternehmensfilm, unternehmensvideo, imagevideo, image-film, corporate video, corporate film, brand film, brandfilm, recruiting-video, recruitingvideo
+STIL | werbung | werbespot, werbefilm, werbevideo, werbeclip, promo-video, promovideo
+STIL | musikvideo | musik-video, music-video, music clip, performance video
+STIL | vlog | videoblog, video-blog, vlogging, daily vlog, travel vlog, reisevlog
+STIL | reise | reisevideo, reisefilm, urlaubsvideo, urlaubsfilm, travel video, travel film, travelfilm, travelvideo
+STIL | lifestyle | life-style, lifestyle video, lifestyle-video
+STIL | mode | fashion film, fashion-film, fashionfilm, fashion video, fashion-video, modefilm, modevideo
+STIL | produkt | produktfilm, produktspot, product video, product film, product-video, produktwerbung
+STIL | event | aftermovie, after movie, after-movie, eventvideo, event-video, eventfilm, event recap, messevideo
+STIL | hochzeit | hochzeitsvideo, hochzeitsfilm, wedding video, wedding film, wedding-video
+STIL | sport | sportvideo, sportclip, sports video, sports edit, sports-video
+STIL | action | actionfilm, action-film, action movie, actionmovie, actionreich
+STIL | horror | horrorvideo, horror movie, grusel-look, grusellook, gruseliger look, scary look, spooky look, creepy look
+STIL | noir | film-noir, noir film, filmnoir, noir-film
+STIL | vintage | old school look, old-school-look, oldschool look, oldschool-look, nostalgischer look, nostalgie-look, nostalgic look, 70er look, 70er-look, siebziger look, siebziger-look, altmodischer look
+STIL | vhs | vcr look, vcr-look, videoband-look, videokassetten-look, videorekorder-look
+STIL | super8 | super acht, super-acht, 8mm-look, 8mm look
+STIL | foundfootage | found-footage, foundfootage, found-footage-film, blair-witch-look, blair witch look
+STIL | mockumentary | mockumentaries, fake-doku, fake doku, pseudo-doku, pseudodoku
+STIL | minimal | minimalism, minimalismus
+STIL | handkamera | hand-held, hand held, handheld-kamera, shaky cam, shaky-cam, shakycam, run and gun, run-and-gun, cinema verite, cinéma-vérité, verite, direct cinema, handgeführte kamera
+STIL | portraetfilm | kodak portra, portra 400, color negative, colour negative
+STIL | diafilm | velvia, kodachrome, ektachrome
+STIL | kinofilm_tag | 250d, vision3 250d, kodak 250d
+STIL | kinofilm_kunstlicht | 500t, 800t, vision3 500t, kodak 500t, cinestill, cinestill 800t
+STIL | koernig_sw | grainy black and white, grainy b&w, grobkörniges schwarzweiß, grobkörniger schwarzweißfilm, körniger s/w-film, tri-x, tri x, hp5
+STIL | digicam | y2k-digicam
+STIL | camcorder | 90er-camcorder
+STIL | film16mm | 16 mm film, 16mm film, 16mm-film, super 16, super-16, super16
+STIL | onetake | one-shot, one shot, oneshot, single take, single-take, oner, one take video, continuous shot, plansequenz, durchgehende einstellung, in einem take
+REGIE | kubrick | stanley kubrik, kubrik
+REGIE | kurosawa | akira kurosava, kurosava
+REGIE | hitchcock | hitchcok, hitchkock, alfred hitchkock
+REGIE | welles | orson wells, orson-welles
+REGIE | fellini | frederico fellini, felini
+REGIE | tarkowski | tarkovsky, andrei tarkovsky, tarkowskij, andrej tarkowski, andrej tarkowskij, tarkovski
+REGIE | scorsese | scorcese, martin scorcese, scorsesse
+REGIE | spielberg | stephen spielberg
+REGIE | coppola | francis coppola, copola, ford coppola
+REGIE | miyazaki | miyasaki, hayao miyasaki, ghibli, studio ghibli
+REGIE | herzog | werner hertzog
+REGIE | varda | agnes varda
+REGIE | bong | bong joon ho, joon-ho
+REGIE | fincher | david finscher
+REGIE | ozu | yasujiro ozu, ozu yasujiro
+REGIE | bergman | ingmar bergmann, bergmann
+REGIE | wong | wong kar wai, wong karwai, kar-wai, wkw
+REGIE | villeneuve | dennis villeneuve, denis villeneuv, villeneuv
+REGIE | godard | jean luc godard
+SCHNITTART | match | match-cut, match-cuts, matchcuts, graphic match, graphic match cut, matching cut, matching cuts
+SCHNITTART | smash | smash-cut, smash-cuts, smashcut, smashcuts, kontrastschnitt, kontrastschnitte, kontrastmontage
+SCHNITTART | bewegung | cut-on-action, cutting on action, cuts on action, match on action, action cut, action cuts, schnitt auf bewegung, schnitte auf bewegung, bewegungsschnitt, bewegungsschnitte, schnitte in der bewegung
+SCHNITTART | parallel | cross cutting, cross-cut, cross cut, crosscut, parallelschnitt, parallel-montage, parallele montage, parallel editing, parallel cutting, intercut, intercutting, inter-cutting
+SCHNITTART | jump | jump-cut, jump-cuts, jump cutting, jump-cutting, sprungschnitt, sprungschnitte
+TONSCHNITT | J | j-schnitt, j-schnitte, j schnitt, j cuts, jcut, jcuts, pre-lap, prelap, vorgezogener ton
+TONSCHNITT | L | l-schnitt, l-schnitte, l schnitt, l cuts, lcut, lcuts, nachgezogener ton, nachlaufender ton
+TONSCHNITT | JL | split-edit, split-edits, soundbridge, sound bridges, sound-bridges, klangbrücke, audio overlap, tonüberlappung, überlappender ton, j- und l-cuts, j- und l-cut, j und l cuts, j and l cuts, l/j-cut, j- und l-schnitte
+?FILTER | korn | grain
+?STIL | cinematic | kinofilm, kino-film, cinema, movie, hollywood, blockbuster, spielfilm
+?STIL | firma | b2b
+?STIL | werbung | tv-spot, tv spot, advert, advertisement, ad, promo, reklame
+?STIL | musikvideo | musikclip, videoclip, mv
+?STIL | vlog | videotagebuch
+?STIL | reise | roadtrip, vacation, holiday, wanderlust
+?STIL | mode | high fashion, editorial, runway, laufsteg, lookbook
+?STIL | produkt | packshot, e-commerce
+?STIL | event | recap, festival
+?STIL | hochzeit | bridal, romantisch, romantic
+?STIL | sport | fitness, workout, extremsport, extreme sports
+?STIL | horror | horrorfilm, horror-film, gruselfilm
+?STIL | vhs | vhs-kassette, vhs-band, vhs-aufnahme
+?STIL | super8 | super-8-film, super8-film, super8film, 8-mm-film, 8mm-film, 8 mm film, 8mm film
+?STIL | experimentell | arthouse, art house, avantgarde, avantgardistisch, abstrakt, psychedelisch, psychedelic, trippy, surreal
+?STIL | minimal | puristisch, schlicht, reduziert, clean, aufgeräumt
+?STIL | handkamera | wackelkamera
+?STIL | portraetfilm | portra, farbnegativfilm
+?STIL | diafilm | slide film, umkehrfilm, reversal film, diapositiv
+?STIL | kinofilm_kunstlicht | tungsten
+?STIL | digicam | digi-cam, ccd, ccd-kamera, alte digicam, y2k, digitalkamera, 2000er
+?STIL | camcorder | handycam, hi8, hi-8, video8, minidv, mini-dv, mini dv, home video, home-video
+?STIL | film16mm | 16-mm, 16 millimeter, analog, analogfilm
+?STIL | sofortbild | polaroid, instax, sofortbildkamera, polaroidkamera, instant camera, instant photo

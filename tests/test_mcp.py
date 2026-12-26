@@ -105,6 +105,17 @@ def test_lange_arbeit_laeuft_weiter_und_laesst_sich_abbrechen(monkeypatch):
     assert f and "bevor er fertig war" in t
 
 
+def test_gerade_gestartet_gilt_als_laufend(monkeypatch):
+    """Direkt nach dem Start ist der Name des Prozesses noch leer. Unter Last hieß es dann „beendet, bevor er fertig war“."""
+    echt = Path.read_bytes
+    monkeypatch.setattr(Path, "read_bytes", lambda p: b"" if p.name == "cmdline" else echt(p))
+    assert mcp._laeuft(os.getpid(), 1)
+    tot = subprocess.Popen(["true"])
+    os.waitid(os.P_PID, tot.pid, os.WEXITED | os.WNOWAIT)
+    assert not mcp._laeuft(tot.pid, 1)
+    tot.wait()
+
+
 def test_viel_text_wird_gekuerzt_und_altes_geloescht(monkeypatch):
     o = mcp._ablage()
     (o / "1.json").write_text('{"befehl": "zeig", "gruppe": 1, "seit": 0}')
