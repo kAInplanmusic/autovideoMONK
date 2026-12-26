@@ -2,6 +2,10 @@
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
 
+## Noch ohne Nummer
+
+- **Neues Rohmaterial von selbst ansehen:** `monk sichten HAUPTORDNER --automatisch an` sieht jeden Tag von 0 bis 2, 10 bis 12 und 16 bis 18 Uhr in allen Projektordnern nach und sieht neue Videos fertig an. Geschnitten wird nichts. Andere Zeiten mit `--zeiten`, was geschah mit `--stand`. Wer in einem Projekt arbeiten will, geht immer vor
+
 ## 0.3.0 (26. Dezember 2026)
 
 - **Dein Text führt Regie:** `monk drehbuch ORDNER` liest einen Sprechertext oder ein Drehbuch (.txt, .md, .docx, .pdf) und sucht zu jedem Satz das passende Bild. Liegt `sprecher.mp3` dabei, sitzen die Schnitte auf der Stimme. `[Nadel in Nahaufnahme]` im Text sagt, was zu sehen sein soll. Im Gespräch: „Nimm filmtext.txt als Drehbuch“

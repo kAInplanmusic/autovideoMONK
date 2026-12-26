@@ -35,7 +35,8 @@
 | `kameras.py` | Mehrere Kameras über den Ton gleichsetzen und umschneiden |
 | `gedaechtnis.py`, `regel.py` | Noten und Merksätze, Handschrift aus korrigierten Timelines |
 | `tagebuch.py` | Alles Gemachte wiederfinden, zurückholen, sichern. Neues dort mit `halte_fest` eintragen |
-| `aktuell.py` | Sich selbst aktualisieren, ausprobieren, zurückgehen |
+| `aktuell.py` | Sich selbst aktualisieren, ausprobieren, zurückgehen. `stelle_uhr` lässt Befehle zu festen Zeiten laufen |
+| `sichten.py` | Zu festen Zeiten neues Rohmaterial in allen Projekten ansehen, weicht dem Menschen aus (`projekt.sperre`) |
 | `mcp.py` | Werkzeugkasten für Agenten. Ein neuer Befehl für Agenten gehört in `WERKZEUGE` |
 | `aufraeumen.py` | Zwischenspeicher und alte Fassungen löschen |
 

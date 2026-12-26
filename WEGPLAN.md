@@ -91,6 +91,7 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 - [x] Selbst aktualisieren mit Probevideo und Rückweg
 - [x] MCP für Hermes, lange Arbeiten als Auftrag
 - [x] NVIDIA NIM und DeepSeek als weitere Quellen
+- [x] Neues Rohmaterial zu festen Zeiten von selbst ansehen
 - [ ] NVIDIA und DeepSeek einmal mit echtem Schlüssel ausprobieren
 - [ ] Sprechvideo und Kameras mit echten Aufnahmen ausprobieren, nicht nur mit künstlichen
 - [ ] `rede` und `kameras` auf der Handyseite

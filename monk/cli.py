@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, grund, kameras, ki, lexikon, mcp, rede, tagebuch
+from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, grund, kameras, ki, lexikon, mcp, rede, sichten, tagebuch
 from .bau import aendere, bildmodell_von, fertig_rechnen, keine_szene, mach, melde, zweiter_blick
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
@@ -418,6 +418,8 @@ def doktor(a):
         z("Beruhigen (vidstab)", filter_da("vidstabdetect"), "" if filter_da("vidstabdetect") else "„Wackler raus“ geht mit diesem FFmpeg nicht", muss=False)
     if n := aktuell.letzter():
         z("Zuletzt nach Neuem geschaut", n["ok"], f"{n['wann']}, {n['text']}", muss=False)
+    if (n := sichten.letzter()) and n.get("haupt"):
+        z("Sieht neues Material von selbst an", all(Path(h).is_dir() for h in n["haupt"]), f"{n['zeiten']} Uhr, zuletzt {n['wann']}. Mehr: monk sichten --stand", muss=False)
     z("Bildmodell", Augen.vorhanden(), "" if Augen.vorhanden() else "wird beim ersten Lauf geladen (750 MB)", muss=False)
     frei = shutil.disk_usage(Path.cwd()).free / 1e9
     z("Freier Platz hier", frei >= 10, f"{frei:.0f} GB" + ("" if frei >= 10 else ". Für 4K und viele Clips ist das knapp, monk aufraeumen ORDNER schafft Platz"), muss=False)
@@ -627,6 +629,7 @@ def parser():
     x.add_argument("--vergiss-regel", type=int, metavar="NR", help="Regel löschen")
     tagebuch.melde_an(neu)
     aktuell.melde_an(neu)
+    sichten.melde_an(neu, ohne)
     mcp.melde_an(neu)
     lexikon.melde_an(neu)
     x = neu("saetze", saetze, "Zeigen, welche Sätze monk nicht verstanden hat")

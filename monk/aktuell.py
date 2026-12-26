@@ -7,6 +7,8 @@ import contextlib
 import fcntl
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -166,35 +168,45 @@ def _aktualisiere(nur_pruefen, von_selbst=False):
     return 0
 
 
-def _dateien():
+def _dateien(name=NAME):
     o = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd" / "user"
-    return o / f"{NAME}.service", o / f"{NAME}.timer"
+    return o / f"{name}.service", o / f"{name}.timer"
 
 
-def automatisch(an):
-    """Täglicher Lauf über systemd, das auf Linux Mint und Ubuntu schon da ist. Verpasste Läufe holt es nach."""
-    dienst, uhr = _dateien()
+def zitat(x):
+    """Ein Wort in einer Befehlszeile von systemd"""
+    if re.fullmatch(r"[\w./:@+-]+", str(x)):
+        return str(x)
+    return '"' + str(x).replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$") + '"'
+
+
+def stelle_uhr(name, an, was, befehl, wann, cron, dazu=""):
+    """Lässt einen monk-Befehl zu festen Zeiten laufen, über systemd, das auf Linux Mint und Ubuntu schon da ist. Verpasstes holt es nach."""
+    dienst, uhr = _dateien(name)
     ruf = lambda *x: subprocess.run(["systemctl", "--user", *x], capture_output=True, text=True)
     monk = Path(sys.prefix) / "bin" / "monk"
     if not shutil.which("systemctl") or ruf("show-environment").returncode:
         raise MonkFehler("Auf diesem Rechner läuft systemd nicht für deinen Nutzer. Trag stattdessen mit „crontab -e“ diese Zeile ein:\n"
-                         f"  23 4 * * * {monk} aktualisieren --von-selbst")
+                         f"  {cron} {monk} {' '.join(shlex.quote(x) for x in befehl)}")
     if not an:
         ruf("disable", "--now", uhr.name)
         for f in (dienst, uhr):
             f.unlink(missing_ok=True)
         ruf("daemon-reload")
-        print("monk aktualisiert sich nicht mehr von selbst. Von Hand: monk aktualisieren")
-        return 0
+        return
     dienst.parent.mkdir(parents=True, exist_ok=True)
-    dienst.write_text(f'[Unit]\nDescription=autovideoMONK aktualisieren\n\n[Service]\nType=oneshot\nExecStart="{monk}" aktualisieren --von-selbst\nNice=15\n', encoding="utf-8")
-    uhr.write_text("[Unit]\nDescription=autovideoMONK täglich aktualisieren\n\n[Timer]\nOnCalendar=*-*-* 04:23:00\nRandomizedDelaySec=30min\nPersistent=true\n\n"
-                   "[Install]\nWantedBy=timers.target\n", encoding="utf-8")
+    dienst.write_text(f"[Unit]\nDescription={was}\n\n[Service]\nType=oneshot\nExecStart={' '.join(zitat(x) for x in (monk, *befehl))}\nNice=15\nIOSchedulingClass=idle\n", encoding="utf-8")
+    uhr.write_text(f"[Unit]\nDescription={was}\n\n[Timer]\nOnCalendar={wann}\n{dazu}Persistent=true\n\n[Install]\nWantedBy=timers.target\n", encoding="utf-8")
     r = ruf("daemon-reload")
     r = r if r.returncode else ruf("enable", "--now", uhr.name)
     if r.returncode:
-        raise MonkFehler(f"Der tägliche Lauf ließ sich nicht einschalten: {r.stderr.strip()}")
-    print("Ab jetzt schaut monk jeden Tag nach und aktualisiert sich selbst. Läuft ein neuer Stand nicht, geht es zum alten zurück.\nAusschalten: monk aktualisieren --automatisch aus")
+        raise MonkFehler(f"Das ließ sich nicht einschalten: {r.stderr.strip()}")
+
+
+def automatisch(an):
+    stelle_uhr(NAME, an, "autovideoMONK aktualisieren", ["aktualisieren", "--von-selbst"], "*-*-* 04:23:00", "23 4 * * *", "RandomizedDelaySec=30min\n")
+    print("Ab jetzt schaut monk jeden Tag nach und aktualisiert sich selbst. Läuft ein neuer Stand nicht, geht es zum alten zurück.\nAusschalten: monk aktualisieren --automatisch aus"
+          if an else "monk aktualisiert sich nicht mehr von selbst. Von Hand: monk aktualisieren")
     return 0
 
 

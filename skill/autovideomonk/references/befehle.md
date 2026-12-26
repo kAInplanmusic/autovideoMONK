@@ -36,6 +36,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 
 | Befehl | Tut |
 |---|---|
+| `monk sichten HAUPTORDNER` | neue Videos in allen Projektordnern ansehen, ohne zu schneiden. `--automatisch an` oder `aus`, `--zeiten "0-2, 10-12, 16-18"`, `--stand` |
 | `monk zeig ORDNER` | Zeit, Ort, Farben, Inhalt je Clip, Kontaktbogen |
 | `monk suche ORDNER "..."` | nach Inhalt, Zeit, Ort, Farbe, Eigenschaft, auch gemischt |
 | `monk bibliothek ["..."]` | bekannte Projekte zeigen oder in allen suchen, `--vergiss ORDNER` |

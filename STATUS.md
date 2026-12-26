@@ -70,7 +70,7 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | T07 | Titel | ja | `titel.py`, `gestaltung.py` | frei bewegte Grafik | kein |
 | T08 | An andere Programme geben | teils | `timeline.py` | FCPXML für neues Final Cut. OTIO, XML und EDL gehen | kein |
 | T09 | Endausgabe | ja | `rendern.py` | | kein |
-| T10 | Stapelverarbeitung | teils | `mcp.py`, `bau.py` | keine Warteschlange, Fertiges bleibt aber nach einem Abbruch erhalten | kein |
+| T10 | Stapelverarbeitung | teils | `sichten.py`, `mcp.py`, `bau.py` | Ansehen läuft für alle Projekte von selbst, Schneiden nicht. Fertiges bleibt aber nach einem Abbruch erhalten | kein |
 
 ## Rund um den Schnitt
 

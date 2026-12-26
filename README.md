@@ -270,6 +270,21 @@ monk gedaechtnis --holen DATEI.zip          # und zurück
 - An jedem Tag, an dem etwas dazukommt, legt monk eine Sicherung daneben und behält die letzten 14. Geht die Platte kaputt, sind auch sie weg. Sichere deshalb ab und zu auf einen Stick oder verschlüsselt mit [restic](https://restic.net): `monk gedaechtnis --sichern restic:/media/platte/ablage`.
 - Deine Videos stecken nicht darin, nur Text und Schnittpläne. Die Videos sicherst du mit `monk archiv`. Schlüssel kommen nie in die Sicherung.
 
+## Es sieht neues Rohmaterial von selbst an
+
+```bash
+monk sichten HAUPTORDNER --automatisch an   # jeden Tag von 0 bis 2, 10 bis 12 und 16 bis 18 Uhr
+monk sichten --stand                        # was wurde angesehen, was ging nicht
+monk sichten HAUPTORDNER                    # einmal sofort
+```
+
+Im Hauptordner ist jeder Ordner ein Projekt. monk sieht nach, ob Videos dazugekommen sind, und sieht sie fertig an: Szenen, Schärfe, Bewegung, was zu sehen ist. Öffnest du das Projekt später, geht es gleich los. Geschnitten wird nichts, und deine Dateien bleiben, wie sie sind.
+
+- Andere Zeiten: `--zeiten "22-6"`. Ausschalten: `--automatisch aus`.
+- Arbeitest du selbst in einem Projekt, lässt monk es in Ruhe. Fängst du an, während es dort etwas ansieht, hört es sofort auf und macht später weiter.
+- Was gerade kopiert wird, kommt erst danach dran. Kaputte Dateien nennt es einmal und versucht es nicht dauernd neu.
+- Der Rechner muss an sein und du angemeldet. Am Ende der Zeit darf ein angefangenes Video noch bis zu einer halben Stunde fertig werden.
+
 ## Es hält sich selbst aktuell
 
 ```bash

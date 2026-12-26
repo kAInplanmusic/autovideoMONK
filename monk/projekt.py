@@ -4,6 +4,8 @@ import fcntl
 import json
 import os
 import re
+import signal
+import time
 from pathlib import Path
 
 from . import MonkFehler
@@ -17,6 +19,7 @@ BILD = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
 STIMME = re.compile(r"(?<![a-zäöüß])sprecher(?!text)|voice[ _-]?over|sprachaufnahme|(?:^|[\W_])off[ _-]?(?:stimme|ton)", re.I)        # sprecher.mp3, KI_Sprecher_01.wav
 LOGO = re.compile(r"logo(?![a-zäöüß])", re.I)        # logo.png, Logo_weiß.png, firmenlogo.png
 EIGEN = "autovideomonk"
+SICHTET = ".sichtet"          # hier sieht monk gerade von selbst neues Material an, siehe sichten.py
 
 
 def ist_video(pfad):
@@ -74,6 +77,25 @@ def _wer_sperrt(datei):
     return warte
 
 
+def _hoert_auf(eigen, f):
+    """Sieht monk hier nur von selbst neues Material an, geht der Mensch vor: beenden und die Sperre übernehmen"""
+    try:
+        nr = int((eigen / SICHTET).read_text())
+        if b"--einer" not in (Path("/proc") / str(nr) / "cmdline").read_bytes().split(b"\0") or os.getpgid(nr) != nr:
+            return False
+        os.killpg(nr, signal.SIGKILL)           # Fertiges ist schon gespeichert, Halbes fängt neu an
+    except (OSError, ValueError):
+        return False
+    for _ in range(100):
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            (eigen / SICHTET).unlink(missing_ok=True)
+            return True
+        except OSError:
+            time.sleep(.05)
+    return False
+
+
 @contextlib.contextmanager
 def sperre(ordner, lesen=False):
     """Zwei Läufe im selben Ordner würden sich die Fassungen überschreiben. Die Sperre endet auch bei Absturz von selbst.
@@ -91,7 +113,8 @@ def sperre(ordner, lesen=False):
             if lesen:
                 yield False
                 return
-            raise MonkFehler(f"In diesem Ordner arbeitet monk gerade schon{_wer_sperrt(eigen / '.sperre')}")
+            if not _hoert_auf(eigen, f):
+                raise MonkFehler(f"In diesem Ordner arbeitet monk gerade schon{_wer_sperrt(eigen / '.sperre')}")
         for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz"), *eigen.glob("cache/fotos/tmp_*")]:
             if gehoert_monk(eigen, rest):
                 rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe

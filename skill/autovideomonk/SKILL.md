@@ -70,6 +70,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 | Untertitel | `monk mitschreiben ORDNER`, dann „mit Untertiteln“ (auf diesem Rechner, nur mit `--server` verlässt der Ton ihn) |
 | Verwackelt, verrauscht | im Auftrag oder bei `aendere`: „Wackler raus“, „Szene 3 beruhigen“, „Ton entrauschen“ |
 | Früheres wiederfinden | `monk erinnere "Drehbank Dezember"` |
+| Neues Material in allen Projekten vorab ansehen | `monk sichten HAUPTORDNER`. Jeden Tag von selbst mit `--automatisch an`, nur auf Wunsch des Menschen |
 | monk erneuern | `monk aktualisieren`. `--automatisch an` nur auf Wunsch des Menschen |
 | Sprecherstimme | `monk sprich ORDNER "Text"`, dann `monk aendere ORDNER --sprecher DATEI` (KI-Server) |
 | Fließender Übergang zwischen zwei Bildern | `monk zwischen ORDNER clipA@ende clipB@0` (lokal) |
