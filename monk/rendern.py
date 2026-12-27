@@ -507,7 +507,7 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
         ziel.with_suffix(".srt").write_text(wissen.srt(zeilen), encoding="utf-8")
         ziel.with_suffix(".vtt").write_text(wissen.vtt(zeilen), encoding="utf-8")        # dasselbe für Webseiten
     if aufbau and not vorschau:         # für die Beschreibung bei YouTube
-        ziel.with_suffix(".txt").write_text("\n".join(kapitel.fuer_youtube(plan)) + "\n", encoding="utf-8")
+        ziel.with_name(ziel.stem + "_kapitel.txt").write_text("\n".join(kapitel.fuer_youtube(plan)) + "\n", encoding="utf-8")
         if x := kapitel.youtube_hinweis(plan):
             plan.setdefault("hinweise", []).append(x)
     if ziel_art == "web" and not vorschau:          # Titelbild, bis jemand auf Abspielen tippt

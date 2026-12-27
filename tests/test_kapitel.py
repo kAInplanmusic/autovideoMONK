@@ -168,7 +168,7 @@ def test_marken_in_der_datei_und_text_fuer_youtube(studio, capsys):
     assert [k["tags"]["title"] for k in r["chapters"]] == ["Rot", "Blau = schön; ja", "Gelb"]
     von = [k["von_s"] for k in kap.liste(p)]
     assert [float(k["start_time"]) for k in r["chapters"]] == pytest.approx(von, abs=.01)
-    text = v.with_suffix(".txt").read_text(encoding="utf-8").splitlines()
+    text = v.with_name(v.stem + "_kapitel.txt").read_text(encoding="utf-8").splitlines()
     assert text[0] == "0:00 Rot" and len(text) == 3 and all(re.fullmatch(r"\d+:\d\d .+", z) for z in text)
     assert "YouTube" not in capsys.readouterr().out
 
@@ -331,5 +331,9 @@ def test_im_gespraech(ordner):
     assert "Kapitel 1: Rot" in t and _titel(p) == ["Rot"] and _farben(p) == {1: {"rot"}} and "als Erstes" not in t
 
 
-def test_text_fuer_youtube_wird_mit_aufgeraeumt():
-    assert re.search(r"\|txt\)", open(aufraeumen.__file__, encoding="utf-8").read())
+def test_text_fuer_youtube_wird_mit_aufgeraeumt_eigene_notizen_nicht(tmp_path):
+    f = tmp_path / "autovideomonk" / "fertig"
+    f.mkdir(parents=True)
+    for n in ("Film_v002.mp4", "Film_v002_kapitel.txt", "Film_v002_web.mp4", "Film_v002_web_kapitel.txt", "Notiz_v002.txt", "Film_v003_kapitel.txt"):
+        (f / n).write_text("x")
+    assert sorted(x.name for x in aufraeumen._fassung(Projekt(tmp_path), 2)[0]) == ["Film_v002.mp4", "Film_v002_kapitel.txt", "Film_v002_web.mp4", "Film_v002_web_kapitel.txt"]

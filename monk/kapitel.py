@@ -375,9 +375,11 @@ def sekunden(plan):
 
 def liste(plan):
     """[{"nr", "titel", "von_s", "bis_s", "szenen": (erste, letzte)}]"""
+    if not (plan.get("auftrag") or {}).get("kapitel"):
+        return []
     pl, fps = plan["plaetze"], plan["fps"]
     return [{"nr": i, "titel": k["titel"], "von_s": pl[a - 1]["von"] / fps, "bis_s": pl[b - 1]["bis"] / fps, "szenen": (a, b)}
-            for i, (k, (a, b)) in enumerate(zip((plan.get("auftrag") or {}).get("kapitel") or [], bereiche(plan)), 1)]
+            for i, (k, (a, b)) in enumerate(zip(plan["auftrag"]["kapitel"], bereiche(plan)), 1)]
 
 
 def zuordnung(alt, neu, einzeln):

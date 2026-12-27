@@ -673,7 +673,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             i += 1
     if not parallel and not auftrag.get("ein_take") and not nach_text:
         # je Kapitel für sich, sonst rutscht ein Bild ins Kapitel daneben
-        for teil in [{i: w for i, w in grob.items() if kap.nummer(anfaenge, slots[i][0]) == k} for k in range(len(kapitel))] or [grob]:
+        for teil in [{i: w for i, w in grob.items() if kap.nummer(anfaenge, slots[i][0]) == k} for k in range(len(kapitel))] or [dict(grob)]:
             for i in teil:
                 grob.pop(i, None)
             teil, dazu = _nach_vorrat(teil, slots, fps, aw, bool(kapitel))
