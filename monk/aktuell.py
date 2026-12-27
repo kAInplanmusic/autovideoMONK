@@ -63,8 +63,17 @@ def neues():
     return alt, neu, _git("log", "--no-merges", "--format=%s", f"{alt}..{neu}").splitlines()
 
 
+def _nur_rechte_anders():
+    """Auf exFAT und NTFS gilt jede Datei als ausführbar, auch nach dem Kopieren von dort. git hält dann alles für geändert.
+    Ist der Inhalt überall gleich, soll git die Rechte hier nicht mehr beachten."""
+    if _git("-c", "core.fileMode=false", "status", "--porcelain", "--untracked-files=no"):
+        return False
+    _git("config", "core.fileMode", "false")
+    return True
+
+
 def _darf(alt, neu):
-    if _git("status", "--porcelain", "--untracked-files=no"):
+    if _git("status", "--porcelain", "--untracked-files=no") and not _nur_rechte_anders():
         raise MonkFehler(f"Am Programm in {ORT} wurde etwas geändert. Damit nichts verloren geht, fasse ich es nicht an. Ansehen: git -C \"{ORT}\" status")
     if _git("merge-base", "--is-ancestor", alt, neu, muss=False).returncode:
         raise MonkFehler("Auf diesem Rechner gibt es eigene Änderungen, die nicht auf GitHub sind. Die überschreibe ich nicht.")

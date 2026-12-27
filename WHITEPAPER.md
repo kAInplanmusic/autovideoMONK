@@ -185,7 +185,7 @@ Eine kleine Ausnahme: monk legt neben jedes Video eine Schnittdatei für andere 
 |---|---|
 | FFmpeg-Anleitungen: Mosaik (yossarian), Bilder nebeneinander (diablohorn) | Bestätigt den Weg für I |
 | Schneiden ohne Neurechnen (bernd.dev) | Idee für später: schnelles Kürzen |
-| Video fürs Web (stuartk), Untertitel als WebVTT (bernat) | Idee für später: Ausgabe „web“ und `.vtt` |
+| Video fürs Web (stuartk), Untertitel als WebVTT (bernat) | Gebaut: Ausgabe „web“ und `.vtt` |
 | Stille herausschneiden (vivekhaldar) | Hat monk schon mit `monk rede` |
 | Zusammenfassen über die Mitschrift | Hat monk schon mit `monk rede --auswahl` |
 | YouTube-Empfehlungen, VHS-Archiv, Film entwickeln | Hintergrund und Stimmung, nichts zum Einbauen |
@@ -198,6 +198,8 @@ Nicht gelesen, weil gesperrt, gelöscht oder nur nach Anmeldung: X/Twitter, YouT
 
 ## 7. Wie es weitergeht
 
-A bis K und das Wiedererkennen von Personen und Tieren sind fertig. Als Nächstes kommt die zweite Wunschliste, sie steht in [WEGPLAN.md](WEGPLAN.md) als Etappe 4c.
+A bis K und das Wiedererkennen von Personen und Tieren sind fertig. Die zweite Wunschliste (Etappe 4c) auch: Varianten, Spannungsbogen, Material verbessern, neue Looks und Übergänge, Ausgabe fürs Web.
+
+Als Nächstes kommt die Prüfung mit echten Aufnahmen: Personen, Greenscreen, Sprechvideo, mehrere Kameras und ein echter Filmtext. Danach Kapitel und Aufbau für längere Videos. Alles Offene steht in [WEGPLAN.md](WEGPLAN.md).
 
 Für alles gilt: zuerst ein Test, dann der Bau. Nichts verlässt den Rechner. Was monk nicht sicher weiß, sagt es.

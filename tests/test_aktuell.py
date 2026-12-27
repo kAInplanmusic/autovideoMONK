@@ -2,6 +2,7 @@
 import fcntl
 import os
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -69,6 +70,47 @@ def test_eigene_aenderungen_bleiben(quelle, capsys):
     subprocess.run(["git", "-C", str(t / "hier"), "commit", "-qam", "meins"], check=True)
     assert cli.main(["aktualisieren"]) == 2 and "eigene Änderungen" in capsys.readouterr().err
     assert (t / "hier" / "datei").read_text() == "von mir geändert"
+
+
+@pytest.mark.parametrize("heil", [True, False])
+def test_platte_ohne_dateirechte(quelle, heil):
+    """Auf exFAT und NTFS gilt jede Datei als ausführbar. Das ist keine eigene Änderung."""
+    neu, alt, hier, t = quelle
+    ziel = neu("Neues", "exit 0" if heil else "exit 1")
+    for n in ("datei", "install.sh"):
+        (t / "hier" / n).chmod(0o755)
+    git = lambda *a: subprocess.run(["git", "-C", str(t / "hier"), *a], capture_output=True, text=True).stdout.strip()
+    assert git("status", "--porcelain")
+    assert cli.main(["aktualisieren"]) == (0 if heil else 2)
+    assert hier() == (ziel if heil else alt) and git("config", "core.fileMode") == "false" and not git("status", "--porcelain")
+
+
+def test_andere_rechte_verdecken_keine_eigene_aenderung(quelle, capsys):
+    neu, alt, hier, t = quelle
+    neu("Neues")
+    (t / "hier" / "install.sh").chmod(0o755)
+    (t / "hier" / "datei").write_text("von mir geändert")
+    assert cli.main(["aktualisieren"]) == 2 and "etwas geändert" in capsys.readouterr().err
+    assert hier() == alt and (t / "hier" / "datei").read_text() == "von mir geändert"
+
+
+@pytest.mark.parametrize("rechte", [True, False])
+def test_installieren_erkennt_platte_ohne_dateirechte(tmp_path, rechte):
+    skript = (Path(__file__).parents[1] / "install.sh").read_text(encoding="utf-8")
+    teil = "set -euo pipefail\n" + skript[skript.index("umgebung="):skript.index('[ -x "$umgebung')]
+    b, o = tmp_path / "bin", tmp_path / "programm"
+    b.mkdir()
+    if not rechte:                                      # so verhält sich exFAT: Rechte setzen bewirkt nichts
+        (b / "chmod").write_text("#!/bin/sh\nexit 1\n")
+        (b / "chmod").chmod(0o755)
+    u = {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", "HOME": str(tmp_path)}
+    u.pop("MONK_VENV", None)
+    o.mkdir()
+    subprocess.run(["bash", "-c", teil], cwd=o, env=u, check=True)                  # ohne git kein Abbruch
+    subprocess.run(["git", "init", "-q", str(o)], check=True)
+    subprocess.run(["bash", "-c", teil], cwd=o, env=u, check=True)
+    wert = subprocess.run(["git", "-C", str(o), "config", "core.fileMode"], capture_output=True, text=True).stdout.strip()
+    assert wert == ("true" if rechte else "false") and [x.name for x in o.iterdir()] == [".git"]
 
 
 def test_nicht_waehrend_monk_arbeitet(quelle, tmp_path, capsys):

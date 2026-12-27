@@ -1,6 +1,6 @@
 # Wegplan autovideoMONK
 
-Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Methodik von außen“. Fehler und Lücken aus der Prüfung vom 24. Dezember stehen in `TODO.md`.
+Stand: 27. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Methodik von außen“. Fehler und Lücken aus der Prüfung vom 24. Dezember stehen in `TODO.md`.
 
 **Ziel:** Videos und Musik in einen Ordner, mit monk reden, fertiges Video. Lokal, ohne Grafikkarte, ohne Schlüssel.
 
@@ -10,7 +10,7 @@ Stand: 24. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Method
 2. Jeder Fehler bekommt zuerst einen Test, der ihn zeigt.
 3. Nichts Unsicheres still übernehmen: nachfragen.
 4. Am Ende jeder Etappe: Ideenspeicher unten durchgehen. Was passt jetzt, was ist überholt, was fehlt?
-5. Auf `main` kommt nur, was in der Pipeline grün ist.
+5. Auf `main` kommt nur, was mit `./testen.sh` auf beiden Ubuntu-Ständen grün ist.
 
 ## Etappe 1: Zuhören (fertig 24.12.)
 
@@ -62,11 +62,14 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 ## Etappe 4: Doku und Weiterbearbeiten
 
 - [x] Sprache lokal erkennen (freiwilliges Zusatzpaket), Aussagen finden, Versprecher und Pausen kürzen
-- [ ] Kapitel und Aufbau für längere Videos, Bauchbinden
+- [ ] Kapitel und Aufbau für längere Videos
+- [x] Bauchbinden (Name im Bild)
 - [x] Untertitel (über den KI-Server), Text vor dem Rendern verbessern: offen
 - [x] Musik unter Sprache automatisch leiser
-- [ ] Export mit Zeitlupe, Originalton, Übergängen und Titeln
-- [ ] Zwei kurze Varianten zum Vergleichen, Lernen aus der Wahl
+- [x] Export mit Zeitlupe, Originalton und weichen Blenden
+- [ ] Export mit Titeln und den übrigen Übergängen
+- [x] Varianten zum Vergleichen (`monk varianten`)
+- [ ] Aus der Wahl einer Variante lernen
 
 ## Kleine Schritte dazwischen (aus den Ideen der Helfer, Nutzen hoch, Aufwand klein)
 
@@ -103,7 +106,7 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 - [ ] Personen und Tiere mit den echten Beispielbildern anlernen und nachmessen
 - [ ] Greenscreen mit echten Aufnahmen ausprobieren, bisher nur mit künstlichen
 
-## Etappe 4c: Zweite Wunschliste
+## Etappe 4c: Zweite Wunschliste (fertig 27.12.)
 
 - [x] Ausgabe fürs Web (WebM mit Titelbild), Untertitel auch als `.vtt`
 - [x] Mehr fertige Stile, Varianten von Schwarz-Weiß, eigene Farbtabellen erzeugen
@@ -134,7 +137,7 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 | „Keine Gesichter mehr“ findet die Szenen selbst | Helfer | offen, mittel |
 | Kleine Kopien für schnellere Vorschau bei 4K | Helfer | offen, mittel (Handyseite hat sie zum Ansehen) |
 | Zeitzone aus dem Aufnahmeort, Begleitdateien von DJI und Sony lesen, Grafikchip in `monk doktor` | Helfer | offen, klein |
-| Zwei Varianten statt einer Note | Forschung | Etappe 4 |
+| Zwei Varianten statt einer Note | Forschung | fertig, 27.12., Lernen aus der Wahl offen |
 | Freigabe in Stufen, „Bild steht“ | cutmatic, Profi-Schnitt | Etappe 4 |
 | Beat This für den Taktanfang | Forschung | Etappe 5, Nutzen klein |
 | Grafikchip nutzen (VAAPI, NVENC) | eigene Messung | eingebaut für die Vorschau, auf echtem Chip ungetestet |
@@ -146,7 +149,7 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 | „Ohne Stuttgart“ als Ortsfilter, Abspielfassungen aufräumen | Prüfer | fertig, 24.12. |
 | Speicher bei mehrstündigen Clips | Prüfer | offen, klein bis mittel |
 | Szene verschieben („Szene 5 an den Anfang“) | Durchsprechen | fertig, 24.12. |
-| Sprache lokal mitschreiben (faster-whisper, Parakeet), ohne KI-Server | Recherche | Etappe 4 |
-| Ordner über Nacht beobachten und morgens Vorschau liefern | Kaufprogramme | offen, klein |
+| Sprache lokal mitschreiben (faster-whisper), ohne KI-Server | Recherche | fertig, 26.12. |
+| Ordner über Nacht beobachten und morgens Vorschau liefern | Kaufprogramme | Ansehen fertig (`monk sichten`), Vorschau offen |
 | Film mit Start- und Endbild über Hugging Face (LTX) | Recherche | ungetestet |
 | Cloud-Pflicht, YouTube-Download | | bewusst nicht |

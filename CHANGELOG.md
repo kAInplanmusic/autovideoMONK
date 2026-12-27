@@ -2,7 +2,7 @@
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
 
-## Noch ohne Nummer
+## 0.4.0 (27. Dezember 2026)
 
 - **Neues Rohmaterial von selbst ansehen:** `monk sichten HAUPTORDNER --automatisch an` sieht jeden Tag von 0 bis 2, 10 bis 12 und 16 bis 18 Uhr in allen Projektordnern nach und sieht neue Videos fertig an. Geschnitten wird nichts. Andere Zeiten mit `--zeiten`, was geschah mit `--stand`. Wer in einem Projekt arbeiten will, geht immer vor
 - **Personen und Tiere beim Namen:** `monk personen lerne ORDNER` lernt aus Beispielbildern, je Name ein Ordner. Danach geht „am Anfang Erika“ oder „ohne Bello“. Gemerkt werden nur Messwerte auf deinem Rechner
@@ -25,6 +25,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Eigene Farbtabellen:** `monk looks ORDNER --lut super8` oder `--lut vorbild.jpg` macht eine `.cube`-Datei
 - **Für die Webseite:** „für die Webseite“ oder `--ziel web` gibt WebM mit Titelbild. Untertitel liegen auch als `.vtt` daneben
 - Die Luma-Blende hatte bunte Störstreifen. Behoben
+- **Aktualisieren auf exFAT und NTFS:** Dort hielt git jede Datei für geändert, und `monk aktualisieren` brach ab. `install.sh` und monk erkennen das jetzt selbst. Echte eigene Änderungen bleiben geschützt
 
 ## 0.3.0 (26. Dezember 2026)
 

@@ -67,7 +67,7 @@ Alle *nachgestellt*. Das verletzt die eigene Regel „Nicht still raten“. Am b
 - [x] **C4. Doppeltes zusammenlegen:** Pfad der Einstellungen (mindestens 4 Stellen), Einstellungen schreiben (2), Tonspur wählen (2), HDR umrechnen (2), Fehlertexte bei voller Platte (3), Fingerabdruck einer Datei (2), Frage „Hat diese Szene Originalton?“ (7). **Erledigt:** Jede dieser Fragen wird nur noch an einer Stelle beantwortet.
 - [x] **C5. Zwei Lernsysteme nebeneinander.** `regel.py` lernt aus korrigierten Timelines, `gedaechtnis.py` aus Noten. Beide verändern das Tempo. Zusammenführen oder klar festlegen, wer gewinnt. **Entschieden:** Beim Tempo zählt erst der Auftrag, dann die korrigierten Timelines, dann die Noten. „Schneller“ als Wunsch zählt nur noch im Gedächtnis, nicht mehr doppelt.
 - [x] **C6. Unbenutztes entfernen:** `auftrag._sekunden`, `gestaltung.form_von`, `gestaltung.ACHTUNG`, der doppelte Import in `material.py:18`. **Erledigt.**
-- [x] **C7. Übergangshilfen für alte Zwischenspeicher** (`material._schluessel_alt`, alter Name in `musik.py:37`) mit Ablaufdatum versehen, dann löschen. **Erledigt:** Alle drei sind gekennzeichnet und fallen mit Version 0.4.0 weg.
+- [x] **C7. Übergangshilfen für alte Zwischenspeicher** (`material._schluessel_alt`, alter Name in `musik.py:37`) mit Ablaufdatum versehen, dann löschen. **Erledigt:** Alle drei sind gekennzeichnet und fallen mit Version 0.5.0 weg.
 - [x] **C8. `labor/regula.py` entscheiden.** Es ist der erste Versuch für Sprechpausen und hat keinen Test. Entweder als Grundlage für „Sprache lokal erkennen“ einbauen oder entfernen. **Entschieden:** Entfernt. In der Git-Geschichte ist es weiter zu finden.
 - [ ] **C9. Alte Zweige löschen.** Zehn Zweige auf GitHub sind vollständig in `main` enthalten: neun mal `autovideomonk-...` und `gespraech`. **Entschieden:** Sie sollen weg. Alle zehn haben keinen Commit, der in `main` fehlt. Aus der Cloud-Sitzung heraus lehnt GitHub das Löschen ab (Fehler 403), das geht nur von Hand: auf der Zweigseite des Repos oder mit `git push origin --delete NAME`.
 - [x] **C10. Sehr lange Zeilen umbrechen.** Über 150 Zeilen sind länger als 200 Zeichen, die längste hat 767. Das macht Vergleiche zwischen Fassungen unlesbar. **Erledigt:** Keine Zeile ist mehr länger als 200 Zeichen, `ruff` achtet darauf. Reiner Umbruch, der Syntaxbaum ist gleich geblieben.
@@ -102,7 +102,7 @@ Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung
 
 1. ~~„Kein Obst mehr“ nach der Vorschau, „Ohne Stuttgart“ und „keine Gesichter mehr“.~~ **Erledigt.** Ist das Motiv in keiner Szene sicher zu sehen, sagt monk das und fragt nach der Nummer.
 2. ~~Unverstandene Sätze sammeln, denn das füttert E2 von selbst.~~ **Erledigt:** `monk saetze`, die Liste bleibt auf dem Rechner.
-3. Export mit Zeitlupe, Originalton, Übergängen und Titeln. Heute kommen nur Bildspur und Musik im Schnittprogramm an.
+3. Export mit Titeln und den übrigen Übergängen. Zeitlupe, Originalton und weiche Blenden kommen im Schnittprogramm schon an.
 
 ## Was gut ist und so bleiben soll
 
@@ -114,4 +114,4 @@ Nicht doppelt aufgeführt, gilt weiter: siehe `WEGPLAN.md`. Nach dieser Prüfung
 
 ## Wie es weitergeht
 
-Alles, was ohne dich geht, ist abgehakt. Neue Funktionen stehen in `WEGPLAN.md`, als Nächstes lohnt der Export mit Zeitlupe, Ton und Titeln.
+Alles, was ohne dich geht, ist abgehakt. Neue Funktionen stehen in `WEGPLAN.md`, als Nächstes kommt die Prüfung mit echten Aufnahmen.

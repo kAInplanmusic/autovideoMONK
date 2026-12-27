@@ -36,7 +36,13 @@ echo "Richte Python-Umgebung ein ..."
 umgebung="${MONK_VENV:-$PWD/.venv}"
 probe="$PWD/.probe-$$"
 printf '#!/bin/sh\nexit 0\n' > "$probe" || { rot "In $PWD kann ich nicht schreiben. Ist die Platte schreibgeschützt eingehängt?"; exit 1; }
-chmod +x "$probe" 2>/dev/null || true
+# Kennt die Platte keine Dateirechte (exFAT, NTFS), hält git sonst jede Datei für geändert, und monk könnte sich nicht aktualisieren
+chmod 644 "$probe" 2>/dev/null || true
+ohne="$(stat -c %a "$probe")"
+chmod 755 "$probe" 2>/dev/null || true
+if [ "$ohne" = "$(stat -c %a "$probe")" ] && [ -e .git ] && [ "$(git config core.fileMode 2>/dev/null)" != false ]; then
+  git config core.fileMode false 2>/dev/null && echo "Diese Platte kennt keine Dateirechte, git achtet hier nicht mehr darauf." || true
+fi
 if [ -z "${MONK_VENV:-}" ] && ! { ln -s "$probe" "$probe.l" 2>/dev/null && "$probe.l" 2>/dev/null; }; then
   umgebung="${XDG_DATA_HOME:-$HOME/.local/share}/autovideomonk/venv"
   echo "Diese Platte kann keine Programme mit Verknüpfungen aufnehmen, Python-Umgebung kommt nach $umgebung"

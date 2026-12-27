@@ -57,12 +57,12 @@ def _schluessel(p):
 
 
 def _schluessel_frueher(p):
-    """Kennung aus 0.1.0. Fällt mit Version 0.4.0 weg, dann wird Altes einmal neu gesichtet."""
+    """Kennung aus 0.1.0. Fällt mit Version 0.5.0 weg, dann wird Altes einmal neu gesichtet."""
     return hashlib.sha1(f"{STAND}|{eckdaten.frueher(p)}".encode()).hexdigest()[:20]
 
 
 def _schluessel_alt(p):
-    """Kennung von vor 0.1.0. Fällt mit Version 0.4.0 weg."""
+    """Kennung von vor 0.1.0. Fällt mit Version 0.5.0 weg."""
     s = p.stat()
     return hashlib.sha1(f"{STAND}|{p}|{s.st_size}|{s.st_mtime_ns}".encode()).hexdigest()[:20]
 
