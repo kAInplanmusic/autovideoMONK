@@ -352,7 +352,7 @@ class Auswahl:
             summe += (k & ~am_rand).sum() * _schritt(c) + .5 * (k & am_rand).sum() * _schritt(c)
         return float(summe)
 
-    def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False, glatt=None, neben=(), grenzen=None):
+    def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False, glatt=None, neben=(), grenzen=None, fremd=None):
         ok = (self.ab + d <= self.sb - RAND + 1e-6) & self.erlaubt
         if grenzen and (enger := ok & (self.lauf >= grenzen[0]) & (self.lauf <= grenzen[1])).any():
             ok = enger
@@ -370,6 +370,8 @@ class Auswahl:
             dazu("tafel", -3 * self.tafel)         # Texttafeln nur, wenn sie jemand haben will
         for a in allgemein:
             dazu("thema", .8 * a / len(allgemein))
+        if fremd is not None:
+            dazu("fremd", -(3 if wunsch is None else 1) * fremd)
         for m in self.meiden:
             dazu("meiden", -1.3 * np.maximum(0, m))
         dazu("scharf", .7 * self.scharf)
@@ -466,7 +468,7 @@ def _wuensche(slots, szenen, parallel=False, fps=25, kapitel=(), anfaenge=()):
     """Verteilt Szenenwünsche auf Plätze: Anfang vorn, Ende hinten, Mitte der Reihe nach dazwischen. Kapitel füllen ihren eigenen Teil."""
     n, aus = len(slots), {}
     if kapitel:
-        return _wuensche_je_kapitel(slots, szenen, parallel, kapitel, anfaenge)
+        return _wuensche_je_kapitel(slots, szenen, parallel, fps, kapitel, anfaenge)
     gr = {w: [(s["suche"], s.get("effekt")) for s in szenen if s["wo"] == w] for w in ("anfang", "mitte", "ende")}
     k = lambda l: min(max(len(l), round(n * .18)), max(len(l), n // 2)) if l else 0
     va, ve = min(n, k(gr["anfang"])), k(gr["ende"])
@@ -476,15 +478,10 @@ def _wuensche(slots, szenen, parallel=False, fps=25, kapitel=(), anfaenge=()):
         for j, i in enumerate(platz):
             if liste:
                 aus[i] = liste[j % len(liste) if parallel else min(len(liste) - 1, j * len(liste) // len(platz))]
-    for s in szenen:
-        if s["wo"] == "zeit":        # aus einem Text: genau diese Sekunden
-            for i, (a, b, *_) in enumerate(slots):
-                if s["zeit"][0] <= (a + b) / 2 / fps < s["zeit"][1]:
-                    aus[i] = (s["suche"], s.get("effekt"))
-    return aus
+    return _nach_zeit(aus, slots, szenen, fps)
 
 
-def _wuensche_je_kapitel(slots, szenen, parallel, kapitel, anfaenge):
+def _wuensche_je_kapitel(slots, szenen, parallel, fps, kapitel, anfaenge):
     """Jedes Kapitel zeigt seine Bilder der Reihe nach. Wünsche fürs ganze Video bekommen dazwischen nur einzelne Plätze."""
     aus, n = {}, len(slots)
     for k, x in enumerate(kapitel):
@@ -500,6 +497,16 @@ def _wuensche_je_kapitel(slots, szenen, parallel, kapitel, anfaenge):
         aus[i] = w
     for i, w in enumerate(gr["ende"], n - len(gr["ende"])):
         aus[i] = w
+    return _nach_zeit(aus, slots, szenen, fps)
+
+
+def _nach_zeit(aus, slots, szenen, fps):
+    """Wünsche aus einem Text gelten für genau ihre Sekunden"""
+    for s in szenen:
+        if s["wo"] == "zeit":
+            for i, (a, b, *_) in enumerate(slots):
+                if s["zeit"][0] <= (a + b) / 2 / fps < s["zeit"][1]:
+                    aus[i] = (s["suche"], s.get("effekt"))
     return aus
 
 
@@ -510,8 +517,9 @@ def _knapp(text, s):
     return f"Von „{text}“ gibt es nur wenige gute Stellen, deshalb kommt es nur rund {max(1, s):.0f} s lang vor."
 
 
-def _nach_vorrat(grob, slots, fps, aw):
-    """Reicht das gute Material für einen Wunsch nicht, gibt er Plätze ab: erst an den Wunsch daneben, sonst an die beste freie Stelle. (Plätze, Hinweise)"""
+def _nach_vorrat(grob, slots, fps, aw, vorn=False):
+    """Reicht das gute Material für einen Wunsch nicht, gibt er Plätze ab: erst an den Wunsch daneben, sonst an die beste freie Stelle. (Plätze, Hinweise)
+    vorn: Freie Stellen kommen zuletzt, ein Kapitel beginnt mit seinem Bild."""
     lauf, hinweise = [], []
     for i in sorted(grob):
         if lauf and lauf[-1][0] == grob[i] and lauf[-1][1][-1] == i - 1:
@@ -534,7 +542,7 @@ def _nach_vorrat(grob, slots, fps, aw):
                 i = nrn.pop(0 if k < j else -1)
                 lauf[k][1].insert(len(lauf[k][1]) if k < j else 0, i)
             else:
-                nrn.pop(0 if nrn[-1] == len(slots) - 1 else -1)
+                nrn.pop(0 if nrn[-1] == len(slots) - 1 and not vorn else -1)
         if len(nrn) < vorher:
             hinweise.append(_knapp(text, lang(nrn)))
     return {i: w for w, nrn in lauf for i in nrn}, hinweise
@@ -668,7 +676,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
         for teil in [{i: w for i, w in grob.items() if kap.nummer(anfaenge, slots[i][0]) == k} for k in range(len(kapitel))] or [grob]:
             for i in teil:
                 grob.pop(i, None)
-            teil, dazu = _nach_vorrat(teil, slots, fps, aw)
+            teil, dazu = _nach_vorrat(teil, slots, fps, aw, bool(kapitel))
             grob.update(teil)
             plan["hinweise"] += dazu
     fremd = [_fremde(kapitel, k, aw) for k in range(len(kapitel))]
@@ -691,7 +699,8 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             wunsch=w,
             energie=e,
             platz=i / max(1, len(slots) - 1),
-            allgemein=allg + (fremd[kap.nummer(anfaenge, a)] if kapitel and i not in grob else []),
+            allgemein=allg,
+            fremd=fremd[kap.nummer(anfaenge, a)] if kapitel else None,
             nachbarn=nb,
             neben=[wahl[j][:2] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]],
             grenzen=zeit,
@@ -740,9 +749,10 @@ def _sichere_kapitel(kapitel, aw, augen):
 
 
 def _fremde(kapitel, k, aw):
-    """Freie Plätze eines Kapitels zeigen lieber nichts, was zu einem anderen gehört"""
-    andere = [np.maximum(0, aw.passt(s["suche"])) for i, x in enumerate(kapitel) for s in x["szenen"] if i != k]
-    return [-3 * np.max(andere, 0)] if andere else []
+    """Ein Kapitel zeigt lieber nichts, was zu einem anderen gehört"""
+    eigene = {s["suche"] for s in kapitel[k]["szenen"]}
+    andere = [np.maximum(0, aw.passt(s["suche"])) for x in kapitel for s in x["szenen"] if s["suche"] not in eigene]
+    return np.max(andere, 0) if andere else None
 
 
 def _kamerahinweis(plan, aw):

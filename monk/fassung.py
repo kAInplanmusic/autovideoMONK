@@ -160,7 +160,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
         jetzt, vorher = lambda name, t: j1(name, t) and k1(name, t), lambda name, t: j0(name, t) and k0(name, t)
     else:
         jetzt = vorher = lambda name, t: True
-    for j, i in kapitel.zuordnung(alt, neu, _zuordnung).items():
+    for j, i in kapitel.zuordnung({**alt, "auftrag": war}, neu, _zuordnung).items():
         s, z = A[i], N[j]
         if s["quelle"] not in idx or nur_feste and not s.get("fest"):
             continue

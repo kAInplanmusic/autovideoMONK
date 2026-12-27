@@ -17,7 +17,7 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
     """raus: Nummern. schieben: (Nummer, "anfang"|"ende"|"vor"|"nach", andere Nummer). laengen: (Nummer, "auf"|"um"|"mal", Wert).
     Alle Nummern meinen die Fassung davor. Schreibt plan["umbau"], was geschah."""
     plan.setdefault("hinweise", [])
-    fps, alt, idx = plan["fps"], plan["plaetze"], {c.name: c for c in clips}
+    fps, alt, idx = plan["fps"], list(plan["plaetze"]), {c.name: c for c in clips}
     raus, mit = set(raus), bool(plan["musik"].get("datei")) and not plan["auftrag"].get("bauart")        # in Sprechvideos gibt das Gesprochene die Länge vor
     if len(raus) >= len(alt):
         raise MonkFehler("Dann bliebe keine Szene übrig. Sag mir, was stattdessen zu sehen sein soll.")
@@ -28,12 +28,17 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
         s = alt[nr - 1]
         d = wunsch.get(nr, s["bis"] - s["von"])
         wunsch[nr] = max(mind, round(x * fps if art == "auf" else d + x * fps if art == "um" else d * x))
+    if folge:           # chronologisch, aber jede Szene bleibt in ihrem Kapitel
+        folge = sorted(folge, key=lambda nr: alt[nr - 1].get("kapitel") or 0)
     geordnet, folge = folge, list(folge or range(1, len(alt) + 1))
     for nr, wohin, ziel in schieben:
         if nr in raus or nr == ziel or wohin in ("vor", "nach") and ziel in raus:
             raise MonkFehler("Verschieben und Entfernen passen hier nicht zusammen. Sag es bitte nacheinander.")
         folge.remove(nr)
+        neben = folge[0] if wohin == "anfang" else folge[-1] if wohin == "ende" else ziel
         folge.insert(0 if wohin == "anfang" else len(folge) if wohin == "ende" else folge.index(ziel) + (wohin == "nach"), nr)
+        if "kapitel" in alt[neben - 1]:         # gehört jetzt zum Kapitel am neuen Ort
+            alt[nr - 1] = {**alt[nr - 1], "kapitel": alt[neben - 1]["kapitel"]}
     neu, pos, grenze, letzter = [], 0, [], [n for n in folge if n not in raus][-1]
     for nr in folge:
         s = alt[nr - 1]

@@ -115,7 +115,8 @@ def _kapitel(koepfe, abschnitte):
 
 
 def zerlege(text):
-    """{titel, regie: [fürs ganze Video], abschnitte: [[{text, regie: [Anweisungen davor]}]], kapitel: [[Überschrift, Nummer des Abschnitts]]}. Ein leerer Text heißt: hier spricht niemand, es ist nur etwas zu sehen."""
+    """{titel, regie: [fürs ganze Video], abschnitte: [[{text, regie: [Anweisungen davor]}]], kapitel: [[Überschrift, Nummer des Abschnitts]]}.
+    Ein leerer Text heißt: hier spricht niemand, es ist nur etwas zu sehen."""
     if len(text) > 200_000:
         raise MonkFehler("Der Text ist zu lang für ein Video. Teile ihn in mehrere Dateien.")
     zeilen = [z.strip() for z in text.replace("\r", "").split("\n")]

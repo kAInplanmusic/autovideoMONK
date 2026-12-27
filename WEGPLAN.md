@@ -62,7 +62,7 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 ## Etappe 4: Doku und Weiterbearbeiten
 
 - [x] Sprache lokal erkennen (freiwilliges Zusatzpaket), Aussagen finden, Versprecher und Pausen kürzen
-- [ ] Kapitel und Aufbau für längere Videos
+- [x] Kapitel und Aufbau für längere Videos
 - [x] Bauchbinden (Name im Bild)
 - [x] Untertitel (über den KI-Server), Text vor dem Rendern verbessern: offen
 - [x] Musik unter Sprache automatisch leiser

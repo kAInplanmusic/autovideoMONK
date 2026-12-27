@@ -26,6 +26,7 @@ GEGEN = {
     "aehnlich": "sieht der Szene daneben ähnlich",
     "nachbar": "ist aus demselben Clip wie die Szene daneben",
     "tafel": "zeigt eine Texttafel",
+    "fremd": "passt eher zu einem anderen Kapitel",
     "laengste": "ist für diesen Platz eigentlich zu kurz",
 }
 MUSIK = {"laut": "lauten", "mittel": "mittellauten", "ruhig": "ruhigen"}

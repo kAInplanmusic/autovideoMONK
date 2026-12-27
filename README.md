@@ -135,6 +135,7 @@ Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinat
 | Alle Looks am eigenen Bild sehen | `monk looks ORDNER` |
 | Aus einem Look oder Bild eine Farbtabelle machen | `monk looks ORDNER --lut super8`, `--lut vorbild.jpg` |
 | Drei Varianten sehen und wählen | `monk varianten ORDNER "30 Sekunden, am Ende das fertige Teil"` |
+| Kapitel für längere Videos | „Kapitel: Anfahrt, Werkstatt, Fest, 3 Minuten“, danach „Kapitel 2 heißt Montage“, „Kapitel 2 länger“, „Kapitel 3 vor Kapitel 1“. Die Zeiten für YouTube liegen als Textdatei neben dem fertigen Video |
 | Tempo über das Video verteilen | „mit Spannungsbogen“, „Höhepunkt in der Mitte“, „Tempo in Wellen“, „ruhig ausklingen lassen“ |
 | Verrauschte oder kleine Aufnahmen | „Material verbessern“ |
 | Video für die eigene Seite | „für die Webseite“ oder `monk render ORDNER --ziel web` |

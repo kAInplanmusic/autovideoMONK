@@ -65,7 +65,12 @@ def _lies(s):
     """Was ein Stück Text allein bedeutet: Bilder, Länge, Tempo, Farbe. „sonst“: etwas, das nur fürs ganze Video geht"""
     from . import auftrag
     a = auftrag.regeln(s)
+    ort = re.match(r"(?:ganz\s+)?(?:am|zum|an|at|in\s+the|zu)\b", s.strip(), re.I)          # „am Ende das Logo“ meint das Video, „Ende der Reise“ ist ein Name
     bilder = [{k: x[k] for k in ("suche", "effekt") if x.get(k)} for x in a["szenen"] if x["wo"] in ("ueberall", "mitte")]
+    if not ort:
+        a["szenen"] = [x for x in a["szenen"] if x["wo"] in ("ueberall", "mitte")]
+    if a["unklar"] == [s] or re.fullmatch(r"(?:(?:der|die|das|am|bei|the|at)\s+)?(?:tag|nacht|abend|morgen|night|day|morning|evening)", s, re.I):      # „gelb“, „Nacht“: kein Wunsch, also ein Bild
+        bilder, a = [{"suche": s}], dict(auftrag.LEER, szenen=[0])
     eigen = ("szenen", "dauer_s", "tempo", "filter", "unklar", "schon", "fest")
     return {"szenen": bilder, "dauer_s": a["dauer_s"], "tempo": a["tempo"], "filter": a["filter"],
             "sonst": len(bilder) != len(a["szenen"]) or any(v != auftrag.LEER[k] for k, v in a.items() if k not in eigen)}
@@ -173,8 +178,9 @@ def _liste(t, halter):
         teile = [x for x in re.split(r",(?!\d)", satz) if _sauber(x)]
     kapitel, uebrig, zeilenweise = list(teile), [], bool(z)
     andres = lambda x: (w := _lies(halter.zurueck(_sauber(x))))["sonst"] or not w["szenen"] and bool(w["dauer_s"] or w["tempo"] != 1 or w["filter"])
+    nur_art = lambda x: not (w := _lies(halter.zurueck(_sauber(x))))["szenen"] and bool(w["dauer_s"] or w["tempo"] != 1 or w["filter"])          # „schwarz und weiß“
     if not zeilenweise:         # „…, Fest, 3 Minuten, hochkant“: Was kein Bild ist, beendet die Liste
-        ab = next((i for i, x in enumerate(teile) if i and "\x03" not in x and andres(x) and not re.search(r"\s(?:und|and)\s", x)), len(teile))
+        ab = next((i for i, x in enumerate(teile) if i and "\x03" not in x and (andres(x) and not re.search(r"\s(?:und|and)\s", x) or nur_art(x))), len(teile))
         kapitel, uebrig = teile[:ab], teile[ab:]
         und = [x for x in re.split(r"\s+(?:und|and|&)\s+", kapitel[-1] if kapitel else "") if _sauber(x)]
         if len(und) > 1 and len(kapitel) != soll:
@@ -203,12 +209,14 @@ def deute(text, streng=False):
     kapitel, t, aus["nummern"] = _nummeriert(t, halter, streng)
     if not kapitel:
         kapitel, t = _liste(t, halter)
+    teile = r"(?:aufteilen|teilen|gliedern|unterteilen|einteilen)\b"
+    if not kapitel and streng and (m := re.search(rf"\b(?:in|into|mit|with)\s+({_Z})\s+(?:gleich\w*\s+)?{_K}(?=\s*(?:$|[,;.!?]|{teile}))(?:\s+{teile})?", t, re.I)):
+        kapitel, t = _nur_zahl(m[1]), t[:m.start()] + t[m.end():]
     if not kapitel and not streng:
         if m := re.search(rf"\b(?:ohne|keine?|without|no)\s+(?:einzelne\s+)?(?:{_K}|kapitelmarken)", t, re.I):
             t = t[:m.start()] + t[m.end():]
         elif m := re.search(rf"(?:\b(?:mit|in|aufgeteilt\s+in|teile?\s+es\s+in|with|into)\s+)?\b({_Z})\s+(?:gleich\w*\s+)?{_K}(?:\s+(?:aufteilen|teilen|gliedern|unterteilen|ein))?", t, re.I):
-            n = zahl(m[1])
-            kapitel, t = [{"titel": f"Kapitel {i}", "szenen": []} for i in range(1, n + 1)] if 2 <= n <= 30 else [], t[:m.start()] + t[m.end():]
+            kapitel, t = _nur_zahl(m[1]), t[:m.start()] + t[m.end():]
         elif m := re.search(rf"(?:\b(?:mit|in|with|into)\s+)(?:{_K}|kapitelmarken|chapter\s+markers)(?!\s*\d)(?:\s+(?:für|for)\s+youtube)?", t, re.I):
             aus["unklar"], t = [OHNE_NAMEN], t[:m.start()] + t[m.end():]
     if kapitel:
@@ -218,10 +226,17 @@ def deute(text, streng=False):
     return aus
 
 
+def _nur_zahl(z):
+    """„in drei Kapitel aufteilen“"""
+    n = zahl(z)
+    return [{"titel": f"Kapitel {i}", "szenen": []} for i in range(1, n + 1)] if 2 <= n <= 30 else []
+
+
 def _im_bild(t):
     """„ohne Kapiteltitel“ -> (False, Rest)"""
     wort = r"(?:kapitel(?:titel|überschrift|namen?|schrift|tafel)\w*|chapter\s+titles?|(?:titel|überschriften|namen)\s+der\s+kapitel)"
-    if m := re.search(rf"\b(?:ohne|keine?|without|no)\s+(?:die\s+)?{wort}|\b(?:die\s+)?{wort}\s+(?:bitte\s+)?(?:wieder\s+)?(?:nicht|weg\w*|raus\w*|aus\w*|entfernen|off)\b(?:\s+(?:zeigen|einblenden|anzeigen))?", t, re.I):
+    if m := re.search(rf"\b(?:ohne|keine?|without|no)\s+(?:die\s+)?{wort}|"
+                      rf"\b(?:die\s+)?{wort}\s+(?:bitte\s+)?(?:wieder\s+)?(?:nicht|weg\w*|raus\w*|aus\w*|entfernen|off)\b(?:\s+(?:zeigen|einblenden|anzeigen))?", t, re.I):
         return False, t[:m.start()] + t[m.end():]
     if m := re.search(rf"\b(?:mit|with)\s+(?:den\s+)?{wort}|\b(?:die\s+)?{wort}\s+(?:bitte\s+)?(?:wieder\s+)?(?:an\b|ein\w*|zeigen|anzeigen|on\b)", t, re.I):
         return True, t[:m.start()] + t[m.end():]
@@ -332,27 +347,12 @@ def merke(plan, neue_laengen=False):
 
 
 def ordne(plan):
-    """Nach dem Verschieben oder Entfernen von Szenen: Eine verschobene Szene gehört zum Kapitel, in dem sie jetzt steht. Leere Kapitel fallen weg."""
+    """Nach dem Verschieben oder Entfernen von Szenen: Leere Kapitel fallen weg, die übrigen bekommen neue Nummern."""
     kapitel, pl = plan["auftrag"].get("kapitel") or [], plan["plaetze"]
     if not kapitel:
         for s in pl:
             s.pop("kapitel", None)
         return
-    zahlen = [s.get("kapitel") or 1 for s in pl]
-    # längste Folge, die nie zurückspringt: Wer nicht dazugehört, wurde verschoben
-    lang, vor = [1] * len(zahlen), [-1] * len(zahlen)
-    for i in range(len(zahlen)):
-        for j in range(i):
-            if zahlen[j] <= zahlen[i] and lang[j] + 1 > lang[i]:
-                lang[i], vor[i] = lang[j] + 1, j
-    i, bleibt = lang.index(max(lang)), set()
-    while i >= 0:
-        bleibt.add(i)
-        i = vor[i]
-    jetzt = zahlen[min(bleibt)]
-    for i, s in enumerate(pl):
-        jetzt = zahlen[i] if i in bleibt else jetzt
-        s["kapitel"] = jetzt
     da = sorted({s["kapitel"] for s in pl})
     plan["auftrag"]["kapitel"] = [kapitel[n - 1] for n in da]
     for s in pl:
@@ -440,14 +440,17 @@ def wunsch(text, da=None):
     if an is not None:
         aus["felder"]["kapiteltitel"] = an
         aus["klar"].append("Kapiteltitel " + ("einblenden" if an else "weg"))
-    if m := re.search(rf"\b(?:ohne|keine?|alle|without|no)\s+{_K}(?:\s+(?:weg|raus|mehr|off))?(?=\s*(?:$|[,;.!?]))", t, re.I):
+    if m := re.search(rf"\b(?:ohne|keine?|without|no)\s+{_K}(?:\s+(?:weg|raus|mehr|off))?(?=\s*(?:$|[,;.!?]))|\balle\s+{_K}\s+(?:weg|raus)\b", t, re.I):
         aus["felder"]["kapitel"] = []
         aus["klar"].append("ohne Kapitel")
         t = t[:m.start()] + t[m.end():]
     kapitel = list(da["kapitel"]) if da else []
     d = deute(halter.zurueck(t), streng=True)
     neu = d["kapitel"]
-    if neu and (not d["nummern"] or da is None or not kapitel or d["nummern"] == list(range(1, len(neu) + 1)) and len(neu) >= min(len(kapitel), 2)):
+    if kapitel and neu and d["nummern"] and (d["nummern"] != list(range(1, len(neu) + 1)) or len(neu) < len(kapitel)
+                                             or re.search(rf"{_NUMMER}\s+(?:heißt|heisst|soll|is\s+called)\b", t, re.I)):
+        neu = None          # betrifft einzelne Kapitel, nicht den ganzen Aufbau
+    if neu:
         aus["felder"]["kapitel"] = neu
         aus["klar"].append(in_worten(neu))
         halter = _Halter(d["rest"])
@@ -479,7 +482,7 @@ def wunsch(text, da=None):
     if namen:
         t = re.sub(rf"{vor}{_K}\s*(?P<name>{namen})(?![\wäöüß])", merke_dir, t, flags=re.I)
     stuecke, i, rest = re.split(r"(\s*(?:[;!?\n]|,(?!\d)|\.(?!\d))\s*|\s+(?:und|and)\s+)", t), 0, []
-    laenge = list(da["sekunden"]) if da else []
+    laenge, keine = list(da["sekunden"]) if da else [], _rat("Dieses Video hat noch keine Kapitel.", BEISPIEL, "alles ruhiger")
     kapitel = copy.deepcopy(aus["felder"].get("kapitel") or kapitel) if not neu else kapitel
     anders, umbau, ersetzt = False, False, {}        # umbau: mehr als nur ein neuer Name. ersetzt: Stelle in rest -> Satz
     while i < len(stuecke):
@@ -498,7 +501,7 @@ def wunsch(text, da=None):
                     anders = umbau = True
                     aus["klar"].append(halter.zurueck(s).strip())
                 else:
-                    aus["offen"][halter.zurueck(s).strip()] = _rat("Was mit den Kapiteln werden soll, weiß ich nicht." if kapitel else "Dieses Video hat noch keine Kapitel.", *([BEISPIEL, "alles ruhiger"] if not kapitel else []))
+                    aus["offen"][halter.zurueck(s).strip()] = _rat("Was mit den Kapiteln werden soll, weiß ich nicht.") if kapitel else keine
                 continue
             rest += [trenner, s]
             continue
@@ -509,7 +512,7 @@ def wunsch(text, da=None):
         nrn = [n for m in re.findall(r"\x04(\d+)\x04", s) for n in marken[int(m)]]
         falsch = [n for n in nrn if not 1 <= n <= len(kapitel)]
         if not kapitel or falsch:
-            aus["offen"][lesbar] = _rat(f"Kapitel {falsch[0]} gibt es nicht, das Video hat {len(kapitel)}.", f"Kapitel {len(kapitel)} ruhiger") if kapitel else _rat("Dieses Video hat noch keine Kapitel.", BEISPIEL, "alles ruhiger")
+            aus["offen"][lesbar] = _rat(f"Kapitel {falsch[0]} gibt es nicht, das Video hat {len(kapitel)}.", f"Kapitel {len(kapitel)} ruhiger") if kapitel else keine
             continue
         if x := _dazu(s, kapitel, marken)[0]:
             ort = _dazu(s, kapitel, marken)[1]
@@ -560,7 +563,8 @@ def wunsch(text, da=None):
 def _umbenannt(s, stuecke, i, halter):
     """„Kapitel 2 heißt jetzt Montage“, „Kapitel 2: Montage“ -> (Name, nächstes Stück), sonst (None, i)"""
     from . import verstehen as vs
-    m = (re.search(r"\x04\d+\x04\s*(?:soll\s+(?:jetzt\s+|lieber\s+)?(.+?)\s+heißen|(?:heißt|heisst|umbenennen\s+in|umbenannt\s+in|is\s+called)\s+(?:jetzt\s+|nun\s+|ab\s+jetzt\s+|lieber\s+)*(.+))$", s, re.I)
+    m = (re.search(r"\x04\d+\x04\s*(?:soll\s+(?:jetzt\s+|lieber\s+)?(.+?)\s+heißen|(?:heißt|heisst|umbenennen\s+in|umbenannt\s+in|is\s+called)\s+"
+                   r"(?:jetzt\s+|nun\s+|ab\s+jetzt\s+|lieber\s+)*(.+))$", s, re.I)
          or re.search(r"\b(?:nenn\w*|call|rename)\s+(?:bitte\s+)?\x04\d+\x04\s+(?:(?:jetzt|nun|lieber|bitte|to|um\s+in)\s+)*(.+)$", s, re.I)
          or re.search(r"\b(?:titel|name|überschrift)\s+(?:von|für|of)\s+\x04\d+\x04\s*(?:ist|heißt|:|is)?\s+(.+)$", s, re.I))
     if not m and (m := re.search(r"\x04\d+\x04\s*[:=]\s*(.+)$", s)):
@@ -628,7 +632,8 @@ def _andere_laenge(s, jetzt):
         return None
     if d.relativ:
         return [x + d.relativ for x in jetzt]
-    if d.wert and not re.search(r"[\wäöüß]{3,}", re.sub(r"\b(?:lang|auf|nur|etwa|circa|soll|sein|dauert|dauern|bitte|long|seconds?|minutes?|min|sek|kürz\w*|verläng\w*|mach\w*|das)\b", "", d.text, flags=re.I)):
+    fuell = r"\b(?:lang|auf|nur|etwa|circa|soll|sein|dauert|dauern|bitte|long|seconds?|minutes?|min|sek|kürz\w*|verläng\w*|mach\w*|das)\b"
+    if d.wert and not re.search(r"[\wäöüß]{3,}", re.sub(fuell, "", d.text, flags=re.I)):
         return [d.wert] * len(jetzt)
     if m := re.search(r"\b(doppelt|halb|dreimal|twice|half)\s+(?:so|as)\s+(?:lang|kurz|long)", s, re.I):
         f = {"doppelt": 2, "twice": 2, "halb": .5, "half": .5, "dreimal": 3}[m[1].lower()]
@@ -725,4 +730,5 @@ def youtube_hinweis(plan):
 def marken(plan):
     """Kapitelmarken für die Videodatei, in der Schreibweise von FFmpeg"""
     schutz = lambda t: re.sub(r"([=;#\\])", r"\\\1", " ".join(t.split()))
-    return ";FFMETADATA1\n" + "".join(f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={round(k['von_s'] * 1000)}\nEND={round(k['bis_s'] * 1000)}\ntitle={schutz(k['titel'] or 'Einleitung')}\n" for k in liste(plan))
+    return ";FFMETADATA1\n" + "".join(f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={round(k['von_s'] * 1000)}\nEND={round(k['bis_s'] * 1000)}\n"
+                                      f"title={schutz(k['titel'] or 'Einleitung')}\n" for k in liste(plan))

@@ -33,6 +33,7 @@
 | `router.py` (alle KI-Quellen), `ki.py`, `urteil.py`, `zwischen.py` | KI-Server, Erzeugen, zweiter Blick, Zwischenbilder |
 | `beiwerk.py`, `zusammen.py` | Namen, zweite Bilder, Greenscreen, Vorbild, Geräusche: verstehen und eintragen. `zusammen.py` rechnet Szenen aus mehreren Quellen vorab |
 | `farbe.py`, `klang.py` | Farben nach einem Vorbild, Rauschen messen und mindern, Farbtabellen, Geräusche auf den Schnitten |
+| `kapitel.py` | Kapitel: verstehen, Zeit aufteilen, ändern, Marken für Datei und YouTube. Die Nummer des Kapitels steht an jeder Szene |
 | `kamera.py`, `kritik.py` | Schwenk, Zoom und feste Kamera erkennen, den fertigen Schnitt gegenprüfen |
 | `personen.py` | Personen und Tiere lernen und wiederfinden. Echte Namen und Gesichter gehören nie ins Repo, auch nicht in Tests |
 | `sprache.py`, `rede.py` | Mitschreiben mit Whisper auf dem Rechner, Sprechvideo nach Sätzen schneiden |

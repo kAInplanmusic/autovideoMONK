@@ -4,6 +4,11 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Kapitel für längere Videos:** „Kapitel: Anfahrt, Werkstatt, Fest, 3 Minuten“ oder „Kapitel 1: Werkstatt, 40 Sekunden, ruhig, Kapitel 2: Fest“. Jedes Kapitel zeigt seine eigenen Bilder, beginnt auf dem Takt und blendet seinen Namen ein (abschalten mit „ohne Kapiteltitel“). Länge, Tempo und Farbe gehen je Kapitel
+- **Kapitel ändern:** „Kapitel 2 heißt Montage“, „Kapitel 2 raus“, „Kapitel 2 länger“, „Kapitel 3 vor Kapitel 1“, „neues Kapitel Abschied“
+- **Kapitelmarken** stehen in der Videodatei und in der Timeline. Neben dem fertigen Video liegt eine Textdatei mit den Zeiten für die Beschreibung bei YouTube
+- **Drehbuch:** Überschriften im Text werden Kapitel, auch aus Word
+- Mit Kapiteln endet das Video nicht mehr am Ende des ersten Songs: Es kommen weitere Songs dran, oder der Song läuft noch einmal
 - `bash install.sh` repariert eine halb eingerichtete Python-Umgebung selbst. Bisher brach es ab mit „Cannot uninstall autovideomonk None“
 
 ## 0.4.0 (27. Dezember 2026)

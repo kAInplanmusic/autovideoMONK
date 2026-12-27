@@ -197,5 +197,7 @@
 {"satz": "Umbau der Küche, vorne die alte Küche, mittendrin Abriss, hinten die neue Küche", "sprache": "de", "art": "auftrag", "soll": {"anfang": ["alte Küche"], "mitte": ["Abriss"], "ende": ["neue Küche"]}, "bereich": "allgemein"},
 {"satz": "scene 12 twice as long", "sprache": "en", "art": "aenderung", "soll": {"laenger": [12]}, "bereich": "film"},
 {"satz": "different song, this one's cheesy", "sprache": "en", "art": "aenderung", "soll": {"musik": "andere"}, "bereich": "tattoo"},
-{"satz": "hey can you do like a 45 sec vertical vid of the sleeve session, no blood please", "sprache": "en", "art": "auftrag", "soll": {"dauer_s": 45, "format": "9:16", "meiden": ["blood"]}, "bereich": "tattoo"}
+{"satz": "hey can you do like a 45 sec vertical vid of the sleeve session, no blood please", "sprache": "en", "art": "auftrag", "soll": {"dauer_s": 45, "format": "9:16", "meiden": ["blood"]}, "bereich": "tattoo"},
+{"satz": "Doku mit drei Kapiteln: Anfahrt, Werkstatt und Fest, 3 Minuten", "sprache": "de", "art": "auftrag", "soll": {"dauer_s": 180, "kapitel": [{"titel": "Anfahrt", "szenen": [{"suche": "Anfahrt"}]}, {"titel": "Werkstatt", "szenen": [{"suche": "Werkstatt"}]}, {"titel": "Fest", "szenen": [{"suche": "Fest"}]}]}, "bereich": "film"},
+{"satz": "4 minutes, chapter 1: arrival, chapter 2: the workshop", "sprache": "en", "art": "auftrag", "soll": {"dauer_s": 240, "kapitel": [{"titel": "Arrival", "szenen": [{"suche": "arrival"}]}, {"titel": "The workshop", "szenen": [{"suche": "workshop"}]}]}, "bereich": "film"}
 ]

@@ -1451,7 +1451,8 @@ lang", "hochkant", "Format 4:5", "in 4K", "mit 60 fps", "andere Musik", "Musik: 
 "Titel größer", "Titel unten", "Titel weg", "Titel \\"...\\"", "im Stil NAME", ein \
 Filter- oder Übergangsname), "fertig" (volle Größe rechnen), "note" (text = Worte des Menschen mit seiner Zahl), "merken" (text = dauerhafter Wunsch des Menschen).
 Auftragsfelder: dauer_s, format ({", ".join(MASSE)}), fps (24, 25, 30, 50, 60), szenen (vollständige Liste aus {{"wo": "anfang|mitte|ende|ueberall", "suche": \
-"was man sieht"}}), kapitel (für längere Videos, vollständige Liste aus {{"titel": "Überschrift", "szenen": ["was man sieht"], "dauer_s": Zahl oder null}}), meiden, tempo (0.4 bis 2), titel, abspann, originalton, uebergang ({", ".join(ef.UEBERGANG)}), stil ({", ".join(ef.STIL)}), \
+"was man sieht"}}), kapitel (für längere Videos, vollständige Liste aus {{"titel": "Überschrift", "szenen": ["was man sieht"], "dauer_s": Zahl oder null}}), \
+meiden, tempo (0.4 bis 2), titel, abspann, originalton, uebergang ({", ".join(ef.UEBERGANG)}), stil ({", ".join(ef.STIL)}), \
 regie ({", ".join(ef.REGIE)}), filter (Liste [name, 0 bis 1]: {", ".join(ef.FILTER)}), musik (Dateiname, mehrere mit " + ", oder "alle"), ohne_musik, aufloesung (1080 \
 oder 2160), untertitel (ja/nein), musik_db und originalton_db (Lautstärke, -24 bis 12), ausgabe (was beim fertigen Video zählt: standard = beste Qualität, \
 ausgewogen, klein, schnell), hook, stille, chronologisch, art (Videoart fürs Gedächtnis).
