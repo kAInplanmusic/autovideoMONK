@@ -544,7 +544,8 @@ def titel_und_abspann(x):
     s, k, e, lieder = x.s, x.k, x.e, x.lieder
     if re.search(r"\b(?:titel|überschrift|schriftzug|schrift|abspann)\b", k) and not re.search(r"untertitel", k):
         feld = "abspann" if "abspann" in k else "titel"
-        if re.search(rf"\b(?:ohne|keine?n?)\s+(?:den\s+)?{feld}|\b{feld}\b.*\b(?:weg\w*|raus\w*|entfern\w*|lösch\w*|aus|nicht)\b|\b(?:weg|raus)\b.*\b{feld}\b|schrift (?:weg|raus)", k):
+        ohne = re.sub(auftrag.WOERTLICH, " ", k)            # Titel „Alles raus“ ist ein Titel, kein Wunsch
+        if re.search(rf"\b(?:ohne|keine?n?)\s+(?:den\s+)?{feld}|\b{feld}\b.*\b(?:weg\w*|raus\w*|entfern\w*|lösch\w*|aus|nicht)\b|\b(?:weg|raus)\b.*\b{feld}\b|schrift (?:weg|raus)", ohne):
             if re.search(r"\bheißen\b", k) or re.search(r"\bnicht\s+(?:weg|raus|entfern|lösch)", k) or re.search(r"\bnicht\s+(?:so|zu|gut|schön|lesbar)", k):
                 return False
             e[feld] = ""

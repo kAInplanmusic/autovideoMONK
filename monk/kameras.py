@@ -17,6 +17,18 @@ DEUTLICH = .25                       # so ähnlich muss der Klang sein, wenn meh
 MIN_GEMEINSAM = 4.0                 # Sekunden
 
 
+def gemeint(text):
+    """„Mit zwei Kameras gefilmt, hochkant“, „Multicam“ -> was sonst noch gewünscht ist. None, wenn es um etwas anderes geht."""
+    from .rede import _finde, ohne_treffer
+    zahl = r"(?:mehrere[nr]?|verschiedene[nr]?|alle[nr]?|beide[nr]?|zwei|drei|vier|fünf|[2-9]|multiple|several|two|three|four|both|all)"
+    m = _finde(text, rf"\b(?:(?:mit|aus|von|die|den|meine[nr]?|with|from|on|the|my)\s+)*{zahl}\s+"
+                     r"(?:kameras|kamera-?perspektiven|cameras|cams)\b(?!\s+(?:auf|im|am|an|in|neben|unter|hinter|vor|von|on|at)\b)"
+                     rf"|\b(?:mit|von|with|on)\s+{zahl}\s+(?:handys|smartphones|iphones|phones)\s+(?:gefilmt|aufgenommen|gedreht|filmed|recorded)\b"
+                     r"|\bmulti-?cam(?:era)?\b(?:[\s-](?:schnitt|video|edit))?|\bmehr-?kamera-?\w*"
+                     r"|\b(?:die\s+)?kameras\s+(?:über\s+den\s+ton\s+)?(?:gleich\s?setz\w*|synchron\w*|umschneid\w*|zusammenschneid\w*)(?:\s+und\s+umschneid\w*)?")
+    return ohne_treffer(text, *m.span()) if m else None
+
+
 def _verlauf(x):
     """Einsätze: wo es plötzlich lauter wird, getrennt nach sechs Tonhöhenbereichen. Rauschen und Hall einer Kamera stören dann nur einen Teil davon."""
     n, fenster = max(0, (len(x) - FENSTER) // HOP + 1), np.hanning(FENSTER).astype(np.float32)
@@ -199,7 +211,7 @@ def plan(clips, haupt, lage, fps, fmt, m, datei, von, bis, laenge=None, sprecher
     au = {**json.loads(json.dumps(LEER)), "bauart": "kameras", "musik": datei, "format": fmt, "fps": fps, "dauer_s": bilder / fps, "musik_ab": von}
     return {"schema": "autovideomonk/1", "version": 0, "text": "Mehrere Kameras", "auftrag": au, "format": fmt, "fps": fps, "groesse": list(MASSE[fmt]), "bilder": bilder,
             "musik": {"datei": datei, "ab_s": von, "bpm": m["bpm"], "takt_sicher": bool(musik)},
-            "kameras": {n: [round(x[0], 6), x[1]] for n, x in lage.items()}, "plaetze": plaetze, "stille": None, "hinweise": []}
+            "kameras": {n: [round(x[0], 6), x[1], round(idx[n].info["dauer"], 3)] for n, x in lage.items()}, "plaetze": plaetze, "stille": None, "hinweise": []}
 
 
 def _pegel(idx, lage):
@@ -222,14 +234,23 @@ def tonspur(p, clip):
     return p.rel(ziel)
 
 
+def laufende(plan, s, dauer=None):
+    """{Kamera: Stelle in ihrer Datei} für alle, die während der ganzen Szene s laufen. dauer: {Kamera: Sekunden}, sonst wie im Schnittplan gemerkt"""
+    t0, d = plan["musik"]["ab_s"] + s["von"] / plan["fps"], (s["bis"] - s["von"]) / plan["fps"]
+    aus = {}
+    for n, x in (plan.get("kameras") or {}).items():
+        lang = dauer.get(n) if dauer is not None else x[2] if len(x) > 2 else 1e9          # Pläne bis 0.4.0 kennen die Dauer nicht
+        if lang is not None and -.02 <= t0 - beginn(x, t0) <= lang - d + .1:
+            aus[n] = t0 - beginn(x, t0)
+    return aus
+
+
 def andere(plan, clips, nr, wunsch=None):
     """Szene nr zeigt denselben Augenblick mit einer anderen Kamera. wunsch: ihr Name oder ein Teil davon."""
-    s, lage, fps = plan["plaetze"][nr - 1], plan.get("kameras") or {}, plan["fps"]
-    t0, d = plan["musik"]["ab_s"] + s["von"] / fps, (s["bis"] - s["von"]) / fps
-    dauer = {c.name: c.info["dauer"] for c in clips}
-    laeuft = {n: t0 - beginn(x, t0) for n, x in lage.items() if n in dauer and -.02 <= t0 - beginn(x, t0) <= dauer[n] - d + .1}
+    s, lage = plan["plaetze"][nr - 1], plan.get("kameras") or {}
+    laeuft = laufende(plan, s, {c.name: c.info["dauer"] for c in clips})
     if wunsch:
-        wahl = [n for n in lage if wunsch.lower() in n.lower()]
+        wahl = [n for n in lage if n == wunsch] or [n for n in lage if wunsch.lower() in n.lower()]
         if len(wahl) != 1:
             raise MonkFehler(f"„{wunsch}“ {'passt auf mehrere Kameras' if wahl else 'ist keine der Kameras'}. Es gibt: {', '.join(lage)}.")
         if wahl[0] not in laeuft:
@@ -270,9 +291,11 @@ def kameras(a):
     pl["hinweise"] = [*probleme, *([f"Der Song wiederholt sich, {', '.join(mehr)} könnte auch an eine andere Stelle gehören. Bitte Lippen prüfen."] if mehr else []),
                       *([f"Vom Ton her passt nicht dazu und bleibt draußen: {', '.join(fehlt)}."] if fehlt else []),
                       *([f"Ohne Ton und deshalb draußen: {', '.join(stumm)}."] if (stumm := [c.name for c in clips if not c.info["ton"]]) else [])]
+    pl["auftrag"].update(getattr(a, "dazu", {}))
     pl["erfahrung"] = erfahrung_ohne_wahl(pl, "mehrere Kameras")
     r = fertig_rechnen(p, clips, pl, a.vorschau)
-    print("Andere Kamera an einer Stelle: monk aendere ORDNER \"Szene 3 austauschen\"")
+    if not getattr(a, "knapp", False):
+        print("Andere Kamera an einer Stelle: monk aendere ORDNER \"Szene 3 austauschen\"")
     return r
 
 

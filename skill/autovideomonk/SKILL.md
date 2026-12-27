@@ -65,7 +65,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 | Fotos einbauen | im Auftrag: „mit Fotos“ |
 | Lautstärke | im Auftrag oder bei `aendere`: „Musik leiser“, „Originalton lauter“ |
 | Video nach einem Text, Drehbuch oder Sprechertext | Text als Datei in den Ordner, `monk drehbuch ORDNER --liste` zeigen (geht auch ohne Videos), dann `monk drehbuch ORDNER --vorschau`. Aufnahme als `sprecher.mp3` dazu. Bildwünsche als `[...]` in den Text, nur nach Absprache mit dem Menschen. `--ki` nur auf ausdrücklichen Wunsch |
-| Jemand spricht in die Kamera | `monk rede ORDNER --text` zeigen, der Mensch wählt, dann `monk rede ORDNER --raus 3,5 --vorschau --untertitel` |
+| Jemand spricht in die Kamera | `monk rede ORDNER --text` zeigen, der Mensch wählt, dann `monk rede ORDNER --raus 3,5 --vorschau --untertitel`. Danach `monk aendere ORDNER "Satz 3 raus, Satz 5 wieder rein"` |
 | Mehrere Kameras oder Playback-Takes | `monk kameras ORDNER --vorschau`, bei Playback mit `--ton SONG` |
 | Untertitel | `monk mitschreiben ORDNER`, dann „mit Untertiteln“ (auf diesem Rechner, nur mit `--server` verlässt der Ton ihn) |
 | Verwackelt, verrauscht | im Auftrag oder bei `aendere`: „Wackler raus“, „Szene 3 beruhigen“, „Ton entrauschen“ |

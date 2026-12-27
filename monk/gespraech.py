@@ -28,6 +28,8 @@ SCHREIBWEISE = 1        # Format von gespraech.json
 HILFE = """  egal             ich entscheide
   zurück           vorige Frage noch einmal
   los              genug gefragt, bau eine Vorschau
+  Sprechvideo      Pausen und Ähms heraus, geschnitten nach dem Gesagten
+  mehrere Kameras  über den Ton gleichsetzen und umschneiden
   was ist ...      Begriff nachschlagen, z. B. was ist ein Match Cut
   stand            was bisher feststeht
   ende             aufhören, später geht es hier weiter"""
@@ -44,9 +46,14 @@ HILFE_FASSUNG = """  Szene 4 austauschen        anderes Bild, gleiche Länge
   andere Musik, ohne Musik   Ton
   wärmer, im VHS-Look        Farben und Stil
   zeig mir die Looks         alle an deinem Bild
+  Satz 3 raus, wieder rein   nur im Sprechvideo
   zurück                     vorige Fassung
   fertig                     in voller Größe rechnen
   stand, was ist ..., ende"""
+
+
+BEISPIELE = {None: "Anfang ruhiger, Szene 4 austauschen, 45 Sekunden lang, Titel Neubau.", "rede": "Satz 3 raus, Satz 4 wieder rein, mit Untertiteln, Titel Neubau.",
+             "kameras": "Szene 3 austauschen (andere Kamera), wärmer, Titel Neubau.", "drehbuch": "Szene 4 austauschen, wärmer, Musik leiser, Titel Neubau."}
 
 
 class Ende(Exception):
@@ -231,7 +238,7 @@ class Gespraech:
                 raise Zurueck
             elif vs.ist(t, "stand"):
                 self.sage(self.zusammenfassung())
-            elif hasattr(self, "p") and (rede.wortwunsch(t) or drehbuch.gemeint(self.p, t)):
+            elif hasattr(self, "p") and self._eigener_weg(t):
                 raise NachText(t)
             elif k == "sprachmodell" and router.da():
                 self.frei, self.pannen = True, 0
@@ -240,6 +247,12 @@ class Gespraech:
                 self._nachschlagen(m[1])
             else:
                 return t
+
+    def _eigener_weg(self, t):
+        """Verlangt der Satz ein Sprechvideo, mehrere Kameras oder ein Drehbuch? Gibt es schon eine Fassung, muss er es beim Namen nennen: „Pausen raus“ ist dann nur eine Änderung."""
+        from .bau import eigener_weg
+        weg = eigener_weg(self.p, t)
+        return weg if weg and not (self.phase == "verbessern" and weg[0] == "rede" and rede.gemeint(t, beim_namen=True) is None) else None
 
     # --- Sichern: nach jeder Eingabe, damit nichts verloren geht ---------------------
     def _datei(self):
@@ -288,7 +301,12 @@ class Gespraech:
             for i, v in enumerate(vorschlaege, 1):
                 self.sage(f"  {i}  {v}")
 
-    def frage(self, text, vorschlaege=(), standard=None, hinweis=None, frei=False):
+    def _abkuerzungen(self):
+        """Knöpfe neben der ersten Frage: Videos, bei denen der Ton den Schnitt vorgibt"""
+        from . import sprache
+        return [*([("Sprechvideo: Pausen und Ähms raus", "Sprechvideo")] if sprache.da() else []), *([("Mehrere Kameras zusammenschneiden", "mehrere Kameras")] if len(self.p.videos()) > 1 else [])]
+
+    def frage(self, text, vorschlaege=(), standard=None, hinweis=None, frei=False, dazu=()):
         """Eine Frage mit nummerierten Vorschlägen. Liefert Text, gewählten Vorschlag, standard oder None (egal).
 
         frei: eigene Worte sind normal, nur ganze Einträge zählen als Auswahl ("Raum" ist nicht "leerer Raum")."""
@@ -299,7 +317,7 @@ class Gespraech:
         for versuch in (1, 2):
             t = self.hoere(
                 f"({zusatz}) du> ",
-                [(v, str(i)) for i, v in enumerate(vorschlaege, 1)],
+                [*((v, str(i)) for i, v in enumerate(vorschlaege, 1)), *dazu],
                 None if standard in vorschlaege else hinweis.split("= ")[-1] if hinweis else standard or "Egal, entscheide du",
             )
             if not t.strip(" !.") and t != "-":
@@ -603,7 +621,7 @@ class Gespraech:
         return bool(self.au["kapitel"]) or any(s["wo"] == wo for s in self.au["szenen"])        # Kapitel legen schon fest, was wann kommt
 
     def _f_idee(self):
-        t = self.frage("Was soll das Video werden? Ein Satz reicht. Zum Beispiel: \"60 Sekunden über den Bau, am Ende das fertige Teil\"")
+        t = self.frage("Was soll das Video werden? Ein Satz reicht. Zum Beispiel: \"60 Sekunden über den Bau, am Ende das fertige Teil\"", dazu=self._abkuerzungen())
         if t:
             if not self._uebernimm(t):
                 self.wunsch.pop()
@@ -939,9 +957,9 @@ class Gespraech:
     def _andere_antwort(self, t):
         """Korrektur vor dem Bauen: erst als Änderung lesen ("Titel weg", "kürzer"), sonst als Wunsch."""
         e, a = vs.aenderung(t, self._lieder()), self.au
-        if (e["jede"] or e["raus"] or e["laengen"] or e["schieben"]) and not e["offen"]:
+        if (e["jede"] or e["saetze"] or e["raus"] or e["laengen"] or e["schieben"]) and not e["offen"]:
             self.sage("Einzelne Szenen kann ich erst ändern, wenn du die Vorschau gesehen hast.")
-            t = ", ".join(x for x in e["klar"] if not any(vs.aenderung(x)[k] for k in ("jede", "raus", "laengen", "schieben")))
+            t = ", ".join(x for x in e["klar"] if not any(vs.aenderung(x)[k] for k in ("jede", "saetze", "raus", "laengen", "schieben")))
             return self._andere_antwort(t) if t else True
         if (
             e["offen"]
@@ -1092,7 +1110,9 @@ class Gespraech:
         au = json.loads(json.dumps(self.au))
         for s in au["szenen"]:
             s.pop("geprueft", None)
-        self.sage("", "Ich lese deinen Text und baue danach die Vorschau." if text else "Ich baue die Vorschau.")
+        art = (self._eigener_weg(text) or ["text"])[0] if text else None
+        self.sage("", {"text": "Ich lese deinen Text und baue danach die Vorschau.", "kameras": "Ich höre mir alle Kameras an und lege sie übereinander. Danach kommt die Vorschau.",
+                       None: "Ich baue die Vorschau."}.get(art, "Ich schreibe mit, was gesagt wird, und schneide danach. Beim ersten Mal dauert das ein paar Minuten."))
         try:
             if text:
                 self._fuehre_aus(["mach", self.ordner, "--vorschau", "--", text], knapp=True)
@@ -1109,6 +1129,9 @@ class Gespraech:
         self._zeige()
         if not text:
             self._bericht(gesagt)
+        if saetze := rede.stand(self.plan):
+            weg = sum(s["raus"] is not None for s in saetze)
+            self.sage(f"Drin sind {len(saetze) - weg} von {len(saetze)} Sätzen." + (" Im Schnitt siehst du alle Sätze und kannst sie antippen." if self.knoepfe else ""))
         return True
 
     def _bericht(self, gesagt):
@@ -1160,7 +1183,7 @@ class Gespraech:
                 self.vorgemerkt = d
 
     def _direkt(self, d):
-        """Handlungen aus der Oberfläche: aendern (text), rendern (ziel, hoehe), note (text), freigeben (nr), setze (nr, datei, ab). version: worauf sie sich beziehen."""
+        """Handlungen aus der Oberfläche: aendern (text), rendern (ziel, hoehe), note (text), freigeben (nr), setze (nr, datei, ab), kamera (nr, kamera). version: worauf sie sich beziehen."""
         try:
             if d.mehr.get("version") not in (None, self.version):
                 self._lies_plan(self.p.plan_laden(d.mehr["version"]))
@@ -1170,6 +1193,8 @@ class Gespraech:
                 self._final(d.mehr["ziel"], d.mehr.get("hoehe"))
             elif d.was == "setze":
                 self._aendere("", setze=[[str(d.mehr["nr"]), f"{d.mehr['datei']}@{d.mehr['ab']:.2f}"]])
+            elif d.was == "kamera":
+                self._aendere("", tausche=[[str(d.mehr["nr"]), d.mehr["kamera"]]])
             elif d.was == "note":
                 self._bewerte(d.mehr["text"])
             elif d.was == "freigeben":
@@ -1189,7 +1214,7 @@ class Gespraech:
                 self.sage("", "Was meinst du dazu?")
                 if self._freies_gespraech("verbessern"):
                     return
-            self.sage("", "Was soll anders werden? Zum Beispiel: Anfang ruhiger, Szene 4 austauschen, 45 Sekunden lang, Titel Neubau.")
+            self.sage("", "Was soll anders werden? Zum Beispiel: " + BEISPIELE.get(self.plan["auftrag"].get("bauart"), BEISPIELE[None]))
             try:
                 t = self.hoere("(fertig = so nehmen, zurück = vorige Fassung) du> ", [("Fertig, volle Größe", "fertig"), ("Vorige Fassung", "zurück")])
             except Zurueck:
@@ -1239,10 +1264,10 @@ class Gespraech:
                 self.sage("", str(f))
         return rest if fragen else text, bool(fragen)
 
-    def _aendere(self, text, felder=None, setze=None):
+    def _aendere(self, text, felder=None, setze=None, tausche=None):
         """Eine Änderung. Unklares wird genau einmal nachgefragt, erst danach wird gebaut."""
         text, gefragt = self._warum(text)
-        if gefragt and not text and not felder and not setze:
+        if gefragt and not text and not felder and not setze and not tausche:
             return
         e = vs.aenderung(text, self._lieder(), len(self.plan["plaetze"]), kapitel.stand(self.plan))
         teile = list(e["klar"])
@@ -1255,7 +1280,7 @@ class Gespraech:
                 self.sage(f"{zitat(s)} lasse ich weg.")
         # Ein Motiv, das es nicht gibt, jetzt klären statt etwas Falsches zeigen
         motive = {t for x in teile for g in [vs.aenderung(x, self._lieder())] for t in [m for _, m in g["tausche"]] + [m for _, m in g["szene_wo"]]}
-        for m in motive:
+        for m in motive if self.plan["auftrag"].get("bauart") != "kameras" else ():         # dort sind es Namen von Kameras
             if not self._im_material(m):
                 try:
                     neu = self._ersatz(m)
@@ -1263,7 +1288,7 @@ class Gespraech:
                     neu = None
                 teile = [x.replace(m, neu.lstrip("\0")) if neu else None if m in x else x for x in teile]
                 teile = [x for x in teile if x]
-        if not teile and not felder and not setze:
+        if not teile and not felder and not setze and not tausche:
             self.sage("Es bleibt, wie es ist.")
             return
         vorher = max(nummer(x) for x in self.p.plaene())
@@ -1273,6 +1298,7 @@ class Gespraech:
                 wunsch=[", ".join(teile)] if teile else [],
                 felder=felder or {},
                 **({"setze": setze} if setze else {}),
+                **({"tausche": tausche} if tausche else {}),
             )
         except (MonkFehler, OSError) as f:
             self.sage(str(f), "Es bleibt, wie es war.")
@@ -1357,7 +1383,7 @@ class Gespraech:
         verlauf, letzte, erste = [], "", True
         while True:
             try:
-                t = self.hoere()
+                t = self.hoere(knoepfe=self._abkuerzungen() if phase == "klaeren" and not verlauf else ())
             except Zurueck:
                 if phase == "verbessern":
                     self._vorige()

@@ -299,3 +299,9 @@ def test_was_beim_rechnen_zaehlt(satz, ziel):
     assert a["ausgabe"] == ziel
     if ziel:
         assert not a["szenen"] and a["tempo"] == 1, a
+
+
+def test_titel_darf_raus_und_weg_enthalten():
+    for t in ("Alles raus", "Weg damit", "Nicht ohne uns"):
+        assert vs.aenderung(f"Titel „{t}“")["titel"] == t
+    assert vs.aenderung("Titel „Neubau“ raus")["titel"] == "" and vs.aenderung("Titel weg")["titel"] == ""

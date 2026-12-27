@@ -71,7 +71,8 @@ WERKZEUGE = {
                 {"ordner": _O, "ton": _T("Datei, deren Ton zählt"), "laenge": {"type": "number", "description": "Sekunden je Kamera"}, "sprecher": _AN("immer die Kamera beim lautesten Mikrofon"),
                  "format": _T("16:9, 9:16, 1:1, 4:5"), "vorschau": _V}, ["ordner"],
                 lambda a: ["kameras", *_schalter(a, ton="--ton", laenge="--laenge", sprecher="--sprecher", format="--format"), *_vor(a), "--", a["ordner"]]),
-    "aendere": ("Letzte Fassung ändern, in normaler Sprache", {"ordner": _O, "wunsch": _T("z. B. Szene 3 austauschen, Musik leiser, Wackler raus"), "vorschau": _V}, ["ordner", "wunsch"],
+    "aendere": ("Letzte Fassung ändern, in normaler Sprache", {
+        "ordner": _O, "wunsch": _T("z. B. Szene 3 austauschen, Musik leiser, Wackler raus. Im Sprechvideo auch: Satz 3 raus, Satz 4 wieder rein"), "vorschau": _V}, ["ordner", "wunsch"],
                 lambda a: ["aendere", *_vor(a), "--", a["ordner"], a["wunsch"]]),
     "fertig": ("Letzte Fassung in voller Qualität rechnen", {"ordner": _O, "version": {"type": "integer", "description": "sonst die neueste"}}, ["ordner"],
                lambda a: ["render", *_schalter(a, version="--version"), "--", a["ordner"]]),

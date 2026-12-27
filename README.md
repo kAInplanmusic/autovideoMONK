@@ -78,6 +78,8 @@ Bei Gefühlen und Gedanken sucht monk ein Sinnbild, bei „Zukunft“ etwa einen
 bash install.sh --sprache                   # einmal, lädt Whisper (rund 500 MB beim ersten Zuhören)
 monk rede ORDNER --text                     # zeigt jeden Satz mit Nummer und was wegfiele
 monk rede ORDNER --vorschau --untertitel    # schneidet lange Pausen, Ähms und doppelte Anläufe heraus
+monk mach ORDNER "Sprechvideo, hochkant, mit Untertiteln" --vorschau   # dasselbe als Satz
+monk aendere ORDNER "Satz 3 raus, Satz 5 wieder rein" --vorschau       # Look, Titel und Musik bleiben
 ```
 
 Von mehreren Anläufen bleibt der letzte vollständige. Sätze wählst du mit `--raus 3,5-7`, `--nur 1,4-6`, `--rein 3`. Mit `--skript text.txt` sucht monk zu jeder Zeile den besten Anlauf und nennt, was nie gesagt wurde. `--naeher` geht bei jedem zweiten Stück etwas näher heran, das verdeckt die Sprünge. `--musik NAME` legt leise Musik darunter. Der Ton bleibt auf deinem Rechner.
@@ -87,6 +89,7 @@ Von mehreren Anläufen bleibt der letzte vollständige. Sätze wählst du mit `-
 ```bash
 monk kameras ORDNER --vorschau              # findet über den Ton, was zusammengehört
 monk kameras ORDNER --ton song.wav          # Playback: alle Takes auf den Song legen
+monk mach ORDNER "zwei Kameras, hochkant, Titel Live" --vorschau       # dasselbe als Satz
 monk aendere ORDNER "Szene 3 austauschen"   # an dieser Stelle die andere Kamera
 ```
 
@@ -102,6 +105,8 @@ monk app --ordner ~/Videos --tailscale      # Adresse und Zugangscode stehen im 
 
 Im Browser legst du Projekte an, lädst Videos, Fotos und Musik hoch, durchsuchst und siehst dein Material an, redest mit monk, vergleichst Fassungen, renderst und lädst herunter. Im Schnitt tippst du auf eine Szene: raus, länger, kürzer, Zeitlupe, anderes Bild. „Look aussuchen“ zeigt sie in allen Farbstimmungen. „Anderes Bild suchen“ zeigt Fundstellen, „Hier einsetzen“ übernimmt eine davon.
 
+- Sprechvideo: Tippe bei der ersten Frage auf „Sprechvideo: Pausen und Ähms raus“ (dafür einmal `bash install.sh --sprache`). Unter „Schnitt“ steht dann jeder Satz mit Haken. Haken weg, „Neu schneiden“, fertig.
+- Mehrere Kameras: Tippe auf „Mehrere Kameras zusammenschneiden“. Unter „Schnitt“ wählst du je Szene die Kamera.
 - Unter „Material“ löschst du Dateien, die vom Handy kamen, benennst das Projekt um oder löschst es ganz. Was du am Rechner in den Ordner gelegt hast, rührt die Seite nie an. Im „Schnitt“ löschst du einzelne Fassungen.
 - Ohne `--tailscale` ist die Seite nur auf dem Rechner selbst erreichbar. Mit https: `tailscale serve --bg 8420`.
 - Code zeigen: `monk app --code`. Beim Einschalten von selbst starten: `monk app --dienst`.

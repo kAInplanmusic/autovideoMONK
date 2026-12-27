@@ -157,7 +157,8 @@ class Plan(TypedDict, total=False):
     gesperrt: list[dict]            # {"quelle", "ab_s", "dauer_s"}: schon abgelehnte Stellen
     umbau: list[str]                # was sich an Reihenfolge und Längen geändert hat, für den Bericht
     hinweise: list[str]
-    kameras: dict                   # nur bei mehreren Kameras: {Clip: [Beginn auf der Hauptzeit, Gangunterschied]}, siehe kameras.beginn
+    kameras: dict                   # nur bei mehreren Kameras: {Clip: [Beginn auf der Hauptzeit, Gangunterschied, Dauer]}, siehe kameras.beginn
+    rede: dict                      # nur im Sprechvideo: saetze [{nr, quelle, von_s, bis_s, text, raus: Grund}], pause, fueller, naeher, sprache, siehe rede.umschneiden
     erfahrung: dict                 # was das Gedächtnis dazu beigetragen hat, siehe gedaechtnis.py
 
 

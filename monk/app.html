@@ -126,6 +126,19 @@ details .treffer { margin-top: 12px; }
 .taten { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .taten button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--stift); }
 .taten .ganz { grid-column: 1 / -1; }
+.saetze { max-height: 46dvh; overflow-y: auto; border-block: 1px solid var(--linie); }
+.saetze li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--linie); }
+.saetze li:last-child { border-bottom: 0; }
+.saetze label { flex: 1; min-width: 0; display: flex; gap: 14px; align-items: center; min-height: 56px; padding: 8px 2px; cursor: pointer; overflow-wrap: anywhere; line-height: 1.3; }
+.saetze input { width: 24px; height: 24px; flex: none; accent-color: var(--stift); margin: 0; }
+.saetze small { display: block; color: var(--leise); font-size: 14px; }
+.saetze b { flex: none; min-width: 1.3em; text-align: right; font: 600 18px/1 var(--schmal); font-variant-numeric: tabular-nums; }
+.saetze input:not(:checked) ~ * { color: var(--leise); }
+.saetze .geaendert { box-shadow: inset 4px 0 var(--stift); padding-left: 10px; }
+.saetze button { flex: none; background: none; color: var(--leise); font-variant-numeric: tabular-nums; padding-inline: 10px; }
+.kameras { display: flex; flex-wrap: wrap; gap: 8px; }
+.kameras button { flex: 1 1 40%; overflow-wrap: anywhere; }
+.kameras button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--stift); }
 .treffer { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 10px; }
 .treffer li { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; }
 .treffer .karte { display: block; flex: 1; padding: 0; background: none; text-align: left; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
@@ -227,8 +240,14 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
       <div class="buehne"><video id="film" controls playsinline preload="metadata"></video></div>
       <div class="streifen" id="streifen"><ol></ol></div>
       <div class="blatt stapel">
+        <form class="stapel" id="saetze" hidden>
+          <div><h2>Was gesagt wird</h2><p class="leise">Haken weg heißt: Der Satz kommt nicht ins Video. Tippe auf die Zeit, um die Stelle zu hören.</p></div>
+          <ul class="saetze" aria-label="Sätze"></ul>
+          <button class="haupt breit" id="satzschnitt"></button>
+        </form>
         <div class="stapel" id="szenentafel">
           <div><h2 id="szenenname"></h2><p class="leise" id="szenentext"></p></div>
+          <div id="kamerawahl" class="stapel" hidden><p>Welche Kamera?</p><div class="kameras" role="group" aria-label="Kamera für diese Szene"></div></div>
           <div class="taten">
             <button data-tat="austauschen">Anderes Bild</button><button id="bildsuchen" aria-expanded="false">Anderes Bild suchen</button>
             <button data-tat="raus" class="ganz">Raus</button>
@@ -237,7 +256,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
           </div>
           <div id="suchort" hidden></div>
           <details><summary>Warum diese Szene?</summary><p id="szenenwarum"></p></details>
-          <p class="leise">Raus nimmt die Szene heraus, das Video wird dann kürzer. Behalten schützt die Szene, wenn du alles neu wählen lässt.</p>
+          <p class="leise" id="tatenhilfe">Raus nimmt die Szene heraus, das Video wird dann kürzer. Behalten schützt die Szene, wenn du alles neu wählen lässt.</p>
         </div>
         <form id="kommentar" class="stapel">
           <label for="wunsch" id="wunschfrage"></label>
@@ -702,7 +721,7 @@ async function zeigeSchnitt() {
   $("fassungweg").textContent = `Fassung ${fassung} löschen`;
   $("vergleich").hidden = !vergleich;
   if (vergleich) for (const [k, nr] of [["vgl-a", plan.vorher], ["vgl-b", fassung]]) { $(k).textContent = `Fassung ${nr}`; $(k).setAttribute("aria-pressed", vergleich === nr); $(k).onclick = () => { vergleich = nr; lade(F(nr), $("film").currentTime, !$("film").paused); zeigeSchnitt(); }; }
-  zeigeSzene();
+  zeigeSaetze(); zeigeSzene();
 }
 function lade(f, t, weiter) {
   const v = $("film"), fertig = f.fertig.find(x => x.direkt), url = f.vorschau || fertig && fertig.url;
@@ -757,9 +776,46 @@ function zeigeSzene() {
   $("szenenwarum").textContent = s.warum;
   zeigeLooks();
   $("wunschfrage").textContent = fuerAlles ? "Was soll im ganzen Video anders werden?" : `Was stört bei ${zeit(hier)}, in Szene ${s.nr}?`;
+  for (const x of document.querySelectorAll("[data-tat]")) x.hidden = !plan.geht.includes(x.dataset.tat) || !!s.kameras;
+  $("bildsuchen").hidden = !plan.geht.includes("suchen"); $("tatenhilfe").hidden = !plan.geht.includes("behalten") || !plan.geht.includes("raus");
+  zeigeKameras(s);
   document.querySelector("[data-tat=zeitlupe]").setAttribute("aria-pressed", s.effekt === "zeitlupe");
   document.querySelector("[data-tat=behalten]").setAttribute("aria-pressed", s.fest);
 }
+// Mehrere Kameras: alle, die in dieser Szene laufen
+let kameraVon = null;
+function zeigeKameras(s) {
+  $("kamerawahl").hidden = !s.kameras;
+  const von = [name, fassung, s.nr].join("/");
+  if (!s.kameras || von === kameraVon) return;
+  kameraVon = von;
+  const kurz = k => k.split("/").pop().replace(/\.\w+$/, ""), doppelt = k => s.kameras.filter(x => kurz(x) === kurz(k)).length > 1;
+  $("kamerawahl").lastElementChild.replaceChildren(...s.kameras.map(k => el("button", { type: "button", textContent: doppelt(k) ? k : kurz(k), "aria-pressed": k === s.kamera, onclick: () => k !== s.kamera && tu({ was: "kamera", nr: s.nr, kamera: k }) })));
+}
+// Sprechvideo: jeder gesagte Satz mit Haken. Geschnitten wird erst auf Knopfdruck, dann alles auf einmal
+let satzVon = null;
+const satzReihe = nrn => { const t = []; for (const n of nrn) { const l = t[t.length - 1]; if (l && n === l[1] + 1) l[1] = n; else t.push([n, n]); } return t.map(([a, b]) => a === b ? a : `${a} bis ${b}`).join(", "); };
+const satzAenderung = () => { const g = [...$("saetze").querySelectorAll("input")].filter(x => x.checked !== x.defaultChecked), nr = l => l.map(x => +x.value); return [nr(g.filter(x => !x.checked)), nr(g.filter(x => x.checked))]; };
+function zeigeSatzknopf() {
+  const [weg, rein] = satzAenderung(), n = weg.length + rein.length;
+  $("satzschnitt").disabled = !n;
+  $("satzschnitt").textContent = n ? "Neu schneiden: " + [weg.length && `${weg.length} raus`, rein.length && `${rein.length} rein`].filter(Boolean).join(", ") : "Neu schneiden";
+  for (const x of $("saetze").querySelectorAll("input")) x.closest("li").classList.toggle("geaendert", x.checked !== x.defaultChecked);
+}
+function zeigeSaetze() {
+  $("saetze").hidden = !plan.saetze.length;
+  const von = JSON.stringify([name, fassung, plan.saetze]);
+  if (von === satzVon) return;
+  satzVon = von;
+  $("saetze").querySelector("ul").replaceChildren(...plan.saetze.map(s => el("li", {},
+    el("label", {}, el("input", { type: "checkbox", value: s.nr, defaultChecked: !s.raus, onchange: zeigeSatzknopf }), el("b", { textContent: s.nr }), el("span", {}, s.text, ...(s.raus ? [el("small", { textContent: s.raus })] : []))),
+    ...(s.bei === null || s.raus ? [] : [el("button", { type: "button", textContent: zeit(s.bei), "aria-label": `Zu Satz ${s.nr} springen, ${zeit(s.bei)}`, onclick: () => { $("film").currentTime = s.bei; $("film").play().catch(() => { }); } })]))));
+  zeigeSatzknopf();
+}
+$("saetze").onsubmit = async e => {
+  e.preventDefault(); const [weg, rein] = satzAenderung();
+  if (weg.length + rein.length) await tu({ was: "aendern", text: [weg.length && `Satz ${satzReihe(weg)} raus`, rein.length && `Satz ${satzReihe(rein)} wieder rein`].filter(Boolean).join(", ") });
+};
 // Looks an der gewählten Szene, gerechnet erst beim Aufklappen
 let lookVon = null;
 function zeigeLooks() {

@@ -125,9 +125,15 @@ def projekt_stand(name, p):
     }
 
 
+# Was die Knöpfe unter einer Szene tun dürfen. Gibt der Ton oder ein Text den Schnitt vor, geht nicht alles (bau._eigener_schnitt)
+GEHT = {None: ["austauschen", "suchen", "raus", "laenger", "kuerzer", "zeitlupe", "behalten"],
+        "rede": ["raus"], "kameras": ["austauschen"], "drehbuch": ["austauschen", "suchen", "zeitlupe", "behalten"]}
+
+
 def fassung_stand(name, p, nr):
-    from . import fassung, looks, warum
+    from . import fassung, kameras, looks, rede, warum
     plan = p.plan_laden(nr)
+    art = plan["auftrag"].get("bauart")
     fps, alle = plan["fps"], [nummer(x) for x in p.plaene()]
     vorher = max((x for x in alle if x < plan["version"]), default=None)
     alt = p.plan_laden(vorher) if vorher else None
@@ -141,7 +147,9 @@ def fassung_stand(name, p, nr):
             pass
     return {"nr": plan["version"], "looks": [{"id": k, "name": n, "satz": looks.satz(k)} for k, n in looks.NAMEN.items()],
             "vorher": vorher, "satz": satz, "vierk": plan["auftrag"].get("aufloesung") == 2160,
+            "geht": GEHT.get(art, GEHT[None]), "saetze": rede.stand(plan) if art == "rede" else [],
             "szenen": [{"nr": s["nr"], "von": round(s["von"] / fps, 3), "bis": round(s["bis"] / fps, 3), "quelle": Path(s["quelle"]).name, "suche": s.get("suche"), "effekt": s.get("effekt"),
+                        **({"kameras": sorted(kameras.laufende(plan, s)), "kamera": s["quelle"]} if art == "kameras" else {}),
                         "kapitel": next((k["titel"] for i, k in enumerate(plan["auftrag"].get("kapitel") or [], 1) if i == s.get("kapitel")), None),
                         "fest": bool(s.get("fest")), "neu": s["nr"] in neu, "warum": " ".join(warum.saetze(plan, s["nr"]))} for s in plan["plaetze"]]}
 
@@ -857,6 +865,11 @@ def handlung(d):
     if was == "freigeben":
         n = _nr(d.get("nr"), "Diese Szene gibt es nicht.")
         return {"tu": was, "version": v, "nr": n}, f"Szene {n} freigeben"
+    if was == "kamera":
+        n, k = _nr(d.get("nr"), "Diese Szene gibt es nicht."), d.get("kamera")
+        if not isinstance(k, str) or not 0 < len(k) <= 1000:
+            raise Nein(404, "Diese Kamera gibt es nicht.")
+        return {"tu": was, "version": v, "nr": n, "kamera": k}, f"Szene {n}: Kamera {k.rsplit('/', 1)[-1]}"
     if was == "setze":
         n, datei, ab = _nr(d.get("nr"), "Diese Szene gibt es nicht."), d.get("datei"), d.get("ab")
         if not isinstance(datei, str) or len(datei) > 1000 or any(unicodedata.category(c)[0] == "C" for c in datei):
@@ -1178,6 +1191,8 @@ class Bedienung(BaseHTTPRequestHandler):
         tat, satz = handlung(d)
         p = self._projekt(d.get("p"))
         plan = p.plan_laden(tat["version"])        # gibt es die Fassung überhaupt?
+        if tat["tu"] == "kamera" and tat["kamera"] not in (plan.get("kameras") or {}):
+            raise Nein(404, "Diese Kamera gibt es nicht.")
         if tat["tu"] == "setze":
             z = self.app.ablage.datei(p, tat["datei"])
             if tat["datei"].split("/")[0] == EIGEN or z.suffix.lower() not in VIDEO:

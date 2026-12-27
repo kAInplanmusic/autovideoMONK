@@ -923,6 +923,7 @@ LEER = {
     "effekt": [],
     "stabil": [],
     "beiwerk": [],
+    "saetze": {},
     "szene_wo": [],
     "laenge": None,
     "neu": False,
@@ -1259,10 +1260,11 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
     stand: Kapitel im Video, siehe kapitel.stand. Ohne ihn kommen auch Sätze wie "Kapitel 2 raus" nach e['jede']."""
     import copy
     e = copy.deepcopy(LEER)
-    from . import auftrag, beiwerk, bibliothek, englisch, kapitel
+    from . import auftrag, beiwerk, bibliothek, englisch, kapitel, rede
+    e["saetze"], gesagt, text = rede.satzwunsch(text)
     aufbau = kapitel.wunsch(text, stand)
     dazu = beiwerk.deute(aufbau["rest"])
-    e["felder"], e["beiwerk"], e["klar"], e["jede"] = {**aufbau["felder"], **dazu["felder"]}, dazu["szenen"], aufbau["klar"] + aufbau["jede"] + dazu["klar"], aufbau["jede"]
+    e["felder"], e["beiwerk"], e["klar"], e["jede"] = {**aufbau["felder"], **dazu["felder"]}, dazu["szenen"], gesagt + aufbau["klar"] + aufbau["jede"] + dazu["klar"], aufbau["jede"]
     e["offen"] = [f"{w['suche']} und {w['neben']} nebeneinander" for w in dazu["wuensche"]]
     e["rat"] = {o: ("Zwei Bilder zugleich brauchen hier eine Szenennummer.", f"Szene 3 geteilt mit {w['neben']}", NEUTRAL[0]) for o, w in zip(e["offen"], dazu["wuensche"])}
     e["offen"] += aufbau["offen"]

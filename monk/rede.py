@@ -159,6 +159,93 @@ def wortwunsch(text):
     return None
 
 
+_AEHM = r"(?:[äö]+h*m+s?|[äö]+h+s?|u+h+m*s?|ums|füll-?w[öo]rter\w*|versprecher\w*|filler(?:\s+words?|s)?)"
+_LUECKE = rf"(?:{_AEHM}|(?:sprech-?|speaking\s+)?pausen|(?:dead\s+)?silences?|(?:long\s+)?pauses)"
+_LUECKEN = rf"(?:(?:die|alle[n]?|meine|ganzen|langen|the|all|my)\s+)*{_LUECKE}(?:\s*(?:,|und|and|&|oder|or)\s*(?:(?:die|alle|the|all)\s+)*{_LUECKE})*"
+_NICHT_HIER = r"(?i)\s*(?:und\s+)?(?:(?:ganz\s+)?am\s+(?:anfang|ende|schluss)|in\s+der\s+mitte|zuerst|dann|danach|zum\s+schluss|statt|titel|abspann|szene|at\s+the|first|then|instead|title)\b"
+_BEIWORT = (r"(?:bitte|please|mach\w*|make|bau\w*|schneid\w*|cut|edit|nimm|ein\w*|a|an|das|die|der|den|dem|the|it|es|me|mir|mal|ich|i|will|möchte|hätte|gerne?|want|video|film|clip|daraus|draus|davon|"
+            r"zusammen|together|zwischen|between|hin|her|kannst|könntest|du|can|could|you|um|zu|kriegen|bekommen|aufnahmen?|podcast|auftritt|konzert|haben|habe|have|we|wir|ist|sind|war|wurde|was|is|interview|gespräch|gefilmt|aufgenommen|gedreht|filmed|shot|recorded|und|and|als|as|mein\w*|my|von|of|aus|from)")
+
+
+def ohne_treffer(text, von, bis):
+    """Text ohne die erkannte Stelle, ohne „mach ein … daraus“ drumherum und ohne „ich rede in die Kamera“"""
+    aus = []
+    for s in (text[:von] + "\x00" + text[bis:]).split(","):
+        if "\x00" in s:
+            s = re.sub(rf"(?i)^(?:\W*\b{_BEIWORT}\b)+(?=\W|$)|(?:\b{_BEIWORT}\b\W*)+$", " ", s.replace("\x00", " "))
+        if re.search(r"\w", s) and not re.fullmatch(r"(?i)\W*(?:hier|here)?\W*(?:ich|wir|er|sie|man|jemand|i|we|he|she)\s+(?:red|sprech|sprich|erzähl|erklär|talk|speak)\w*\b[^\d]*", s):
+            aus.append(" ".join(s.split()).strip(" .!;:"))
+    return ", ".join(aus)
+
+
+def _finde(text, muster):
+    """Erste Stelle außerhalb von Anführungszeichen, die nicht von einer einzelnen Szene handelt"""
+    frei = re.sub(r"[„“\"»«][^„“”\"»«]*[“”\"«»]", lambda m: "\x01" * len(m[0]), text)
+    for m in re.finditer(muster, frei, re.I):
+        if not re.match(_NICHT_HIER, re.split(r"[,;.!?\n]", frei[:m.start()])[-1] + frei[m.start():m.end()]):
+            return m
+    return None
+
+
+NAME = r"\b(?:(?:sprech|sprecher|rede)-?video\w*|talking[\s-]?heads?(?:[\s-]video)?)\b"
+
+
+def gemeint(text, beim_namen=False):
+    """„Mach ein Sprechvideo daraus, hochkant“, „Pausen und Ähms raus“ -> was sonst noch gewünscht ist. None, wenn es um etwas anderes geht.
+
+    beim_namen: nur wenn das Wort Sprechvideo fällt"""
+    raus = r"(?:(?:bitte|alle|überall|please)\s+)*(?:raus\w*|weg\w*|heraus\w*|entfern\w*|lösch\w*|out|gone)"
+    m = _finde(text, NAME)
+    if not m and not beim_namen:
+        weg = r"(?:schneid\w*|nimm|entfern\w*|lösch\w*|remove|cut(?:\s+out)?|take\s+out|delete|edit\s+out)\s+(?:(?:bitte|mir|mal|please)\s+)*"
+        m = (_finde(text, rf"\b(?:{weg}{_LUECKEN}(?:\s+{raus})?|{_LUECKEN}\s+{raus})\b")
+             or _finde(text, rf"\b(?:ohne|without|no|keine)\s+{_LUECKEN}\b"))
+        if m and re.match(r"(?i)ohne|without|no|keine", m[0]) and not re.search(rf"(?i)\b{_AEHM}\b|sprech", m[0]):
+            return None         # „ohne Pausen“ allein sagt nur, dass es flott sein soll
+    return ohne_treffer(text, *m.span()) if m else None
+
+
+ZAHLWORT = ["eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"]
+ORDNUNG = {**{w: n for n, w in enumerate(["erst", "zweit", "dritt", "viert", "fünft", "sechst", "siebt", "acht", "neunt", "zehnt"], 1)}, "first": 1, "second": 2, "third": 3, "letzt": -1, "last": -1}
+
+
+def satzwunsch(text):
+    """„Satz 3 und 5 raus, Satz 4 wieder rein“ -> ({"raus": [3, 5], "rein": [4], "nur": []}, ["Satz 3 und 5 raus", …], übriger Text). Ohne solche Wünsche ({}, [], text)"""
+    if not re.search(r"\b(?:satz|sätze\w*|saetze|sentences?)\b", text, re.I):
+        return {}, [], text
+    from .kapitel import _Halter
+    halter, aus, klar = _Halter(text), {"raus": [], "rein": [], "nur": []}, []
+    s, nrn = r"(?:(?:den|die|the)\s+)?(?:satz|sätzen?|saetze|sentences?)(?:\s+(?:nummer|nr\.?|number))?", r"(?P<n>-1|\d+(?:\s*(?:,|und|and|&|bis|to|-|–)\s*(?:(?:satz|sentence)\s+)?\d+)*)\b"
+    dazu = r"(?:\s+(?:bitte|doch|wieder|auch|mal|noch|ganz|kann|können|soll|sollen|muss|müssen|nicht\s+mehr|can|please|again))*"
+    weg, rein = r"(?:raus\w*|weg\w*|heraus\w*|entfern\w*|lösch\w*|streich\w*|out|away|off)", r"(?:rein\w*|zurück\w*|behalten|bleibt|bleiben|drin\w*(?:\s+lassen)?|dazu|back(?:\s+in)?|in)"
+    vor = r"\b(?:(?:bitte|nimm|lass|hol\w*|schneide?|mach\w*|take|bring|put|leave)\s+)*"
+    fall = [("nur", rf"\b(?:nur|only|just)\s+{s}\s+{nrn}(?:{dazu}\s+(?:behalten|drin\w*|nehmen))?\b"),
+            ("rein", rf"{vor}(?:alle|all)\s+(?:the\s+)?(?:sätze|saetze|sentences){dazu}\s+{rein}\b"),
+            ("raus", rf"{vor}{s}\s+{nrn}{dazu}\s+{weg}\b"), ("rein", rf"{vor}{s}\s+{nrn}{dazu}\s+{rein}\b"),
+            ("raus", rf"\b(?:ohne|without)\s+{s}\s+{nrn}"), ("raus", rf"\b(?:streich\w*|lösch\w*|entfern\w*|remove|delete|drop|cut)\s+{s}\s+{nrn}"), ("rein", rf"\b(?:behalt\w*|keep)\s+{s}\s+{nrn}")]
+    t = re.sub(rf"(?i)\b(satz|sentence)\s+({'|'.join(ZAHLWORT)})\b", lambda m: f"{m[1]} {ZAHLWORT.index(m[2].lower()) + 1}", halter.text)
+    t = re.sub(rf"(?i)\b(?:den\s+|der\s+|the\s+)?({'|'.join(ORDNUNG)})(?:e[nrs]?)?\s+(?:satz|sentence)\b", lambda m: f"Satz {ORDNUNG[m[1].lower()]}", t)
+    for was, muster in fall:
+        def nimm(m, was=was):
+            if "n" not in m.re.groupindex:
+                aus["rein"] = "alle"
+                klar.append("alle Sätze wieder rein")
+                return " , "
+            zahlen = [-1] if m["n"] == "-1" else []
+            for a, b in re.findall(r"(?<!-)(\d+)(?:\s*(?:bis|to|-|–)\s*(\d+))?", m["n"].replace("-1", "") if m["n"] == "-1" else m["n"]):
+                zahlen += range(int(a), min(int(b or a), int(a) + 9999) + 1)
+            aus[was] = aus[was] if aus[was] == "alle" else [*aus[was], *zahlen]
+            n = " und ".join(re.sub(r"(?i)\s*(?:-|–|to)\s*", " bis ", x).strip() for x in re.split(r"(?i)\s*(?:,|und|and|&)\s*(?:(?:satz|sentence)\s+)?", m["n"]))
+            wer = f"Satz {n}" if m["n"] != "-1" else "der letzte Satz"
+            klar.append({"nur": f"nur {wer}", "raus": f"{wer} raus", "rein": f"{wer} wieder rein"}[was])
+            return " , "
+        t = re.sub(muster, nimm, t, flags=re.I)
+    if not klar:
+        return {}, [], text
+    t = re.sub(r"(?i)^[\s,.;!]*(?:(?:und|and|dann|aber)\b[\s,.;!]*)+|\s*\b(?:und|and)\s*(?=,|$)", " ", re.sub(r"(?i)(?:,\s*(?:(?:und|and|aber|dann)\b\s*)?)+(?=,|$)", "", t))
+    return aus, klar, halter.zurueck(re.sub(r"\s+", " ", t)).strip(" ,.;!")
+
+
 def _grundform(w):
     return re.sub(r"(?:e[nrsm]?|n|s)$", "", w) if len(w) > 4 else w
 
@@ -305,6 +392,83 @@ def zeige(liste, fueller=True):
     print("\nEin Minus heißt: kommt nicht ins Video. Eckige Klammern: Füllwort, wird herausgeschnitten.")
 
 
+def _merke(liste):
+    """Die Sätze für den Schnittplan: So lassen sich später einzelne weglassen oder zurückholen."""
+    return [{"nr": s["nr"], "quelle": s["quelle"], "von_s": s["worte"][0][0], "bis_s": s["worte"][-1][1], "text": s["text"], **{k: s[k] for k in ("raus", "ordnung") if k in s}} for s in liste]
+
+
+def _drin(plaetze, fps, quelle, a, b):
+    """Platz, der das meiste von a bis b zeigt, und wie viel davon er zeigt (0 bis 1)"""
+    teil = lambda s: (min(b, s["ab_s"] + (s["bis"] - s["von"]) / fps) - max(a, s["ab_s"])) / max(.01, b - a) if s["quelle"] == quelle else 0
+    s = max(plaetze, key=teil, default=None)
+    return (s, max(0, teil(s))) if s else (None, 0)
+
+
+def stand(plan):
+    """[{nr, text, raus: Grund oder None, bei: Sekunde im Video oder None}] für die Satzliste"""
+    aus, fps = [], plan["fps"]
+    for s in (plan.get("rede") or {}).get("saetze") or []:
+        p, bei = None, None
+        if not s.get("raus"):
+            p, n = _drin(plan["plaetze"], fps, s["quelle"], s["von_s"], min(s["bis_s"], s["von_s"] + .3))
+            if n > 0:
+                bei = round(p["von"] / fps + max(0, s["von_s"] - p["ab_s"]), 2)
+            else:
+                ganz, n = _drin(plan["plaetze"], fps, s["quelle"], s["von_s"], s["bis_s"])
+                bei = round(ganz["von"] / fps, 2) if n > 0 else None
+        aus.append({"nr": s["nr"], "text": s["text"], "raus": s.get("raus") or (None if bei is not None else "Szene weggelassen"), "bei": bei})
+    return aus
+
+
+def umschneiden(p, plan_, clips, wunsch, melde=print):
+    """„Satz 3 raus, Satz 4 wieder rein“ in einem fertigen Sprechvideo. Look, Titel, Musik und weggelassene Szenen bleiben, wie sie sind."""
+    r, fps = plan_.get("rede"), plan_["fps"]
+    if not r:
+        raise MonkFehler("Diese Fassung kennt ihre Sätze nicht mehr. Schneide sie einmal neu: Sprechvideo. Oder nimm Szenen heraus: Szene 3 raus")
+    alt = r["saetze"]
+    alle = {s["nr"] for s in alt}
+    hinten = lambda x: {n if n > 0 else n + 1 + len(alt) for n in x}
+    raus, rein, nur = hinten(wunsch["raus"]), alle if wunsch["rein"] == "alle" else hinten(wunsch["rein"]), hinten(wunsch["nur"])
+    if fremd := sorted((raus | rein | nur) - alle):
+        raise MonkFehler(f"Satz {fremd[0]} gibt es nicht. Es gibt die Sätze 1 bis {len(alt)}.")
+    namen = {s["quelle"] for s in alt}
+    liste, toene = lies(p, [c for c in clips if c.name in namen], r.get("sprache", "de"), melde)
+    if [(s["quelle"], s["text"]) for s in liste] != [(s["quelle"], s["text"]) for s in alt]:
+        raise MonkFehler("Die Aufnahmen oder ihre Mitschrift haben sich geändert, die Nummern stimmen nicht mehr. Schneide einmal neu: Sprechvideo")
+    for s, x in zip(liste, alt):
+        s.update({k: x[k] for k in ("raus", "ordnung") if k in x})
+    pause, fueller = r.get("pause", PAUSE), r.get("fueller", True)
+    voll = lambda: sorted(stuecke(liste, toene, pause, fueller), key=lambda x: (x[4], x[1])) if any("ordnung" in s for s in liste) else stuecke(liste, toene, pause, fueller)
+    weg = [(q, a, b) for q, a, b, *_ in voll() if _drin(plan_["plaetze"], fps, q, a, b)[1] < .5]         # als Szene herausgenommen
+    war = {s["nr"] for s in liste if "raus" in s}
+    for i, s in enumerate(liste):
+        n = s["nr"]
+        if nur and n not in nur or n in raus:
+            s.setdefault("raus", "von dir weggelassen")
+        elif n in nur or n in rein:
+            s.pop("raus", None)
+            a, b = s["worte"][0][0], s["worte"][-1][1]
+            weg = [x for x in weg if x[0] != s["quelle"] or x[2] <= a or x[1] >= b]
+            if "ordnung" not in s and any("ordnung" in x for x in liste):      # stand nicht im Skript: hinter den Satz, der davor gesagt wurde
+                s["ordnung"] = next((x["ordnung"] for x in liste[i::-1] if "ordnung" in x and "raus" not in x), 0) + .5
+    st = [x for x in voll() if not any(x[0] == q and min(x[2], b) - max(x[1], a) > .5 * (x[2] - x[1]) for q, a, b in weg)]
+    neu, vorher, benannt = plan(liste, toene, fps, plan_["format"], naeher=r.get("naeher", False), st=st), plan_["plaetze"], set()
+    for s in neu["plaetze"]:
+        x, n = _drin(vorher, fps, s["quelle"], s["ab_s"], s["ab_s"] + (s["bis"] - s["von"]) / fps)
+        if n > .3:
+            s.update({k: v for k, v in x.items() if k not in ("nr", "von", "bis", "stufe", "quelle", "ab_s", "suche", "grund", "warum", "nah") and not (k == "name" and id(x) in benannt)})
+            benannt.add(id(x))
+    neu["plaetze"][0]["uebergang"] = "schnitt"
+    plan_.update(plaetze=neu["plaetze"], bilder=neu["bilder"], rede={**r, "saetze": _merke(liste)})
+    plan_["auftrag"]["dauer_s"] = neu["bilder"] / fps
+    if plan_["musik"].get("datei") and neu["bilder"] != vorher[-1]["bis"]:
+        from .bau import musik_unter_rede
+        musik_unter_rede(p, plan_, plan_["auftrag"]["musik"])
+    jetzt = {s["nr"] for s in liste if "raus" in s}
+    nenne = lambda x: f"{'Satz' if len(x) == 1 else 'Sätze'} {', '.join(map(str, sorted(x)))}"
+    plan_["umbau"] = [*plan_.get("umbau", []), *([f"{nenne(jetzt - war)} entfernt"] if jetzt - war else []), *([f"{nenne(war - jetzt)} wieder drin"] if war - jetzt else [])]
+
+
 def _nach_wort(a, p, clips, probleme, liste, toene):
     """monk rede --wort Farbe: alle Stellen, an denen das Wort fällt, hintereinander"""
     from .bau import erfahrung_ohne_wahl, fertig_rechnen, musik_unter_rede
@@ -367,7 +531,8 @@ def rede(a):
             s["raus"] = "von dir weggelassen"
     if a.auswahl:
         waehle_mit_ki(liste, a.auswahl)
-    zeige(liste, not a.mit_fuellwoertern)
+    if not getattr(a, "knapp", False):
+        zeige(liste, not a.mit_fuellwoertern)
     for z in fehlt:
         print(f"Aus dem Skript nicht gefunden: {z}")
     if a.text:
@@ -375,7 +540,8 @@ def rede(a):
     fmt, fps = form_und_rate([c for c in clips if c.name in toene], a.format, a.fps)
     pl = plan(liste, toene, fps, fmt, max(VOR + NACH, a.pausen), not a.mit_fuellwoertern, a.naeher)
     au = pl["auftrag"]
-    au.update(untertitel=a.untertitel, ton_rein=a.ton_rein, stimme_klar=a.stimme_klar)
+    au.update(untertitel=a.untertitel, ton_rein=a.ton_rein, stimme_klar=a.stimme_klar, **getattr(a, "dazu", {}))
+    pl["rede"] = {"saetze": _merke(liste), "pause": max(VOR + NACH, a.pausen), "fueller": not a.mit_fuellwoertern, "naeher": bool(a.naeher), "sprache": a.sprache}
     if a.musik:
         musik_unter_rede(p, pl, a.musik)
     pl["hinweise"] = probleme + pl["hinweise"] + [f"Aus dem Skript nicht gefunden: {z}" for z in fehlt]
@@ -383,7 +549,8 @@ def rede(a):
     vorher = sum(c.info["dauer"] for c in clips if c.name in toene)
     print(f"\nAus {vorher:.0f} s werden {pl['bilder'] / fps:.0f} s in {len(pl['plaetze'])} Stücken.")
     r = fertig_rechnen(p, clips, pl, a.vorschau)
-    print("Anders schneiden: --raus 3,5 lässt Sätze weg, --rein 4 holt einen zurück, --nur 1,4-6 nimmt nur diese.")
+    if not getattr(a, "knapp", False):
+        print("Anders schneiden: --raus 3,5 lässt Sätze weg, --rein 4 holt einen zurück, --nur 1,4-6 nimmt nur diese. Oder danach: monk aendere ORDNER \"Satz 3 raus\"")
     return r
 
 

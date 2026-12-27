@@ -9,6 +9,11 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Kapitelmarken** stehen in der Videodatei und in der Timeline. Neben dem fertigen Video liegt eine Textdatei mit den Zeiten für die Beschreibung bei YouTube
 - **Drehbuch:** Überschriften im Text werden Kapitel, auch aus Word
 - Mit Kapiteln endet das Video nicht mehr am Ende des ersten Songs: Es kommen weitere Songs dran, oder der Song läuft noch einmal
+- **Sprechvideo mit einem Satz:** „Mach ein Sprechvideo daraus, hochkant, mit Untertiteln“ oder „Pausen und Ähms raus“ geht jetzt überall: am Handy, im Gespräch und mit `monk mach`
+- **Einzelne Sätze ändern:** „Satz 3 raus“, „Satz 4 wieder rein“, „nur Satz 1 bis 5“. Look, Titel und Musik bleiben. Auf der Handyseite steht unter „Schnitt“ jeder Satz mit Haken
+- **Mehrere Kameras mit einem Satz:** „Mit zwei Kameras gefilmt, Titel Live“. Auf der Handyseite tippst du je Szene an, welche Kamera zu sehen ist
+- Die Handyseite zeigt unter einer Szene nur noch Knöpfe, die in diesem Video auch gehen
+- Ein Titel wie „Alles raus“ in Anführungszeichen löscht den Titel nicht mehr
 - `bash install.sh` repariert eine halb eingerichtete Python-Umgebung selbst. Bisher brach es ab mit „Cannot uninstall autovideomonk None“
 
 ## 0.4.0 (27. Dezember 2026)

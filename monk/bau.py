@@ -356,16 +356,78 @@ def nach_wort(a, wort, rest):
     return b.f(b)
 
 
+def eigener_weg(p, text):
+    """Gibt der Ton oder ein Text den Schnitt vor? -> (Art, was dazu gehört …) für nach_wort, nach_ton und nach_text, sonst None"""
+    from . import drehbuch, kameras, rede
+    if w := rede.wortwunsch(text):
+        return ("wort", *w)
+    if (r := kameras.gemeint(text)) is not None:
+        return "kameras", r
+    if (r := rede.gemeint(text)) is not None:
+        return "rede", r
+    if d := drehbuch.gemeint(p, text):
+        return ("text", *d)
+    return None
+
+
+def nach_ton(a, art, rest):
+    """„Sprechvideo, hochkant“, „zwei Kameras, Titel Abend“: derselbe Weg wie monk rede und monk kameras. Was dort nicht geht, wird genannt."""
+    import re
+    from . import auftrag
+    from .cli import parser
+    b, takt = parser().parse_args([art, a.ordner, *(["--vorschau"] if a.vorschau else [])]), None
+    if art == "kameras":
+        if m := re.search(r"(?i)\b(?:jede|je|pro|each|per)\s+(?:kamera|camera)\s+(?:(?:etwa|ungefähr|ca\.?|rund|immer|about|for)\s+)*"
+                          r"(\d+(?:[.,]\d+)?)\s*(?:s|sek\w*|sec\w*)\b", rest):
+            takt, rest = float(m[1].replace(",", ".")), rest[:m.start()] + rest[m.end():]
+        if m := re.search(r"(?i)\b(?:nach\s+sprecher\w*|(?:immer\s+)?(?:zeig\w*\s+)?(?:wer|der|den|die)\s+gerade\s+(?:spricht|redet)"
+                          r"|immer\s+wer\s+(?:spricht|redet)|whoever\s+is\s+(?:talking|speaking))\b", rest):
+            b.sprecher, rest = True, rest[:m.start()] + rest[m.end():]
+        b.laenge = takt
+    elif m := re.search(r"(?i)\b(?:mit|with)\s+(?:ähms?|öhms?|füllwörtern|ums)\b|\b(?:ähms?|füllwörter)\s+(?:bleiben|behalten|drin\s?lassen)\b", rest):
+        b.mit_fuellwoertern, rest = True, rest[:m.start()] + rest[m.end():]
+    if art == "rede" and (m := re.search(r"(?i)\b(?:sprünge\s+verdecken|jedes\s+zweite\s+(?:stück|bild)\s+(?:etwas\s+)?näher(?:\s+heran)?)\b", rest)):
+        b.naeher, rest = True, rest[:m.start()] + rest[m.end():]
+    rest = rest.strip(" ,")
+    au = auftrag.regeln(rest) if rest else auftrag.LEER
+    auftrag.merke_unverstanden(au["unklar"])
+    b.format, b.fps, b.knapp = getattr(a, "format", None) or au["format"], getattr(a, "fps", None) or au["fps"], getattr(a, "knapp", False)
+    lied = getattr(a, "musik", None) or au["musik"]
+    if art == "kameras":
+        b.ton = None if lied == "alle" else lied
+    else:
+        b.musik, b.untertitel, b.ton_rein, b.stimme_klar = lied, au["untertitel"], au["ton_rein"], au["stimme_klar"]
+        b.sprache = "auto" if re.search(r"(?i)\b(?:englisch\w*|english|talking|the|with|cut|remove)\b", " ".join(a.auftrag)) else "de"
+    geht = ["titel", "abspann", "titel_groesse", "titel_lage", "stil", "filter", "balken", "farbangleich", "verbessern", "aufloesung", "ausgabe", "stabil", "logo", "logo_ecke", "schrift",
+            "originalton_db", *(["untertitel", "ton_rein", "stimme_klar"] if art == "kameras" else ["musik_db"])]
+    b.dazu = {k: au[k] for k in geht if au[k] != auftrag.LEER[k]}
+    if b.dazu.get("logo") == "?":
+        from .projekt import Projekt
+        b.dazu["logo"] = Projekt(a.ordner).logo()
+    if getattr(a, "titel", None):
+        b.dazu["titel"] = a.titel
+    geht_nicht = [n for n, ja in (("die Länge", au["dauer_s"] or getattr(a, "dauer", None)), ("bestimmte Szenen", au["szenen"] or au["nur"] or au["ohne"]), ("die Kapitel", au["kapitel"]),
+                                  ("das Tempo", any(au[k] != 1 for k in ("tempo", "tempo_anfang", "tempo_ende"))), ("die Übergänge", au["uebergang"] != "schnitt")) if ja]
+    if geht_nicht:
+        print(f"Hier gibt der Ton den Schnitt vor. Deshalb übergehe ich {' und '.join(geht_nicht)}.")
+    for x in au["unklar"]:
+        print(f"„{x}“ habe ich nicht verstanden, den Rest nehme ich.")
+    return b.f(b)
+
+
 def mach(a):
-    from . import auftrag, drehbuch, material, musik, plan as pl, rede, regel, zusammen
+    from . import auftrag, material, musik, plan as pl, regel, zusammen
     from .projekt import Projekt, lies_text
     t0, p = time.time(), Projekt(a.ordner)
     text = " ".join(a.auftrag).strip()
     if not getattr(a, "fertiger_auftrag", None):
-        if w := rede.wortwunsch(text):
-            return nach_wort(a, *w)
-        if d := drehbuch.gemeint(p, text):
-            return nach_text(a, *d, augen=getattr(a, "augen", None))
+        art, *was = eigener_weg(p, text) or [None]
+        if art == "wort":
+            return nach_wort(a, *was)
+        if art == "text":
+            return nach_text(a, *was, augen=getattr(a, "augen", None))
+        if art:
+            return nach_ton(a, art, *was)
     datei = p.wurzel / "auftrag.txt"
     fertig = getattr(a, "fertiger_auftrag", None)
     if fertig:
@@ -764,6 +826,8 @@ class _Aenderung:
         from . import bibliothek as bib
         from .auftrag import LEER, stelle_ein, stelle_schild
         a, e, au, plan, felder = self.a, self.e, self.au, self.plan, self.felder
+        if e["saetze"] and au.get("bauart") != "rede":
+            raise MonkFehler("Sätze weglassen oder zurückholen geht nur im Sprechvideo. In diesem Video sag: Szene 3 raus")
         for nr, an in e["stabil"]:
             self.platz(nr)["stabil"] = an
         if au.get("bauart"):
@@ -846,8 +910,8 @@ class _Aenderung:
                              "Für alles andere ändere den Text und sag noch einmal: monk drehbuch ORDNER")
         if geht_nicht or a.neu or self.setzen and not buch or felder.get("fps") and felder["fps"] != plan["fps"]:
             raise MonkFehler(
-                f"In einem Sprechvideo richtet sich der Schnitt nach dem Gesprochenen, das geht hier nicht. Es geht: Szene 3 raus, Farben, Titel, Untertitel, Musik, Format. "
-                f"Andere Sätze: {befehl} --raus 3,5 oder --nur 1,4-6" if rede else
+                "In einem Sprechvideo richtet sich der Schnitt nach dem Gesprochenen, das geht hier nicht. "
+                "Es geht: Satz 3 raus, Satz 4 wieder rein, Szene 3 raus, Farben, Titel, Untertitel, Musik, Format." if rede else
                 f"Hier läuft der Ton durch, deshalb bleiben Reihenfolge und Länge. Es geht: Szene 3 austauschen (andere Kamera), Farben, Titel, Format. "
                 f"Länger oder kürzer im Bild: {befehl} --laenge 4")
         if (fmt := felder.pop("format", None)) and fmt != plan["format"]:
@@ -1042,6 +1106,9 @@ class _Aenderung:
                            [(nr_(n), wohin, z and nr_(z)) for n, wohin, z in e["schieben"]], folge=zeitlich)
             if self.bauen and not e["laenge"] and not e["felder"].get("dauer_s"):
                 self.au["dauer_s"] = plan["bilder"] / plan["fps"]
+        if e["saetze"]:
+            from . import rede
+            rede.umschneiden(self.p, plan, self.clips, e["saetze"], melde)
 
     def tempo(self):
         """Neues Tempo oder „alles neu“: neues Raster, bekannte Szenen wieder einsetzen"""

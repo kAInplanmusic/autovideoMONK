@@ -97,7 +97,7 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 - [x] Neues Rohmaterial zu festen Zeiten von selbst ansehen
 - [ ] NVIDIA und DeepSeek einmal mit echtem Schlüssel ausprobieren
 - [ ] Sprechvideo und Kameras mit echten Aufnahmen ausprobieren, nicht nur mit künstlichen
-- [ ] `rede` und `kameras` auf der Handyseite
+- [x] `rede` und `kameras` auf der Handyseite, dazu „Satz 3 raus“ als Änderung
 - [x] Greenscreen
 - [x] Musik mitten im Song kürzen
 - [x] Kamerabewegung, Schnittprüfung, Wort-Zusammenschnitt

@@ -310,7 +310,7 @@ def test_gespraech_meldet_vorschlaege_strukturiert(ordner):
         return {0: "etwas mit Farben", 1: "1", 2: "ende"}[len(fragen) - 1]
     g = Gespraech(str(ordner), ein=ein, aus=text.append, knoepfe=True)
     g.starte()
-    assert fragen[0]["knoepfe"] == [] and fragen[0]["leer"] == "Egal, entscheide du"
+    assert fragen[0]["knoepfe"] == [["Mehrere Kameras zusammenschneiden", "mehrere Kameras"]] and fragen[0]["leer"] == "Egal, entscheide du"
     assert fragen[1]["knoepfe"][0] == ["Hochkant fürs Handy (Reel, TikTok, Shorts)", "1"] and fragen[1]["leer"] == "passend zum Material"
     assert fragen[2]["leer"] == "30 Sekunden"
     assert not any("  1  " in x or "monk start" in x for x in text)

@@ -369,6 +369,7 @@ def satz(alt, neu):
             fa, fb = dict(map(tuple, x.get("filter") or [])), dict(map(tuple, z.get("filter") or []))
             t += [f"{nenne([z['nr']])} {farbe(f)}" for f in fb if fa.get(f) != fb[f]] + [f"{nenne([z['nr']])} ohne {farbe(f)}" for f in set(fa) - set(fb)]
         vorher, jetzt = alt["bilder"] / alt["fps"], neu["bilder"] / neu["fps"]
+        neue = [] if neu["auftrag"].get("bauart") == "rede" else neue           # dort ist es ein zurückgeholter Satz, das steht schon da
         return (kopf + _aufzaehlung(t) + (f", {nenne(neue)} mit neuem Bild" if neue else "") + "."
                 + (f" Das Video ist jetzt {komma(jetzt)} statt {komma(vorher)} Sekunden lang." if abs(jetzt - vorher) >= .05 else ""))
     if gleich_geschnitten(alt, neu):

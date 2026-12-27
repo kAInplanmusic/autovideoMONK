@@ -36,15 +36,15 @@ def _satz(w):
 def varianten(a):
     import json
 
-    from . import cli, drehbuch, material, rede
-    from .bau import mach
+    from . import cli, material
+    from .bau import eigener_weg, mach
     from .projekt import Projekt, lies_text
     p, text = Projekt(a.ordner), " ".join(a.auftrag).strip()
     datei = p.wurzel / "auftrag.txt"
     text = text or (lies_text(datei).strip() if datei.exists() else "")
     if not text:
         raise MonkFehler("Es fehlt der Auftrag. Beispiel: monk varianten meinordner \"60 Sekunden, am Ende das fertige Teil\"")
-    if rede.wortwunsch(text) or drehbuch.gemeint(p, text):
+    if eigener_weg(p, text):
         raise MonkFehler("Bei einem Video nach Text oder Sprache gibt der Text den Schnitt vor, da gibt es keine Varianten.")
     fertig = []
     for name, (was, felder) in list(ARTEN.items())[:a.anzahl]:
