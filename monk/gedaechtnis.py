@@ -1,6 +1,6 @@
 """Erfahrungsgedächtnis: Was hat sich bei welcher Art Video bewährt?
 
-Jede Bewertung, jede Korrektur und jedes Vorbild ist ein Beleg. Daraus entsteht für jede Videoart eine Matrix aus Entscheidung und Note.
+Jede Bewertung, jede Korrektur, jede gewählte Variante und jedes Vorbild ist ein Beleg. Daraus entsteht für jede Videoart eine Matrix aus Entscheidung und Note.
 Beim nächsten Video nimmt monk das Bewährte und probiert höchstens EINE Sache neu, sonst wüsste niemand, woran es lag.
 Gutgeschrieben wird nur, was genannt, selbst geändert oder ausdrücklich gewünscht wurde. Eine bloße Note bleibt Gesamtnote.
 Gespeichert werden nur Zahlen und Stichworte, nie Bild oder Ton.
@@ -24,11 +24,12 @@ OPTIONEN = {
     "einstieg": {"ruhig": .7, "normal": 1.0, "sofort": 1.6},
     "uebergang": {"schnitt": "schnitt", "weich": "weich", "reissschwenk": "reissschwenk", "blitz": "blitz", "zoom": "zoom"},
     "look": {"natur": [], "kräftig": [["kontrast", .3], ["dynamik", .4]], "kino": [["kino", .4], ["kontrast", .25]], "warm": [["warm", .35], ["dynamik", .2]]},
+    "bogen": {"gleichmäßig": None, "steigend": "steigend", "mitte": "mitte", "wellen": "wellen", "ausklingend": "ausklingend"},      # siehe plan.bogen
 }
-STANDARD = {"tempo": "normal", "einstieg": "normal", "uebergang": "schnitt", "look": "natur"}
-NAME = {"tempo": "Schnitttempo", "einstieg": "Einstieg", "uebergang": "Übergang", "look": "Look"}
+STANDARD = {"tempo": "normal", "einstieg": "normal", "uebergang": "schnitt", "look": "natur", "bogen": "gleichmäßig"}
+NAME = {"tempo": "Schnitttempo", "einstieg": "Einstieg", "uebergang": "Übergang", "look": "Look", "bogen": "Spannungsbogen"}
 WORTE = {"tempo": r"tempo|schnell|langsam|hektisch|lahm|rhythmus|schnittfolge|zieht sich|langweilig", "einstieg": r"anfang|einstieg|beginn|start|intro|hook",
-         "uebergang": r"übergang|übergäng|überblend|blende", "look": r"farb|look|filter|kontrast|bild(?:stil|wirkung)|optik|stimmung"}
+         "uebergang": r"übergang|übergäng|überblend|blende", "look": r"farb|look|filter|kontrast|bild(?:stil|wirkung)|optik|stimmung", "bogen": r"spannung|höhepunkt|dramaturgie"}
 GUT = r"super|gut|gute[rnsm]?|geil|toll|top|perfekt|stark|passt|passen\w*|mag|liebe|klasse|schön|genau richtig|gefällt|treffer|mega|richtig"
 # "zu schnell" ist Kritik, "passt zu dem Lied" nicht
 ZU = (
@@ -229,7 +230,7 @@ def bewerte(g, wurzel, plan, note, grund=""):
         raise MonkFehler("Die Note geht von 1 (schlecht) bis 5 (super).")
     noten, gewicht, richtung = deute(grund)
     if note is None and not noten:
-        raise MonkFehler("Bitte eine Note von 1 bis 5 angeben, oder sagen, was gut oder schlecht war (Tempo, Anfang, Übergänge, Farben).")
+        raise MonkFehler("Bitte eine Note von 1 bis 5 angeben, oder sagen, was gut oder schlecht war (Tempo, Anfang, Übergänge, Farben, Spannung).")
     for dim in e.get("gewuenscht", []):        # ausdrücklich gewünscht oder selbst geändert: die Note gilt auch dafür
         if note is not None and dim not in noten and e["wahl"].get(dim):
             noten[dim], gewicht[dim] = float(note), .5
@@ -283,7 +284,9 @@ def loesche(g, nr):
     if b is None:
         raise MonkFehler(f"Eintrag {nr} gibt es nicht.")
     stamm = b["id"].split("+")[0]
-    if b["quelle"] == "korrektur":
+    if b["quelle"] == "auswahl":
+        g["belege"] = [x for x in g["belege"] if x["id"].split("+")[0] != stamm]
+    elif b["quelle"] == "korrektur":
         weg = {stamm[:-1] + "a", stamm[:-1] + "n"}
         g["belege"] = [x for x in g["belege"] if x["id"] not in weg]
     else:
@@ -297,6 +300,29 @@ def korrektur(g, wurzel, plan, dim, alt, neu):
         s = hashlib.sha1(f"{wurzel}|{plan.get('version')}|{dim}".encode()).hexdigest()[:12]
         _beleg(g, s + "a", "korrektur", e["kontext"], {dim: alt}, {dim: 2.0}, {dim: .6})
         _beleg(g, s + "n", "korrektur", e["kontext"], {dim: neu}, {dim: 4.0}, {dim: .6})
+
+
+def auswahl(g, wurzel, plan):
+    """Der Mensch hat eine von mehreren Varianten genommen. Gelernt wird nur, worin sie sich unterschieden. Liefert, wofür die Wahl spricht.
+
+    Eine neue Wahl aus derselben Gruppe ersetzt die alte. Was danach noch geändert wurde, hat gerade nicht gefallen und zählt nicht mit.
+    """
+    v, e = plan["variante"], plan["erfahrung"]
+    genommen = next(x for x in v["gruppe"] if x["nr"] == v["nr"])
+    gut, sonst = {}, {}
+    for dim in OPTIONEN:
+        o = genommen["wahl"].get(dim)
+        andere = [x for x in dict.fromkeys(y["wahl"].get(dim) for y in v["gruppe"]) if x and x != o]
+        if o and andere and e["wahl"].get(dim) == o:
+            gut[dim], sonst[dim] = o, andere
+    s = hashlib.sha1(f"{wurzel}|varianten|{v['gruppe'][0]['nr']}".encode()).hexdigest()[:12]
+    g["belege"] = [b for b in g["belege"] if b["id"].split("+")[0] != s]
+    if gut:
+        _beleg(g, s + "+g", "auswahl", e["kontext"], gut, dict.fromkeys(gut, 4.0), dict.fromkeys(gut, .6), f"Variante „{genommen['name']}“ genommen")
+    for i in range(max(map(len, sonst.values()), default=0)):       # je Eintrag eine Möglichkeit, damit keine doppelt zählt
+        w = {d: o[i] for d, o in sonst.items() if i < len(o)}       # nicht genommen heißt nicht schlecht, deshalb nur knapp unter der Mitte
+        _beleg(g, f"{s}+n{i}", "auswahl", e["kontext"], w, dict.fromkeys(w, 2.5), dict.fromkeys(w, .6), "andere Variante genommen")
+    return gut
 
 
 def stufe(dim, wert):
@@ -409,7 +435,7 @@ def als_text(g):
     """Lesbare Fassung für Mensch und Agent"""
     z = ["# Gedächtnis von autovideoMONK", "", "Automatisch erzeugt aus gedaechtnis.json. Änderungen hier haben keine Wirkung.", ""]
     q = [b["quelle"] for b in g["belege"]]
-    z += [f"Bewertete Videos: {q.count('note')}, Vorbilder: {q.count('vorbild')}, Korrekturen: {q.count('korrektur') // 2}", ""]
+    z += [f"Bewertete Videos: {q.count('note')}, Vorbilder: {q.count('vorbild')}, Korrekturen: {q.count('korrektur') // 2}, gewählte Varianten: {sum(b['id'].endswith('+g') for b in g['belege'])}", ""]
     if g["notizen"]:
         z += ["## Merksätze", ""] + [f"- {n['text']}" + (f" (gilt für: {n['art']})" if n["art"] else "") + f" [Nr. {n['nr']}]" for n in g["notizen"]] + [""]
     if g.get("regeln"):
@@ -435,7 +461,7 @@ def als_text(g):
 
 
 def _eintrag(b):
-    art = {"note": "Bewertung", "vorbild": "Vorbild", "korrektur": "Korrektur", "hinweis": "Abgeleitet"}.get(b["quelle"], b["quelle"])
+    art = {"note": "Bewertung", "vorbild": "Vorbild", "korrektur": "Korrektur", "auswahl": "Wahl", "hinweis": "Abgeleitet"}.get(b["quelle"], b["quelle"])
     teile = [f"Gesamtnote {b['gesamt']}"] if b.get("gesamt") else []
     teile += [f"{NAME[d]} \"{b['wahl'].get(d) or 'eigen'}\" {n:g}" for d, n in b["noten"].items() if d in NAME]
     return f"- Eintrag {b['nr']}: {art} {b['tag']}, {k_text(b['kontext'])}: {', '.join(teile)}" + (f" ({b['grund']})" if b["grund"] else "")

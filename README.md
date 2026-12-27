@@ -295,9 +295,10 @@ monk merke "Motiv in den ersten zwei Sekunden zeigen" --art reel
 monk gedaechtnis        # was sich bei welcher Videoart bewährt hat
 ```
 
-- Für jede Videoart (Zweck, Format, Länge) führt monk eine Matrix aus Tempo, Einstieg, Übergang und Look mit Noten.
+- Für jede Videoart (Zweck, Format, Länge) führt monk eine Matrix aus Tempo, Einstieg, Übergang, Look und Spannungsbogen mit Noten.
 - Beim nächsten Video nimmt es das Bewährte und probiert **höchstens eine** Sache neu. Es sagt vorher, welche. `--sicher` schaltet Versuche ab.
 - Was du ausdrücklich verlangst, geht immer vor. Auch Änderungen mit `monk aendere` zählen als Hinweis.
+- Nach `monk varianten` lernt es aus deiner Wahl: Es zählt die Fassung, die du mit `monk render ORDNER --version NR` oder am Handy in voller Qualität rechnen lässt. Einmal ist ein erster Eindruck, nach zweimal gleich macht monk es bei Videos derselben Art (Zweck, Format, Länge) von selbst so.
 - Vorbilder sind Dateien auf deinem Rechner, die du nutzen darfst. Gespeichert werden nur Messwerte, nie das Video. Einen Downloader gibt es bewusst nicht.
 - Eine Note zählt nur für das, was du nennst, änderst oder ausdrücklich wünschst. „Bewährt“ heißt etwas erst nach drei Belegen.
 - `monk gedaechtnis` zeigt alles mit Nummer, `--loesche NR` entfernt einen Eintrag. Lesbar auch in `~/.config/autovideomonk/gedaechtnis.md`.

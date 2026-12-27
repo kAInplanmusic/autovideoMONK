@@ -715,7 +715,7 @@ async function zeigeSchnitt() {
   const i = l.findIndex(x => x.nr === fassung);
   $("aelter").disabled = i <= 0; $("neuer").disabled = i >= l.length - 1;
   $("fassungsname").textContent = `Fassung ${fassung}`;
-  $("fassungssatz").textContent = F(fassung).von ? `Fassung ${F(fassung).von} in voller Größe.` : plan.satz || "Die erste Fassung.";
+  $("fassungssatz").textContent = F(fassung).von ? `Fassung ${F(fassung).von} in voller Größe.` : F(fassung).variante ? `Variante ${F(fassung).variante}.` : plan.satz || "Die erste Fassung.";
   $("vergleichen").hidden = !plan.vorher || !F(plan.vorher); $("vergleichen").setAttribute("aria-expanded", !!vergleich);
   $("vergleichen").textContent = vergleich ? "Vergleich beenden" : `Mit Fassung ${plan.vorher} vergleichen`;
   $("fassungweg").textContent = `Fassung ${fassung} löschen`;

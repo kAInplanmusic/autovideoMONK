@@ -30,6 +30,7 @@ FARBE = {
     "verblasst": "verblasste Farben",
     "farbsaum": "Farbsäume",
 }
+BOGEN = {"steigend": "Spannung baut sich auf", "mitte": "Höhepunkt in der Mitte", "wellen": "Tempo in Wellen", "ausklingend": "klingt ruhig aus"}
 BLENDE = {
     "schnitt": "harte Schnitte",
     "weich": "weiche Blende",
@@ -277,7 +278,7 @@ def _auftrag_aenderungen(alt, neu):
     if (a.get("blau") or None) != (b.get("blau") or None):
         t.append(f"statt der blauen Wand: {b['blau']}" if b.get("blau") else "blaue Wand bleibt")
     if (a.get("bogen") or None) != (b.get("bogen") or None):
-        t.append({"steigend": "Spannung baut sich auf", "mitte": "Höhepunkt in der Mitte", "wellen": "Tempo in Wellen", "ausklingend": "klingt ruhig aus"}.get(b.get("bogen"), "ohne Spannungsbogen"))
+        t.append(BOGEN.get(b.get("bogen"), "ohne Spannungsbogen"))
     if bool(a.get("verbessern")) != bool(b.get("verbessern")):
         t.append("Aufnahmen verbessert" if b.get("verbessern") else "Aufnahmen unverändert")
     if (a.get("vorbild") or None) != (b.get("vorbild") or None):
@@ -455,6 +456,8 @@ def entschieden(gesagt, plan, songs=1):
         t.append("ruhiger Einstieg" if a["tempo_anfang"] < 1 else "schneller Einstieg")
     if a["uebergang"] != gesagt.get("uebergang", "schnitt"):
         t.append(BLENDE.get(a["uebergang"], a["uebergang"]))
+    if a.get("bogen") and a["bogen"] != gesagt.get("bogen"):
+        t.append(BOGEN[a["bogen"]])
     dazu = [farbe(f[0]) for f in a.get("filter") or [] if f[0] not in {x[0] for x in gesagt.get("filter") or []}]
     t += dazu
     if any(s.get("originalton") for s in plan["plaetze"]) and not gesagt.get("originalton"):

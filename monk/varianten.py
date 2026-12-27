@@ -8,7 +8,7 @@ from . import MonkFehler
 ARTEN = {
     "wie gesagt": ("so, wie ich den Auftrag verstehe", {}),
     "ruhig": ("ruhiger, weiche Übergänge, Spannung baut sich auf", {"tempo": .7, "uebergang": "weich", "bogen": "steigend"}),
-    "schnell": ("schneller, Tempo in Wellen", {"tempo": 1.45, "bogen": "wellen"}),
+    "schnell": ("schneller, Tempo in Wellen", {"tempo": 1.6, "bogen": "wellen"}),
     "höhepunkt": ("Höhepunkt in der Mitte, starker Einstieg", {"bogen": "mitte", "hook": True}),
 }
 
@@ -24,6 +24,45 @@ def messwerte(plan, clips, bericht):
 
 def _schnitt(plan):
     return [(s["von"], s["bis"], s["quelle"], s["ab_s"], s.get("uebergang")) for s in plan["plaetze"]]
+
+
+def _trage_ein(p, fertig):
+    """Jede Variante bekommt einen Zettel mit allen aus der Gruppe. Er wandert bei Änderungen mit, so ist am Ende klar, welche es geworden ist."""
+    from .projekt import schreibe_json
+    gruppe = [{"nr": x["plan"]["version"], "name": x["name"], "wahl": x["plan"]["erfahrung"]["wahl"]} for x in fertig]
+    for x in fertig:
+        x["plan"]["variante"] = {"nr": x["plan"]["version"], "gruppe": gruppe}
+        schreibe_json(p.pfad("plaene", f"plan_v{x['plan']['version']:03}.json"), x["plan"])
+
+
+def name_von(plan):
+    """„ruhig: ruhiger, weiche Übergänge …“ für eine der Varianten selbst, None für alles andere"""
+    v = plan.get("variante") or {}
+    name = next((x["name"] for x in v.get("gruppe", []) if x["nr"] == v["nr"] == plan["version"]), None)
+    return name and f"„{name}“: {ARTEN[name][0]}" if name in ARTEN else name
+
+
+def gewaehlt(p, plan, genannt=True):
+    """Nach dem Rechnen in voller Qualität: War das eine Variante, war das die Wahl. genannt: Der Mensch hat die Fassung selbst bestimmt"""
+    from . import gedaechtnis as gd, tagebuch
+    v = plan.get("variante")
+    if not v or not plan.get("erfahrung"):
+        return
+    name = next(x["name"] for x in v["gruppe"] if x["nr"] == v["nr"])
+    if not genannt and plan["version"] - 1 == v["gruppe"][-1]["nr"] == v["nr"]:       # nur die neueste, weil niemand eine Nummer gesagt hat
+        print(f"Das war die Variante „{name}“, weil sie die neueste ist. Als deine Wahl merke ich mir das nicht. Eine bestimmte nehmen: monk render ORDNER --version NR")
+        return
+    with gd.offen() as g:
+        gut = gd.auswahl(g, p.wurzel, plan)
+    tagebuch.halte_fest("wahl", p.wurzel, plan["version"], f"Variante „{name}“ genommen")
+    if not gut:
+        return
+    nr = next(b["nr"] for b in g["belege"] if b["quelle"] == "auswahl" and b["id"].endswith("+g") and b["wahl"] == gut and b["kontext"] == plan["erfahrung"]["kontext"])
+    print(f"Gemerkt: Von {len(v['gruppe'])} Varianten ist es „{name}“ geworden. Das spricht für " + ", ".join(f"{gd.NAME[d]} „{o}“" for d, o in gut.items()) + ".")
+    naechstes = gd.empfehle(g, plan["erfahrung"]["kontext"], sicher=True)[0]
+    print("Beim nächsten Video dieser Art mache ich es von selbst so." if all(naechstes[d] == o for d, o in gut.items())
+          else "Das ist ein erster Eindruck. Wählst du öfter so, mache ich es von selbst.")
+    print(f"Stimmt das nicht? monk gedaechtnis --loesche {nr}")
 
 
 def _satz(w):
@@ -47,7 +86,9 @@ def varianten(a):
     if eigener_weg(p, text):
         raise MonkFehler("Bei einem Video nach Text oder Sprache gibt der Text den Schnitt vor, da gibt es keine Varianten.")
     fertig = []
-    for name, (was, felder) in list(ARTEN.items())[:a.anzahl]:
+    for name, (was, felder) in ARTEN.items():
+        if len(fertig) == a.anzahl:
+            break
         b = cli.lies_befehl(["mach", str(p.wurzel), "--vorschau", "--sicher", *(["--format", a.format] if a.format else []), *(["--fps", str(a.fps)] if a.fps else []),
                              *(["--ohne-bildmodell"] if a.ohne_bildmodell else []), "--", text])
         b.variante = copy.deepcopy(felder)
@@ -62,7 +103,9 @@ def varianten(a):
             continue
         bericht = json.loads(p.pfad("berichte", f"bericht_v{plan['version']:03}.json").read_text(encoding="utf-8"))
         fertig.append({"name": name, "was": was, "plan": plan, "video": bericht["video"]})
-    clips, _ = material.einlesen(p, None, lambda *_: None, nur_gesichtet=True, fotos=plan["auftrag"].get("fotos") or None)
+    if len(fertig) > 1:
+        _trage_ein(p, fertig)
+    clips, _ = material.einlesen(p, None, lambda *_: None, nur_gesichtet=True, fotos=fertig[0]["plan"]["auftrag"].get("fotos") or None)
     for x in fertig:
         x["wert"] = messwerte(x["plan"], clips, json.loads(p.pfad("berichte", f"bericht_v{x['plan']['version']:03}.json").read_text(encoding="utf-8")))
     print("\nZur Auswahl:")
@@ -75,6 +118,8 @@ def varianten(a):
             print("Beim Handwerk nehmen sie sich nichts. Entscheide nach Gefühl.")
         else:
             print("Handwerklich am saubersten: Fassung " + " und ".join(str(x["plan"]["version"]) for x in gut) + ". Welche besser wirkt, siehst nur du.")
+    if len(fertig) > 1:
+        print("Aus deiner Wahl lerne ich: Es zählt die Variante, die du in voller Qualität rechnen lässt, auch wenn du sie vorher noch änderst.")
     nr = _frage([x["plan"]["version"] for x in fertig]) if sys.stdin.isatty() else None
     if nr:
         return cli.render(cli.lies_befehl(["render", str(p.wurzel), "--version", str(nr)]))

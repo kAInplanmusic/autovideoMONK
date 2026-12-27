@@ -572,11 +572,12 @@ def _erfahrung(p, clips, m, au, a, text):
             ("einstieg", au["tempo_anfang"] != 1 or au["ein_take"]),
             ("uebergang", au["uebergang"] != "schnitt" or a.uebergang or (not getattr(a, "fertiger_auftrag", None) and "schnitt" in text.lower())),
             ("look", au["filter"] or au["stil"] or au.get("lut") or a.filter),
+            ("bogen", au["bogen"] or au["ein_take"]),
         )
         if ja
     }
     if au["stil"] or au["regie"]:
-        gesetzt |= {"tempo", "uebergang"}
+        gesetzt |= {"tempo", "uebergang", "bogen"}
     gesetzt |= set(au.get("fest") or []) | set(getattr(a, "fest", ()))        # ausdrücklich verlangt, auch wenn es der Standard ist
     hand = "tempo" not in gesetzt and regel.gilt(regel.lade())         # korrigierte Timelines gehen beim Tempo vor Noten
     wahl, gruende, versuch = gd.empfehle(g, k, gesetzt | ({"tempo"} if hand else set()), a.sicher) if not a.ohne_erfahrung else (dict(gd.STANDARD), [], None)
@@ -588,6 +589,8 @@ def _erfahrung(p, clips, m, au, a, text):
         au["uebergang"] = wahl["uebergang"]
     if "look" not in gesetzt:
         au["filter"] = [list(f) for f in gd.OPTIONEN["look"][wahl["look"]]]
+    if "bogen" not in gesetzt:
+        au["bogen"] = gd.OPTIONEN["bogen"][wahl["bogen"]]
     print(f"Videoart: {gd.k_text(k)}")
     if hand:
         print("  Schnitttempo: aus deinen korrigierten Timelines, das geht vor Noten. Abschalten: monk regel --vergiss")
@@ -606,7 +609,8 @@ def _wahl_von(au):
     """Was wirklich im Video steckt, in den Stufen des Gedächtnisses. Unbekanntes bleibt None und wird nicht bewertet."""
     from . import gedaechtnis as gd
     return {"tempo": gd.stufe("tempo", au["tempo"]), "einstieg": gd.stufe("einstieg", au.get("tempo_anfang", 1)),
-            "uebergang": au["uebergang"] if au["uebergang"] in gd.OPTIONEN["uebergang"] else None, "look": gd.look_von(au.get("filter", []))}
+            "uebergang": au["uebergang"] if au["uebergang"] in gd.OPTIONEN["uebergang"] else None, "look": gd.look_von(au.get("filter", [])),
+            "bogen": au.get("bogen") or gd.STANDARD["bogen"]}
 
 
 def nummern(texte):
@@ -700,13 +704,13 @@ def _neue_musik(p, plan, wunsch):
 
 def _neubau(a, p, plan, augen, war):
     """Länge, Format oder Musik verschieben alles. Also neu bauen und danach die bisherigen Szenen wieder einsetzen."""
-    from . import fassung, regel
+    from . import fassung, gedaechtnis as gd, regel
     from .cli import parser        # dieselben Vorgaben wie auf der Befehlszeile
     au, alt_ab = plan["auftrag"], plan["auftrag"].get("musik_ab")
     ns = parser().parse_args(["mach", a.ordner] + (["--vorschau"] if a.vorschau else []))
     ns.augen, ns.ohne_bildmodell, ns.sicher = augen, a.ohne_bildmodell, True
     ns.fertiger_auftrag = (json.loads(json.dumps(au)), plan.get("text") or "Änderung")
-    ns.fest = {"tempo", "einstieg", "uebergang", "look"}        # steht alles schon fest, das Gedächtnis mischt sich nicht mehr ein
+    ns.fest = set(gd.OPTIONEN)        # steht alles schon fest, das Gedächtnis mischt sich nicht mehr ein
     ns.hand = (plan.get("erfahrung") or {}).get("wahl", {"tempo": 1}).get("tempo") is None      # das Tempo kam aus korrigierten Timelines
     ns.gewuenscht = (plan.get("erfahrung") or {}).get("gewuenscht", [])      # fest heißt nicht gewünscht: nur Gewünschtes bekommt später die Note
     ns.art = ((plan.get("erfahrung") or {}).get("kontext") or {}).get("art")
@@ -717,6 +721,8 @@ def _neubau(a, p, plan, augen, war):
 
     def uebernimm(neu, clips, m, augen):
         neu["auftrag"]["musik_ab"] = alt_ab
+        if "variante" in plan:
+            neu["variante"] = plan["variante"]
         fassung.uebernimm(plan, neu, clips, m, augen, regel.lade(), a.neu, war)
         gleich = fassung.gleich_geschnitten(plan, neu)
         neu["umbau"] = [x for x in plan.get("umbau") or [] if gleich or x.endswith("entfernt")]

@@ -9,7 +9,7 @@ REEL = {"format": "hochkant", "laenge": "kurz", "art": "reel"}
 YT = {"format": "quer", "laenge": "lang", "art": "youtube"}
 
 
-NENNT = {"tempo": "Tempo", "einstieg": "der Anfang", "uebergang": "Übergänge", "look": "Farben"}
+NENNT = {"tempo": "Tempo", "einstieg": "der Anfang", "uebergang": "Übergänge", "look": "Farben", "bogen": "Spannung"}
 
 
 def lebenslauf(geschmack, n, rng, lernt=True, rauschen=.7, k=REEL):

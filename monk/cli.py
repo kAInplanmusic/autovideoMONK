@@ -34,7 +34,7 @@ def bewerte(a):
         if w:
             print(f"  {gd.NAME[d]} \"{w}\": Note {n:.0f}")
     if not noten:
-        print("  Als Gesamtnote abgelegt, keinem einzelnen Bereich gutgeschrieben.\n  Nenne gern, was gut oder schlecht war: Tempo, Anfang, Übergänge, Farben.")
+        print("  Als Gesamtnote abgelegt, keinem einzelnen Bereich gutgeschrieben.\n  Nenne gern, was gut oder schlecht war: Tempo, Anfang, Übergänge, Farben, Spannung.")
     eintrag = max((b for b in g["belege"] if b["quelle"] == "note"), key=lambda b: g["belege"].index(b))
     for x in gd.vorschlaege(g):
         if eintrag["nr"] in x["aus"]:
@@ -257,7 +257,10 @@ def render(a):
     clips, _ = material.einlesen(p, None, melde, fotos=isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("fotos") or None)
     if a.aufloesung and isinstance(plan.get("auftrag"), dict):
         plan["auftrag"]["aufloesung"] = a.aufloesung
-    return fertig_rechnen(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern)
+    r = fertig_rechnen(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern)
+    if not a.vorschau:
+        varianten.gewaehlt(p, plan, genannt=a.version is not None or bool(a.plan))
+    return r
 
 
 def looks(a):

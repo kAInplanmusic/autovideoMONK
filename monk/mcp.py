@@ -71,14 +71,17 @@ WERKZEUGE = {
                 {"ordner": _O, "ton": _T("Datei, deren Ton zählt"), "laenge": {"type": "number", "description": "Sekunden je Kamera"}, "sprecher": _AN("immer die Kamera beim lautesten Mikrofon"),
                  "format": _T("16:9, 9:16, 1:1, 4:5"), "vorschau": _V}, ["ordner"],
                 lambda a: ["kameras", *_schalter(a, ton="--ton", laenge="--laenge", sprecher="--sprecher", format="--format"), *_vor(a), "--", a["ordner"]]),
-    "aendere": ("Letzte Fassung ändern, in normaler Sprache", {
-        "ordner": _O, "wunsch": _T("z. B. Szene 3 austauschen, Musik leiser, Wackler raus. Im Sprechvideo auch: Satz 3 raus, Satz 4 wieder rein"), "vorschau": _V}, ["ordner", "wunsch"],
-                lambda a: ["aendere", *_vor(a), "--", a["ordner"], a["wunsch"]]),
-    "fertig": ("Letzte Fassung in voller Qualität rechnen", {"ordner": _O, "version": {"type": "integer", "description": "sonst die neueste"}}, ["ordner"],
+    "aendere": ("Letzte Fassung ändern, oder mit version eine bestimmte, zum Beispiel die gewählte Variante. In normaler Sprache", {
+        "ordner": _O, "wunsch": _T("z. B. Szene 3 austauschen, Musik leiser, Wackler raus. Im Sprechvideo auch: Satz 3 raus, Satz 4 wieder rein"),
+        "version": {"type": "integer", "description": "Nummer der Fassung, sonst die neueste"}, "vorschau": _V}, ["ordner", "wunsch"],
+                lambda a: ["aendere", *_schalter(a, version="--version"), *_vor(a), "--", a["ordner"], a["wunsch"]]),
+    "fertig": ("Letzte Fassung in voller Qualität rechnen", {
+        "ordner": _O, "version": {"type": "integer", "description": "sonst die neueste. Nach varianten immer die Nummer, die der Mensch gewählt hat: Daraus lernt monk"}}, ["ordner"],
                lambda a: ["render", *_schalter(a, version="--version"), "--", a["ordner"]]),
     "warum": ("Warum hat monk diese Szenen gewählt?", {"ordner": _O, "szene": {"type": "integer"}}, ["ordner"], lambda a: ["warum", "--", a["ordner"], *([str(a["szene"])] if a.get("szene") else [])]),
     "looks": ("Alle Farbstimmungen an einem Bild des Projekts, als Bilddatei", {"ordner": _O}, ["ordner"], lambda a: ["looks", "--", a["ordner"]]),
-    "varianten": ("Mehrere Vorschauen zum selben Auftrag bauen und nachmessen, wenn der Mensch unentschlossen ist. Danach alle zeigen und ihn wählen lassen",
+    "varianten": ("Mehrere Vorschauen zum selben Auftrag bauen und nachmessen, wenn der Mensch unentschlossen ist. "
+                  "Danach alle zeigen, ihn wählen lassen, nie selbst wählen, und die Nummer an fertig oder aendere geben",
                   {"ordner": _O, "auftrag": _T("wie bei mach"), "anzahl": {"type": "integer", "minimum": 2, "maximum": 4}}, ["ordner", "auftrag"],
                   lambda a: ["varianten", *_schalter(a, anzahl="--anzahl"), "--", a["ordner"], a["auftrag"]]),
     "personen": ("Personen und Tiere beim Namen: zeigt, wer bekannt ist, oder lernt aus einem Ordner mit einem Unterordner je Name. Nur, wenn der Mensch es will",

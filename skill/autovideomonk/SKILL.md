@@ -79,7 +79,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 | Anderes Bildformat | `monk aendere ORDNER "in 4:5" --vorschau` |
 | Personen oder Tiere beim Namen finden | `monk personen lerne ORDNER` (je Name ein Unterordner), danach „am Anfang Erika“ |
 | Längeres Video, Doku | Kapitel im Auftrag: „Kapitel: Anfahrt, Werkstatt, Fest, 3 Minuten“. Namen vom Menschen erfragen, nicht erfinden |
-| Der Mensch ist unentschlossen | `monk varianten ORDNER "Auftrag"`, alle Vorschauen zeigen, ihn wählen lassen, dann `monk render ORDNER --version NR` |
+| Der Mensch ist unentschlossen | `monk varianten ORDNER "Auftrag"`, alle Vorschauen zeigen, ihn wählen lassen, dann `monk render ORDNER --version NR` oder zuerst `monk aendere ORDNER --version NR "..."`. monk lernt aus dieser Wahl, deshalb nie selbst wählen |
 | Farblook aussuchen | `monk looks ORDNER`, das Blatt dem Menschen zeigen, dann `monk aendere ORDNER "im Super-8-Look" --vorschau` |
 | Fehlende Bilder vor dem Dreh | `monk shotlist ORDNER "Wünsche"` |
 | Speicherkarte sichern | `monk sichern KARTE ZIEL`, Karten löscht nur der Mensch |

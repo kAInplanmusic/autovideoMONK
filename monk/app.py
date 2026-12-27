@@ -27,7 +27,7 @@ from pathlib import Path
 from queue import Queue
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
-from . import MonkFehler, aufraeumen, grund
+from . import MonkFehler, aufraeumen, grund, varianten
 from .ablage import Ablage, Nein, _hochgeladen, loesche_datei, merke_upload, ohne_pfade, saubere_datei, vom_handy
 from .bibliothek import falsches_datum
 from .router import speichere
@@ -105,6 +105,7 @@ def projekt_stand(name, p):
                 {
                     "von": von,
                     "nr": plan["version"],
+                    "variante": varianten.name_von(plan),
                     "dauer": round(plan["bilder"] / plan["fps"], 2),
                     "szenen": len(plan["plaetze"]),
                     "groesse": plan.get("groesse"),

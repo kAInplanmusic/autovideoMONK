@@ -142,7 +142,7 @@ class Platz(TypedDict, total=False):
 
 
 class Plan(TypedDict, total=False):
-    """plan_v001.json. Eine neue Fassung ist eine neue Datei, alte werden nie geändert (Ausnahme: „fest“ und die Ausgabe)."""
+    """plan_v001.json. Eine neue Fassung ist eine neue Datei, alte werden nie geändert (Ausnahme: „fest“, „variante“ und die Ausgabe)."""
     schema: str                     # "autovideomonk/1"
     version: int
     text: str                       # der Satz des Nutzers
@@ -160,6 +160,7 @@ class Plan(TypedDict, total=False):
     kameras: dict                   # nur bei mehreren Kameras: {Clip: [Beginn auf der Hauptzeit, Gangunterschied, Dauer]}, siehe kameras.beginn
     rede: dict                      # nur im Sprechvideo: saetze [{nr, quelle, von_s, bis_s, text, raus: Grund}], pause, fueller, naeher, sprache, siehe rede.umschneiden
     erfahrung: dict                 # was das Gedächtnis dazu beigetragen hat, siehe gedaechtnis.py
+    variante: dict                  # {"nr", "gruppe": [{"nr", "name", "wahl"}]}: aus welcher Variante sie kommt und was es sonst gab, siehe varianten.py
 
 
 def abweichung(plan):

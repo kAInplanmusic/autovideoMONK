@@ -884,6 +884,7 @@ def regeln(text, lieder=()):
     _szenenwuensche(a, t)
     a["szenen"] = dazu["wuensche"] + a["szenen"]
     leise = dazu["felder"].pop("geraeusche_db", 0)
+    a["fest"] += ["bogen"] if "bogen" in dazu["felder"] else []       # auch „ohne Spannungsbogen“ ist ein Wunsch
     a.update(dazu["felder"], **({"geraeusche_db": leise} if leise and dazu["felder"].get("geraeusche") else {}))
     if a["untertitel_art"]:
         a["fest"].append("originalton")

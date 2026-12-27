@@ -12,6 +12,10 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Sprechvideo mit einem Satz:** „Mach ein Sprechvideo daraus, hochkant, mit Untertiteln“ oder „Pausen und Ähms raus“ geht jetzt überall: am Handy, im Gespräch und mit `monk mach`
 - **Einzelne Sätze ändern:** „Satz 3 raus“, „Satz 4 wieder rein“, „nur Satz 1 bis 5“. Look, Titel und Musik bleiben. Auf der Handyseite steht unter „Schnitt“ jeder Satz mit Haken
 - **Mehrere Kameras mit einem Satz:** „Mit zwei Kameras gefilmt, Titel Live“. Auf der Handyseite tippst du je Szene an, welche Kamera zu sehen ist
+- **monk lernt aus deiner Wahl:** Nach `monk varianten` zählt die Fassung, die du in voller Qualität rechnen lässt, auch wenn du sie vorher noch änderst. Wählst du bei Videos derselben Art zweimal gleich, macht monk es danach von selbst so. Falsch gemerkt: `monk gedaechtnis --loesche NR`
+- Auch der **Spannungsbogen** wird gelernt, aus Noten („Spannung super“), Änderungen und Varianten. „Ohne Spannungsbogen“ gilt immer
+- Gleicht eine Variante deinem Geschmack, kommt dafür eine andere dazu
+- Agenten können eine bestimmte Fassung ändern, nicht nur die neueste
 - Die Handyseite zeigt unter einer Szene nur noch Knöpfe, die in diesem Video auch gehen
 - Ein Titel wie „Alles raus“ in Anführungszeichen löscht den Titel nicht mehr
 - `bash install.sh` repariert eine halb eingerichtete Python-Umgebung selbst. Bisher brach es ab mit „Cannot uninstall autovideomonk None“

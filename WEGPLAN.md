@@ -69,7 +69,7 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 - [x] Export mit Zeitlupe, Originalton und weichen Blenden
 - [ ] Export mit Titeln und den übrigen Übergängen
 - [x] Varianten zum Vergleichen (`monk varianten`)
-- [ ] Aus der Wahl einer Variante lernen
+- [x] Aus der Wahl einer Variante lernen: Tempo, Übergang und Spannungsbogen. Der starke Einstieg nicht
 
 ## Kleine Schritte dazwischen (aus den Ideen der Helfer, Nutzen hoch, Aufwand klein)
 
@@ -137,7 +137,7 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 | „Keine Gesichter mehr“ findet die Szenen selbst | Helfer | offen, mittel |
 | Kleine Kopien für schnellere Vorschau bei 4K | Helfer | offen, mittel (Handyseite hat sie zum Ansehen) |
 | Zeitzone aus dem Aufnahmeort, Begleitdateien von DJI und Sony lesen, Grafikchip in `monk doktor` | Helfer | offen, klein |
-| Zwei Varianten statt einer Note | Forschung | fertig, 27.12., Lernen aus der Wahl offen |
+| Zwei Varianten statt einer Note | Forschung | fertig, 27.12., auch das Lernen aus der Wahl |
 | Freigabe in Stufen, „Bild steht“ | cutmatic, Profi-Schnitt | Etappe 4 |
 | Beat This für den Taktanfang | Forschung | Etappe 5, Nutzen klein |
 | Grafikchip nutzen (VAAPI, NVENC) | eigene Messung | eingebaut für die Vorschau, auf echtem Chip ungetestet |
