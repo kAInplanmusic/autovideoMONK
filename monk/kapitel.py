@@ -88,6 +88,8 @@ def _name(s, halter):
         klammern.append(halter.zurueck(w[1:-1]))
         return " "
     s = re.sub(r"\x03(\d+)\x03", raus, s)
+    if not _sauber(s) and klammern:          # „Kapitel 1 (Anfahrt)“
+        s, klammern = klammern[0], klammern[1:]
     if m := re.search(r"\x03(\d+)\x03", s):            # in Anführungszeichen: nur eine Überschrift, kein Bild
         titel = halter.zurueck(m[0]).strip("\"„“”»«'‚‘’ ")
         rest = _sauber(re.sub(r"^\s*(?:mit|zeigt|with|über)\s+", "", s[m.end():], flags=re.I))
@@ -127,12 +129,15 @@ def _nummeriert(t, halter, streng):
     if not treffer and len(alle) > 1 and not streng:           # „erstes Kapitel Anfahrt, zweites Kapitel Montage“
         treffer = [m for m, n in zip(alle, [*alle[1:], None]) if _sauber(t[m.end():n.start() if n else len(t)])]
         treffer = treffer if len(treffer) == len(alle) else []
+    if not treffer:            # „erst Kapitel Anfahrt, dann Kapitel Werkstatt“
+        treffer = list(re.finditer(r"\b(?:Kapitel|Chapter)\s+(?P<z>)(?P<o>)(?=[A-ZÄÖÜ\x03])", t))
+        treffer = treffer if len(treffer) > 1 else []
     if not treffer:
         return [], t, []
     kapitel, rest, nummern = [], [t[:treffer[0].start()]], []
     for i, m in enumerate(treffer):
         stueck = t[m.end():treffer[i + 1].start() if i + 1 < len(treffer) else len(t)]
-        ende = re.search(r"[.;!?\n](?!\d)", stueck.rstrip(" .;!?\n") + " ")
+        ende = re.search(r"[;!?\n]|\.(?=\s)", stueck.rstrip(" .;!?\n") + " ")
         if ende:
             rest.append(stueck[ende.end():])
             stueck = stueck[:ende.start()]
@@ -146,7 +151,8 @@ def _nummeriert(t, halter, streng):
         for c in map(halter.zurueck, teile[1:]):
             x = _lies(c)
             art = next((n for n in ("dauer_s", "tempo", "filter") if x[n] and x[n] != 1), None)
-            ganz = x["sonst"] or re.search(r"\b(?:insgesamt|gesamt\w*|zusammen|ganze[ns]?|alles|video|film|overall|total|whole|everything)\b", c, re.I)
+            ganz = x["sonst"] or re.search(r"\b(?:insgesamt|gesamt\w*|zusammen|ganze[ns]?|alles|video|film|overall|total|whole|everything"
+                                            r"|musik|music|song|lied|track)\b|\.(?:mp3|wav|flac|m4a|ogg|opus)\b", c, re.I)
             if ganz or art and letztes and not any(art in k for k in kapitel):       # hinter dem letzten Kapitel, und kein anderes hat so etwas: gilt für alles
                 rest.append(c)
                 continue
@@ -156,7 +162,7 @@ def _nummeriert(t, halter, streng):
                 kapitel[-1][art] = x[art]
         if eigene:
             kapitel[-1]["szenen"] = kapitel[-1]["szenen"] + eigene
-        nummern.append(zahl(m["z"] or m["o"]))
+        nummern.append(zahl(m["z"] or m["o"]) if m["z"] or m["o"] else len(nummern) + 1)
     return kapitel, ", ".join(x for x in rest if _sauber(x)), nummern
 
 
@@ -165,6 +171,9 @@ def _liste(t, halter):
     m = (re.search(rf"(?:\b(?:mit|in|with|into)\s+)?(?:\b(?:den|die|folgende\w*|the|these)\s+)?(?:\b(?P<z>{_Z})\s+)?\b{_K}(?:\s+(?:heißen|sind|sollen\s+heißen|are))?\s*:\s*", t, re.I)
          or re.search(rf"\b(?:mit|in|with|into)\s+(?:(?:den|die|diesen|folgenden|the|these)\s+)(?:(?P<z>{_Z})\s+)?{_K}\s+(?=\S)", t, re.I)
          or re.search(rf"\b(?:(?:die|the)\s+)?(?:(?P<z>{_Z})\s+)?{_K}\s+(?:heißen|sind|sollen\s+heißen|are)\s+", t, re.I))
+    kein_name = r"(?!(?:für|for|in|auf|und|and|bitte|please|zum|zur|on|ohne)\b)"
+    nackt = None if m else re.search(rf"\b(?:mit|with)\s+(?P<z>)?{_K}\s+(?=\S){kein_name}", t, re.I)
+    m = m or nackt
     if not m:
         return [], t
     soll, dahinter = m["z"] and zahl(m["z"]), t[m.end():]
@@ -191,6 +200,8 @@ def _liste(t, halter):
                 kapitel[-1:] = [vorn, hinten]
         if soll == len(teile) != len(kapitel):          # die genannte Zahl geht vor
             kapitel, uebrig = list(teile), []
+    if nackt and (len(kapitel) < 2 or andres(kapitel[0])):
+        return [], t
     fertig = [_baue(*_name(x, halter)) for x in kapitel]
     return [k for k in fertig if k["titel"]], ", ".join(x for x in (t[:m.start()], *uebrig, rest) if _sauber(x))
 
@@ -466,7 +477,9 @@ def wunsch(text, da=None):
 
     def merke_dir(m):
         g = m.groupdict()
-        if g.get("name"):
+        if g.get("alle"):
+            nrn = list(range(1, len(kapitel) + 1))
+        elif g.get("name"):
             nrn = [next(i for i, k in enumerate(kapitel, 1) if k["titel"].lower() == g["name"].lower())]
         elif g.get("o"):
             nrn = [len(kapitel) if (n := zahl(g["o"])) == -1 else len(kapitel) - 1 if n == -2 else n]
@@ -480,6 +493,8 @@ def wunsch(text, da=None):
         if any(k["titel"].lower() == w.strip("\"„“”»«'‚‘’ ").lower() for k in kapitel):
             t = re.sub(rf"({_K}\s*)\x03{i}\x03", lambda m: m[1] + w.strip("\"„“”»«'‚‘’ "), t, flags=re.I)
     vor = r"(?:\b(?:das|dem|vom|the)\s+)?"
+    if kapitel:
+        t = re.sub(rf"\b(?P<alle>alle|jedes|all|every|each)\s+(?:the\s+)?{_K}", merke_dir, t, flags=re.I)
     t = re.sub(rf"{vor}(?:(?P<o>{_ORD})\s+{_K}|{_K}\s*(?P<z>{mehrere}))", merke_dir, t, flags=re.I)
     if namen:
         t = re.sub(rf"{vor}{_K}\s*(?P<name>{namen})(?![\wäöüß])", merke_dir, t, flags=re.I)
@@ -530,6 +545,9 @@ def wunsch(text, da=None):
             aus["klar"].append(f"Kapitel {nrn[0]} heißt \"{name}\"")
             continue
         ohne = re.sub(r"\x04\d+\x04", " ", s)
+        if re.search(r"\b(?:musik|music|song|lied|track)\b", ohne, re.I):
+            aus["offen"][lesbar] = _rat("Die Musik gilt für das ganze Video, nicht für ein Kapitel.", "andere Musik", "alle Songs nacheinander")
+            continue
         if folge := _verschoben(s, marken, len(kapitel)):
             kapitel, laenge = [kapitel[k] for k in folge], [laenge[k] for k in folge]
             anders = umbau = True
@@ -629,6 +647,8 @@ def _andere_laenge(s, jetzt):
     from . import verstehen as vs
     if re.search(r"\b(?:szene|schnitt|einstellung|scene)", s, re.I):
         return None
+    if len(jetzt) > 1 and re.search(r"\b(?:gleich\s+lang|(?:equally|same)\s+(?:long|length))\b", s, re.I):
+        return [sum(jetzt) / len(jetzt)] * len(jetzt)
     d = vs.dauer(s)
     if d.je_szene or d.unklar:
         return None

@@ -34,12 +34,16 @@ def kurz(kapitel):
     ("Teil 1: Anfahrt, Teil 2: Fest", [("Anfahrt", ["Anfahrt"], {}), ("Fest", ["Fest"], {})], None),
     ("3 Minuten, in 3 Kapitel aufteilen", [("Kapitel 1", [], {}), ("Kapitel 2", [], {}), ("Kapitel 3", [], {})], 180),
     ("3 minutes, chapter 1: workshop, chapter 2: the party", [("Workshop", ["workshop"], {}), ("The party", ["party"], {})], 180),
+    ("Kapitel 1 (Anfahrt), Kapitel 2 (Werkstatt), 2 Minuten", [("Anfahrt", ["Anfahrt"], {}), ("Werkstatt", ["Werkstatt"], {})], 120),
+    ("Erst Kapitel Anfahrt, dann Kapitel Werkstatt, dann Kapitel Fest", [("Anfahrt", ["Anfahrt"], {}), ("Werkstatt", ["Werkstatt"], {}), ("Fest", ["Fest"], {})], None),
+    ("5 minutes with chapters intro, build and finale", [("Intro", ["intro"], {}), ("Build", ["build"], {}), ("Finale", ["finale"], {})], 300),
+    ("Kapitel 1: Anfahrt, Kapitel 2: Werkstatt, mit Song1.mp3", [("Anfahrt", ["Anfahrt"], {}), ("Werkstatt", ["Werkstatt"], {})], None),
     ("three chapters: arrival, workshop and party, 2 minutes", [("Arrival", ["arrival"], {}), ("Workshop", ["workshop"], {}), ("Party", ["party"], {})], 120),
 ])
 def test_aufbau_im_ersten_satz(text, soll, dauer):
     a = auftrag.regeln(text)
     assert kurz(a["kapitel"]) == soll
-    assert a["dauer_s"] == dauer and not a["szenen"] and not a["unklar"]
+    assert a["dauer_s"] == dauer and not a["unklar"] and ("mp3" in text or not a["szenen"])
 
 
 def test_was_fuers_ganze_video_gilt_bleibt_dort():
@@ -56,7 +60,7 @@ def test_kapiteltitel_abschalten():
     assert not a["kapiteltitel"] and len(a["kapitel"]) == 2 and auftrag.regeln("Kapitel: rot, blau")["kapiteltitel"]
 
 
-@pytest.mark.parametrize("text", ["2 Minuten, mit Kapiteln", "2 minutes with chapters", "2 Minuten mit Kapitelmarken für YouTube"])
+@pytest.mark.parametrize("text", ["2 Minuten, mit Kapiteln", "2 minutes with chapters", "2 Minuten mit Kapitelmarken für YouTube", "2 Minuten mit Kapiteln für YouTube", "mit Kapiteln bitte, 2 Minuten"])
 def test_ohne_namen_wird_nachgefragt_statt_geraten(text):
     a = auftrag.regeln(text)
     assert not a["kapitel"] and a["dauer_s"] == 120 and a["unklar"] == [kap.OHNE_NAMEN]
@@ -217,6 +221,9 @@ def test_ein_ganzes_kapitel(text, soll):
     ("Kapitel 2 auf 20 Sekunden", ["Anfahrt", "Werkstatt", "Fest"], 40), ("Kapitel 2 5 Sekunden länger", ["Anfahrt", "Werkstatt", "Fest"], 35), ("Kapitel 2 doppelt so lang", ["Anfahrt", "Werkstatt", "Fest"], 40),
     ("Kapitel 2 kürzer", ["Anfahrt", "Werkstatt", "Fest"], 27), ("Kapitel 2 ruhiger", ["Anfahrt", "Werkstatt", "Fest"], None),
     ("neues Kapitel Abschied", ["Anfahrt", "Werkstatt", "Fest", "Abschied"], 40), ("neues Kapitel Pause nach Kapitel 1", ["Anfahrt", "Pause", "Werkstatt", "Fest"], 40),
+    ("alle Kapitel 20 Sekunden", ["Anfahrt", "Werkstatt", "Fest"], 60), ("jedes Kapitel ruhiger", ["Anfahrt", "Werkstatt", "Fest"], None),
+    ("alle Kapitel gleich lang", ["Anfahrt", "Werkstatt", "Fest"], None),
+    ("mit den Kapiteln Hof und Garten", ["Hof", "Garten"], None),
     ("Kapitel: Anfang, Ende der Reise", ["Anfang", "Ende der Reise"], None),
 ])
 def test_aufbau_aendern(text, titel, laenge):
@@ -240,6 +247,8 @@ def test_nicht_geraten():
     e = aenderung("Kapitel 2 raus", (), 9, leer)
     assert e["offen"] and "noch keine Kapitel" in str(e["rat"])
     assert aenderung("Kapitel 2 raus")["jede"] == ["Kapitel 2 raus"]
+    e = aenderung("Kapitel 2 mit anderer Musik", (), 9, STAND)
+    assert e["offen"] and not e["weg"] and "ganze Video" in str(e["rat"])
     e = aenderung("Kapitel 2 raus und Kapitel 3 länger", (), 9, STAND)
     assert e["offen"] and not e["raus"]
 
