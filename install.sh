@@ -49,6 +49,15 @@ if [ -z "${MONK_VENV:-}" ] && ! { ln -s "$probe" "$probe.l" 2>/dev/null && "$pro
 fi
 rm -f "$probe" "$probe.l"
 [ -x "$umgebung/bin/python" ] || python3 -m venv "$umgebung"
+# Nach einem Abbruch oder Plattenfehler fehlt einem Paket sein Merkzettel, dann kann pip es nicht mehr ersetzen („Cannot uninstall ... None“).
+# Weg mit dem Rest, gleich danach kommt das Paket neu.
+for zettel in "$umgebung"/lib/python3*/site-packages/*.dist-info; do
+  [ -d "$zettel" ] || continue
+  if ! grep -qs '^Version: ' "$zettel/METADATA" || ! grep -qs , "$zettel/RECORD"; then
+    echo "Repariere $(basename "$zettel" .dist-info), das war nur halb eingerichtet."
+    rm -rf "$zettel"
+  fi
+done
 
 # pip sagt beim Laden nichts. Ohne Lebenszeichen sieht das minutenlang aus wie hängen geblieben.
 lade() {

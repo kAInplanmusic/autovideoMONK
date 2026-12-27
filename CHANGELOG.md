@@ -2,6 +2,10 @@
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
 
+## Noch ohne Nummer
+
+- `bash install.sh` repariert eine halb eingerichtete Python-Umgebung selbst. Bisher brach es ab mit „Cannot uninstall autovideomonk None“
+
 ## 0.4.0 (27. Dezember 2026)
 
 - **Neues Rohmaterial von selbst ansehen:** `monk sichten HAUPTORDNER --automatisch an` sieht jeden Tag von 0 bis 2, 10 bis 12 und 16 bis 18 Uhr in allen Projektordnern nach und sieht neue Videos fertig an. Geschnitten wird nichts. Andere Zeiten mit `--zeiten`, was geschah mit `--stand`. Wer in einem Projekt arbeiten will, geht immer vor

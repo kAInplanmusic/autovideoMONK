@@ -113,6 +113,35 @@ def test_installieren_erkennt_platte_ohne_dateirechte(tmp_path, rechte):
     assert wert == ("true" if rechte else "false") and [x.name for x in o.iterdir()] == [".git"]
 
 
+@pytest.mark.parametrize("kaputt", ["RECORD fehlt", "alles leer", "nur Nullen"])
+def test_installieren_repariert_eine_halbe_umgebung(tmp_path, kaputt):
+    """Nach einem Abbruch oder Plattenfehler kennt pip monk nicht mehr und bricht ab: „Cannot uninstall autovideomonk None“"""
+    import shutil
+    import sys
+    skript = (Path(__file__).parents[1] / "install.sh").read_text(encoding="utf-8")
+    teil = "set -euo pipefail\n" + skript[skript.index('[ -x "$umgebung'):skript.index("# pip sagt beim Laden nichts")]
+    subprocess.run([sys.executable, "-m", "venv", "--system-site-packages", str(tmp_path / "leer umgebung")], check=True)
+    v = tmp_path / "leer umgebung"
+    pakete = next(v.glob("lib/python3*/site-packages"))
+    for n in ("autovideomonk-0.3.0", "heil-1.0"):
+        (pakete / f"{n}.dist-info").mkdir()
+        (pakete / f"{n}.dist-info" / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {n.split('-')[0]}\nVersion: {n.split('-')[1]}\n")
+        (pakete / f"{n}.dist-info" / "RECORD").write_text(f"{n}.dist-info/RECORD,,\n")
+    d = pakete / "autovideomonk-0.3.0.dist-info"
+    if kaputt == "RECORD fehlt":
+        (d / "RECORD").unlink()
+    elif kaputt == "alles leer":
+        shutil.rmtree(d)
+        d.mkdir()
+    else:
+        (d / "METADATA").write_bytes(b"\0" * 50), (d / "RECORD").write_bytes(b"\0" * 50)
+    r = subprocess.run(["bash", "-c", teil], env={**os.environ, "umgebung": str(v)}, capture_output=True, text=True, check=True)
+    assert not d.exists() and "autovideomonk" in r.stdout
+    assert (pakete / "heil-1.0.dist-info" / "RECORD").exists() and "heil" not in r.stdout          # was in Ordnung ist, bleibt
+    assert next(pakete.glob("pip-*.dist-info"))
+    assert subprocess.run(["bash", "-c", teil], env={**os.environ, "umgebung": str(v)}, capture_output=True, text=True, check=True).stdout == ""
+
+
 def test_nicht_waehrend_monk_arbeitet(quelle, tmp_path, capsys):
     neu, alt, hier, _ = quelle
     neu("Neues")
