@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-from . import MonkFehler, gestaltung as g
+from . import MonkFehler, gestaltung as g, kapitel
 
 VOKALE = "aeiouyäöü"
 UNTRENNBAR = ("sch", "ch", "ck", "ph", "th")
@@ -103,7 +103,7 @@ def setze(text, form, rolle, b, h, mal=1, eigene=None):
     art = g.FORMEN[form]
     datei, text = waehle_schrift(text.upper() if art["gross"] else text, eigene)
     stufe = 3 if len(text) <= g.KURZ else 2 if len(text) <= g.MITTEL else 1
-    stufe = max(1, min(4, stufe + art["stufe"] - (rolle == "abspann")))
+    stufe = max(1, min(4, stufe + art["stufe"] - (rolle != "titel")))
     frei = g.freiraum(bb, hh)
     platz = bb * (1 - frei[2] - frei[3])
     start, klein = round(g.STUFEN[stufe] * 1080 * mal), round(g.STUFEN[0] * 1080 * min(1, mal))
@@ -205,18 +205,32 @@ def komma(x):
 
 
 def schilder(plan, b, h, eigene=None, logo_da=None):
-    """Alles mit Schrift: Namen in den Szenen, Titel und Abspann"""
+    """Alles mit Schrift: Namen in den Szenen, Titel, Kapitel und Abspann"""
     return _namen(plan, b, h, eigene) + _titel_und_abspann(plan, b, h, eigene, logo_da)
 
 
+def _kapitel(plan, belegt, ende):
+    """[(rolle, Text, von, Standzeit)]: der Name jedes Kapitels an seinem Beginn. belegt: So lange steht am Anfang der Titel. ende: Ab da steht der Abspann."""
+    aus = []
+    for k in kapitel.liste(plan) if plan["auftrag"].get("kapiteltitel", True) else []:
+        text = " ".join(k["titel"].split())
+        if not text or k["nr"] == 1 and text.lower() == " ".join((plan["auftrag"].get("titel") or "").lower().split()):
+            continue
+        von = max(k["von_s"] + (.3 if k["nr"] == 1 else .15), belegt)
+        dauer = min(standzeit(text), min(k["bis_s"], ende) - von - .15)
+        if dauer < g.KAPITEL_MIN:
+            plan.setdefault("hinweise", []).append(f"Kapitel {k['nr']} „{text}“ ist zu kurz, um seinen Namen einzublenden.")
+            continue
+        aus.append((f"kapitel{k['nr']}", text, von, dauer))
+    return aus
+
+
 def _titel_und_abspann(plan, b, h, eigene=None, logo_da=None):
-    """[(rolle, Bild, x, y, von, bis, einblenden)] für Titel und Abspann. logo_da: (x, y, Breite, Höhe) des Logos, die Schrift weicht aus."""
+    """[(rolle, Bild, x, y, von, bis, einblenden)] für Titel, Kapitel und Abspann. logo_da: (x, y, Breite, Höhe) des Logos, die Schrift weicht aus."""
     au, mal = plan["auftrag"], plan["auftrag"].get("titel_groesse") or 1
     d = plan["bilder"] / plan["fps"]
     form = form_von_plan(plan)
     texte = [(r, " ".join(au[r].split())) for r in ("titel", "abspann") if au.get(r) and au[r].strip()]
-    if not texte:
-        return []
     hoch = h > b * 1.1
     ein = 0 if hoch else .3
     dauer = {r: standzeit(t) for r, t in texte}
@@ -224,14 +238,17 @@ def _titel_und_abspann(plan, b, h, eigene=None, logo_da=None):
     if sum(dauer.values()) > platz:       # sehr kurzes Video: beide nacheinander, anteilig
         faktor = platz / sum(dauer.values())
         dauer = {r: x * faktor for r, x in dauer.items()}
+    texte = [(r, t, ein if r == "titel" else d - .1 - dauer[r], dauer[r]) for r, t in texte]
+    texte += _kapitel(plan, ein + dauer["titel"] + .2 if "titel" in dauer else 0, d - .1 - dauer["abspann"] if "abspann" in dauer else d)
     aus = []
-    for rolle, text in texte:
+    for rolle, text, von, steht in texte:
+        name = f"Name von Kapitel {rolle[7:]}" if rolle[:7] == "kapitel" else rolle.title()
         zeilen, gr, datei, bb, hh = setze(text, form, rolle, b, h, mal, eigene)
         if not zeilen:
-            plan.setdefault("hinweise", []).append(f"{rolle.title()} enthält nur Zeichen, die keine Schrift hier darstellen kann.")
+            plan.setdefault("hinweise", []).append(f"{name} enthält nur Zeichen, die keine Schrift hier darstellen kann.")
             continue
         if gr < round(g.STUFEN[0] * 1080 * min(1, mal)) or any(z.endswith("-") for z in zeilen):
-            plan.setdefault("hinweise", []).append(f"Der {rolle.title()} ist lang, kürzer wäre besser lesbar.")
+            plan.setdefault("hinweise", []).append(f"Der {name} ist lang, kürzer wäre besser lesbar.")
         k = b / bb
         bild, pad = male(zeilen, max(1, round(gr * k)), datei, form)
         frei = g.freiraum(b, h)
@@ -239,14 +256,13 @@ def _titel_und_abspann(plan, b, h, eigene=None, logo_da=None):
         if rest := g.balken(plan, h):
             oben, unten = max(oben, rest + .02 * h), min(unten, h - rest - .02 * h)
         text_h = bild.height - 2 * pad
-        mitte = oben + (unten - oben) * ({"unten": 5 / 6, "mitte": .5}.get(au.get("titel_lage"), 1 / 6) if rolle == "titel" else .5)
+        mitte = oben + (unten - oben) * ({"unten": 5 / 6, "mitte": .5}.get(au.get("titel_lage"), 1 / 6) if rolle != "abspann" else .5)
         y = max(oben, min(mitte - text_h / 2, unten - text_h))
         x = b * frei[2] + (b * (1 - frei[2] - frei[3]) - bild.width) / 2
         if logo_da and x + pad < logo_da[0] + logo_da[2] and logo_da[0] < x + bild.width - pad and y < logo_da[1] + logo_da[3] and logo_da[1] < y + text_h:
             luft = .02 * h
             y = min(unten - text_h, logo_da[1] + logo_da[3] + luft) if logo_da[1] < h / 2 else max(oben, logo_da[1] - luft - text_h)
-        von = ein if rolle == "titel" else d - .1 - dauer[rolle]
-        aus.append((rolle, bild, round(x), round(y - pad), von, von + dauer[rolle], g.BLENDE_EIN_HOCH if hoch and von == 0 else g.BLENDE_EIN))
+        aus.append((rolle, bild, round(x), round(y - pad), von, von + steht, g.BLENDE_EIN_HOCH if hoch and von == 0 else g.BLENDE_EIN))
     return aus
 
 

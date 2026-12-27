@@ -146,8 +146,11 @@ _MOEGLICH = f"Möglich sind {', '.join(map(str, RATEN[:-1]))} und {RATEN[-1]} Bi
 
 def absage(x):
     """Ganzer Satz zu einem Eintrag aus auftrag["unklar"], ohne Punkt am Ende"""
+    from . import kapitel
     from .auftrag import zwei_formate
     from .bibliothek import falsches_datum
+    if x == kapitel.OHNE_NAMEN:
+        return f"Wie die Kapitel heißen sollen, weiß ich nicht. Sag zum Beispiel: {kapitel.BEISPIEL}"
     if x.startswith("Format ") and ":" in x or x.startswith("Format ") and "x" in x:
         wort = x.removeprefix("Format ")
         return f"Das Format {wort} kann ich nicht, ich nehme {naechste(*_zahlen(wort.replace('x', ':')))[0]}, das kommt am nächsten"

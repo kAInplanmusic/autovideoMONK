@@ -25,6 +25,17 @@ class Wunsch(TypedDict, total=False):
     geprueft: bool      # nur im Gespräch: liegt sicher im Material
 
 
+class Kapitel(TypedDict, total=False):
+    """Ein Kapitel im Auftrag, siehe kapitel.py. Welche Szene dazugehört, steht an der Szene."""
+    titel: str
+    szenen: list[Wunsch]    # Bilder nur für dieses Kapitel, ohne "wo"
+    dauer_s: float          # gewünschte Länge
+    tempo: float            # Faktor fürs Schnitttempo nur hier
+    filter: list[Filter]    # Farben nur hier
+    anteil: float           # so viel vom Video ist es geworden, 0 bis 1. Ohne dauer_s gilt das bei der nächsten Fassung
+    ab_s: float             # fester Beginn, bei einem Drehbuch
+
+
 class _Immer(TypedDict):
     dauer_s: float | None
     format: str | None              # "16:9", siehe formate.MASSE. None: passend zum Material
@@ -32,6 +43,8 @@ class _Immer(TypedDict):
     aufloesung: int | None          # 1080 oder 2160
     ausgabe: str | None             # Qualität des fertigen Videos, siehe auftrag.AUSGABE
     szenen: list[Wunsch]
+    kapitel: list[Kapitel]          # Aufbau längerer Videos, leer: keiner
+    kapiteltitel: bool              # Name des Kapitels an seinem Beginn ins Bild
     meiden: list[str]               # Motive, die nicht vorkommen sollen
     nur: list[Merkmal]
     ohne: list[Merkmal]
@@ -104,6 +117,7 @@ class Platz(TypedDict, total=False):
     von: int                        # erstes Bild
     bis: int                        # erstes Bild danach, gleich "von" der nächsten Szene
     stufe: str                      # Musik an dieser Stelle: ruhig, mittel, laut
+    kapitel: int                    # Nummer des Kapitels ab 1, fehlt ohne Kapitel
     quelle: str                     # Datei, vom Projektordner aus
     ab_s: float                     # Beginn in der Datei
     suche: str | None               # der Wunsch dahinter

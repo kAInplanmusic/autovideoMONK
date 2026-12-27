@@ -64,6 +64,7 @@ def beschreibe(plan):
     au = plan.get("auftrag") or {}
     teile = [plan.get("text") or "", f"{plan['bilder'] / plan['fps']:.0f} Sekunden, {plan.get('format', '')}, {len(plan['plaetze'])} Szenen"]
     teile += [f"Titel {au['titel']}"] if au.get("titel") else []
+    teile += ["Kapitel " + ", ".join(k["titel"] for k in au["kapitel"])] if au.get("kapitel") else []
     teile += [f"Stil {au['stil']}"] if au.get("stil") else []
     teile += ["Look " + ", ".join(f[0] for f in au["filter"])] if au.get("filter") else []
     lied = plan.get("musik") or {}

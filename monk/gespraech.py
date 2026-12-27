@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, kamera, rede, router, verstehen as vs
+from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, kamera, kapitel, rede, router, verstehen as vs
 from .formate import LAGE, MASSE, absage, verhaeltnis
 from .projekt import nummer
 
@@ -544,7 +544,7 @@ class Gespraech:
             self.au["szenen"] = [x for x in self.au["szenen"] if x["suche"].lower() != s["suche"].lower() and (s["wo"] not in ("anfang", "ende") or x["wo"] != s["wo"])] + [s]
         for k, v in neu.items():
             if v != at.LEER[k]:
-                self.au[k] = self.au[k] + [x for x in v if x not in self.au[k]] if isinstance(v, list) else v
+                self.au[k] = self.au[k] + [x for x in v if x not in self.au[k]] if isinstance(v, list) and k != "kapitel" else v
         # Ausdrücklich Abgewähltes setzt zurück, auch wenn es der Standard ist
         zurueck = {
             "uebergang": {"uebergang": "schnitt"},
@@ -600,7 +600,7 @@ class Gespraech:
                 self.sage("", f"Den Song {zitat(x)} finde ich nicht im Ordner." if not t else f"{zitat(x)} passt auf mehrere Songs: {', '.join(t[:4])}.")
 
     def _hat(self, wo):
-        return any(s["wo"] == wo for s in self.au["szenen"])
+        return bool(self.au["kapitel"]) or any(s["wo"] == wo for s in self.au["szenen"])        # Kapitel legen schon fest, was wann kommt
 
     def _f_idee(self):
         t = self.frage("Was soll das Video werden? Ein Satz reicht. Zum Beispiel: \"60 Sekunden über den Bau, am Ende das fertige Teil\"")
@@ -631,7 +631,10 @@ class Gespraech:
     def _f_laenge(self):
         if self.au["dauer_s"]:
             return False
-        vor = 30 if LAGE.get(self.au["format"]) == "hochkant" else 60
+        if (k := self.au["kapitel"]) and all(x.get("dauer_s") for x in k):
+            self.au["dauer_s"] = float(sum(x["dauer_s"] for x in k))
+            return False
+        vor = round(kapitel.gesamtlaenge(k, 1e9)) if k else 30 if LAGE.get(self.au["format"]) == "hochkant" else 60
         for versuch in range(2):
             t = self.frage("Wie lang soll es sein?", standard=f"{vor} Sekunden")
             if t is None:
@@ -979,6 +982,8 @@ class Gespraech:
             a["fest"] = sorted({*a["fest"], "uebergang"})
         a["farbangleich"] = a["farbangleich"] or bool(e.get("angleichen"))
         f = dict(e["felder"])
+        if f.get("kapitel") and all(k.get("dauer_s") for k in f["kapitel"]) and not f.get("dauer_s"):
+            a["dauer_s"] = float(sum(k["dauer_s"] for k in f["kapitel"]))
         if f.get("musik") == "?andere":
             f["musik"], f["ohne_musik"] = None, False
             a["fest"] = [x for x in a["fest"] if x != "musik"]
@@ -1006,6 +1011,7 @@ class Gespraech:
             + (f", {at.AUSGABE[a['ausgabe']]}" if a.get("ausgabe") else "")
         )
         z.append(f"  {zeit(a['dauer_s'])}, {fmt}" if a["dauer_s"] else f"  Länge offen, {fmt}")
+        z += kapitel.uebersicht(a["kapitel"])
         for wo, name in (("anfang", "Anfang"), ("mitte", "Mitte"), ("ende", "Ende"), ("ueberall", "Überall")):
             s = [x["suche"] + (f" ({x['effekt']})" if x.get("effekt") else "") for x in a["szenen"] if x["wo"] == wo]
             if s:
@@ -1238,7 +1244,7 @@ class Gespraech:
         text, gefragt = self._warum(text)
         if gefragt and not text and not felder and not setze:
             return
-        e = vs.aenderung(text, self._lieder(), len(self.plan["plaetze"]))
+        e = vs.aenderung(text, self._lieder(), len(self.plan["plaetze"]), kapitel.stand(self.plan))
         teile = list(e["klar"])
         at.merke_unverstanden(e["offen"])
         for s in e["offen"]:
@@ -1441,10 +1447,11 @@ Aktionen: "vorschau" (Video bauen), "suche" (text = Bildbeschreibung, Ergebnis k
 getrennt: "Szene 4 raus" (Video wird kürzer), "Szene 4 austauschen" (gleiche Länge), "Szene 4 länger", "Szene 4 2 Sekunden lang", "statt Szene 3 BILD", "Szene \
 5 in Zeitlupe", "tausche Szene 3 und 5", "Szene 5 an den Anfang", "Szene 5 vor Szene 2", "Anfang ruhiger", "Ende schneller", "insgesamt ruhiger", "45 Sekunden \
 lang", "hochkant", "Format 4:5", "in 4K", "mit 60 fps", "andere Musik", "Musik: NAME", "ohne Musik", "mit Logo unten links", "ohne Logo", \
+"Kapitel 2 heißt NAME", "Kapitel 2 raus", "Kapitel 2 länger", "Kapitel 2 ruhiger", "Kapitel 3 vor Kapitel 1", \
 "Titel größer", "Titel unten", "Titel weg", "Titel \\"...\\"", "im Stil NAME", ein \
 Filter- oder Übergangsname), "fertig" (volle Größe rechnen), "note" (text = Worte des Menschen mit seiner Zahl), "merken" (text = dauerhafter Wunsch des Menschen).
 Auftragsfelder: dauer_s, format ({", ".join(MASSE)}), fps (24, 25, 30, 50, 60), szenen (vollständige Liste aus {{"wo": "anfang|mitte|ende|ueberall", "suche": \
-"was man sieht"}}), meiden, tempo (0.4 bis 2), titel, abspann, originalton, uebergang ({", ".join(ef.UEBERGANG)}), stil ({", ".join(ef.STIL)}), \
+"was man sieht"}}), kapitel (für längere Videos, vollständige Liste aus {{"titel": "Überschrift", "szenen": ["was man sieht"], "dauer_s": Zahl oder null}}), meiden, tempo (0.4 bis 2), titel, abspann, originalton, uebergang ({", ".join(ef.UEBERGANG)}), stil ({", ".join(ef.STIL)}), \
 regie ({", ".join(ef.REGIE)}), filter (Liste [name, 0 bis 1]: {", ".join(ef.FILTER)}), musik (Dateiname, mehrere mit " + ", oder "alle"), ohne_musik, aufloesung (1080 \
 oder 2160), untertitel (ja/nein), musik_db und originalton_db (Lautstärke, -24 bis 12), ausgabe (was beim fertigen Video zählt: standard = beste Qualität, \
 ausgewogen, klein, schnell), hook, stille, chronologisch, art (Videoart fürs Gedächtnis).
@@ -1514,7 +1521,7 @@ Erfahrung mit diesem Menschen: {erfahrung}"""
             self._setze(d.get("setze"))
             gesagt, felder = at.regeln(letzte, self._lieder()), d.get("setze") if isinstance(d.get("setze"), dict) else {}
             for k in ("dauer_s", "format", "aufloesung", "fps", "ausgabe", "ohne_musik", "nur", "ohne", "fotos", "kamera_nur", "kamera_ohne",
-                      "takes"):      # was eindeutig gesagt ist, darf das Modell nicht verschlucken
+                      "takes", "kapitel", "kapiteltitel"):      # was eindeutig gesagt ist, darf das Modell nicht verschlucken
                 if k not in felder and gesagt[k] != at.LEER[k]:
                     self.au[k] = gesagt[k]
         if akt == "suche" and text:

@@ -3,7 +3,7 @@ import copy
 
 import numpy as np
 
-from . import MonkFehler, fassung, plan as pl
+from . import MonkFehler, fassung, kapitel, plan as pl
 
 MIN_S = .32
 
@@ -95,6 +95,7 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
     davor = {**plan, "plaetze": alt}
     plan.update(plaetze=neu, bilder=pos, umbau=[*plan.get("umbau", []), *texte])
     plan["auftrag"]["dauer_s"] = pos / fps
+    kapitel.ordne(plan)
     pl._zuschnitt(plan, clips, neu, davor)
 
 

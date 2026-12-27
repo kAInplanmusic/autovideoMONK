@@ -115,6 +115,8 @@ def saetze(plan, nr):
         from .drehbuch import an_der_stelle
         if t := an_der_stelle(plan, s):
             aus.append(f"Im Text heißt es hier: „{t}“")
+    if s.get("kapitel") and s["kapitel"] <= len(k := (plan.get("auftrag") or {}).get("kapitel") or []):
+        aus.append(f"Sie gehört zu Kapitel {s['kapitel']} „{k[s['kapitel'] - 1]['titel']}“." if k[s["kapitel"] - 1]["titel"] else f"Sie gehört zu Kapitel {s['kapitel']}.")
     if suche:
         aus.append(f"Hier sollte „{suche}“ zu sehen sein.")
     elif w:

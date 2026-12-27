@@ -93,7 +93,7 @@ def _mischungen(p, plaene):
 def _fassung(p, nr):
     """(Videos, Kontaktbogen und so weiter, Pläne) einer Fassung"""
     v = f"v{nr:03}"
-    videos = _finde(p, "fertig", rf"(?s:.*)_{v}(?:_(?!v\d)[a-z0-9]+)?\.(?:mp4|mov|mkv|webm|srt|vtt|jpg)")
+    videos = _finde(p, "fertig", rf"(?s:.*)_{v}(?:_(?!v\d)[a-z0-9]+)?\.(?:mp4|mov|mkv|webm|srt|vtt|jpg|txt)")
     mehr = _alle(p, [("boegen", rf"schnitt_{v}\.jpg|messbild_{v}_[\d.]+s\.png"), ("berichte", rf"bericht_{v}\.json"), ("export", rf"schnitt_{v}\.(?:otio|xml|edl)")])
     return videos, mehr, [f for f in _finde(p, "plaene", r"plan_v\d+\.json") if nummer(f) == nr]
 
@@ -213,7 +213,7 @@ def aufraeumen(a):
     zeilen = [f"  {was}: {_platz(summe(d))}" for was, d in posten if d]
     voll = False
     for n, (videos, mehr, pl) in fassungen.items():
-        namen = [f.name for f in videos if f.suffix not in (".srt", ".vtt", ".jpg")]
+        namen = [f.name for f in videos if f.suffix not in (".srt", ".vtt", ".jpg", ".txt")]
         voll |= any("_vorschau" not in x for x in namen)
         zeilen.append(f"  Fassung {n}: {_platz(summe(videos + mehr + pl))}, {', '.join(namen) or 'ohne Video'}")
     verknuepft = [

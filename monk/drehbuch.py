@@ -51,7 +51,10 @@ def lies(pfad):
                 baum = ET.fromstring(z.read("word/document.xml"))
         except (zipfile.BadZipFile, KeyError, ET.ParseError):
             raise MonkFehler(f"{pfad.name} kann ich nicht lesen. Speichere den Text als .txt, dann geht es.")
-        zeile = lambda p: "".join({w + "t": x.text or "", w + "br": "\n", w + "tab": " "}.get(x.tag, "") for x in p.iter())
+        # Überschriften aus Word bekommen ein # davor, damit sie wie in einer Textdatei zählen
+        stil = lambda p: next((x.get(w + "val") or "" for x in p.iter(w + "pStyle")), "")
+        kopf = lambda p: "#" * int(m[1]) + " " if (m := re.match(r"(?:heading|berschrift|überschrift)\s*([1-6])$", stil(p), re.I)) else ""
+        zeile = lambda p: kopf(p) + "".join({w + "t": x.text or "", w + "br": "\n", w + "tab": " "}.get(x.tag, "") for x in p.iter())
         return "\n".join(zeile(p) for p in baum.iter(w + "p"))
     if art == ".pdf":
         if not shutil.which("pdftotext"):
@@ -86,13 +89,39 @@ def _teile(satz):
     return [s for s in aus if re.search(r"\w", s)]
 
 
+def _ueberschrift(z):
+    """(Art, Text) einer Überschrift, die ein Kapitel sein kann. „Szene 3: innen“ und Trennlinien sind keine."""
+    if m := re.fullmatch(r"\s*(#{1,6})\s+(.+?)\s*#*\s*", z):
+        art, text = len(m[1]), m[2]
+    elif _MARKE.fullmatch(z) or re.match(r"\s*(?:szene|scene)\b", z, re.I):
+        return None
+    else:
+        art, text = 0, z
+    text = text.strip(" *_")
+    if re.match(r"(?:szene|scene)\s+\d", text, re.I):
+        return None
+    m = re.fullmatch(r"(?:kapitel|teil|akt|abschnitt|chapter|part)\s+(?:\d+|[ivx]+)\b\s*[:.–—-]*\s*(.*)", text, re.I)
+    return art, (m[1] if m and m[1] else text).strip(" :")[:80]
+
+
+def _kapitel(koepfe, abschnitte):
+    """Welche Überschriften Kapitel sind: die oberste Ebene, die mindestens zweimal vorkommt. Eine einzelne ganz oben ist der Titel des Textes."""
+    for art in sorted({a for a, *_ in koepfe}):
+        k = [[t, i] for a, t, i in koepfe if a == art and i < abschnitte]
+        k = [x for x, y in zip(k, [*k[1:], [None, None]]) if x[1] != y[1]]         # eine Überschrift ohne Text darunter
+        if len(k) > 1:
+            return ([["", 0]] if k[0][1] else []) + k
+    return []
+
+
 def zerlege(text):
-    """{titel, regie: [fürs ganze Video], abschnitte: [[{text, regie: [Anweisungen davor]}]]}. Ein leerer Text heißt: hier spricht niemand, es ist nur etwas zu sehen."""
+    """{titel, regie: [fürs ganze Video], abschnitte: [[{text, regie: [Anweisungen davor]}]], kapitel: [[Überschrift, Nummer des Abschnitts]]}. Ein leerer Text heißt: hier spricht niemand, es ist nur etwas zu sehen."""
     if len(text) > 200_000:
         raise MonkFehler("Der Text ist zu lang für ein Video. Teile ihn in mehrere Dateien.")
     zeilen = [z.strip() for z in text.replace("\r", "").split("\n")]
     fest = any(_MARKE.fullmatch(z) or _KOPF.fullmatch(z) for z in zeilen if z)         # sonst trennen Leerzeilen die Absätze
-    aus, abschnitt, puffer, offen = {"titel": None, "regie": [], "abschnitte": []}, [], [], []
+    aus, abschnitt, puffer, offen = {"titel": None, "regie": [], "abschnitte": [], "kapitel": []}, [], [], []
+    koepfe = []         # [Art, Überschrift, Nummer des Abschnitts, der danach beginnt]
 
     def leere():
         nonlocal offen
@@ -118,6 +147,8 @@ def zerlege(text):
             continue
         if _MARKE.fullmatch(z) or _KOPF.fullmatch(z):
             schliesse()
+            if x := _ueberschrift(z):
+                koepfe.append([*x, len(aus["abschnitte"])])
             continue
         if m := re.fullmatch(r"(?:titel|title)\s*:\s*[„\"“]?(.+?)[“\"”]?", z, re.I):
             aus["titel"] = m[1]
@@ -141,6 +172,7 @@ def zerlege(text):
     schliesse()
     if not aus["abschnitte"]:
         raise MonkFehler("In der Datei steht kein Text, den ich verwenden kann.")
+    aus["kapitel"] = _kapitel(koepfe, len(aus["abschnitte"]))
     return aus
 
 
@@ -526,6 +558,10 @@ def drehbuch(a):
     wuensche = [{"wo": "zeit", "zeit": [round(x / fps, 3), round(y / fps, 3)], "suche": d["suche"], **({"effekt": d["effekt"]} if d["effekt"] else {})}
                 for (x, y), d in zip(slots, dazu) if d["suche"]]
     songs = [] if au["ohne_musik"] else p.musik()
+    if au["kapitel"]:
+        hinweise.append("Die Kapitel nehme ich aus den Überschriften in deinem Text." if buch["kapitel"] else
+                        "Kapitel lege ich hier nach Überschriften im Text an. Schreib sie auf eigene Zeilen mit # davor, zum Beispiel: # Werkstatt")
+    au["kapitel"] = [{"titel": t, "szenen": [], "ab_s": round(abschnitte[i][0]["von"], 3) if i else 0.0} for t, i in buch["kapitel"]] if len(slots) >= len(buch["kapitel"]) else []
     text = [[round(e["von"], 2), round(e["bis"], 2), e["text"]] for x in abschnitte for e in x if e["text"]]
     au.update(bauart="drehbuch", drehbuch=text, sprecher=stimme, dauer_s=slots[-1][1] / fps, format=fmt, fps=fps, szenen=[s for s in au["szenen"] if s["wo"] == "ueberall"] + wuensche,
               untertitel=bool(a.untertitel or au["untertitel"] or not stimme and not a.ohne_text), ohne_musik=True, chronologisch=False, ein_take=False)

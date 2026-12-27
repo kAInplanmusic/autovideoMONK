@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import MonkFehler, bibliothek as bib, kamera, lexikon, personen
+from . import MonkFehler, bibliothek as bib, kamera, kapitel as kap, lexikon, personen
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
 from .formate import LAGE, MASSE, RATEN, masse
 from .material import RAND, als_zeitlupe, bildweg
@@ -40,7 +40,7 @@ def form_und_rate(clips, fmt=None, fps=None):
             fps or (30 if np.mean([dreissiger(f) for f in fpsn]) > .5 else 25))
 
 
-def raster(m, ab, dauer, fps, tempo=1.0, faktor=None, tempo_bei=None):
+def raster(m, ab, dauer, fps, tempo=1.0, faktor=None, tempo_bei=None, zwang=()):
     """Schnittpunkte in Bildern. Jeder Punkt wird einzeln aus der Musikzeit gerundet, Fehler summieren sich nie."""
     faktor = faktor or {}
     n = round(dauer * fps)
@@ -49,6 +49,9 @@ def raster(m, ab, dauer, fps, tempo=1.0, faktor=None, tempo_bei=None):
         return [(0, n, "mittel")]
     lage = lambda i: (i - m["phase"]) % 4
     wechsel = [i for i in idx if any(abs(m["schlaege"][i] - t) < .01 for t in m.get("uebergaenge", []))]      # neuer Song, neues Bild
+    for t in zwang:         # hier muss ein Schnitt hin, etwa zu Beginn eines Kapitels: auf der nächsten Eins, sonst auf dem nächsten Schlag
+        eins = [i for i in idx if lage(i) == 0 and abs(m["schlaege"][i] - t) <= 1.1]
+        wechsel.append(min(eins or idx, key=lambda i: abs(m["schlaege"][i] - t)))
     rest_s = 0.0
     punkte, i, ende = [(0, stufe(energie_bei(m, ab)))], idx[0], idx[-1]
     if m["schlaege"][i] - ab > .4:
@@ -459,9 +462,11 @@ class Auswahl:
         return aus
 
 
-def _wuensche(slots, szenen, parallel=False, fps=25):
-    """Verteilt Szenenwünsche auf Plätze: Anfang vorn, Ende hinten, Mitte der Reihe nach dazwischen."""
+def _wuensche(slots, szenen, parallel=False, fps=25, kapitel=(), anfaenge=()):
+    """Verteilt Szenenwünsche auf Plätze: Anfang vorn, Ende hinten, Mitte der Reihe nach dazwischen. Kapitel füllen ihren eigenen Teil."""
     n, aus = len(slots), {}
+    if kapitel:
+        return _wuensche_je_kapitel(slots, szenen, parallel, kapitel, anfaenge)
     gr = {w: [(s["suche"], s.get("effekt")) for s in szenen if s["wo"] == w] for w in ("anfang", "mitte", "ende")}
     k = lambda l: min(max(len(l), round(n * .18)), max(len(l), n // 2)) if l else 0
     va, ve = min(n, k(gr["anfang"])), k(gr["ende"])
@@ -476,6 +481,25 @@ def _wuensche(slots, szenen, parallel=False, fps=25):
             for i, (a, b, *_) in enumerate(slots):
                 if s["zeit"][0] <= (a + b) / 2 / fps < s["zeit"][1]:
                     aus[i] = (s["suche"], s.get("effekt"))
+    return aus
+
+
+def _wuensche_je_kapitel(slots, szenen, parallel, kapitel, anfaenge):
+    """Jedes Kapitel zeigt seine Bilder der Reihe nach. Wünsche fürs ganze Video bekommen dazwischen nur einzelne Plätze."""
+    aus, n = {}, len(slots)
+    for k, x in enumerate(kapitel):
+        platz = [i for i, (a, *_) in enumerate(slots) if kap.nummer(anfaenge, a) == k]
+        for j, i in enumerate(platz):
+            if x["szenen"]:
+                s = x["szenen"][j % len(x["szenen"]) if parallel else min(len(x["szenen"]) - 1, j * len(x["szenen"]) // len(platz))]
+                aus[i] = (s["suche"], s.get("effekt"))
+    gr = {w: [(s["suche"], s.get("effekt")) for s in szenen if s["wo"] == w][:n] for w in ("anfang", "mitte", "ende")}
+    for i, w in enumerate(gr["mitte"], 1):
+        aus[min(n - 1, i * n // (len(gr["mitte"]) + 1))] = w
+    for i, w in enumerate(gr["anfang"]):
+        aus[i] = w
+    for i, w in enumerate(gr["ende"], n - len(gr["ende"])):
+        aus[i] = w
     return aus
 
 
@@ -530,6 +554,11 @@ def _eingeschraenkt(clips, auftrag):
     return gut, s, [f"Eingeschränkt auf „{bib.satz(nur, ohne)}“: {len(gut)} von {len(clips)} Clips, {s:.0f} s Material."] + bib.begruende(clips, nur, ohne)
 
 
+def uebliche_laenge(auftrag, vorhanden):
+    """Länge, wenn keine genannt ist. vorhanden: Sekunden Material"""
+    return kap.gesamtlaenge(auftrag["kapitel"], vorhanden) if auftrag.get("kapitel") else min(60.0, max(8.0, vorhanden * .8))
+
+
 def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None, slots_fps=None):
     """Kompletter Plan aus Material, Musikdaten und Auftrag. slots: Schnittpunkte einer früheren Fassung (in Bildern bei slots_fps), gelten bei gleicher Länge weiter."""
     regel = regel or {}
@@ -538,7 +567,7 @@ def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None, slo
     clips, vorhanden, hinweise = _eingeschraenkt(clips, auftrag)
     dauer = auftrag["dauer_s"]
     if dauer is None:
-        dauer = min(m["dauer"], 60.0, max(8.0, vorhanden * .8))
+        dauer = min(m["dauer"], uebliche_laenge(auftrag, vorhanden))
         hinweise.append(f"Keine Länge genannt, nehme {dauer:.0f} s.")
     if dauer > m["dauer"] + .05:
         hinweise.append(f"Musik ist nur {m['dauer']:.0f} s lang, Video wird darauf gekürzt.")
@@ -591,16 +620,27 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
     fps, ab, dauer = plan["fps"], plan["musik"]["ab_s"], plan["bilder"] / plan["fps"]
     if auftrag.get("ein_take"):
         slots = [(0, plan["bilder"], "ruhig")]
-    elif not slots:
+        if auftrag.get("kapitel"):
+            auftrag["kapitel"] = []
+            plan["hinweise"].append("Mit nur einer Einstellung gibt es keine Kapitel.")
+    kapitel = auftrag.get("kapitel") or []
+    beginn = kap.beginne(kapitel, dauer) if kapitel else []
+    if not slots:
+        je_kapitel = kap.tempo_bei(kapitel, dauer) if kapitel else lambda x: 1
         slots = raster(m, ab, dauer, fps, auftrag["tempo"], regel.get("tempo"),
-                   lambda x: (ta if x < .25 else te if x > .75 else 1) * bogen(auftrag.get("bogen"), x))
+                   lambda x: (ta if x < .25 else te if x > .75 else 1) * bogen(auftrag.get("bogen"), x) * je_kapitel(x), [ab + t for t in beginn[1:]])
+    anfaenge = kap.auf_schnitte(slots, beginn, fps) if kapitel else []
+    if kapitel:
+        plan["hinweise"] += kap.passt_nicht(kapitel, dauer)
     aw = Auswahl(clips, augen, list(auftrag["meiden"]) + list(regel.get("meiden", [])), auftrag["chronologisch"],
                  auftrag.get("wackeln_ok", False), auftrag.get("schnittart"), auftrag.get("nur"), auftrag.get("ohne"), auftrag.get("takes"))
     aw.reden = bool(auftrag.get("untertitel"))
     aw.nur_kamera(auftrag)
     parallel = auftrag.get("schnittart") == "parallel"
     allg = [aw.passt(s["suche"]) for s in auftrag["szenen"] if s["wo"] == "ueberall"]
-    wahl, grob = [None] * len(slots), _wuensche(slots, auftrag["szenen"], parallel, fps)
+    kapitel, dazu = _sichere_kapitel(kapitel, aw, augen)
+    plan["hinweise"] += dazu
+    wahl, grob = [None] * len(slots), _wuensche(slots, auftrag["szenen"], parallel, fps, kapitel, anfaenge)
     nach_text = any(s["wo"] == "zeit" for s in auftrag["szenen"])
     for s in auftrag["szenen"]:
         if s["wo"] == "zeit":        # was davon fehlt, steht schon auf der Drehliste
@@ -620,12 +660,18 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             if min(mitte - a, b - mitte) < 6:
                 mitte = (a + b) // 2
             slots[i:i + 1] = [(a, mitte, s), (mitte, b, s)]
-            grob = _wuensche(slots, auftrag["szenen"], parallel, fps)
+            grob = _wuensche(slots, auftrag["szenen"], parallel, fps, kapitel, anfaenge)
         else:
             i += 1
     if not parallel and not auftrag.get("ein_take") and not nach_text:
-        grob, dazu = _nach_vorrat(grob, slots, fps, aw)
-        plan["hinweise"] += dazu
+        # je Kapitel für sich, sonst rutscht ein Bild ins Kapitel daneben
+        for teil in [{i: w for i, w in grob.items() if kap.nummer(anfaenge, slots[i][0]) == k} for k in range(len(kapitel))] or [grob]:
+            for i in teil:
+                grob.pop(i, None)
+            teil, dazu = _nach_vorrat(teil, slots, fps, aw)
+            grob.update(teil)
+            plan["hinweise"] += dazu
+    fremd = [_fremde(kapitel, k, aw) for k in range(len(kapitel))]
     wahl, warum, eff = [None] * len(slots), {}, _effekte(slots, auftrag, grob)
     # Wunschplätze zuerst, sonst nimmt ihnen ein beliebiger Platz die beste Stelle weg
     for i in sorted(range(len(slots)), key=lambda i: (i not in grob, i)):
@@ -645,7 +691,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             wunsch=w,
             energie=e,
             platz=i / max(1, len(slots) - 1),
-            allgemein=allg,
+            allgemein=allg + (fremd[kap.nummer(anfaenge, a)] if kapitel and i not in grob else []),
             nachbarn=nb,
             neben=[wahl[j][:2] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]],
             grenzen=zeit,
@@ -664,6 +710,12 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
                                 "uebergang": auftrag["uebergang"] if i and auftrag["uebergang"] in UEBERGANG and b - a > max(.6, 2.2 * UEBERGANG[auftrag["uebergang"]][1]) * fps else "schnitt",
                                 "grund": f"{s}e Musikstelle" + (f", gesucht: {grob[i][0]}" if i in grob else ", beste freie Stelle")
                                          + f" (Wert {p:.1f})", "warum": warum[i]})
+        if kapitel:
+            nr = kap.nummer(anfaenge, a)
+            plan["plaetze"][-1]["kapitel"] = nr + 1
+            if kapitel[nr].get("filter"):
+                plan["plaetze"][-1]["filter"] = [list(f) for f in kapitel[nr]["filter"]]
+    kap.merke(plan)
     plan["stille"] = _stille(m, ab, slots, fps) if auftrag.get("stille") else None
     if auftrag.get("stille") and not plan["stille"]:
         plan["hinweise"].append("Keine Stelle gefunden, an der die Musik deutlich lauter wird, deshalb keine Stille eingebaut.")
@@ -673,6 +725,24 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
     _zuschnitt(plan, clips, plan["plaetze"])
     _hinweise(plan, clips)
     return plan
+
+
+def _sichere_kapitel(kapitel, aw, augen):
+    """(Kapitel nur mit Bildern, die es im Material gibt, Hinweise). „Montage“ als Überschrift muss nicht zu sehen sein, gesagt wird es trotzdem."""
+    aus, hinweise = [], []
+    for i, k in enumerate(kapitel, 1):
+        da = [s for s in k["szenen"] if aw.sicherheit(s["suche"]) >= (SCHWELLE if augen is not None else 1e-9)]
+        if fehlt := [f"„{s['suche']}“" for s in k["szenen"] if s not in da]:
+            hinweise.append(f"Kapitel {i}: {' und '.join(fehlt)} finde ich im Material nicht sicher" + (", ohne Bildmodell zählen nur Dateinamen" if augen is None else "")
+                            + (". Dort nehme ich gute Bilder, die zu keinem anderen Kapitel gehören." if not da else "."))
+        aus.append({**k, "szenen": da})
+    return aus, hinweise
+
+
+def _fremde(kapitel, k, aw):
+    """Freie Plätze eines Kapitels zeigen lieber nichts, was zu einem anderen gehört"""
+    andere = [np.maximum(0, aw.passt(s["suche"])) for i, x in enumerate(kapitel) for s in x["szenen"] if i != k]
+    return [-3 * np.max(andere, 0)] if andere else []
 
 
 def _kamerahinweis(plan, aw):

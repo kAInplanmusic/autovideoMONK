@@ -3,7 +3,7 @@ import copy
 
 import numpy as np
 
-from . import MonkFehler, bibliothek as bib, kamera, plan as pl
+from . import MonkFehler, bibliothek as bib, kamera, kapitel, plan as pl
 from .effekte import FILTER, STIL, SZENENEFFEKT, UEBERGANG
 from .formate import NAME as FORMAT, absage
 from .material import RAND
@@ -160,7 +160,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
         jetzt, vorher = lambda name, t: j1(name, t) and k1(name, t), lambda name, t: j0(name, t) and k0(name, t)
     else:
         jetzt = vorher = lambda name, t: True
-    for j, i in _zuordnung(A, N).items():
+    for j, i in kapitel.zuordnung(alt, neu, _zuordnung).items():
         s, z = A[i], N[j]
         if s["quelle"] not in idx or nur_feste and not s.get("fest"):
             continue
@@ -299,6 +299,7 @@ def _auftrag_aenderungen(alt, neu):
         t.append("mit Sprecher" if b.get("sprecher") else "ohne Sprecher")
     if bool(a.get("untertitel")) != bool(b.get("untertitel")):
         t.append("mit Untertiteln" if b.get("untertitel") else "ohne Untertitel")
+    t += kapitel.aenderungen(alt, neu)
     for k, n in (("titel", "Titel"), ("abspann", "Abspann")):
         if (a.get(k) or None) != (b.get(k) or None):
             t.append(f"{n} „{b[k]}“" if b.get(k) else f"{n} weg")
@@ -469,4 +470,6 @@ def offen_geblieben(plan, sicher=lambda s: True):
     drin = {s.get("suche") for s in plan["plaetze"]}
     t = [f"„{s['suche']}“ hat keinen Platz gefunden" for s in plan["auftrag"]["szenen"] if s["wo"] != "ueberall" and s["suche"] not in drin]
     t += [f"„{s['suche']}“ ist nicht sicher im Material" for s in plan["auftrag"]["szenen"] if (s["suche"] in drin or s["wo"] == "ueberall") and not sicher(s["suche"])]
+    for i, k in enumerate(plan["auftrag"].get("kapitel") or [], 1):
+        t += [f"„{s['suche']}“ für Kapitel {i} ist nicht sicher im Material" for s in k["szenen"] if s["suche"] not in drin]
     return t + [absage(x) or f"„{x}“ kann ich so nicht umsetzen" for x in plan["auftrag"].get("unklar") or []]

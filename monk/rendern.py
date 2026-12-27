@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
 
-from . import MonkFehler
+from . import MonkFehler, kapitel
 from . import effekte as ef
 from . import gestaltung as g
 from . import wissen
@@ -454,6 +454,8 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
         f += ",ass=nummern.ass"
     f += f",fade=t=out:st={max(0, dauer - .8):.3f}:d=0.8"
     audio = ton(projekt, clips, plan, arbeit / "ton.wav")
+    if aufbau := kapitel.liste(plan):
+        (arbeit / "kapitel.txt").write_text(kapitel.marken(plan), encoding="utf-8")
     name = re.sub(r"[^\w.-]+", "_", projekt.wurzel.name).strip("_") or "video"
     ziel = projekt.pfad("fertig", f"{name}_v{plan['version']:03}{'_vorschau' if vorschau else '' if ziel_art == 'standard' else '_' + ziel_art}.{endung}")
     tmp = ziel.with_name("tmp_" + ziel.name)
@@ -474,11 +476,13 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
         "-i",
         "liste.txt",
         *(["-i", "ton.wav"] if audio else []),
+        *(["-f", "ffmetadata", "-i", "kapitel.txt"] if aufbau else []),
         "-filter_complex",
         f"[0:v:0]trim=end_frame={plan['bilder']},{f}{nach}[aus]",
         "-map",
         "[aus]",
         *(["-map", "1:a:0", *ac] if audio else []),
+        *(["-map_chapters", 1 + bool(audio)] if aufbau else []),
         "-r",
         fps,
         *vc,  # kein -frames:v: FFmpeg 4 bricht damit auch die Tonspur zu früh ab
@@ -502,6 +506,10 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     if zeilen and not vorschau:         # auch lose, für YouTube und andere Programme
         ziel.with_suffix(".srt").write_text(wissen.srt(zeilen), encoding="utf-8")
         ziel.with_suffix(".vtt").write_text(wissen.vtt(zeilen), encoding="utf-8")        # dasselbe für Webseiten
+    if aufbau and not vorschau:         # für die Beschreibung bei YouTube
+        ziel.with_suffix(".txt").write_text("\n".join(kapitel.fuer_youtube(plan)) + "\n", encoding="utf-8")
+        if x := kapitel.youtube_hinweis(plan):
+            plan.setdefault("hinweise", []).append(x)
     if ziel_art == "web" and not vorschau:          # Titelbild, bis jemand auf Abspielen tippt
         mitte = plan["plaetze"][0]
         ffmpeg("-v", "error", "-y", "-ss", f"{(mitte['von'] + mitte['bis']) / 2 / fps:.3f}", "-i", ziel, "-frames:v", 1, "-vf", "format=yuvj420p", ziel.with_suffix(".jpg"))

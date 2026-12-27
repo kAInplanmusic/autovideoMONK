@@ -753,7 +753,7 @@ function zeigeSzene() {
   const s = plan && plan.szenen[gewaehlt]; if (!s) return;
   const t = $("film").currentTime, hier = t >= s.von && t < s.bis ? t : s.von;
   $("szenenname").textContent = `Szene ${s.nr}`;
-  $("szenentext").textContent = `${zahl(s.bis - s.von)} Sekunden aus ${s.quelle}` + (s.suche ? `, gesucht: ${s.suche}` : "") + (s.effekt && s.effekt !== "zeitlupe" ? `, Effekt: ${s.effekt}` : "");
+  $("szenentext").textContent = `${zahl(s.bis - s.von)} Sekunden aus ${s.quelle}` + (s.kapitel ? `, Kapitel „${s.kapitel}“` : "") + (s.suche ? `, gesucht: ${s.suche}` : "") + (s.effekt && s.effekt !== "zeitlupe" ? `, Effekt: ${s.effekt}` : "");
   $("szenenwarum").textContent = s.warum;
   zeigeLooks();
   $("wunschfrage").textContent = fuerAlles ? "Was soll im ganzen Video anders werden?" : `Was stört bei ${zeit(hier)}, in Szene ${s.nr}?`;

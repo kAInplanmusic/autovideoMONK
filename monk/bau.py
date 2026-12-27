@@ -130,6 +130,28 @@ def _folge(p, songs, dauer, alle, ab):
     return f, m, [{"datei": p.rel(q), "ab_s": a, "bis_s": b} for q, a, b in stuecke]
 
 
+def _musik_reicht(p, songs, alle, dauer, genannt):
+    """Ein Video mit Kapiteln soll nicht am Ende des ersten Songs aufhören: Es kommen weitere dran, reicht auch das nicht, laufen sie noch einmal.
+    Liefert (Songs, alle?, Hinweise)."""
+    from . import musik
+    from .fassung import zeit
+    lang, vorrat = 0.0, songs if genannt else p.musik()
+    nimm = []
+    while lang < dauer + musik.MIN_SONG and len(nimm) < 40:          # beim Wechsel auf die nächste Eins geht etwas verloren
+        for q in vorrat:
+            m = musik.analysiere(q, p.cache)
+            if not nimm and m["dauer"] >= dauer:
+                return songs, alle, []
+            nimm.append(q)
+            lang += max(1.0, m["dauer"] - 2.5)
+            if lang >= dauer + musik.MIN_SONG:
+                break
+    if len(set(nimm)) == 1:
+        return nimm, False, [f"{nimm[0].name} ist kürzer als {zeit(dauer)}, deshalb läuft der Song mehrmals."]
+    reihe = ", ".join(q.name for q in dict.fromkeys(nimm))
+    return nimm, True, [f"Für {zeit(dauer)} reicht ein Song nicht. Nacheinander laufen: {reihe}" + (", danach noch einmal von vorn." if len(nimm) > len(set(nimm)) else ".")]
+
+
 def _passend(p, f, m, dauer):
     """Lied mit seinem echten Ende. Liefert (Datei, Analyse, Stücke) oder den Grund, warum es beim Ausblenden bleibt."""
     from . import musik
@@ -394,8 +416,11 @@ def mach(a):
         material.speichere_uebersicht(p, clips, material.etiketten(clips, augen))
     stumm = au.get("ohne_musik") and not a.musik          # ein ausdrücklich genannter Song geht vor
     songs, hinweise, alle = ([], [], False) if stumm else musik_wahl(p, a.musik or au["musik"])
-    wunschlaenge, f, folge = au["dauer_s"] or min(60.0, max(8.0, sum(c.info["dauer"] for c in clips) * .8)), None, None
+    wunschlaenge, f, folge = au["dauer_s"] or pl.uebliche_laenge(au, sum(c.info["dauer"] for c in clips)), None, None
     au["ohne_musik"] = bool(stumm)
+    if songs and au["kapitel"]:
+        songs, alle, dazu = _musik_reicht(p, songs, alle, wunschlaenge, bool(a.musik or au["musik"]))
+        hinweise = dazu or hinweise
     if len(songs) > 1:
         f, m, folge = _folge(p, songs, wunschlaenge, alle, a.musik_ab)
         if alle and len(folge) == 1:
@@ -526,10 +551,10 @@ def nummern(texte):
     return [int(n) for t in texte or [] for n in re.findall(r"\d+", t)]
 
 
-def deute_aenderung(text, lieder=(), anzahl=None):
+def deute_aenderung(text, lieder=(), anzahl=None, stand=None):
     """Einfache deutsche Änderungswünsche -> feste Felder. Unverstandenes steht in "offen", nie geraten."""
     from .verstehen import aenderung
-    return aenderung(text, lieder, anzahl)
+    return aenderung(text, lieder, anzahl, stand)
 
 
 GEGEN = {
@@ -623,7 +648,7 @@ def _neubau(a, p, plan, augen, war):
     ns.hand = (plan.get("erfahrung") or {}).get("wahl", {"tempo": 1}).get("tempo") is None      # das Tempo kam aus korrigierten Timelines
     ns.gewuenscht = (plan.get("erfahrung") or {}).get("gewuenscht", [])      # fest heißt nicht gewünscht: nur Gewünschtes bekommt später die Note
     ns.art = ((plan.get("erfahrung") or {}).get("kontext") or {}).get("art")
-    if not a.musik_neu:         # von Hand geänderte Längen überleben ein neues Format
+    if not a.musik_neu and not getattr(a, "kapitel_neu", False):         # von Hand geänderte Längen überleben ein neues Format
         ns.slots = [(s["von"], s["bis"], s.get("stufe", "mittel")) for s in plan["plaetze"]]
         ns.slots_fps = plan["fps"]
     ns.musik_ab = alt_ab if alt_ab is not None else None if a.musik_neu or plan["musik"].get("folge") or not plan["musik"].get("datei") else plan["musik"]["ab_s"]
@@ -641,13 +666,14 @@ class _Aenderung:
     """Ein Änderungswunsch auf dem Weg durch die Schritte in aendere(). Jeder Schritt ändert den Plan im Speicher, gespeichert wird erst am Schluss."""
 
     def __init__(self, a):
+        from . import kapitel
         from .auftrag import LEER
         from .projekt import Projekt
         self.a, self.p = a, Projekt(a.ordner)
         self.plan = self.p.plan_laden(a.version)
         self.p.stimme = (self.plan.get("auftrag") or {}).get("sprecher")
         self.anzahl = len(self.plan["plaetze"])
-        self.e = deute_aenderung(" ".join(a.wunsch), [f.name for f in self.p.musik()], self.anzahl)
+        self.e = deute_aenderung(" ".join(a.wunsch), [f.name for f in self.p.musik()], self.anzahl, kapitel.stand(self.plan))
         self.felder = {
             **self.e["felder"],
             **{k: getattr(a, k) for k in ("format", "fps") if getattr(a, k)},
@@ -755,6 +781,7 @@ class _Aenderung:
             felder.update(stelle_schild({**au, **felder}, e["schild"]))
             if not any((felder.get(k) or e[k] or au[k]) and e[k] != "" for k in ("titel", "abspann")):
                 raise MonkFehler("Es gibt noch keinen Titel. Sag zum Beispiel: Titel Neubau")
+        umgebaut = self._kapitel(au["kapitel"], felder["kapitel"]) if "kapitel" in felder else False
         if felder.get("logo") == "?":
             felder["logo"] = au["logo"] or self.p.logo()
         if getattr(a, "sprecher", None):
@@ -767,7 +794,7 @@ class _Aenderung:
                        or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"])
         felder.update(bib.auswahl_dazu(au, {k: v for k, v in e["felder"].items() if k in ("nur", "ohne", "fotos")}))
         auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "musik_passend", "bogen"))
-        self.bauen = (a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2
+        self.bauen = (umgebaut or a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2
                       or felder.get("format") and felder["format"] != plan["format"] or felder.get("fps") and felder["fps"] != plan["fps"])
         if "originalton" in felder:
             au["fest"] = sorted({*au["fest"], "originalton"})
@@ -786,11 +813,30 @@ class _Aenderung:
         if self.bauen and not felder.get("dauer_s") and not (au["dauer_s"] and au["dauer_s"] >= sekunden + .5):
             au["dauer_s"] = sekunden                    # gesehen ist gesehen: Die Länge bleibt, auch wenn sie nie genannt war. War nur der Song zu kurz, gilt der Wunsch weiter
 
+    def _kapitel(self, alt, neu):
+        """Muss für die neuen Kapitel neu gebaut werden?"""
+        from . import kapitel
+        if not neu:
+            for s in self.plan["plaetze"]:
+                s.pop("kapitel", None)
+            return False
+        if not kapitel.umgebaut(alt, neu):
+            return False
+        self.a.kapitel_neu = kapitel.braucht_neue_schnitte(alt, neu)
+        if all(k.get("dauer_s") for k in neu):
+            self.felder["dauer_s"] = sum(k["dauer_s"] for k in neu)
+        return True
+
     def _eigener_schnitt(self):
         """Sprechvideo, Drehbuch und mehrere Kameras: Der Ton gibt den Schnitt vor. Was ihn zerreißen würde, lehnt monk ab, statt das Video neu nach Musik zu bauen."""
         a, e, felder, plan, rede = self.a, self.e, self.felder, self.plan, self.au["bauart"] == "rede"
         befehl = f"monk {'rede' if rede else 'kameras'} ORDNER"
         buch = self.au["bauart"] == "drehbuch"
+        if felder.get("kapitel"):
+            from . import kapitel
+            if kapitel.umgebaut(self.au["kapitel"], felder["kapitel"]):
+                raise MonkFehler("Die Kapitel kommen hier aus deinem Text. Schreib dort Überschriften mit # davor, zum Beispiel: # Werkstatt. Dann noch einmal: monk drehbuch ORDNER" if buch else
+                                 "In diesem Video gibt der Ton den Schnitt vor, Kapitel kann ich hier nicht anlegen.")
         fremd = (["laenge", "tempo", "anfang_tempo", "ende_tempo", "laengen", "platz"] + ([] if buch else ["szene_wo", "mehr_davon", "nicht_mehr"])
                  + (["weg", "tausche"] if rede else ["raus", "schieben"]))
         geht_nicht = [k for k in fremd if e[k]] + [

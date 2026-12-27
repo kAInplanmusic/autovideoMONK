@@ -1252,17 +1252,21 @@ _ALLES_AUSSER = (r"(?:bitte\s+)?(?:(?:alles|alle(?:\s+szenen)?)\s+(?:außer|auss
                  r"(?:nur|lediglich)\s+(?:noch\s+)?szene\s+[\d~+]+\s+behalten|behalte\w*\s+nur\s+szene\s+[\d~+]+)")
 
 
-def aenderung(text, lieder=(), anzahl=None):
+def aenderung(text, lieder=(), anzahl=None, stand=None):
     """Änderungswunsch -> feste Felder. e['offen'] sind unverstandene Teile, e['rat'] dazu (Grund, A, B), e['klar'] die verstandenen Sätze.
 
-    anzahl: Szenen im Video. Ohne sie stehen Sätze wie "jede zweite Szene raus" nur in e['jede'], Nummern werden nicht erfunden."""
+    anzahl: Szenen im Video. Ohne sie stehen Sätze wie "jede zweite Szene raus" nur in e['jede'], Nummern werden nicht erfunden.
+    stand: Kapitel im Video, siehe kapitel.stand. Ohne ihn kommen auch Sätze wie "Kapitel 2 raus" nach e['jede']."""
     import copy
     e = copy.deepcopy(LEER)
-    from . import auftrag, beiwerk, bibliothek, englisch
-    dazu = beiwerk.deute(text)
-    e["felder"], e["beiwerk"], e["klar"] = dazu["felder"], dazu["szenen"], dazu["klar"]
+    from . import auftrag, beiwerk, bibliothek, englisch, kapitel
+    aufbau = kapitel.wunsch(text, stand)
+    dazu = beiwerk.deute(aufbau["rest"])
+    e["felder"], e["beiwerk"], e["klar"], e["jede"] = {**aufbau["felder"], **dazu["felder"]}, dazu["szenen"], aufbau["klar"] + aufbau["jede"] + dazu["klar"], aufbau["jede"]
     e["offen"] = [f"{w['suche']} und {w['neben']} nebeneinander" for w in dazu["wuensche"]]
     e["rat"] = {o: ("Zwei Bilder zugleich brauchen hier eine Szenennummer.", f"Szene 3 geteilt mit {w['neben']}", NEUTRAL[0]) for o, w in zip(e["offen"], dazu["wuensche"])}
+    e["offen"] += aufbau["offen"]
+    e["rat"].update(aufbau["offen"])
     if not dazu["rest"]:
         return e
     text = englisch.deutsch(dazu["rest"], aendern=True)

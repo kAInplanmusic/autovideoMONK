@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 import opentimelineio as otio
 
-from . import MonkFehler
+from . import MonkFehler, kapitel
 from . import effekte as ef
 
 RT, TR = otio.opentime.RationalTime, otio.opentime.TimeRange
@@ -269,6 +269,10 @@ def _xml(ziel, plan, bild, ton, hand):
             m = _e(seq, "marker")
             for a, w in (("name", "Von Hand"), ("comment", hand[s["nr"]]), ("in", s["von"]), ("out", -1)):
                 _e(m, a, w)
+    for k in kapitel.liste(plan):
+        m = _e(seq, "marker")
+        for a, w in (("name", k["titel"]), ("comment", f"Kapitel {k['nr']}"), ("in", round(k["von_s"] * fps)), ("out", -1)):
+            _e(m, a, w)
     ET.indent(wurzel, " ")
     ziel.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n' + ET.tostring(wurzel, "unicode") + "\n", encoding="utf-8")
     return ziel
@@ -288,6 +292,8 @@ def _otio(ziel, plan, bild, ton, hand):
         if tempo != 1:
             x.effects.append(S.LinearTimeWarp(name="Tempo", time_scalar=tempo))
         return x
+    for k in kapitel.liste(plan):
+        tl.tracks.markers.append(S.Marker(k["titel"], TR(RT(round(k["von_s"] * fps), fps), RT(1, fps)), "GREEN", metadata={"monk": {"kapitel": k["nr"]}}))
     v = S.Track(name="Video 1", kind="Video")
     for q, s, tempo, k in bild:
         if k:

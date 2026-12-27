@@ -7,13 +7,15 @@ import json
 import os
 import re
 
-from . import beiwerk, englisch, bibliothek as bib, effekte as ef, formate as fo, kamera, verstehen as vs
+from . import beiwerk, englisch, bibliothek as bib, effekte as ef, formate as fo, kamera, kapitel, verstehen as vs
 from .projekt import einstellungsdatei
 
 LEER = {
     "dauer_s": None,
     "format": None,
     "szenen": [],
+    "kapitel": [],
+    "kapiteltitel": True,
     "meiden": [],
     "tempo": 1.0,
     "tempo_anfang": 1.0,
@@ -844,7 +846,10 @@ def regeln(text, lieder=()):
     a = json.loads(json.dumps(LEER))
     if vs.ist(text, "egal", "nein"):
         return a
-    dazu = beiwerk.deute(ohne_anrede(text))
+    aufbau = kapitel.deute(ohne_anrede(text))           # zuerst: Längen und Bilder darin gelten nur für ihr Kapitel
+    a["kapitel"], a["unklar"] = aufbau["kapitel"] or [], list(aufbau["unklar"])
+    a["kapiteltitel"] = aufbau["titel"] is not False
+    dazu = beiwerk.deute(aufbau["rest"])
     text = englisch.deutsch(dazu["rest"])
     nicht_so = []           # „nicht mit der Maschine anfangen“, „schwarzweiß außer der roten Tinte“: kann monk nicht, also sagen statt still weglassen
     text = re.sub(r"\bnicht\s+(?:am\s+(?:Anfang|Ende)\s+[^,;.!?]+|mit\s+[^,;.!?]+?\s+(?:anfangen|beginnen|starten|aufhören|enden))(?=\s*(?:$|[,;.!?]|\b(?:sondern|aber|und)\b))(?:\s*,?\s*sondern)?"
@@ -894,7 +899,7 @@ STIL_TEMPO = {k: v[2].get("tempo") for k, v in ef.STIL.items()}
 
 ANWEISUNG = (
     """Du übersetzt einen Videoauftrag in JSON. Antworte NUR mit JSON, ohne Erklärung. Felder:
-dauer_s (Zahl oder null), format ("""
+dauer_s (Zahl oder null), kapitel (Liste aus {"titel":"Überschrift","szenen":["was man sieht"],"dauer_s":Zahl oder null}, nur wenn Kapitel gewünscht sind), format ("""
     + ",".join(f'"{f}"' for f in fo.MASSE)
     + """ oder null), szenen (Liste aus {"wo":"anfang|mitte|ende|ueberall","suche":"kurze deutsche Bildbeschreibung, was man SIEHT"}, in Reihenfolge),
 meiden (Liste kurzer Bildbeschreibungen), tempo (0.4 sehr ruhig bis 1 normal bis 2 sehr schnell), tempo_anfang und tempo_ende (Faktor nur für diesen Teil, \
@@ -951,6 +956,7 @@ def pruefe(d):
                     **({"effekt": s["effekt"]} if name(s.get("effekt"), ef.SZENENEFFEKT) else {}),
                 }
             )
+    a["kapitel"], a["kapiteltitel"] = kapitel.gueltig(d.get("kapitel")), d.get("kapiteltitel") is not False
     a["meiden"] = _texte(d.get("meiden"))
     for f in ("tempo", "tempo_anfang", "tempo_ende"):
         a[f] = _zahl(d.get(f), .3, 2.5) or 1.0
@@ -1045,6 +1051,8 @@ HANDFEST = (
     "untertitel_art",
     "musik_passend",
     "takes",
+    "kapitel",
+    "kapiteltitel",
 )
 
 
@@ -1125,9 +1133,10 @@ def ergaenze(a, text, lieder=()):
 def verstehe(text, material=None, musik=None, melde=print):
     a = None
     from . import router
-    if router.da():
+    ohne = kapitel.deute(text)["rest"]          # die Kapitel sind schon verstanden, sonst kämen ihre Bilder doppelt
+    if router.da() and ohne:
         try:
-            a, wer = ergaenze(frage_llm(text, material or {}, musik or []), text, musik or []), "Sprachmodell"
+            a, wer = ergaenze(frage_llm(ohne, material or {}, musik or []), text, musik or []), "Sprachmodell"
         except Exception as f:   # Netz, falsches JSON, falscher Schlüssel: Arbeit geht trotzdem weiter
             melde(f"Sprachmodell nicht nutzbar ({type(f).__name__}), nehme die eingebauten Regeln.")
     if a is None:

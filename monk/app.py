@@ -142,6 +142,7 @@ def fassung_stand(name, p, nr):
     return {"nr": plan["version"], "looks": [{"id": k, "name": n, "satz": looks.satz(k)} for k, n in looks.NAMEN.items()],
             "vorher": vorher, "satz": satz, "vierk": plan["auftrag"].get("aufloesung") == 2160,
             "szenen": [{"nr": s["nr"], "von": round(s["von"] / fps, 3), "bis": round(s["bis"] / fps, 3), "quelle": Path(s["quelle"]).name, "suche": s.get("suche"), "effekt": s.get("effekt"),
+                        "kapitel": next((k["titel"] for i, k in enumerate(plan["auftrag"].get("kapitel") or [], 1) if i == s.get("kapitel")), None),
                         "fest": bool(s.get("fest")), "neu": s["nr"] in neu, "warum": " ".join(warum.saetze(plan, s["nr"]))} for s in plan["plaetze"]]}
 
 
