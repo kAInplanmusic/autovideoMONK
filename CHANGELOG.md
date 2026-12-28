@@ -54,6 +54,9 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - Das Bildmodell lässt sich wieder an der Stelle weiterladen, an der es hängen blieb
 - **Über 90 neue Fachwörter** aus Werkstatt, Musikvideo und Tattoo-Motiven, auf Deutsch und Englisch: von Oberfräse, Schwalbenschwanz und Frequenzweiche bis Soundcheck, Discokugel und Totenkopf
 - **Mehr Sätze verstanden:** „das Brot kommt am Ende aus dem Ofen“, „am Anfang die alte Küche, am Ende die neue“, „die Nadel nicht in Nahaufnahme“, „erst der Start“, „auf keinen Fall Blut zeigen“, „der Sänger am Anfang ganz nah“, „Messerbau: Schmiedefeuer, Schleifen, fertiges Messer“. Ein Grund wie „sie kippt sonst um“ wird nicht mehr als Bild gesucht
+- **Nicht mehr still geraten:** „der Rest egal“, „die Funken müssen rein“ und „alles was mit dem Motorrad zu tun hat“ sucht nur noch, was zu sehen sein soll. Bei „wie das letzte, aber kürzer“, „Outro mit Adresse“, „Musik setzt später ein“ oder „dreckiger Look“ sagt monk, dass das so nicht geht, und bei manchen auch, was stattdessen geht. Bisher suchte es Bilder dazu
+- **Zwei Hälften:** „erste Hälfte Aufbau, zweite Hälfte Party“ teilt das Video in zwei gleich lange Teile
+- „Mit einem Knall anfangen“ nimmt das stärkste Bild zuerst. „Hochzeitsvideo“ sucht die Hochzeit. „Kapitel sind nicht nötig“ legt kein Kapitel mit diesem Namen mehr an
 - **Deep Code** findet den Skill von selbst, `monk mcp --einrichten` zeigt den Eintrag dafür
 - Im Tagebuch steht vom KI-Server nur noch der Name des Rechners, nie Zugangsdaten aus seiner Adresse
 - `monk aufraeumen --alles` räumt auch weg, wo monk Gesichter gefunden hat

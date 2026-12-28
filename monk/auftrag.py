@@ -370,6 +370,9 @@ def ausgabe(t):
 HARTE_SCHNITTE = r"\b(?:nur\s+|mit\s+)*harte[nr]?\s+(?:schnitte?n?|cuts?)\b(?=\s*(?:$|[,.;!?]|\b(?:und|and|bitte|am|zwischen|auf)\b))"
 
 
+_KNALL = r"(?:knall|knaller|paukenschlag|kracher)\b"
+
+
 def _gestaltung(a, t):
     """Stil, Filter, Übergänge und Effekte aus dem Text holen. Gibt den Text ohne diese Wörter zurück."""
     stil = None
@@ -397,7 +400,9 @@ def _gestaltung(a, t):
             stil, t = k, t.replace(m[0], " , ")
     if stil is None and (m := re.search(r"\bwie (?:im|in einem) (?:kino|kinofilm)\b(?:\s+so\b)?", t, re.I)):
         stil, t = "cinematic", t.replace(m[0], " , ")
-    for feld, muster in (("hook", r"(?:mit )?(?:einem )?(?:starke[mnr]?|kräftige[mnr]?) (?:einstieg|hook|anfang)|(?:mit )?hook\b"),
+    for feld, muster in (("hook", r"(?:mit )?(?:einem )?(?:starke[mnr]?|kräftige[mnr]?) (?:einstieg|hook|anfang)|(?:mit )?hook\b"
+                          rf"|am anfang (?:mit )?(?:richtig )?(?:einem?|einen) (?:richtigen |großen |lauten )?{_KNALL}"
+                          rf"|(?:fang\w*|start\w*|beginn\w*|los\w*) (?:\w+ )?mit einem (?:\w+ )?{_KNALL}(?: an)?"),
                          ("stille", r"(?:mit )?(?:einer? )?(?:kurze[rn]? )?(?:stille|musikpause)(?: vor (?:dem|der) (?:höhepunkt|drop|refrain))")):
         if re.search(muster, t, re.I):
             a[feld], t = True, re.sub(muster, " , ", t, flags=re.I)
@@ -469,6 +474,10 @@ def _ordne(satz):
         if teile[i - 1][0] is None and wo != "mitte" and (m := re.match(rf"(.*\S)\s+{_TUT}\s*$", teile[i - 1][2], re.I | re.S)) and re.match(
                 r"\s*(?:aus|in|im|ins|auf|an|unter|über|vom|von|zum|zur|durch|hinter|vor|neben|beim?)\b", s, re.I):         # "das Brot kommt am Ende aus dem Ofen"
             teile[i][2], teile[i - 1][2] = m[1] + " " + s, ""
+            continue
+        if teile[i - 1][0] is None and wo != "mitte" and re.search(r"\b[A-ZÄÖÜ][\w-]+\s+[a-zäöüß]{3,}(?:t|en)\s*$", teile[i - 1][2]) and re.match(
+                r"\s*(?:(?:direkt|genau|mitten)\s+)?(?:aus|in|im|ins|auf|an|unter|über|durch|hinter|vor|neben|beim?)\b", s, re.I):         # "die Katze schläft am Ende auf dem Sofa"
+            teile[i][2], teile[i - 1][2] = teile[i - 1][2].strip() + " " + s.strip(), ""
             continue
         if teile[i - 1][0] is None and not leer(teile[i - 1][2]) and re.fullmatch(rf"\s*{_ART_ZU_ZEIGEN}\s*", s, re.I):          # "der Sänger am Anfang ganz nah"
             teile[i][2], teile[i - 1][2] = teile[i - 1][2] + " " + s, ""
@@ -611,6 +620,48 @@ def _stelle_verneinungen_um(t):
         flags=re.I,
     )
     return t
+
+
+_DABEI = r"(?:zu\s+sehen|vorkommen|dabei|drin|drauf|rein)(?:\s+sein)?"
+_BEIWERK = [          # Sagt etwas über das Bild oder den Rest, ist aber selbst keins
+    (r"\b(?:der|alles)\s+(?:rest|andere|übrige)\s+(?:(?:ist|wäre|mir|uns|dabei|dann)\s+)*(?:egal|wurs(?:ch)?t|beliebig|nicht\s+(?:so\s+)?wichtig)\b", " , "),
+    (rf"(?<!fotos)(?<!bilder)\s+(?:muss|müssen|soll|sollen|sollte|sollten)\s+(?:(?:unbedingt|auf\s+jeden\s+fall|auch|noch|bitte|mit)\s+)*{_DABEI}(?=\s*(?:[,.;!?]|$|und\b|aber\b))", " "),
+    (r"\balles\s*,?\s+was\s+(?:\w+\s+)?mit\s+([^,.;!?]+?)\s+zu\s+tun\s+hat\b", r" \1 "),
+    (r"(?:\bnur\s+)?(?:\bdie\s+)?\b(?:aller)?(?:besten|schönsten|coolsten|geilsten|lustigsten|stärksten|wichtigsten)\s+(?:momente|stellen|szenen|ausschnitte|aufnahmen|bilder|clips)\b"
+     r"(?:\s+(?:vom|von|aus|beim?)\b)?", " "),
+    (r"\bwie\s+(?:[a-zäöüß]+\s+)?(?:wir|ich)\s+([a-zäöüß]+en?)(?=\s*(?:[,.;!?]|$))", r" \1 "),
+    (r"(?<=\w)(?<!takes)(?<!take)\s+(?:hintereinander|nacheinander)\b", ""),
+]
+_WIE_DAS_LETZTE = (r"\b(?:genau\s*so\s+|genauso\s+|so\s+)?wie\s+(?:(?:das|beim|im)\s+)?(?:letzte[ns]?|vorige[ns]?)(?:\s+(?:video|mal|film|reel))?(?=\s*(?:[,.;!?]|$|und\b|aber\b|nur\b))"
+                   r"(?:\s*,?\s*(?:aber|nur)\s+(?:(?:etwas|ein|bisschen|viel|deutlich)\s+)*(?:kürzer|länger)\b)?")
+_NICHT_SO = [          # Verstanden, geht hier aber nicht: sagen, statt danach zu suchen
+    _WIE_DAS_LETZTE,
+    r"\b(?:die\s+)?musik\s+(?:setzt|beginnt|startet|kommt|fängt)\s+(?:erst\s+)?(?:(?:etwas|viel)\s+)?(?:später|nach\s+[^,.;!?]+?)(?:\s+(?:ein|an|dazu))?(?=\s*(?:[,.;!?]|$))",
+    r"(?<=schnitte)\s+(?:genau\s+)?auf\s+(?:die|der|den|jede[nr]?)\s+(?:snare|kick|bass-?\s?drum|hi-?hat|trommel|becken)\b",
+    r"(?:(?<=^)|(?<=[,.;!?]))\s*(?:und\s+)?intro\b(?=\s*(?:mit\s*)?(?:[,.;!?]|$))",
+    r"(?:(?<=^)|(?<=[,.;!?]))\s*(?:(?:und|dann)\s+)*(?:in\s+der\s+|die\s+)?(?:erste|zweite)[nr]?\s+hälfte\b(?!\s+(?:vom|von|des)\b)[^,.;!?]*",
+]
+
+
+def _kein_bild(a, t):
+    """„der Rest egal“, „wie das letzte“: danach darf monk nicht suchen"""
+    for muster, neu in _BEIWERK:
+        t = re.sub(muster, neu, t, flags=re.I)
+    for muster in _NICHT_SO:
+        t = re.sub(muster, lambda m: a["unklar"].append(m[0].strip()) or " , ", t, flags=re.I)
+    if a["logo"]:           # „Intro mit Logo“ meint das Logo
+        a["unklar"] = [x for x in a["unklar"] if x.lower() != "intro"]
+    return t
+
+
+def _haelften(t):
+    """„erste Hälfte Aufbau, zweite Hälfte Party“: zwei gleich lange Kapitel ohne Überschrift"""
+    m = re.search(r"(?:\bin\s+der\s+|\bdie\s+)?\berste[nr]?\s+hälfte\b\s*:?\s+([^,.;:!?\"„“”»«]+?)\s*(?:,|\bund\b|\bdann\b)[\s,]*(?:(?:und|dann)\s+)?"
+                  r"(?:in\s+der\s+|die\s+)?zweite[nr]?\s+hälfte\b\s*:?\s+([^,.;:!?\"„“”»«]+)", t, re.I)
+    namen = [_kern(x) for x in m.groups()] if m else []
+    if not namen or not all(re.search(r"\b[A-ZÄÖÜ]", x) and not re.search(r"\b(?:musik|ton|songs?|lied|look|zeitlupe|zeitraffer)\b", x, re.I) for x in namen):
+        return t
+    return f"{t[:m.start()].rstrip(' ,')} {t[m.end():]}".strip() + f". Kapitel: {namen[0]}, {namen[1]}, ohne Kapiteltitel"
 
 
 def _logo_titel_abspann(a, t):
@@ -792,7 +843,7 @@ def _verneintes(a, t):
 def _tempo(a, k):
     """Tempo nur gesamt, wenn es nicht an eine Stelle gebunden ist"""
     k = re.sub(_NORMAL, " ", k, flags=re.I)
-    ganz = " , ".join(s for s in re.split(r"[,.;]", k) if not re.search(r"\b(anfang|beginn|start|ende|schluss|zuerst|erst|einstieg|refrain|strophe|drop)\b|dann", s))
+    ganz = " , ".join(s for s in re.split(r"[,.;]", k) if not re.search(r"\b(anfang|beginn|start|ende|schluss|zuerst|erst|einstieg|refrain|strophe|drop|danach|anschließend)\b|dann", s))
     if a["tempo"] in (1.0, REGIE_TEMPO.get(a["regie"]), STIL_TEMPO.get(a["stil"])):
         if _tempowort(ganz, _RASCH):
             a["tempo"] = 1.4
@@ -822,6 +873,8 @@ def _szenenwuensche(a, t):
         if re.search(_GRUND, satz):
             continue
         for marke, s in _ordne(satz):
+            if marke == "mitte":
+                s = re.sub(r"\b(?:ganz|sehr|richtig)\s+langsam\b", " in Zeitlupe ", s, flags=re.I)
             eff, s = ef.im_text(ef.SZENENEFFEKT, re.sub(_NORMAL, " ", s, flags=re.I))
             stuecke = re.split(r"\s+und\s+", s)         # "20 Sekunden gehen und hochkant sein und das Auto": vorn steht nur Beiwerk
             while len(stuecke) > 1 and not _kern(stuecke[0]):
@@ -834,6 +887,12 @@ def _szenenwuensche(a, t):
             davor = (re.fullmatch(r"[a-zäöüß][\w-]*\s+([A-ZÄÖÜ][\w-]+)", x["suche"]) for x in reversed(a["szenen"]))
             if marke and (m := _DER_NEUE.fullmatch(s)) and (haupt := next(filter(None, davor), None)):
                 kern = f"{m[1]} {haupt[1]}"         # „am Anfang der alte Motor, am Ende der neue“
+            # „Hochzeitsvideo“: zu sehen ist die Hochzeit
+            kern = re.sub(r"^(?!Sprech|Musik|Lern|Erklär|Werbe|Image|Kurz|Spiel|Probe|Test)([A-ZÄÖÜ][\w-]{3,}?)(?:(?<=[tkgbh])s)?-?(?:video|film)$", r"\1", kern)
+            if kern and (re.fullmatch(r"\W*(?:(?:im|in|mit|eine[mnr]?|bisschen|etwas|leicht)\s+)*[a-zäöüß]+\s+(?i:look|stil|style|optik)\W*", s)
+                         or re.fullmatch(r"\W*(?:der|die|das)\s+(?:soll\w*|muss|darf)\s+(?:[a-zäöüß]+\s+)+sein\W*", s)):
+                a["unklar"].append(s.strip())           # „dreckiger Look“, „der soll bunt sein“: eine Eigenschaft, kein Bild
+                continue
             if re.fullmatch(r"(?:gehen|dauern|werden|laufen)", kern, re.I) or vs.zahl(kern) is not None:
                 continue
             if marke and not kern and (m := re.fullmatch(r"\s*(?:der|den|dem)\s+(start)\s*", s, re.I)):
@@ -882,12 +941,15 @@ def regeln(text, lieder=()):
     a = json.loads(json.dumps(LEER))
     if vs.ist(text, "egal", "nein"):
         return a
-    aufbau = kapitel.deute(ohne_anrede(text))           # zuerst: Längen und Bilder darin gelten nur für ihr Kapitel
+    aufbau = kapitel.deute(_haelften(ohne_anrede(text)))           # zuerst: Längen und Bilder darin gelten nur für ihr Kapitel
     a["kapitel"], a["unklar"] = aufbau["kapitel"] or [], list(aufbau["unklar"])
     a["kapiteltitel"] = aufbau["titel"] is not False
     dazu = beiwerk.deute(aufbau["rest"])
-    text = englisch.deutsch(dazu["rest"])
-    nicht_so = []           # „nicht mit der Maschine anfangen“, „schwarzweiß außer der roten Tinte“: kann monk nicht, also sagen statt still weglassen
+    nicht_so = []
+    text = re.sub(r"\b(?:outro|abspann)\s+mit\s+(?:(?:der|den|dem|meine[rnm]?|unsere[rnm]?)\s+)?(?:adresse|telefonnummer|nummer|web(?:seite|site)|homepage|kontakt\w*|öffnungszeiten)\b(?!\s*[:\"„“»])",
+                  lambda m: nicht_so.append(m[0]) or ", ", dazu["rest"], flags=re.I)
+    text = englisch.deutsch(text)
+                       # „nicht mit der Maschine anfangen“, „schwarzweiß außer der roten Tinte“: kann monk nicht, also sagen statt still weglassen
     text = re.sub(r"\bnicht\s+(?:am\s+(?:Anfang|Ende)\s+[^,;.!?]+|mit\s+[^,;.!?]+?\s+(?:anfangen|beginnen|starten|aufhören|enden))(?=\s*(?:$|[,;.!?]|\b(?:sondern|aber|und)\b))(?:\s*,?\s*sondern)?"
                   r"|(?<=schwarzweiß)\s+(?:außer|except|bis\s+auf|aber\s+nicht)\s+[^,;.!?]+", lambda m: nicht_so.append(m[0].strip(" ,")) or ", ", text, flags=re.I)
     t = " " + vs.ordnungspunkte(woertlich(text.strip())) + " "
@@ -906,7 +968,7 @@ def regeln(text, lieder=()):
     a["kamera_nur"], a["kamera_ohne"], t = kamera.wunsch(t)
     t = _stelle_verneinungen_um(t)
     t = _logo_titel_abspann(a, t)
-    t = _geht_nicht_oder_noch_nicht(a, t)
+    t = _kein_bild(a, _geht_nicht_oder_noch_nicht(a, t))
     t, form = _bildrate_und_verhaeltnis(a, t)
     t = _ton_und_musik(a, t, lieder)
     t = _auswahl_und_laenge(a, t)
