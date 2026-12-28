@@ -84,6 +84,8 @@ Sätze verstehen, `saetze.json`, 199 Sätze: 42 % vorher, 98 % nachher. Das sind
 
 **Blindprobe**, `saetze_blind.json`, 133 Sätze, die beim Bauen niemand angesehen hat: 42 % vorher, **80 %** nachher. Das ist die ehrliche Zahl für neue Sätze. Danach wurden die Lücken geschlossen (131 von 133), seitdem ist es keine Blindprobe mehr. Die Sätze hat ein Sprachmodell geschrieben, keine echten Nutzer.
 
+28. Dezember 2026: `saetze.json` 208 von 208, `saetze_blind.json` 133 von 133. Zwei Sätze der Blindprobe („travel vlog“, „Dokumentarisch und langsam“) galten bis dahin als falsch, weil sie einen Look bekamen. Er ist dort aber verlangt, die Vorgabe wurde berichtigt. An beiden Listen ist inzwischen entwickelt worden, für neue Sätze sagen sie also nichts mehr aus. Die neuen Lexikoneinträge sind nicht mit dem Bildmodell nachgemessen.
+
 ## Genauigkeit (automatische Tests)
 
 - Jedes einzelne Bild stammt aus der geplanten Quelle, gemischte Bildraten 25, 30, 29,97 und 60.
