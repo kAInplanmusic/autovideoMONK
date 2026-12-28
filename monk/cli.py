@@ -213,10 +213,8 @@ def bibliothek(a):
     if not alle:
         raise MonkFehler("Ich kenne noch kein Projekt. Erst: monk zeig ORDNER")
     if a.vergiss:
-        rest = [x for x in alle if x != Path(a.vergiss).expanduser().resolve()]
-        from .projekt import schreibe_json
-        schreibe_json(bib._liste(), [str(x) for x in rest])
-        print(f"{len(alle) - len(rest)} Projekt aus der Liste genommen, der Ordner bleibt, wie er ist.")
+        n = bib.vergiss_projekt(Path(a.vergiss).expanduser().resolve())
+        print(f"{n} Projekt aus der Liste genommen, der Ordner bleibt, wie er ist.")
         return 0
     if a.text:
         return _suche_ueberall(a, " ".join(a.text), bildmodell_von(a))
@@ -249,11 +247,10 @@ def bibliothek(a):
 
 def render(a):
     from . import material
-    from .projekt import Projekt, lies_json
+    from .projekt import Projekt, lies_json, pruefe_plan
     p = Projekt(a.ordner)
-    plan = lies_json(a.plan, "Plandatei") if a.plan else p.plan_laden(a.version)
-    if isinstance(plan, dict):
-        plan.pop("umbau", None)
+    plan = pruefe_plan(lies_json(a.plan, "Plandatei"), f"Die Plandatei {a.plan}") if a.plan else p.plan_laden(a.version)
+    plan.pop("umbau", None)
     clips, _ = material.einlesen(p, None, melde, fotos=isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("fotos") or None)
     if a.aufloesung and isinstance(plan.get("auftrag"), dict):
         plan["auftrag"]["aufloesung"] = a.aufloesung

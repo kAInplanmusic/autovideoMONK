@@ -14,7 +14,7 @@ import numpy as np
 
 from . import MonkFehler
 from .ff import ffmpeg
-from .projekt import BILD, VIDEO
+from .projekt import BILD, VIDEO, fest
 
 STAND = 1
 MODELLE = {"finden": ("opencv/face_detection_yunet", "3cc26e7f1014a5ee5d74a42acee58bafc9d0a310", "face_detection_yunet_2023mar.onnx",
@@ -171,6 +171,7 @@ def lerne(name, ort, augen, melde=print, blick=None):
     ziel.chmod(0o700)
     tmp = ziel / f".{os.getpid()}.npz"
     np.savez(tmp, name=name, art=art, stand=STAND, **daten)
+    fest(tmp)
     tmp.chmod(0o600)
     tmp.replace(ziel / f"{_datei(name)}.npz")
     _bekannt.clear()
@@ -192,21 +193,35 @@ def bekannte():
     dateien = sorted(o.glob("[!.]*.npz")) if o.is_dir() else []
     stand = tuple((str(f), f.stat().st_mtime_ns) for f in dateien)
     if _bekannt.get("stand") != stand:
-        alle = {}
+        alle, kaputt = {}, []
         for f in dateien:
+            name = f.stem.replace("_", " ").title()          # so gut es der Dateiname hergibt
             try:
                 with np.load(f, allow_pickle=False) as z:
+                    name = str(z["name"])
                     if int(z["stand"]) == STAND:
-                        alle[str(z["name"])] = {"art": str(z["art"]), "werte": z["werte"], "sorte": str(z["sorte"]), "streng": float(z["streng"])}
-            except Exception:           # beschädigt: gilt als nicht gelernt
-                continue
+                        alle[name] = {"art": str(z["art"]), "werte": z["werte"], "sorte": str(z["sorte"]), "streng": float(z["streng"])}
+                        continue
+            except Exception:           # beschädigt
+                pass
+            kaputt.append(name)         # auch Messwerte einer älteren Fassung von monk passen nicht mehr
         _bekannt.clear()
-        _bekannt.update(stand=stand, alle=alle)
+        _bekannt.update(stand=stand, alle=alle, kaputt=kaputt)
     return _bekannt["alle"]
 
 
+def neu_zu_lernen():
+    """Namen, deren Messwerte beschädigt oder veraltet sind"""
+    bekannte()
+    return _bekannt["kaputt"]
+
+
+def _neu_lernen(name):
+    return f"{name} muss ich neu lernen, die gemerkten Messwerte sind beschädigt oder veraltet: monk personen lerne ORDNER. Oder ganz vergessen: monk personen vergiss \"{name}\""
+
+
 def vergiss(name):
-    treffer = next((n for n in bekannte() if n.lower() == name.lower()), None)
+    treffer = next((n for n in [*bekannte(), *neu_zu_lernen()] if n.lower() == name.lower()), None)
     if treffer is None:
         raise MonkFehler(f"{name} kenne ich nicht." + (f" Gelernt sind: {', '.join(bekannte())}." if bekannte() else ""))
     (ordner() / f"{_datei(treffer)}.npz").unlink(missing_ok=True)
@@ -220,6 +235,9 @@ def deute(text):
     da = []
     if not text:
         return da, text
+    for n in neu_zu_lernen():           # sonst suchte das Bildmodell nach dem Namen und fände irgendwen
+        if n not in bekannte() and re.search(rf"(?<!\w){re.escape(n)}s?(?!\w)", text, re.I):
+            raise MonkFehler(_neu_lernen(n))
     for n in sorted(bekannte(), key=len, reverse=True):
         m = re.search(rf"(?<!\w)(?:(?:mit|von|with|of)\s+)?{re.escape(n)}s?(?!\w)", text, re.I)
         if m:
@@ -360,7 +378,9 @@ def befehl(a):
     else:
         for n, p in bekannte().items():
             print(f"{n}: {p['sorte'] or 'Person'}, aus {len(p['werte'])} Beispielen")
-        if not bekannte():
+        for n in neu_zu_lernen():
+            print(_neu_lernen(n))
+        if not bekannte() and not neu_zu_lernen():
             print("Ich kenne noch niemanden. Leg je Name einen Ordner mit 8 bis 15 Bildern an, dann: monk personen lerne ORDNER")
     return 0
 

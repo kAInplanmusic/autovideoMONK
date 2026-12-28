@@ -110,6 +110,7 @@ Im Browser legst du Projekte an, lädst Videos, Fotos und Musik hoch, durchsuchs
 - Unter „Material“ löschst du Dateien, die vom Handy kamen, benennst das Projekt um oder löschst es ganz. Was du am Rechner in den Ordner gelegt hast, rührt die Seite nie an. Im „Schnitt“ löschst du einzelne Fassungen.
 - Ohne `--tailscale` ist die Seite nur auf dem Rechner selbst erreichbar. Mit https: `tailscale serve --bg 8420`.
 - Code zeigen: `monk app --code`. Beim Einschalten von selbst starten: `monk app --dienst`.
+- Handy verloren oder verliehen? „Alle Geräte abmelden“ auf der Seite mit den Projekten. Einen neuen Code gibt es mit `monk app --neuer-code`, das wirkt sofort.
 - Jeder Unterordner des Hauptordners ist ein Projekt. Die Seite sieht nur diesen Ordner.
 
 ## Material finden

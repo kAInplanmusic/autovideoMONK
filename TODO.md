@@ -10,23 +10,23 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 
 | Etappe | Worum es geht | Punkte |
 |---|---|---|
-| 1 | Reparieren: Hier geht heute etwas schief | 9 |
+| 1 | Reparieren: Hier ging etwas schief | fertig |
 | 2 | Sicher und verlässlich im Alltag | 5 |
 | 3 | Bequemer und schneller | 7 |
 | 4 | Bessere Schnitte | 7 |
 | Nebenher | Mit echten Aufnahmen prüfen, das geht nur mit dir | 8 |
 
-## Etappe 1: Reparieren
+## Etappe 1: Reparieren (fertig 28.12.)
 
-- [ ] **1.1 Zwei Vorgänge schreiben dieselbe Datei.** *Ausprobiert:* Schreiben zwei Vorgänge pausenlos in dieselbe Datei, scheitern über 40 % der Versuche, und neunmal in 3000 war die Datei beim Lesen kaputt. Im Alltag trifft es vor allem die Liste aller Projekte, wenn Handyseite, Hermes und das Ansehen zu festen Zeiten zugleich laufen. Ist sie kaputt, vergisst monk alle Projekte. Lösung: eigene Zwischendatei je Vorgang, danach auch den Ordner sichern, und die Projektliste nur unter einer Sperre ändern. `projekt.py`, `bibliothek.py`, klein (Prüfliste 8)
-- [ ] **1.2 Abmelden am Handy wirkt nicht richtig.** *Ausprobiert:* Die alte Anmeldung gilt danach weiter, bis zu 90 Tage. Lösung: Abmelden macht sie auf dem Rechner ungültig, dazu „alle Geräte abmelden“, und wer 30 Tage nicht da war, meldet sich neu an. Bis dahin hilft `monk app --neuer-code`, das wirft alle hinaus. `app.py`, klein (Prüfliste 2)
-- [ ] **1.3 Schlüssel für KI-Dienste gehen unverschlüsselt ins Internet**, wenn die Adresse mit `http://` beginnt. *Gelesen.* Lösung: `http://` nur noch für den eigenen Rechner, das eigene Heimnetz und Tailscale, sonst nur `https://`. `router.py`, `ki.py`, klein (Prüfliste 3)
-- [ ] **1.4 Eine beschädigte Fassung verschwindet am Handy ohne ein Wort.** *Ausprobiert,* und im Terminal kommt in zwei von drei Fällen nur „Damit habe ich nicht gerechnet“. Lösung: „Fassung 2 ist beschädigt“ anzeigen, die anderen bleiben benutzbar. `projekt.py`, `app.py`, klein (Prüfliste 10)
-- [ ] **1.5 Abgebrochener Zwischenclip bleibt liegen.** *Ausprobiert:* Im Videoordner liegt dann eine 48 Byte große Datei, die monk für einen Clip hält. Lösung: erst unter `tmp_` schreiben, dann umbenennen, bei jedem Fehler aufräumen und FFmpeg beenden. Bei Fotos fehlt dieses Aufräumen auch, dort liegt der Rest aber nicht zwischen deinen Aufnahmen. `wissen.py`, `bibliothek.py`, klein (Prüfliste 6)
-- [ ] **1.6 Ein kaputtes PDF kann monk für immer aufhalten.** *Gelesen.* Lösung: Zeitgrenze für `pdftotext`. `drehbuch.py`, klein (Prüfliste 6)
-- [ ] **1.7 Aufgeblähte Word-Datei.** *Ausprobiert:* 0,4 MB auf der Platte werden zu 0,8 GB im Speicher. Lösung: Größe vorher ansehen und ablehnen. `drehbuch.py`, klein (Prüfliste 9)
-- [ ] **1.8 Abbruch beim Hochladen im letzten Augenblick** hinterlässt eine leere Datei mit richtigem Namen. *Gelesen.* Sehr selten, betroffen ist nur der Moment des Umbenennens. Der Vorschlag aus der Prüfliste geht auf exFAT-Platten nicht, dort braucht es einen zweiten Weg. `app.py`, klein (Prüfliste 12)
-- [ ] **1.9 Eine gelernte Person mit beschädigter Datei gilt still als unbekannt.** *Gelesen.* Lösung: sagen, wen monk neu lernen muss. `personen.py`, klein (Rest von Prüfliste 11)
+- [x] **1.1 Zwei Vorgänge schreiben dieselbe Datei:** eigene Zwischendatei je Vorgang, Sperre für die Projektliste (Prüfliste 8)
+- [x] **1.2 Abmelden am Handy,** alle Geräte abmelden, 30 statt 90 Tage. Dabei gefunden: `monk app --neuer-code` wirkte erst nach dem nächsten Start der Oberfläche, jetzt sofort (Prüfliste 2)
+- [x] **1.3 Schlüssel nie unverschlüsselt ins Internet** (Prüfliste 3)
+- [x] **1.4 Beschädigte Fassung** wird genannt und lässt sich am Handy löschen (Prüfliste 10)
+- [x] **1.5 Abgebrochener Zwischenclip** und halbe Fotoclips werden weggeräumt (Prüfliste 6)
+- [x] **1.6 Kaputtes PDF:** Schluss nach 60 Sekunden (Prüfliste 6)
+- [x] **1.7 Aufgeblähte Word-Datei:** höchstens 30 MB ausgepackt (Prüfliste 9)
+- [x] **1.8 Abbruch beim Hochladen:** Umbenennen in einem Schritt. Auf Dateisystemen, die das nicht können, bleibt der alte Weg, der bei Fehlern aufräumt. Nur ein Stromausfall in genau diesem Moment kann dort noch eine leere Datei hinterlassen (Prüfliste 12)
+- [x] **1.9 Beschädigte gelernte Person** wird genannt (Prüfliste 11)
 
 ## Etappe 2: Sicher und verlässlich im Alltag
 

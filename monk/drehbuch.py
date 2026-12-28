@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import zipfile
+import zlib
 
 import numpy as np
 
@@ -22,6 +23,8 @@ ATEM, ABSATZ = .35, .8      # Pause nach einem Satz, zusätzlich nach einem Absa
 VORLAUF, NACHLAUF = .5, 1.0         # so spät setzt die Stimme ein, siehe rendern.ton
 KURZ = .8                   # kürzer steht kein Bild
 BILD_S = 4.0                # so lang steht ein Bild bei normalem Tempo
+PDF_ZEIT = 60               # Sekunden. Ein beschädigtes PDF kann das Leseprogramm endlos beschäftigen
+WORD_HOECHSTENS = 30_000_000            # Bytes Text samt Auszeichnung, ausgepackt. Ein dickes Buch hat etwa ein Drittel davon
 HALTEN = 9.0                # so lange gilt ein Bild aus dem Text für die nächsten Sätze mit, dann ist die Wahl wieder frei
 _REGIE = r"regie(?:anweisung)?|bild(?:er)?|kamera|video|visual|b-?roll|shot|einstellung|zu sehen"
 _MARKE = re.compile(r"\s*(?:[■▪●◆*=_~\-–—•·]\s*)+")
@@ -47,9 +50,12 @@ def lies(pfad):
         import xml.etree.ElementTree as ET
         w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
         try:
-            with zipfile.ZipFile(pfad) as z:
-                baum = ET.fromstring(z.read("word/document.xml"))
-        except (zipfile.BadZipFile, KeyError, ET.ParseError):
+            with zipfile.ZipFile(pfad) as z, z.open("word/document.xml") as f:
+                roh = f.read(WORD_HOECHSTENS + 1)          # wirklich gelesen, denn die Größe im Kopf der Datei kann falsch sein
+            if len(roh) > WORD_HOECHSTENS:
+                raise MonkFehler(f"{pfad.name} ist ausgepackt viel zu groß für einen Text. Speichere ihn als .txt, dann geht es.")
+            baum = ET.fromstring(roh)
+        except (zipfile.BadZipFile, KeyError, ET.ParseError, zlib.error, EOFError, NotImplementedError, RuntimeError):         # RuntimeError: mit Passwort
             raise MonkFehler(f"{pfad.name} kann ich nicht lesen. Speichere den Text als .txt, dann geht es.")
         # Überschriften aus Word bekommen ein # davor, damit sie wie in einer Textdatei zählen
         stil = lambda p: next((x.get(w + "val") or "" for x in p.iter(w + "pStyle")), "")
@@ -59,7 +65,10 @@ def lies(pfad):
     if art == ".pdf":
         if not shutil.which("pdftotext"):
             raise MonkFehler(f"Um {pfad.name} zu lesen, fehlt ein kleines Programm: sudo apt install poppler-utils. Oder speichere den Text als .txt.")
-        r = subprocess.run(["pdftotext", "-enc", "UTF-8", str(pfad.resolve()), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        try:
+            r = subprocess.run(["pdftotext", "-enc", "UTF-8", str(pfad.resolve()), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=PDF_ZEIT)
+        except subprocess.TimeoutExpired:
+            raise MonkFehler(f"{pfad.name} lässt sich nicht lesen, das Programm dafür bleibt daran hängen. Speichere den Text als .txt, dann geht es.")
         if r.returncode or not re.search(r"\w", r.stdout):
             raise MonkFehler(f"In {pfad.name} finde ich keinen Text, vielleicht ist es nur ein Foto davon. Speichere ihn als .txt.")
         return r.stdout.replace("\f", "\n")

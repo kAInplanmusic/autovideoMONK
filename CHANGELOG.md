@@ -19,6 +19,15 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - Die Handyseite zeigt unter einer Szene nur noch Knöpfe, die in diesem Video auch gehen
 - Ein Titel wie „Alles raus“ in Anführungszeichen löscht den Titel nicht mehr
 - `bash install.sh` repariert eine halb eingerichtete Python-Umgebung selbst. Bisher brach es ab mit „Cannot uninstall autovideomonk None“
+- **Abmelden am Handy wirkt jetzt richtig:** Die alte Anmeldung gilt danach nicht mehr. Neu ist „Alle Geräte abmelden“. Wer 30 Tage nicht da war, gibt den Code neu ein, wer regelmäßig kommt, bleibt angemeldet
+- `monk app --neuer-code` wirkt sofort, auch wenn die Oberfläche gerade läuft. Bisher erst nach ihrem nächsten Start
+- **KI-Server nur noch verschlüsselt ins Internet:** Adressen mit `http://` gehen nur für den eigenen Rechner, das Heimnetz und Tailscale. Liegt deiner im Internet, trag die Adresse mit `https://` ein
+- **Beschädigte Fassung:** monk sagt, welche es ist, und die anderen gehen weiter. Am Handy lässt sie sich dort gleich löschen
+- Schreiben zwei Läufe zugleich in dieselbe Datei, geht nichts mehr verloren. Eine beschädigte Projektliste wird aufgehoben und nicht mehr überschrieben
+- Ein abgebrochener Zwischenclip bleibt nicht mehr als kaputtes Video zwischen deinen Aufnahmen liegen
+- Ein hängendes PDF hält monk nicht mehr auf, eine aufgeblähte oder kaputte Word-Datei wird abgelehnt
+- Bricht ein Upload im letzten Augenblick ab, bleibt keine leere Datei zurück
+- Sind die Messwerte einer gelernten Person beschädigt, sagt monk, wen es neu lernen muss
 
 ## 0.4.0 (27. Dezember 2026)
 

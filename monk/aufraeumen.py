@@ -16,7 +16,8 @@ STUNDE, TAG = 3600, 86400
 H = "[0-9a-f]"
 SZENEN = [("cache/szenen", rf"{H}{{24}}\.mkv"), ("cache/bau", r"[\w.]+\.(?:txt|wav|f32|cube|ass|png)"), ("cache/spiel", rf"{H}{{24}}(?:(?:_\d+\.\d+)?\.(?:mp4|m4a|jpg))?")]
 SICHTUNG = [("cache/sicht", rf"{H}{{20}}_(?:[\d.]+|kamera|wer)\.npz"), ("cache", rf"musik_{H}{{16}}\.json|laengen\.json|eckdaten\.json")]
-RESTE = [("cache", r"\w+\.json\.tmp"), ("plaene", r"plan_v\d+\.json\.tmp"), ("musik", rf"tmp_folge_{H}+\.flac|folge_{H}+\.(?:f32|json\.tmp)")]
+ZWISCHEN = rf"\.json(?:\.{H}{{8}})?\.tmp"            # projekt.schreibe_json, bis 0.4.0 ohne Zufallszahl
+RESTE = [("cache", rf"\w+{ZWISCHEN}"), ("plaene", rf"plan_v\d+{ZWISCHEN}"), ("musik", rf"tmp_folge_{H}+\.flac|folge_{H}+(?:\.f32|{ZWISCHEN})")]
 WISSEN = ("beschreibung.json", "gesprochen.json")       # kostet Anfragen an den KI-Server oder langes Zuhören
 
 
@@ -46,8 +47,8 @@ def _alle(p, liste):
 
 def _reste(p):
     """Die Handyseite rechnet und empfängt ohne Sperre. Was gerade erst angefasst wurde, kann noch in Arbeit sein."""
-    aus = _alle(p, RESTE) + [f for f in _finde(p, "cache/spiel", r"tmp_[\w.]+") if _alter(f) > STUNDE]
-    uploads = _finde(p, "hochladen", rf"{H}{{24}}\.(?:teil|json|json\.tmp)")
+    aus = _alle(p, RESTE) + [f for f in _finde(p, "cache/spiel", r"tmp_[\w.]+") + _finde(p, "", rf"\w+{ZWISCHEN}") if _alter(f) > STUNDE]
+    uploads = _finde(p, "hochladen", rf"{H}{{24}}(?:\.teil|\.json|{ZWISCHEN})")
     frisch = {f.name[:24] for f in uploads if _alter(f) <= 14 * TAG}         # so lange lässt sich ein Upload fortsetzen
     return aus + [f for f in uploads if f.name[:24] not in frisch]
 

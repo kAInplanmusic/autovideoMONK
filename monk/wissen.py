@@ -3,14 +3,16 @@
 Beides entsteht nur auf ausdrücklichen Wunsch und bleibt danach im Projekt: Beschreibungen über den KI-Server, Mitschriften auf diesem Rechner. Die Suche und der Schnitt nutzen es ohne Netz.
 """
 import io
+import os
 import re
+import shutil
 
 import numpy as np
 
 from . import MonkFehler, router
 from .ff import ffmpeg
 from .material import _schluessel, kennungen
-from .projekt import lies_json, schreibe_json
+from .projekt import fest, lies_json, schreibe_json
 
 JE_ANFRAGE = 6          # Clips je Anfrage: spart Kontingent, die Bilder bleiben groß genug
 STUECK_S = 600          # Ton wird in Stücken von zehn Minuten verschickt
@@ -326,16 +328,24 @@ def zwischen(projekt, a, b, sekunden, melde=print):
     nah = zw.aehnlich(x, y)
     if nah < .35:
         melde("Die beiden Bilder haben wenig gemeinsam, das wird eher ein Verlaufen als eine Bewegung.")
-    ziel = _frei(projekt.wurzel, "Zwischen", ".mp4")
+    tmp = projekt.pfad("cache", "szenen", f"tmp_{os.getpid()}_zwischen.mp4")          # nicht zwischen den Aufnahmen: monk hielte den halben Clip für Material
     p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{br}x{ho}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "14",
-                          "-g", "30", "-pix_fmt", "yuv420p", str(ziel)], stdin=subprocess.PIPE)
+                          "-g", "30", "-pix_fmt", "yuv420p", str(tmp)], stdin=subprocess.PIPE)
     try:
         for f in zw.bilder(x, y, max(2, round(sekunden * 30))):
             p.stdin.write(np.ascontiguousarray(f).tobytes())
         p.stdin.close()
     except BrokenPipeError:         # FFmpeg ist weg, etwa weil der Datenträger voll ist
         pass
+    except BaseException:
+        p.kill()
+        p.communicate()
+        tmp.unlink(missing_ok=True)
+        raise
     if p.wait():
-        ziel.unlink(missing_ok=True)
+        tmp.unlink(missing_ok=True)
         raise MonkFehler("Der Zwischenclip ließ sich nicht schreiben.")
+    fest(tmp)
+    ziel = _frei(projekt.wurzel, "Zwischen", ".mp4")
+    shutil.move(tmp, ziel)
     return ziel, nah

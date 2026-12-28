@@ -4,6 +4,7 @@ import fcntl
 import json
 import os
 import re
+import secrets
 import signal
 import time
 from pathlib import Path
@@ -150,6 +151,25 @@ def lies_json(pfad, was):
     return d
 
 
+def pruefe_plan(plan, was):
+    """Steht alles darin, womit überall gerechnet wird? Sonst kommt später nur ein unverständlicher Fehler."""
+    zahl = lambda x: type(x) in (int, float) and abs(x) < 1e9         # NaN fällt hier auch durch
+    szene = lambda s: (isinstance(s, dict) and isinstance(s.get("quelle"), str) and zahl(s.get("ab_s")) and type(s.get("nr")) is int
+                       and type(s.get("von")) is int and type(s.get("bis")) is int and 0 <= s["von"] < s["bis"])
+    if not (zahl(plan.get("fps")) and plan["fps"] > 0 and type(plan.get("bilder")) is int and plan["bilder"] > 0 and isinstance(plan.get("format"), str)
+            and isinstance(plan.get("auftrag"), dict) and isinstance(plan.get("musik"), dict)
+            and isinstance(plan.get("plaetze"), list) and plan["plaetze"] and all(map(szene, plan["plaetze"]))):
+        raise MonkFehler(f"{was} ist beschädigt oder unvollständig.")
+    return plan
+
+
+def _heil(datei):
+    try:
+        return bool(pruefe_plan(lies_json(datei, "Schnittplan"), "Schnittplan"))
+    except (MonkFehler, OSError):
+        return False
+
+
 class Projekt:
     def __init__(self, ordner):
         self.wurzel = Path(ordner).expanduser().resolve()
@@ -256,7 +276,14 @@ class Projekt:
         p = alle[-1] if version is None else self.eigen / "plaene" / f"plan_v{version:03}.json"
         if not p.exists():
             raise MonkFehler(f"Plan v{version} gibt es nicht. Vorhanden: {', '.join(str(nummer(x)) for x in alle)}")
-        return lies_json(p, "Schnittplan")
+        try:
+            return pruefe_plan(lies_json(p, "Schnittplan"), "Schnittplan")
+        except MonkFehler:
+            pass
+        andere = [nummer(x) for x in alle if x != p and _heil(x)]
+        raise MonkFehler(f"Fassung {nummer(p)} ist beschädigt und lässt sich nicht öffnen. " + (
+            f"Nimm eine andere, zum Beispiel mit --version {andere[-1]}, oder lösch sie: monk aufraeumen ORDNER --fassung {nummer(p)}" if andere else
+            f"Lösch sie, dann geht es neu los: monk aufraeumen ORDNER --fassung {nummer(p)}"))
 
     def naechste_nummer(self):
         """Nummern gelöschter Fassungen kommen nie wieder, sonst passen Noten im Gedächtnis zum falschen Video."""
@@ -278,11 +305,44 @@ class Projekt:
 
 
 def schreibe_json(pfad, daten):
-    """Erst vollständig schreiben, dann umbenennen: ein Abbruch hinterlässt nie eine halbe Datei."""
-    tmp = Path(str(pfad) + ".tmp")
-    tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1), encoding="utf-8")
-    fest(tmp)
-    tmp.replace(pfad)
+    """Erst vollständig schreiben, dann umbenennen: ein Abbruch hinterlässt nie eine halbe Datei.
+
+    Jeder Vorgang hat seine eigene Zwischendatei. Bei einer gemeinsamen schreibt der zweite in die des ersten hinein."""
+    inhalt = json.dumps(daten, ensure_ascii=False, indent=1).encode("utf-8")
+    tmp = Path(f"{pfad}.{secrets.token_hex(4)}.tmp")
+    try:
+        tmp.write_bytes(inhalt)
+        fest(tmp)
+        tmp.replace(pfad)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    _ordner_fest(tmp.parent)
+
+
+def _ordner_fest(ordner):
+    """Auch den neuen Namen auf die Platte schreiben. Manche Dateisysteme können das nicht, dann bleibt es beim Inhalt."""
+    try:
+        f = os.open(ordner, os.O_RDONLY | os.O_DIRECTORY)
+    except OSError:
+        return
+    try:
+        os.fsync(f)
+    except OSError:
+        pass
+    finally:
+        os.close(f)
+
+
+@contextlib.contextmanager
+def dateisperre(pfad):
+    """Lesen, ändern und schreiben in einem Zug, auch wenn mehrere Läufe dieselbe Datei ändern. Wartet, bis der andere fertig ist."""
+    with open(f"{pfad}.sperre", "a") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX)
+        except OSError:         # manche Netzlaufwerke kennen keine Sperren
+            pass
+        yield
 
 
 def fest(pfad):

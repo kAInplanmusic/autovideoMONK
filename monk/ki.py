@@ -79,6 +79,7 @@ def _einrichten(a):
         u = input("Adresse des KI-Servers (z. B. http://localhost:3001/v1): ").strip().rstrip("/")
     if not re.match(r"https?://[^\s/]+", u):
         raise MonkFehler("Das ist keine Adresse. Beispiel: http://localhost:3001/v1")
+    router.nur_sicher(u)            # bevor jemand seinen Schlüssel eintippt
     bisher, tippen = os.environ.get("MONK_LLM_URL", "").strip(), sys.stdin.isatty()
     k = router.schluessel() if not bisher or _ziel(bisher) == _ziel(u) else ""         # ein Schlüssel geht nur an den Server, für den er eingetragen wurde
     if k:

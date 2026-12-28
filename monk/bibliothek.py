@@ -9,6 +9,7 @@ import json
 import lzma
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import cv2
@@ -17,7 +18,7 @@ import numpy as np
 from . import MonkFehler, ff
 
 from . import eckdaten
-from .projekt import einstellungsdatei, fest, ist_video, schreibe_json
+from .projekt import dateisperre, einstellungsdatei, fest, ist_video, schreibe_json
 
 FARBEN = ("rot", "orange", "gelb", "grün", "blau", "lila", "braun", "schwarz", "weiß", "grau")
 TAGE = ("montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag")
@@ -871,14 +872,41 @@ def projekte():
 
 def merke_projekt(ordner):
     """Nur der Pfad, sonst nichts. Klappt das Schreiben nicht, geht die Arbeit trotzdem weiter."""
-    alle = projekte()
-    if Path(ordner) in alle:
+    if Path(ordner) in projekte():
         return
     try:
         _liste().parent.mkdir(parents=True, exist_ok=True)
-        schreibe_json(_liste(), [str(x) for x in alle] + [str(ordner)])
+        with dateisperre(_liste()):
+            _hebe_kaputte_auf()
+            alle = projekte()           # noch einmal lesen: inzwischen kann ein anderer Lauf etwas eingetragen haben
+            if Path(ordner) not in alle:
+                schreibe_json(_liste(), [str(x) for x in alle] + [str(ordner)])
     except (OSError, UnicodeError):
         pass
+
+
+def _hebe_kaputte_auf():
+    """Eine beschädigte Liste nicht still überschreiben: Darin stehen vielleicht noch alle Projekte."""
+    try:
+        if isinstance(json.loads(_liste().read_text(encoding="utf-8")), list):
+            return
+    except FileNotFoundError:
+        return
+    except ValueError:
+        pass
+    weg = _liste().with_name(f"projekte_kaputt_{dt.datetime.now():%Y-%m-%d_%H%M%S}.json")
+    _liste().replace(weg)
+    print(f"Die Projektliste war beschädigt, ich fange eine neue an. Die alte liegt in {weg}. Ältere Projekte kommen wieder dazu, sobald du darin arbeitest.", file=sys.stderr)
+
+
+def vergiss_projekt(ordner):
+    """Aus der Liste nehmen, der Ordner bleibt. Liefert, wie viele Einträge es waren."""
+    with dateisperre(_liste()):
+        alle = projekte()
+        rest = [x for x in alle if x != ordner]
+        if len(rest) < len(alle):
+            schreibe_json(_liste(), [str(x) for x in rest])
+    return len(alle) - len(rest)
 
 
 # --- Lesbar oder nicht, und warum --------------------------------------------------------------------
@@ -1074,14 +1102,20 @@ def foto_clip(projekt, pfad, fps):
         stderr=subprocess.DEVNULL,
     )
     try:
-        for i in range(n):
+        for i in range(n):          # bricht etwas ab, bleibt weder FFmpeg noch ein halber Clip zurück
             z = 1 + .06 * (i / (n - 1) if rein else 1 - i / (n - 1))
             m = np.array([[z, 0, (1 - z) * (zb - 1) / 2], [0, z, (1 - z) * (zh - 1) / 2]])
             p.stdin.write(cv2.warpAffine(bild, m, (zb, zh), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).tobytes())
     except BrokenPipeError:
         pass
+    except BaseException:
+        p.kill()
+        p.communicate()
+        tmp.unlink(missing_ok=True)
+        raise
     p.communicate()
     if p.returncode:
+        tmp.unlink(missing_ok=True)
         raise ValueError("Umwandlung fehlgeschlagen")
     fest(tmp)
     tmp.replace(ziel)

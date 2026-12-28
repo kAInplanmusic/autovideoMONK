@@ -12,9 +12,11 @@ Alles hier läuft nur, wenn der Nutzer es ausdrücklich startet: Bilder und Ton 
 """
 import base64
 import http.client
+import ipaddress
 import json
 import os
 import re
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -52,6 +54,7 @@ class _KeineUmleitung(urllib.request.HTTPRedirectHandler):
 
 
 _netz = urllib.request.build_opener(_KeineUmleitung)
+_TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
 
 def basis():
@@ -61,6 +64,20 @@ def basis():
     if urllib.parse.urlparse(u).scheme not in ("http", "https"):
         raise RouterFehler(f"MONK_LLM_URL muss mit http:// oder https:// beginnen, nicht \"{u[:40]}\"")
     return re.sub(r"/chat/completions$", "", u)
+
+
+def nur_sicher(adresse):
+    """Ohne Verschlüsselung (http) nur zum eigenen Rechner, ins Heimnetz und zu Tailscale, das selbst verschlüsselt. Sonst läse unterwegs jeder Schlüssel und Bilder mit."""
+    try:
+        u = urllib.parse.urlsplit(adresse)
+        if u.scheme.lower() != "http" or not u.hostname:
+            return
+        orte = {x[4][0].split("%")[0] for x in socket.getaddrinfo(u.hostname, u.port or 80, type=socket.SOCK_STREAM)}
+    except (OSError, ValueError) as f:
+        raise RouterFehler(f"KI-Server nicht erreichbar ({adresse}): {f}", code="netz")
+    # Zu Hause hat ein Rechner oft auch eine öffentliche IPv6-Adresse, deshalb genügt eine private
+    if not any(a.is_private or a.is_loopback or a.is_link_local or a.version == 4 and a in _TAILSCALE for a in map(ipaddress.ip_address, orte)):
+        raise RouterFehler(f"{u.hostname} liegt im Internet, und http:// ist nicht verschlüsselt. Dorthin schicke ich weder Schlüssel noch Bilder. Nimm die Adresse mit https://", code="unsicher")
 
 
 def quellen():
@@ -104,6 +121,7 @@ def _ruf(pfad, daten=None, typ="application/json", zeit=90, versuche=3, kopf=Non
     k = {"Accept": "*/*", **({"Content-Type": typ} if daten is not None else {}), **(kopf or {})}
     if key if key is not None else schluessel():
         k["Authorization"] = "Bearer " + (key if key is not None else schluessel())
+    nur_sicher(ziel)
     for n in range(1, versuche + 1):
         warten = None
         try:

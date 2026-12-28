@@ -197,6 +197,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
       <h2><label for="projektname">Neues Projekt</label></h2>
       <div class="reihe"><input class="fuellt" type="text" id="projektname" maxlength="80" placeholder="Zum Beispiel: Lautsprecherbau" autocomplete="off" required><button class="haupt">Anlegen</button></div>
     </form>
+    <button type="button" class="breit still" id="alleabmelden">Alle Geräte abmelden</button>
   </section>
 
   <section id="s-material" class="blatt stapel" hidden aria-label="Material">
@@ -235,6 +236,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
   </section>
 
   <section id="s-schnitt" hidden aria-label="Schnitt">
+    <div class="stapel" data-kaputt hidden></div>
     <div id="keinschnitt" class="blatt stapel" hidden><h2>Noch kein Schnitt</h2><p>Sag monk im Gespräch, was es werden soll. Danach siehst du hier die Vorschau.</p><button class="haupt" data-geh="gespraech">Zum Gespräch</button></div>
     <div id="schnitt" hidden>
       <div class="buehne"><video id="film" controls playsinline preload="metadata"></video></div>
@@ -275,6 +277,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
   </section>
 
   <section id="s-rendern" class="blatt stapel" hidden aria-label="Rendern">
+    <div class="stapel" data-kaputt hidden></div>
     <div id="keinrendern" class="stapel" hidden><h2>Noch nichts zu rendern</h2><p>Erst braucht es eine Vorschau, die dir gefällt.</p><button class="haupt" data-geh="gespraech">Zum Gespräch</button></div>
     <form id="rendern" class="stapel">
       <fieldset class="wahl"><legend>Welches Format?</legend>
@@ -385,7 +388,9 @@ $("anmelden").onsubmit = async e => {
   try { await hole("/api/anmelden", { code: $("code").value }); $("code").value = ""; $("anmelden").hidden = true; weg(); }
   catch (f) { $("codefehler").textContent = f.message; $("code").select(); }
 };
-$("abmelden").onclick = async () => { try { await hole("/api/abmelden", {}); } catch { } zeigeAnmeldung(); };
+async function abmelden(d) { try { await hole("/api/abmelden", d); } catch (f) { if (f.status !== 401) return sagFehler(f); } zeigeAnmeldung(); }
+$("abmelden").onclick = () => abmelden({});
+$("alleabmelden").onclick = () => { if (confirm("Alle Geräte abmelden, auch dieses? Jedes braucht danach wieder den Code.")) abmelden({ alle: true }); };
 $("zurueck").onclick = () => { location.hash = ""; };
 const geh = b => { location.hash = `#/${encodeURIComponent(name)}/${b}`; };
 for (const x of document.querySelectorAll("[data-geh]")) x.onclick = () => geh(x.dataset.geh);
@@ -423,7 +428,14 @@ async function weg() {
   $("inhalt").scrollTop = b === "gespraech" && n ? $("inhalt").scrollHeight : 0;
   meldung();
 }
-function zeigeBereich() { ({ material: zeigeMaterial, gespraech: zeigeAntworten, schnitt: zeigeSchnitt, rendern: zeigeRendern })[bereich](); }
+function zeigeKaputte() {
+  for (const x of document.querySelectorAll("[data-kaputt]")) {
+    x.hidden = !stand.kaputt.length;
+    x.replaceChildren(...stand.kaputt.map(nr => el("div", { className: "blatt stapel" }, el("p", { textContent: `Fassung ${nr} ist beschädigt und lässt sich nicht öffnen.` + (stand.fassungen.length ? " Die anderen gehen weiter." : " Lösch sie, dann geht es neu los.") }),
+      el("button", { type: "button", className: "still", textContent: `Fassung ${nr} löschen`, onclick: async () => { if (await loesche({ fassung: nr }, `Fassung ${nr} löschen? Das lässt sich nicht zurückholen.`)) neuLaden(); } }))));
+  }
+}
+function zeigeBereich() { zeigeKaputte(); ({ material: zeigeMaterial, gespraech: zeigeAntworten, schnitt: zeigeSchnitt, rendern: zeigeRendern })[bereich](); }
 async function neuLaden() { const n = name; try { const s = await hole("/api/projekt" + p()); if (n === name) { stand = s; zeigeBereich(); } } catch (f) { sagFehler(f); } }
 
 // --- Projekte
