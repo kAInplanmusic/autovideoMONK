@@ -47,6 +47,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - Was du ausdrücklich nicht sehen willst („kein Obst“, „keine Zooms“), kommt nur noch, wenn sonst nichts mehr frei ist
 - **Schnitte genauer auf dem Taktanfang:** monk achtet jetzt auch darauf, wo die Harmonie wechselt. Bei Techno liegen die Schnitte nicht mehr zwischen den Schlägen
 - **Walzer und andere Lieder im Dreivierteltakt** erkennt monk, wenn sie sich klar so anhören, und schneidet nach ganzen Takten. Im Zweifel gelten vier Schläge
+- **Übergänge zwischen Szenen:** Bei sonst gleich guten Stellen meidet monk den Sprung von ganz dunkel nach ganz hell. Nach der Vorschau sagt es, wo die Kamera erst in die eine und dann in die andere Richtung schwenkt und wo dasselbe Motiv plötzlich andere Farben hat, und was du dagegen sagen kannst
 
 ## 0.4.0 (27. Dezember 2026)
 

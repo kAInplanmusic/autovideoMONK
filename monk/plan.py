@@ -106,6 +106,9 @@ def _schritt(clip):
     return float(np.median(np.diff(clip.t))) if len(clip.t) > 1 else clip.info["dauer"]
 
 
+LICHTSPRUNG = .7        # ab etwa doppelt so hell oder halb so hell wie die Szene daneben
+
+
 class Auswahl:
     """Bewertet Fenster [t, t+d] im Material. Alle Werte liegen als Felder vor, daher schnell auch bei Stunden an Material."""
     gebiete = ()
@@ -122,6 +125,7 @@ class Auswahl:
         self.blickfang = 1.2 * self.beweg + .6 * self.scharf + .6 * _rang(np.concatenate([c.kontrast for c in clips]))
         h = np.concatenate([c.hell for c in clips])
         self.unbrauchbar = (h < 16) | (h > 248)
+        self.licht = np.log(np.maximum(h, 0) + 10)
         self.leer = np.clip((22 - np.concatenate([c.kontrast for c in clips])) / 14, 0, 1)   # kaum etwas zu sehen
         self.leer = np.maximum(self.leer, np.clip(1.2 - np.log10(np.concatenate([c.schaerfe for c in clips]) + 1), 0, 1))      # ein Himmel mit Verlauf hat Kontrast, aber keine Kanten
         self.tafel = np.concatenate([np.zeros(len(c.t)) if getattr(c, "tafel", None) is None else c.tafel for c in clips]).astype(float)
@@ -420,6 +424,8 @@ class Auswahl:
             g = self.gruppe[j[np.argmin(np.abs(self.t[j] - ab))]]
             if g >= 0:
                 dazu("aehnlich", -5. * (self.gruppe == g))
+            if self.schnittart is None:         # von ganz dunkel nach ganz hell blendet beim Zusehen. Entscheidet nur zwischen sonst gleich guten Stellen
+                dazu("licht", -.5 * np.clip((np.abs(self.licht - self.licht[j[np.argmin(np.abs(self.t[j] - ab))]]) - LICHTSPRUNG) / LICHTSPRUNG, 0, 1))
         for c in nachbarn:
             dazu("nachbar", -(1.6 if wunsch is None else .8) * (self.ci == c))
         if verboten.any():          # solange noch etwas anderes frei ist, wiegt keine Abwechslung den ausdrücklichen Wunsch auf

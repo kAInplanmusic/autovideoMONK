@@ -15,6 +15,7 @@ FUER = {
     "blickfang": "starkes erstes Bild",
     "bewegung": "viel Bewegung",
     "folge": "richtige Reihenfolge",
+    "licht": "Helligkeit passt zu den Szenen daneben",
 }
 GEGEN = {
     "wunsch": "passt nur ungefähr zu deinem Wunsch",
@@ -25,6 +26,7 @@ GEGEN = {
     "nochmal": "kam schon einmal vor",
     "aehnlich": "sieht der Szene daneben ähnlich",
     "nachbar": "ist aus demselben Clip wie die Szene daneben",
+    "licht": "ist viel heller oder dunkler als die Szene daneben",
     "tafel": "zeigt eine Texttafel",
     "fremd": "passt eher zu einem anderen Kapitel",
     "laengste": "ist für diesen Platz eigentlich zu kurz",

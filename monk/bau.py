@@ -331,7 +331,7 @@ def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True, behalte=No
     pfad = p.plan_speichern(plan, behalte)          # erst jetzt: Nach einem Fehler oder Abbruch bleibt keine Fassung ohne Video zurück
     melde("Prüfe das Ergebnis ...")
     b = pruefen.pruefe_video(p, plan, video, m)
-    b["hinweise"] += kritik.hinweise(plan, clips)
+    b["hinweise"] += kritik.hinweise(plan, clips, video if vorschau else None)          # die Bewegung nur an der kleinen Vorschau, das geht schnell
     exporte = timeline.exportiere(p, plan, clips)
     for x in b["punkte"]:
         print(f"  {'ok    ' if x['ok'] else 'FEHLER'} {x['was']}: {x['wert']}")
