@@ -13,8 +13,9 @@ def _platz_fuer(clip, s, bild, fps):
     return fassung._start(clip, s["ab_s"], bild / fps * pl.bedarf(s.get("effekt"), clip.info["fps"], fps))
 
 
-def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
+def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None, war_letzte=None):
     """raus: Nummern. schieben: (Nummer, "anfang"|"ende"|"vor"|"nach", andere Nummer). laengen: (Nummer, "auf"|"um"|"mal", Wert).
+    war_letzte: Nummer der bisher letzten Szene, wenn dahinter gerade eine dazugekommen ist: Ihr Ende lag noch auf keinem Schlag.
     Alle Nummern meinen die Fassung davor. Schreibt plan["umbau"], was geschah."""
     plan.setdefault("hinweise", [])
     fps, alt, idx = plan["fps"], list(plan["plaetze"]), {c.name: c for c in clips}
@@ -50,7 +51,7 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
         # Schnitte, die auf einem Schlag lagen, suchen sich nach dem Nachrücken den nächsten. Das Ende des Videos ist frei.
         moeglich = schlag[(schlag >= pos + mind) & (schlag <= ende)]
         auf = lambda t, wo: int(wo[np.argmin(np.abs(wo - t))]) if len(wo) else t
-        if not letzte and len(moeglich) and (nr in wunsch or nr == len(alt) or np.abs(schlag - s["bis"]).min() <= 1):
+        if not letzte and len(moeglich) and (nr in wunsch or nr == (war_letzte or len(alt)) or np.abs(schlag - s["bis"]).min() <= 1):
             if nr in wunsch:        # wer länger sagt, bekommt mindestens einen Schlag mehr
                 moeglich = moeglich[moeglich > pos + d + 1] if wunsch[nr] > d else moeglich[moeglich < pos + d - 1] if wunsch[nr] < d else moeglich
             ziel = auf(ziel, moeglich)
@@ -102,6 +103,41 @@ def aendere(plan, clips, m, raus=(), laengen=(), schieben=(), folge=None):
     plan["auftrag"]["dauer_s"] = pos / fps
     kapitel.ordne(plan)
     pl._zuschnitt(plan, clips, neu, davor)
+
+
+def fuege_ein(plan, clips, m, augen, hinter, suche=None, sekunden=None, regel=None):
+    """Eine zusätzliche Szene hinter Szene hinter (0: ganz am Anfang), das Video wird entsprechend länger. suche: was zu sehen sein soll. Liefert, warum es nicht ging, sonst None."""
+    fps, pl_, idx = plan["fps"], plan["plaetze"], {c.name: i for i, c in enumerate(clips)}
+    aw = pl.freie_auswahl(plan, clips, augen, regel)
+    if suche and aw.sicherheit(suche) < pl.SCHWELLE:
+        return f"„{suche}“ finde ich im Material nicht sicher, deshalb ist keine Szene dazugekommen."
+    vor, nach = pl_[hinter - 1] if hinter else None, pl_[hinter] if hinter < len(pl_) else None
+    neben = [s for s in (vor, nach) if s]
+    d = round(sekunden * fps) if sekunden else round(float(np.median([s["bis"] - s["von"] for s in pl_])))
+    d, mit, ab = max(round(MIN_S * fps), d), bool(plan["musik"].get("datei")), vor["bis"] if vor else 0
+    if mit:         # bis zum nächsten Schlag, der passt
+        schlag = np.round((np.array(m["schlaege"]) - plan["musik"]["ab_s"]) * fps).astype(int)
+        gut = schlag[schlag >= ab + max(6, round(MIN_S * fps))]
+        d = int(gut[np.argmin(np.abs(gut - ab - d))]) - ab if len(gut) else d
+        if plan["bilder"] + d > int((m["dauer"] - plan["musik"]["ab_s"]) * fps + 1e-6):
+            raise MonkFehler("Der Song ist dafür zu kurz. Nimm erst eine andere Szene heraus oder kürze sie, zum Beispiel: Szene 2 kürzer. Oder sag: andere Musik.")
+    nachbarn = [idx[s["quelle"]] for s in neben]
+    f = aw.waehle(d / fps, wunsch=aw.wunsch(suche, d / fps), nachbarn=nachbarn, neben=[(idx[s["quelle"]], s["ab_s"]) for s in neben], energie=pl.energie_bei(m, plan["musik"]["ab_s"] + ab / fps))
+    if f is None:
+        return f"Eine Stelle mit {fassung.komma(d / fps)} Sekunden am Stück gibt es im Material nicht, deshalb ist keine Szene dazugekommen."
+    clip = clips[f[0]]
+    # von und bis liegen ein Bild daneben, damit eine Stille vor dem nächsten Schnitt bei ihrem Schnitt bleibt. aendere rechnet gleich alles neu.
+    s = {"nr": hinter + 1, "von": ab + 1, "bis": ab + 1 + d, "quelle": clip.name, "ab_s": round(f[1], 3), "stufe": neben[0]["stufe"], "suche": suche, "effekt": None,
+         "originalton": pl.mit_ton(plan["auftrag"], clip.info["ton"], None), "uebergang": plan["auftrag"].get("uebergang") or "schnitt",
+         "grund": f"eingefügt{', gesucht: ' + suche if suche else ''} (Wert {f[2]:.1f})", "warum": aw.warum}
+    if "kapitel" in neben[0]:
+        s["kapitel"] = neben[0]["kapitel"]
+    plan["plaetze"] = [*pl_[:hinter], s, *pl_[hinter:]]
+    for i, x in enumerate(plan["plaetze"]):
+        x["nr"] = i + 1
+    plan["umbau"] = [*plan.get("umbau", []), f"Szene {hinter + 1} eingefügt ({clip.name}, {fassung.komma(d / fps)} Sekunden)"]
+    aendere(plan, clips, m, war_letzte=len(pl_) if hinter == len(pl_) else None)
+    return None
 
 
 def setze(plan, clips, nr, stelle):

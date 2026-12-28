@@ -1042,8 +1042,8 @@ def mehr_davon(plan, clips, m, augen, text, wo=None, regel=None):
     return len(da), len(da) + len(ziele)
 
 
-def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
-    """Ersetzt einzelne Plätze. Die bisherigen Stellen sind gesperrt, alles andere bleibt unverändert."""
+def freie_auswahl(plan, clips, augen, regel=None):
+    """Auswahl, für die alles vergeben ist, was der Plan schon zeigt oder gezeigt hat"""
     au = plan["auftrag"]
     aw = Auswahl(clips, augen, list(au["meiden"]) + list((regel or {}).get("meiden", [])), False, au.get("wackeln_ok", False),
                  nur=au.get("nur"), ohne=au.get("ohne"), takes=au.get("takes")).nur_kamera(au)
@@ -1053,6 +1053,12 @@ def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
     for q in plan.get("gesperrt", []):
         if q["quelle"] in idx:
             aw.belegt.append((idx[q["quelle"]], q["ab_s"], q["ab_s"] + q["dauer_s"]))
+    return aw
+
+
+def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
+    """Ersetzt einzelne Plätze. Die bisherigen Stellen sind gesperrt, alles andere bleibt unverändert."""
+    au, aw, idx = plan["auftrag"], freie_auswahl(plan, clips, augen, regel), {c.name: i for i, c in enumerate(clips)}
     for nr in nummern:
         if not 1 <= nr <= len(plan["plaetze"]):
             raise MonkFehler(f"Szene {nr} gibt es nicht. Der Plan hat {len(plan['plaetze'])} Szenen.")

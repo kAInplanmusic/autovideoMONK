@@ -148,6 +148,16 @@ def _platz(n):
     return f"{n / 1e9:.1f} GB".replace(".", ",") if n >= 1e9 else f"{n / 1e6:.0f} MB" if n >= 1e6 else "unter 1 MB"
 
 
+def _titelfilme(p, weg):
+    """Durchsichtige Titel für Schnittprogramme, die in keiner übrigen Timeline mehr vorkommen. weg: Dateien, die gerade mit gelöscht werden"""
+    titel = _finde(p, "export/titel", rf"\w+_{H}{{10}}\.mov")
+    try:
+        text = "".join(f.read_text(encoding="utf-8", errors="replace") for f in (p.eigen / "export").iterdir() if f.suffix in (".otio", ".xml") and f not in weg) if titel else ""
+    except OSError:
+        return []
+    return [f for f in titel if f.name not in text]
+
+
 def _loesche(p, dateien):
     """(frei gewordener Platz, was sich nicht löschen ließ)"""
     frei, fehler = 0, []
@@ -211,6 +221,7 @@ def aufraeumen(a):
     teuer = [("Was ich mir über dein Material gemerkt habe", _alle(p, SICHTUNG) + _fotos(p))]
     posten = [] if nur_fassungen else [("Zwischenstände vom Rechnen", _alle(p, SZENEN)), ("Reste von Abgebrochenem", _reste(p)), *(teuer if a.alles else [])]
     posten.append(("Gemischte Musik, die keine Fassung mehr braucht", _mischungen(p, {n: x for n, x in plaene.items() if n not in fassungen})))
+    posten.append(("Titel für Schnittprogramme, die keine Timeline mehr braucht", _titelfilme(p, {f for _, mehr, _ in fassungen.values() for f in mehr})))
     summe = lambda dateien: sum(map(_groesse, dateien))
     zeilen = [f"  {was}: {_platz(summe(d))}" for was, d in posten if d]
     voll = False
@@ -233,6 +244,7 @@ def aufraeumen(a):
             "boegen",
             "berichte",
             "export",
+            "export/titel",
             "musik",
             "hochladen",
         )

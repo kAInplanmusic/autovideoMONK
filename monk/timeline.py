@@ -3,13 +3,17 @@
 Schnittprogramme zählen in einer Datei ab dem Timecode, den die Kamera hineingeschrieben hat, nicht ab null. Fehlt er in OTIO oder EDL,
 zeigt das Programm falsche Stellen oder eine leere Timeline.
 """
+import hashlib
 import json
+import shutil
+import tempfile
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import opentimelineio as otio
 
-from . import MonkFehler, kapitel
-from . import effekte as ef
+from . import MonkFehler, fassung, kapitel
+from . import effekte as ef, gestaltung as g
 
 RT, TR = otio.opentime.RationalTime, otio.opentime.TimeRange
 RATEN = (23.976, 24, 25, 29.97, 30, 47.952, 48, 50, 59.94, 60, 100, 119.88, 120, 200, 239.76, 240)
@@ -90,7 +94,7 @@ def _aufbau(projekt, plan, clips):
     for i, s in enumerate(plan["plaetze"]):
         c = nach[s["quelle"]]
         q, k = quelle(c.name, c), rendern._blendlaenge(plan, i)
-        bild.append((q, s, _tempo(s, c, fps), k if s["uebergang"] == "weich" else 0))
+        bild.append((q, s, _tempo(s, c, fps), k))
         if s.get("originalton") and c.info.get("ton"):
             von, bis, ab, art = s["von"], s["bis"], s["ab_s"], plan["auftrag"].get("tonschnitt") or ""
             if "J" in art and von:
@@ -109,6 +113,43 @@ def _aufbau(projekt, plan, clips):
         ende = min(plan["bilder"], int((q.info["dauer"] - plan["musik"]["ab_s"]) * fps))
         spuren.append(("Musik", [(q, 0, ende, plan["musik"]["ab_s"], 1.0)]))
     return bild, [(n, x) for n, x in spuren if x]
+
+
+def _titel(projekt, plan):
+    """[[(Quelle, von, bis, Text)] je Spur]: Titel, Kapitel, Namen und Abspann als kleine durchsichtige Filme, genau wie im fertigen Video. Was sich überschneidet, kommt auf eine eigene Spur."""
+    from . import titel
+    from .ff import ffmpeg, sonde
+    fps, (b, h), au = plan["fps"], plan["groesse"], plan["auftrag"]
+    still = {**plan, "hinweise": []}            # die Hinweise dazu standen schon beim Rendern da
+    spuren, ort = [], projekt.pfad("export", "titel", "x").parent
+    text = {"titel": au.get("titel"), "abspann": au.get("abspann"), **{f"kapitel{k['nr']}": k["titel"] for k in kapitel.liste(plan)},
+            **{f"name{s['nr']}": ", ".join(x for x in s["name"] if x) for s in plan["plaetze"] if s.get("name")}}
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        logo_da = titel.logo(plan, projekt.beigabe(au["logo"], "Logo", "--logo aus"), tmp, b, h)[1] if au.get("logo") else None
+        eigene = projekt.beigabe(au["schrift"], "Schriftdatei", "--schrift aus") if au.get("schrift") else None
+        for rolle, png, x, y, ab, zu, ein in sorted(titel.schilder(still, b, h, eigene, logo_da), key=lambda t: t[4]):
+            von, bis = round(ab * fps), min(plan["bilder"], round(zu * fps))
+            n = bis - von
+            if n < 2:
+                continue
+            kennung = hashlib.sha256(repr((png.size, x, y, n, fps, b, h, ein)).encode() + png.tobytes()).hexdigest()[:10]
+            datei = ort / f"{rolle}_{kennung}.mov"
+            if not datei.is_file():
+                links, oben = max(0, -x), max(0, -y)            # der weiche Schatten kann über den Rand hinausgehen
+                png.crop((links, oben, min(png.width, b - x), min(png.height, h - y))).save(tmp / "t.png")
+                aus, d = min(g.BLENDE_AUS, n / fps / 2), n / fps
+                ffmpeg("-v", "error", "-loop", 1, "-framerate", fps, "-i", tmp / "t.png", "-filter_complex",
+                       f"[0:v]format=rgba,fade=t=in:st=0:d={min(ein, d / 2):.3f}:alpha=1,fade=t=out:st={d - aus:.3f}:d={aus:.3f}:alpha=1,"
+                       f"pad={b}:{h}:{x + links}:{y + oben}:color=black@0,format=yuva444p10le[v]",
+                       "-map", "[v]", "-frames:v", n, "-c:v", "prores_ks", "-profile:v", "4444", "-alpha_bits", 8, "-qscale:v", 9, tmp / "t.mov")
+                shutil.move(tmp / "t.mov", datei)
+            q = (_Quelle(datei, sonde(datei), fps), von, bis, text.get(rolle) or rolle)
+            if frei := next((s for s in spuren if s[-1][2] <= von), None):
+                frei.append(q)
+            else:
+                spuren.append([q])
+    return spuren
 
 
 # --- XML für Premiere ----------------------------------------------------------------------------
@@ -203,7 +244,8 @@ class _Xml:
                 _e(t, "alignment", "start")
                 _rate(t, self.fps)
                 f = _e(t, "effect")
-                for a, w in (("name", "Cross Dissolve"), ("effectid", "Cross Dissolve"), ("effectcategory", "Dissolve"), ("effecttype", "transition"), ("mediatype", "video")):
+                for a, w in (("name", "Cross Dissolve"), ("effectid", "Cross Dissolve"), ("effectcategory", "Dissolve"), ("effecttype", "transition"), ("mediatype", "video"),
+                             ("wipecode", 0), ("wipeaccuracy", 100), ("startratio", 0), ("endratio", 1), ("reverse", False)):         # ohne 0 bis 1 spielt Resolve sie nicht ab
                     _e(f, a, w)
             x = self.clip(spur, q, s["von"], s["bis"], s["ab_s"], tempo, start=-1 if k else None, ende=-1 if danach else None, nach=danach)
             if tempo != 1:
@@ -217,6 +259,13 @@ class _Xml:
             if abs(mal - 1) > .001 or any(abs(m) > .0005 for m in mitte):
                 _effekt(x, "Basic Motion", "basic", scale=100 * mal, center=mitte)
             _e(_e(x, "comments"), "mastercomment1", s["grund"])
+
+    def titelspur(self, video, stuecke):
+        spur = _e(video, "track")
+        for q, von, bis, text in stuecke:
+            x = self.clip(spur, q, von, bis, 0.0, 1.0)
+            x.find("name").text = text
+            _e(x, "alphatype", "straight")
 
     def tonspuren(self, audio, name, stuecke):
         """Ein Spurpaar für links und rechts, damit beide Seiten ankommen"""
@@ -242,7 +291,7 @@ class _Xml:
                                 _e(_e(ziel, "link"), "linkclipref", z.get("id"))
 
 
-def _xml(ziel, plan, bild, ton, hand):
+def _xml(ziel, plan, bild, schrift, ton, hand):
     fps, (b, h) = plan["fps"], plan["groesse"]
     wurzel, bau = ET.Element("xmeml", version="4"), _Xml(plan)
     seq = _e(wurzel, "sequence", id="monk")
@@ -260,6 +309,8 @@ def _xml(ziel, plan, bild, ton, hand):
     for a, w in (("width", b), ("height", h), ("anamorphic", False), ("pixelaspectratio", "square"), ("fielddominance", "none")):
         _e(sc, a, w)
     bau.bildspur(video, bild)
+    for stuecke in schrift:
+        bau.titelspur(video, stuecke)
     audio = _e(medien, "audio")
     _e(audio, "numOutputChannels", 2)
     for name, stuecke in ton:
@@ -279,7 +330,7 @@ def _xml(ziel, plan, bild, ton, hand):
 
 
 # --- OTIO für Resolve und Kdenlive ---------------------------------------------------------------
-def _otio(ziel, plan, bild, ton, hand):
+def _otio(ziel, plan, bild, schrift, ton, hand):
     fps, S = plan["fps"], otio.schema
     tl = S.Timeline(f"autovideoMONK v{plan['version']}", global_start_time=RT(0, fps))
     tl.metadata["monk"] = {"version": plan["version"]}
@@ -303,21 +354,26 @@ def _otio(ziel, plan, bild, ton, hand):
             x.markers.append(S.Marker("Von Hand", TR(x.source_range.start_time, RT(1, x.source_range.start_time.rate)), "YELLOW", metadata={"monk": {"text": hand[s["nr"]]}}))
         v.append(x)
     tl.tracks.append(v)
-    for i, (name, stuecke) in enumerate(ton, 1):         # Resolve ist bei Spurnamen eigen
-        spur, pos = S.Track(name=f"Audio {i}", kind="Audio", metadata={"monk": {"name": name}}), 0
-        for q, von, bis, ab, tempo in stuecke:
+
+    def reihe(spur, stuecke):
+        pos = 0
+        for name, q, von, bis, ab, tempo in stuecke:
             if von > pos:
                 spur.append(S.Gap(source_range=TR(RT(0, fps), RT(von - pos, fps))))
-            spur.append(clip(q.name, q, von, bis, ab, tempo))
+            spur.append(clip(name, q, von, bis, ab, tempo))
             pos = bis
         tl.tracks.append(spur)
+    for i, stuecke in enumerate(schrift, 2):
+        reihe(S.Track(name=f"Video {i}", kind="Video", metadata={"monk": {"name": "Titel"}}), [(text, q, von, bis, 0.0, 1.0) for q, von, bis, text in stuecke])
+    for i, (name, stuecke) in enumerate(ton, 1):         # Resolve ist bei Spurnamen eigen
+        reihe(S.Track(name=f"Audio {i}", kind="Audio", metadata={"monk": {"name": name}}), [(q.name, q, *x) for q, *x in stuecke])
     otio.adapters.write_to_file(tl, str(ziel))
     return ziel
 
 
 # --- EDL -----------------------------------------------------------------------------------------
 def _edl(ziel, plan, bild):
-    """EDL (CMX 3600), die Schnittliste, die wirklich jedes Programm liest. Nur Bild, harte Schnitte und gleichmäßiges Tempo, mehr kennt das Format nicht."""
+    """EDL (CMX 3600), die Schnittliste, die wirklich jedes Programm liest. Nur die Szenen, ohne Titel, harte Schnitte und gleichmäßiges Tempo, mehr kennt das Format nicht."""
     fps = plan["fps"]
     # Bei 50 und 60 Bildern reicht die Zählung im Format trotzdem: zwei Stellen, 00 bis 59
     z = [f"TITLE: autovideoMONK v{plan['version']}", "FCM: NON-DROP FRAME", ""]
@@ -342,13 +398,13 @@ def _handarbeit(s):
     """Was an dieser Szene kein Austauschformat zuverlässig mitnimmt"""
     was = [_EFFEKTE[s["effekt"]]] if s.get("effekt") in _EFFEKTE else []
     if s["uebergang"] not in ("schnitt", "weich"):
-        was.append(f"Übergang „{ef.UEBERGANG[s['uebergang']][0][0] if s['uebergang'] in ef.UEBERGANG else s['uebergang']}“ davor")
+        # Die Programme nennen ihre Übergänge verschieden. Eine weiche Blende verstehen alle, also steht sie an der richtigen Stelle und in der richtigen Länge
+        name = fassung.BLENDE.get(s["uebergang"]) or ef.UEBERGANG.get(s["uebergang"], [[s["uebergang"]]])[0][-1]
+        was.append(f"Übergang davor: {name[:1].upper() + name[1:]}, hier vorläufig eine weiche Blende")
     if s.get("dazu"):
         was.append("zweites Bild dazu: " + ", ".join(t["quelle"] for t in s["dazu"]["teile"]))
     if s.get("hinten"):
         was.append("grüne Wand ersetzen durch: " + (s["hinten"].get("quelle") or s["hinten"].get("bild") or s["hinten"]["farbe"]))
-    if s.get("name"):
-        was.append("Name im Bild: " + ", ".join(x for x in s["name"] if x))
     if s.get("wandert"):
         was.append("Ausschnitt läuft mit")
     if s.get("kurve"):
@@ -358,10 +414,17 @@ def _handarbeit(s):
     return ", ".join(was + ["beruhigen"] * bool(s.get("stabil")))
 
 
-def exportiere(projekt, plan, clips):
+def exportiere(projekt, plan, clips, titel=True):
+    """titel=False für die Vorschau: Die Titelfilme zu rechnen dauert je Titel ein paar Sekunden, dafür steht dann eine Marke da."""
     name = f"schnitt_v{plan['version']:03}"
-    ort, (bild, ton), hand = projekt.pfad("export", name).parent, _aufbau(projekt, plan, clips), {s["nr"]: w for s, w in ((s, _handarbeit(s)) for s in plan["plaetze"]) if w}
-    return [_otio(ort / f"{name}.otio", plan, bild, ton, hand), _xml(ort / f"{name}.xml", plan, bild, ton, hand), _edl(ort / f"{name}.edl", plan, bild)]
+    schrift = _titel(projekt, plan) if titel else []
+    ort, (bild, ton), szenen, hand = projekt.pfad("export", name).parent, _aufbau(projekt, plan, clips), plan["plaetze"], {}
+    for s in szenen:
+        texte = [] if titel else [f"{was}: {plan['auftrag'][k]}" for k, was, x in (("titel", "Titel", szenen[0]), ("abspann", "Abspann", szenen[-1])) if x is s and plan["auftrag"].get(k)]
+        texte += [] if titel or not s.get("name") else ["Name im Bild: " + ", ".join(x for x in s["name"] if x)]
+        if w := ", ".join([*texte, *filter(None, [_handarbeit(s)])]):
+            hand[s["nr"]] = w
+    return [_otio(ort / f"{name}.otio", plan, bild, schrift, ton, hand), _xml(ort / f"{name}.xml", plan, bild, schrift, ton, hand), _edl(ort / f"{name}.edl", plan, bild)]
 
 
 def laengen(pfad, fps):

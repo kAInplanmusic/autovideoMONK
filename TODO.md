@@ -12,9 +12,9 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 |---|---|---|
 | 1 | Reparieren: Hier ging etwas schief | fertig |
 | 2 | Sicher und verlässlich im Alltag | fertig |
-| 3 | Bequemer und schneller | 7 |
-| 4 | Bessere Schnitte | 7 |
-| Nebenher | Mit echten Aufnahmen prüfen, das geht nur mit dir | 8 |
+| 3 | Bequemer und schneller | fertig |
+| 4 | Bessere Schnitte | fertig |
+| Nebenher | Mit echten Aufnahmen prüfen, das geht nur mit dir | 9 |
 
 ## Etappe 1: Reparieren (fertig 28.12.)
 
@@ -36,7 +36,7 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 - [x] **2.4 Feste Paketversionen** mit Prüfsummen, geschrieben von `./pakete.sh` (Prüfliste 1)
 - [x] **2.5 Prüfsumme für Bildmodell und Spracherkennung** beim Laden. Was schon auf der Platte liegt, wird nicht noch einmal geprüft (Prüfliste 5)
 
-## Etappe 3: Bequemer und schneller
+## Etappe 3: Bequemer und schneller (fertig 28.12.)
 
 - [x] **3.1 Schnelle Testrunde:** `pytest -n 3 --schnell`, gut 2000 Tests in einer Minute. `tests/test_browser.py` bedient die Handyseite in einem echten Browser. Der volle Lauf bleibt Pflicht vor `main`
 - [x] **3.2 Kleine Kopien für schnellere Vorschau bei 4K.** Sie entstehen beim Ansehen von selbst (`monk sichten`)
@@ -46,13 +46,13 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 - [x] **3.6 Untertitel vor dem Rendern verbessern:** am Handy, als Satz oder mit `monk untertitel`
 - [x] **3.7 Zweimal dieselbe Kritik:** monk fragt im Gespräch, ob daraus eine Regel werden soll
 
-## Etappe 4: Bessere Schnitte
+## Etappe 4: Bessere Schnitte (fertig 28.12.)
 
 - [x] **4.1 Übergänge zwischen Szenen bewerten,** nach Bewegung und Farbe
 - [x] **4.2 Taktanfang genauer erkennen, Dreivierteltakt.** Offen bleibt: Manchmal hört monk das Tempo doppelt oder halb so schnell
 - [x] **4.3 Schon verlangsamt gespeicherte Handyclips erkennen:** Android und Sony. iPhones vermerken es nicht
-- [ ] **4.4 Szene zusätzlich an beliebiger Stelle einfügen.** Bisher wird ersetzt oder verschoben. Mittel
-- [ ] **4.5 Titel und die übrigen Übergänge an andere Schnittprogramme geben.** Mittel
+- [x] **4.4 Szene zusätzlich an beliebiger Stelle einfügen:** „nach Szene 3 noch eine Szene mit der Drehbank“
+- [x] **4.5 Titel und die übrigen Übergänge an andere Schnittprogramme geben:** Titel als durchsichtige Filme, Übergänge als weiche Blende mit Marke. In den Programmen selbst noch nicht angesehen, siehe Nebenher
 - [x] **4.6 „Keine Gesichter mehr“** findet die Szenen selbst
 - [x] **4.7 Aufnahmen von DJI und Sony:** Begleitdateien, Zeitzone aus dem Aufnahmeort
 
@@ -67,6 +67,7 @@ Alle Tests laufen mit künstlichem Material. Hier zeigt sich, was im Alltag wirk
 - [ ] Ein echter Filmtext als Drehbuch
 - [ ] Suche am eigenen Material, danach die Grenze „finde ich nicht sicher“ einstellen
 - [ ] NVIDIA, DeepSeek und der Film aus Start- und Endbild (LTX) mit echtem Schlüssel
+- [ ] Timeline in Resolve, Premiere oder Kdenlive öffnen: Liegen Titel und Übergänge richtig?
 - [ ] Läuft die Vorschau auf deinem Grafikchip? Danach soll `monk doktor` ihn nennen
 
 ## Wenn es einmal nötig wird

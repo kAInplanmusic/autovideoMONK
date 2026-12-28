@@ -48,6 +48,10 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Schnitte genauer auf dem Taktanfang:** monk achtet jetzt auch darauf, wo die Harmonie wechselt. Bei Techno liegen die Schnitte nicht mehr zwischen den Schlägen
 - **Walzer und andere Lieder im Dreivierteltakt** erkennt monk, wenn sie sich klar so anhören, und schneidet nach ganzen Takten. Im Zweifel gelten vier Schläge
 - **Übergänge zwischen Szenen:** Bei sonst gleich guten Stellen meidet monk den Sprung von ganz dunkel nach ganz hell. Nach der Vorschau sagt es, wo die Kamera erst in die eine und dann in die andere Richtung schwenkt und wo dasselbe Motiv plötzlich andere Farben hat, und was du dagegen sagen kannst
+- **Szene einfügen:** „Nach Szene 3 noch eine Szene mit der Drehbank“, „zwischen Szene 2 und 3 Funken einfügen, 2 Sekunden lang“ oder „am Ende noch eine Szene mit dem Schild“. Die anderen Szenen bleiben, das Video wird länger
+- **Titel, Namen und Abspann kommen in Premiere, Resolve und Kdenlive mit,** als durchsichtige Filme auf einer eigenen Spur. Das gilt für das fertige Video, bei der Vorschau stehen dort Marken
+- **Jeder Übergang steht in der Timeline an seiner Stelle,** als weiche Blende. Eine Marke sagt, welcher dort hingehört
+- Das Bildmodell lässt sich wieder an der Stelle weiterladen, an der es hängen blieb
 
 ## 0.4.0 (27. Dezember 2026)
 

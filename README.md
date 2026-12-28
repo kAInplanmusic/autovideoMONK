@@ -211,6 +211,7 @@ Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinat
 | Du willst | Befehl |
 |---|---|
 | Schnell probieren | `monk mach ORDNER "..." --vorschau` |
+| Szene einfügen | `monk aendere ORDNER "nach Szene 3 noch eine Szene mit der Drehbank"` |
 | Szene entfernen oder ersetzen | `monk aendere ORDNER "Szene 7 raus, statt Szene 3 die Drehbank"` |
 | Erklären lassen, warum eine Szene drin ist | `monk warum ORDNER 5` |
 | Alle Looks am eigenen Bild sehen | `monk looks ORDNER` |
@@ -383,7 +384,7 @@ monk gedaechtnis        # was sich bei welcher Videoart bewährt hat
 - Eine Note zählt nur für das, was du nennst, änderst oder ausdrücklich wünschst. „Bewährt“ heißt etwas erst nach drei Belegen.
 - `monk gedaechtnis` zeigt alles mit Nummer, `--loesche NR` entfernt einen Eintrag. Lesbar auch in `~/.config/autovideomonk/gedaechtnis.md`.
 
-Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du in DaVinci Resolve oder Kdenlive korrigiert hast (`autovideomonk/export/`). `monk regel` zeigt den Vorschlag, `monk regel --ja` übernimmt ihn.
+Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du in DaVinci Resolve oder Kdenlive korrigiert hast (`autovideomonk/export/`). Titel und Namen liegen dort nach dem fertigen Video als durchsichtige Filme auf eigenen Spuren, Übergänge als weiche Blende mit einer Marke, welcher gemeint ist. `monk regel` zeigt den Vorschlag, `monk regel --ja` übernimmt ihn.
 
 **Wer gewinnt beim Tempo?** Zuerst das, was du im Auftrag sagst. Dann deine korrigierten Timelines, denn dort hast du selbst geschnitten. Erst danach die Noten. `monk regel --vergiss` schaltet die Timelines wieder ab.
 

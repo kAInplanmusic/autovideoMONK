@@ -904,6 +904,7 @@ LEER = {
     "raus": [],
     "laengen": [],
     "schieben": [],
+    "einfuegen": [],
     "tausche": [],
     "platz": [],
     "behalten": [],
@@ -1193,7 +1194,7 @@ def _motiv(s):
 
 
 _BINDE = set(
-    "statt anstatt anstelle und mit in bei zwischen vor nach ab bis gegen durch für an von die der das den dem tausche tausch vertausche vertausch wechsle "
+    "statt anstatt anstelle und mit in bei zwischen between after before vor nach ab bis gegen durch für an von die der das den dem tausche tausch vertausche vertausch wechsle "
     "lösche entferne ersetze austauschen aus auch nur aber bitte mach lass".split()
 )
 
@@ -1333,6 +1334,10 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
         neu = copy.deepcopy(LEER)
         neu["weg"], neu["raus"] = list(e["weg"]), list(e["raus"])
         ok = deute(s, neu)
+        if ok is True and neu["laenge"] and neu["laenge"][0] == "auf" and "_letzte" in e and e["einfuegen"] and len(e["einfuegen"]) > len(e["_letzte"][0]["einfuegen"]) \
+                and re.fullmatch(r"\W*(?:(?:etwa|so|für|for)\s+)?[\w.,]+\s*(?:s|sek|sekunden?|seconds?)(?:\s+(?:lang|long))?\W*", s, re.I):
+            e["einfuegen"][-1] = (*e["einfuegen"][-1][:3], neu["laenge"][1])            # "noch eine Szene mit Funken, 2 Sekunden lang" meint die neue Szene, nicht das Video
+            neu["laenge"] = None
         if ok is not True and trenner == "und" and e["klar"] and (letzte := e.pop("_letzte", None)):
             satz = letzte[1] + " und " + s
             neu = copy.deepcopy(LEER)

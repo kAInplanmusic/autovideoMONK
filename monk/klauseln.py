@@ -322,6 +322,44 @@ def etwas_aus_dem_bild(x):
             return r
 
 
+_DAZU = (r"einfüg\w*|einzufügen|einbau\w*|einsetz\w*|(?:füge?|bau\w*|setze?|pack\w*|schieb\w*|nimm)\b.*\b(?:ein|dazu|rein|hinzu|dazwischen)|hinzufüg\w*|dazwischen|zusätzlich\w*|extra|dazu|insert|add"
+         r"|noch\s+(?:mal\s+|ein\w*\s+(?:weiter\w*\s+)?|was\s+|etwas\s+)?")
+_DAZU_WEG = (r"\b(?:einfügen|einzufügen|einbauen|einsetzen|hinzufügen|hinzu|dazwischen|zusätzlich\w*|extra|dazu|insert|add|füge?|baue?|setze?|packe?|schiebe?|nimm|noch|mal|ein|rein|bitte|"
+             r"weitere\w*|eine?[nr]?|was|etwas|szene|einstellung|aufnahme|clip|bild|shot|kommt|kommen|soll|sollte|zeig\w*|ich|möchte|will|hätte|gern\w*|und|jetzt|dann|da|a|an|the|of)\b")
+
+
+@regel
+def szene_einfuegen(x):
+    """'nach Szene 3 noch eine Szene mit der Drehbank', 'zwischen Szene 3 und 4 zwei Sekunden Funken einfügen', 'am Ende noch eine Szene mit dem Schild'"""
+    if x.nein_szene or not re.search(rf"\b(?:{_DAZU})", x.k):
+        return None
+    if x.nrs:
+        m = re.search(rf"\b(vor|nach|hinter|zwischen|before|after|between)\s+(?:der\s+|die\s+)?{NR}", x.s, re.I)
+        zwei = m and m[1].lower() in ("zwischen", "between")
+        if not m or len(x.nrs) != (2 if zwei else 1) or zwei and abs(x.nrs[0] - x.nrs[1]) != 1:
+            return None
+        ort, rest = ("nach", min(x.nrs)) if zwei else ("vor" if m[1].lower() in ("vor", "before") else "nach", x.nrs[0]), x.s[:m.start()] + " " + x.s[m.end():]
+    elif x.stelle and re.search(r"\bnoch\s+eine?\b|zusätzlich|einfüg|\bfüge?\b.*\bein\b|\binsert\b", x.k):
+        ort, rest = ("anfang" if x.stelle == 1 else "ende", None), re.sub(rf"\b(?:ganz\s+)?(?:am|zum|at(?:\s+the)?|gleich\s+am)\s+(?={_ANF}|{_END}|end\b)|{_ANF}|{_END}|\bend\b", " ", x.s, flags=re.I)
+    elif m := re.fullmatch(r"\W*(?:bitte\s+)?noch\s+(?:mal\s+)?eine?n?\s+(?:weitere\w*\s+)?(?:szene|aufnahme|einstellung|clip)\s+(?:mit|von)\s+(.+?)\W*", x.s, re.I):
+        return "Wohin damit?", f"am Ende noch eine Szene mit {m[1]}", f"mehr {_motiv(m[1]) or m[1]}"
+    else:
+        return None
+    sek = None
+    if m := re.search(r"\b(\d+(?:[.,]\d+)?|eine|zwei|drei|vier|fünf|two|three|four|five)\s*(?:s|sek|sekunden?|seconds?)\b(?:\s+lang)?", rest, re.I):
+        wort = {"eine": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "two": 2, "three": 3, "four": 4, "five": 5}
+        sek, rest = float(wort.get(m[1].lower()) or m[1].replace(",", ".")), rest[:m.start()] + " " + rest[m.end():]
+    was = re.sub(r"^\W*(?:mit|von|vom|with|der|die|das|den|dem|einem|einer)\b\W*", "", " ".join(re.sub(_DAZU_WEG, " ", rest, flags=re.I).split()), flags=re.I)
+    was = re.sub(r"^\W*(?:der|die|das|den|dem|einem|einer)\b\W*|\W+$", "", was, flags=re.I)
+    if was:
+        kein = rf"\b(?:{_KEIN_MOTIV}|{_NUR_GEFUEHL}|schneller|langsamer|ruhiger|heller|dunkler|wärmer|kälter|länger|kürzer|lauter|leiser)\b|\d"
+        bunt = re.fullmatch(r"(?:etwas\s+)?(?:hell|dunkel)?(?:weiß|schwarz|rot|gelb|blau|grün|orange|rosa|lila|grau|braun)(?:es)?", was, re.I)         # „noch eine Szene mit gelb“
+        if not bunt and re.search(kein, was, re.I) or len(was.split()) > 6 or not (was := _motiv(was)):
+            return None
+    x.e["einfuegen"].append((*ort, was or None, sek))
+    return True
+
+
 @regel(nur="szene")
 def szene_verschieben(x):
     """'Szene 3 an den Anfang', 'Szene 3 vor Szene 1'"""

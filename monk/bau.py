@@ -332,7 +332,7 @@ def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True, behalte=No
     melde("Prüfe das Ergebnis ...")
     b = pruefen.pruefe_video(p, plan, video, m)
     b["hinweise"] += kritik.hinweise(plan, clips, video if vorschau else None)          # die Bewegung nur an der kleinen Vorschau, das geht schnell
-    exporte = timeline.exportiere(p, plan, clips)
+    exporte = timeline.exportiere(p, plan, clips, titel=not vorschau)
     for x in b["punkte"]:
         print(f"  {'ok    ' if x['ok'] else 'FEHLER'} {x['was']}: {x['wert']}")
     for h in plan.setdefault("hinweise", []) + b["hinweise"]:
@@ -795,8 +795,8 @@ class _Aenderung:
                 raise MonkFehler("--laenge erwartet Szene und Sekunden, zum Beispiel: --laenge 3 2.5 oder --laenge 3 +1")
         self.setzen = [(int(n) if n.isdigit() else keine_szene(n, plan), x) for n, x in getattr(a, "setze", None) or []]
         e["tausche"] += [(int(n), t) for n, t in a.tausche or []]
-        for n in [*e["weg"], *e["raus"], *(n for n, *_ in [*e["laengen"], *self.setzen]), *(n for x in e["schieben"] for n in (x[0], x[2]) if n), *e["behalten"],
-                  *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in e["beiwerk"] if n),
+        for n in [*e["weg"], *e["raus"], *(n for n, *_ in [*e["laengen"], *self.setzen]), *(n for x in e["schieben"] for n in (x[0], x[2]) if n), *(n for _, n, *_ in e["einfuegen"] if n),
+                  *e["behalten"], *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in e["beiwerk"] if n),
                   *(n for n, *_ in [*e["filter"], *e["filter_weg"], *e["effekt"], *e["stabil"]] if n is not None)]:
             self.nr(n)
 
@@ -928,7 +928,7 @@ class _Aenderung:
             if kapitel.umgebaut(self.au["kapitel"], felder["kapitel"]):
                 raise MonkFehler("Die Kapitel kommen hier aus deinem Text. Schreib dort Überschriften mit # davor, zum Beispiel: # Werkstatt. Dann noch einmal: monk drehbuch ORDNER" if buch else
                                  "In diesem Video gibt der Ton den Schnitt vor, Kapitel kann ich hier nicht anlegen.")
-        fremd = (["laenge", "tempo", "anfang_tempo", "ende_tempo", "laengen", "platz"] + ([] if buch else ["szene_wo", "mehr_davon", "nicht_mehr"])
+        fremd = (["laenge", "tempo", "anfang_tempo", "ende_tempo", "laengen", "platz"] + ([] if buch else ["szene_wo", "mehr_davon", "nicht_mehr"]) + ["einfuegen"]
                  + (["weg", "tausche"] if rede else ["raus", "schieben"]))
         geht_nicht = [k for k in fremd if e[k]] + [
             k for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "dauer_s", "chronologisch", *(() if rede or buch else ("musik", "ohne_musik"))) if felder.get(k)]
@@ -1128,13 +1128,27 @@ class _Aenderung:
         if self.felder.get("chronologisch"):         # dieselben Bilder, nur nach Aufnahmezeit geordnet
             rang = {self.clips[i].name: r for r, i in enumerate(bib.reihenfolge(self.clips))}
             zeitlich = [s["nr"] for s in sorted(plan["plaetze"], key=lambda s: (rang.get(s["quelle"], 0), s["ab_s"]))]
+        nr_ = self.nr
+        anker = [(wohin, self.platz(n) if n else {}, was, s) for wohin, n, was, s in e["einfuegen"]]
+        if any(nr_(n) in {nr_(x) for x in e["raus"]} for _, n, *_ in e["einfuegen"] if n):
+            raise MonkFehler("Einfügen und Entfernen passen hier nicht zusammen. Sag es bitte nacheinander.")
+        for k, (_, s, *_) in enumerate(anker):
+            s["anker"] = [*s.get("anker", []), k]       # die Nummern ändern sich gleich, die Marke wandert mit
         if e["raus"] or e["laengen"] or e["schieben"] or zeitlich:
-            nr_ = self.nr
             doppelt = {nr_(n) for n in e["raus"]} & {nr_(n) for n in [*e["weg"], *(n for n, _ in e["tausche"])]}
             laenge.aendere(plan, self.clips, self.m, [nr_(n) for n in e["raus"] if nr_(n) not in doppelt], [(nr_(n), *x) for n, *x in e["laengen"]],
                            [(nr_(n), wohin, z and nr_(z)) for n, wohin, z in e["schieben"]], folge=zeitlich)
             if self.bauen and not e["laenge"] and not e["felder"].get("dauer_s"):
                 self.au["dauer_s"] = plan["bilder"] / plan["fps"]
+        for k, (wohin, _, was, s) in enumerate(anker):
+            n = 0 if wohin == "anfang" else len(plan["plaetze"]) if wohin == "ende" else next(s["nr"] for s in plan["plaetze"] if k in s.get("anker", [])) - (wohin == "vor")
+            self._wieder_erlaubt(was or "")
+            if warum := laenge.fuege_ein(plan, self.clips, self.m, self.augen, n, was, s, self.r):
+                self.fehlt.append(warum)
+            elif self.bauen and not e["laenge"] and not e["felder"].get("dauer_s"):
+                self.au["dauer_s"] = plan["bilder"] / plan["fps"]
+        for s in plan["plaetze"]:
+            s.pop("anker", None)
         if e["saetze"]:
             from . import rede
             rede.umschneiden(self.p, plan, self.clips, e["saetze"], melde)

@@ -10,7 +10,7 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 
 | ID | Funktion | Stand | Wo | Was fehlt | Lizenzrisiko |
 |---|---|---|---|---|---|
-| S01 | Einfügen, Überschreiben, Ersetzen | teils | `bau.py`, `laenge.py` | Szene zusätzlich an beliebiger Stelle einfügen | kein |
+| S01 | Einfügen, Überschreiben, Ersetzen | ja | `bau.py`, `laenge.py` | | kein |
 | S02 | Trimmen | ja | `laenge.py` | | kein |
 | S03 | Rollen, Slip, Slide | teils | `bau.py` (`--setze`) | Rollen und Slide als eigener Befehl | kein |
 | S04 | Magnetische Timeline | ja | `laenge.py` | Es gibt nur eine Bildspur | kein |
@@ -71,7 +71,7 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | T05 | Spuren trennen | nein | | auf dem Prozessor sehr langsam | kein |
 | T06 | Untertitel | ja | `wissen.py` | auch Wort für Wort | kein |
 | T07 | Titel und Namen | ja | `titel.py`, `gestaltung.py` | frei bewegte Grafik | kein |
-| T08 | An andere Programme geben | teils | `timeline.py` | FCPXML für neues Final Cut. OTIO, XML und EDL gehen | kein |
+| T08 | An andere Programme geben | teils | `timeline.py` | FCPXML für neues Final Cut. OTIO, XML und EDL gehen, Titel als Filme, Übergänge als weiche Blende mit Marke | kein |
 | T09 | Endausgabe | ja | `rendern.py` | | kein |
 | T10 | Stapelverarbeitung | teils | `sichten.py`, `mcp.py`, `bau.py` | Ansehen läuft für alle Projekte von selbst, Schneiden nicht. Fertiges bleibt aber nach einem Abbruch erhalten | kein |
 

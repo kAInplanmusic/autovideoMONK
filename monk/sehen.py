@@ -49,7 +49,7 @@ def hole(repo, stand_, dateien, ort, groesse, name, melde=print):
 
     dateien: {Name: Prüfsumme}. Geladen wird nebenan, an ihren Platz kommt eine Datei erst, wenn die Prüfsumme stimmt."""
     neben, dateien = ort / "laden", {f: s for f, s in dateien.items() if not (ort / f).exists()}
-    ort.mkdir(parents=True, exist_ok=True)
+    neben.mkdir(parents=True, exist_ok=True)
 
     def da():
         n = 0

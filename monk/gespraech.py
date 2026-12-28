@@ -781,7 +781,7 @@ class Gespraech:
     def _motiv(self, t):
         """Bildinhalt aus einer Antwort. "wie im Kino" ist keiner, das wird als Wunsch fürs ganze Video genommen."""
         e = vs.aenderung(t, self._lieder())
-        if vs.verstanden(e) and not (e["offen"] or e["weg"] or e["tausche"] or e["platz"] or e["behalten"] or e["effekt"] or e["szene_wo"] or e["neu"]) and self._andere_antwort(t):
+        if vs.verstanden(e) and not (e["offen"] or e["weg"] or e["tausche"] or e["platz"] or e["behalten"] or e["effekt"] or e["szene_wo"] or e["einfuegen"] or e["neu"]) and self._andere_antwort(t):
             if not e["schon"]:
                 self.sage(f"{zitat(t)} merke ich mir fürs ganze Video.")
             return None
@@ -997,6 +997,7 @@ class Gespraech:
             and e["uebergang"][0]
             or not vs.verstanden(e)
             or e["szene_wo"]
+            or e["einfuegen"]
         ):
             return self._uebernimm(t)
         for x in e["schon"]:
@@ -1360,7 +1361,7 @@ class Gespraech:
             elif teile or len(e["offen"]) > 1:
                 self.sage(f"{zitat(s)} lasse ich weg.")
         # Ein Motiv, das es nicht gibt, jetzt klären statt etwas Falsches zeigen
-        motive = {t for x in teile for g in [vs.aenderung(x, self._lieder())] for t in [m for _, m in g["tausche"]] + [m for _, m in g["szene_wo"]]}
+        motive = {t for x in teile for g in [vs.aenderung(x, self._lieder())] for t in [m for _, m in g["tausche"]] + [m for _, m in g["szene_wo"]] + [m for *_, m, _ in g["einfuegen"] if m]}
         for m in motive if self.plan["auftrag"].get("bauart") != "kameras" else ():         # dort sind es Namen von Kameras
             if not self._im_material(m):
                 try:
