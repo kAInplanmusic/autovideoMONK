@@ -4,7 +4,7 @@ import re
 import sys
 import urllib.parse
 
-from . import MonkFehler, router, wissen
+from . import MonkFehler, erlaubnis, router, wissen
 
 
 def _projekt(ordner, bildmodell=False):
@@ -135,6 +135,7 @@ def _einrichten_direkt(k):
 
 
 def beschreibe(a):
+    erlaubnis.brauche(a.ordner, "Standbilder")
     p, clips = _projekt(a.ordner)
     n = wissen.beschreibe(p, clips, lambda t: print(t, flush=True), a.neu)
     wissen.lade(p, clips)
@@ -147,6 +148,8 @@ def beschreibe(a):
 
 
 def mitschreiben(a):
+    if a.server:
+        erlaubnis.brauche(a.ordner, "Tonaufnahmen")
     p, clips = _projekt(a.ordner)
     from . import sprache
     if not a.server and not sprache.da():
@@ -191,12 +194,16 @@ def erzeuge(a):
         b, wer = router.film(text, a.sekunden, a.hochkant, a.startbild)
         z = wissen.lege_ab(p, b, "Film", ".mp4", text, wer)
     else:
+        if a.vorlage:
+            erlaubnis.brauche(a.ordner, "Standbilder")
         p, clips = _projekt(a.ordner) if a.vorlage else (Projekt(a.ordner), [])
         vorlagen = []
         for v in a.vorlage or []:
             c, t = _stelle(clips, v)
             vorlagen.append(ffmpeg("-v", "error", "-ss", t, "-i", c.pfad, "-map", "0:v:0", "-frames:v", 1, "-vf", "scale=512:512:force_original_aspect_ratio=decrease:force_divisible_by=2",
                                    "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", 3, "-", roh=True))
+        if vorlagen:
+            erlaubnis.geht_hinaus(p.wurzel, "Standbilder aus " + ", ".join(a.vorlage))
         b, wer = router.bild(text, vorlagen)
         bild = wissen.lege_ab(p, b, "Bild", wissen.endung_von(b), text, wer)
         z = wissen.als_clip(p, bild, a.sekunden or 4, a.hochkant)

@@ -10,12 +10,14 @@ from pathlib import Path
 import numpy as np
 
 from . import MonkFehler
-from .ff import Restzeit, ffmpeg
+from .ff import Restzeit, ffmpeg_zahlen
 
 SR = 16000
 REPO, STAND = "Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120"
-DATEIEN = ["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"]
+DATEIEN = {"config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828", "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+           "tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab", "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"}
 GROESSE = 486e6
+STUECK_S, SUCHE_S = 1200, 60            # länger als 20 Minuten hört Whisper nicht am Stück, sonst braucht es Gigabytes. Geschnitten wird in der letzten Minute, wo es am ruhigsten ist
 FEHLT = "Zum Mitschreiben auf diesem Rechner fehlt das Sprachpaket. Einmal im Ordner autovideoMONK ausführen: bash install.sh --sprache"
 # Whisper lässt Füllwörter gern weg. Wer sie herausschneiden will, muss wissen, wo sie sind: Der Vorspann zeigt, dass sie mitgeschrieben werden sollen.
 VORSPANN = {"de": "Ähm, also, äh, ich, hm, ich wollte, ähm, sagen.", "en": "Um, so, uh, I, hmm, I wanted, um, to say."}
@@ -65,11 +67,29 @@ def _erfunden(t):
 def ton(clip, ab=0, dauer=None):
     """Tonspur eines Clips als Zahlenreihe, 0 ist der Anfang des Bildes"""
     # wie in rendern.ton: Beginnt der Ton später als das Bild, steht vorn Stille
-    roh = ffmpeg("-v", "error", "-copyts", "-ss", ab, *(["-t", dauer] if dauer else []), "-i", clip.pfad, "-map", f"0:a:{clip.info.get('tonspur', 0)}",
-                 "-af", f"asetpts=PTS-{clip.info.get('start', 0) + ab:.6f}/TB,aresample={SR}:async=1:first_pts=0", "-ac", 1, "-ar", SR, "-f", "f32le", "-", roh=True)
-    return np.frombuffer(roh, np.float32)
+    return ffmpeg_zahlen("-copyts", "-ss", ab, *(["-t", dauer] if dauer else []), "-i", clip.pfad, "-map", f"0:a:{clip.info.get('tonspur', 0)}",
+                 "-af", f"asetpts=PTS-{clip.info.get('start', 0) + ab:.6f}/TB,aresample={SR}:async=1:first_pts=0", "-ac", 1, "-ar", SR, "-f", "f32le", "-")
+
+
+def _pause(x):
+    """Wo sich x teilen lässt, ohne ein Wort zu zerschneiden: Mitte der ruhigsten halben Sekunde im letzten Stück"""
+    h = SR // 20
+    ab = max(0, len(x) - SUCHE_S * SR)
+    n = (len(x) - ab) // h
+    laut = np.convolve(np.sqrt((x[ab:ab + n * h].reshape(n, h) ** 2).mean(1)), np.ones(10) / 10, "valid")
+    return ab + (int(laut.argmin()) + 5) * h
 
 
 def schreibe_mit(clip, ohr, sprache="de", melde=print):
     rest = Restzeit(max(1, round(clip.info["dauer"])), melde)
-    return ohr.hoere(ton(clip), sprache, lambda s: rest.stand(min(round(s), round(clip.info["dauer"])), f"{clip.name} zu {min(100, s * 100 / max(1, clip.info['dauer'])):.0f} % gehört"))
+    dauer, ab, aus = clip.info["dauer"], 0.0, []
+    while True:
+        weiter = dauer - ab > STUECK_S * 1.25
+        x = ton(clip, ab, STUECK_S if weiter else None)
+        weiter = weiter and len(x) > (STUECK_S - 1) * SR          # sonst ist der Ton früher zu Ende als das Bild
+        ende = _pause(x) if weiter else len(x)
+        for z in ohr.hoere(x[:ende], sprache, lambda s: rest.stand(min(round(ab + s), round(dauer)), f"{clip.name} zu {min(100, (ab + s) * 100 / max(1, dauer)):.0f} % gehört")):
+            aus.append({**z, "von": round(z["von"] + ab, 2), "bis": round(z["bis"] + ab, 2), "worte": [[round(a + ab, 2), round(b + ab, 2), w] for a, b, w in z["worte"]]} if ab else z)
+        if not weiter:
+            return aus
+        ab += ende / SR

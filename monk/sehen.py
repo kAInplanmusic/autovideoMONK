@@ -2,6 +2,7 @@
 
 Lädt beim ersten Mal rund 750 MB nach ~/.cache/autovideomonk. Danach läuft alles offline.
 """
+import hashlib
 import os
 import shutil
 import subprocess
@@ -15,10 +16,14 @@ import numpy as np
 
 from . import MonkFehler
 from .ff import Restzeit
+from .projekt import fest
 
 REPO = "onnx-community/siglip2-base-patch16-224-ONNX"
 STAND = "dedd1e35000301332db9d8d769b3c0f9d5af72ad"   # fest, damit Ergebnisse wiederholbar bleiben
 DATEIEN = {"bild": "onnx/vision_model_fp16.onnx", "text": "onnx/text_model_fp16.onnx", "worte": "tokenizer.model"}
+SUMMEN = {"onnx/vision_model_fp16.onnx": "a1959f7bd3993a607e48839f6d01e25b876fe76afda301b028b78eef68aabd95",
+          "onnx/text_model_fp16.onnx": "711da56ada0a4aa11c7dd3320df741081a3cae4f0ae1b5e5c6d5b294738d0eb0",
+          "tokenizer.model": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"}
 GROESSE = 755e6
 STILLSTAND = 120        # Sekunden ohne ein neues Byte, dann geht es ohne Bildmodell weiter
 LADER = """import sys, logging
@@ -40,7 +45,10 @@ ETIKETTEN = [e.strip() for e in ETIKETTEN.replace("\n", "").split(";") if e.stri
 
 
 def hole(repo, stand_, dateien, ort, groesse, name, melde=print):
-    """Lädt Modelldateien von Hugging Face, zeigt den Stand, bricht bei Stillstand ab und macht beim nächsten Mal dort weiter."""
+    """Lädt Modelldateien von Hugging Face, zeigt den Stand, bricht bei Stillstand ab und macht beim nächsten Mal dort weiter.
+
+    dateien: {Name: Prüfsumme}. Geladen wird nebenan, an ihren Platz kommt eine Datei erst, wenn die Prüfsumme stimmt."""
+    neben, dateien = ort / "laden", {f: s for f, s in dateien.items() if not (ort / f).exists()}
     ort.mkdir(parents=True, exist_ok=True)
 
     def da():
@@ -60,7 +68,7 @@ def hole(repo, stand_, dateien, ort, groesse, name, melde=print):
     umgebung = {**os.environ, "HF_HUB_DISABLE_XET": "1", "HF_HUB_DISABLE_PROGRESS_BARS": "1", "PYTHONWARNINGS": "ignore"}
     rest, seit = Restzeit(groesse - anfang, melde), time.monotonic()
     with tempfile.TemporaryFile() as fehler:
-        p = subprocess.Popen([sys.executable, "-c", LADER, repo, stand_, str(ort), *dateien], stdout=subprocess.DEVNULL, stderr=fehler, env=umgebung)
+        p = subprocess.Popen([sys.executable, "-c", LADER, repo, stand_, str(neben), *dateien], stdout=subprocess.DEVNULL, stderr=fehler, env=umgebung)
         try:
             while True:
                 try:
@@ -77,12 +85,31 @@ def hole(repo, stand_, dateien, ort, groesse, name, melde=print):
             if p.poll() is None:
                 p.kill()
                 p.wait()
-        if p.returncode or not all((ort / f).exists() for f in dateien):
+        if p.returncode or not all((neben / f).exists() for f in dateien):
             fehler.seek(0)
             grund = fehler.read().decode("utf-8", "replace").strip().splitlines()[-1:]
             if os.environ.get("MONK_DEBUG"):
                 melde(*grund)
             raise MonkFehler("Es ließ sich nicht laden. Ist der Rechner im Internet? Beim nächsten Mal versuche ich es wieder.")
+    falsch = []
+    for f, soll in dateien.items():
+        if _summe(neben / f) == soll:
+            fest(neben / f)
+            (ort / f).parent.mkdir(parents=True, exist_ok=True)
+            (neben / f).replace(ort / f)
+        else:
+            falsch.append(f)
+    shutil.rmtree(neben, ignore_errors=True)
+    if falsch:
+        raise MonkFehler(f"{name}: Die geladene Datei {', '.join(falsch)} ist nicht die erwartete, ich benutze sie nicht. Bitte später noch einmal versuchen.")
+
+
+def _summe(datei):
+    s = hashlib.sha256()
+    with open(datei, "rb") as f:
+        while b := f.read(1 << 20):
+            s.update(b)
+    return s.hexdigest()
 
 
 class Augen:
@@ -101,7 +128,7 @@ class Augen:
     @classmethod
     def laden(cls, melde=print):
         if not cls.vorhanden():
-            hole(REPO, STAND, list(DATEIEN.values()), cls.ordner(), GROESSE, "Bildmodell", melde)
+            hole(REPO, STAND, SUMMEN, cls.ordner(), GROESSE, "Bildmodell", melde)
 
     def _sitzung(self, was):
         import onnxruntime as ort

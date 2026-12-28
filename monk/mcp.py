@@ -14,7 +14,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import MonkFehler, __version__
+from . import MonkFehler, __version__, erlaubnis
 from .projekt import einstellungsdatei
 
 FASSUNGEN = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -27,7 +27,6 @@ starte dieselbe Arbeit nicht noch einmal. Vor einem neuen Video lohnt erinnere: 
 
 _O = {"type": "string", "description": "Projektordner mit den Videos"}
 _V = {"type": "boolean", "description": "true (Vorgabe): schnelle kleine Vorschau. false: volle Qualität"}
-_JA = {"type": "boolean", "description": "Nur true, wenn der Mensch dem in diesem Gespräch ausdrücklich zugestimmt hat"}
 _T = lambda t: {"type": "string", "description": t}
 _AN = lambda t: {"type": "boolean", "description": t}
 _vor = lambda a: [] if a.get("vorschau") is False else ["--vorschau"]
@@ -88,8 +87,8 @@ WERKZEUGE = {
                  {"beispiele": _T("Ordner mit Beispielbildern zum Lernen"), "projekt": _T("Projektordner: wer ist in welchem Video")}, [],
                  lambda a: ["personen", *(["lerne", "--", a["beispiele"]] if a.get("beispiele") else ["zeige", "--", a["projekt"]] if a.get("projekt") else [])]),
     "mitschreiben": ("Gesprochenes in Text umwandeln, auf diesem Rechner", {"ordner": _O}, ["ordner"], lambda a: ["mitschreiben", "--", a["ordner"]]),
-    "beschreibe": ("Clips von einem Bildmodell im Netz beschreiben lassen, für bessere Suche. Dabei verlassen Standbilder den Rechner", {"ordner": _O, "mensch_hat_zugestimmt": _JA},
-                   ["ordner", "mensch_hat_zugestimmt"], lambda a: ["beschreibe", "--", a["ordner"]]),
+    "beschreibe": ("Clips von einem Bildmodell im Netz beschreiben lassen, für bessere Suche. Dabei verlassen Standbilder den Rechner. "
+                   "Geht nur, wenn der Mensch es für dieses Projekt selbst erlaubt hat", {"ordner": _O}, ["ordner"], lambda a: ["beschreibe", "--", a["ordner"]]),
     "bewerte": ("Note des Menschen fürs letzte Video, damit das nächste besser wird. Nie selbst Noten erfinden",
                 {"ordner": _O, "note": {"type": "integer", "minimum": 1, "maximum": 5}, "grund": _T("was gut oder schlecht war")}, ["ordner", "note"],
                 lambda a: ["bewerte", "--", a["ordner"], str(a["note"]), *([a["grund"]] if a.get("grund") else [])]),
@@ -230,10 +229,10 @@ def rufe(name, a, warten=WARTE):
         raise MonkFehler(f"Das Werkzeug {name} gibt es nicht. Vorhanden: {', '.join([*WERKZEUGE, *EIGENE])}")
     _, felder, pflicht, befehl = WERKZEUGE[name]
     _pruefe(name, felder, pflicht, a)
-    if "mensch_hat_zugestimmt" in felder and a["mensch_hat_zugestimmt"] is not True:
-        raise MonkFehler("Dabei verlassen Bilder den Rechner. Frag zuerst den Menschen.")
     if "ordner" in felder:
         a = {**a, "ordner": _ordner(a["ordner"])}
+    if name == "beschreibe":
+        erlaubnis.brauche(a["ordner"], "Standbilder", mensch=False)
     nr, p = starte(befehl(a))
     return stand(nr, warten, p)
 

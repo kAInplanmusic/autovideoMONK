@@ -11,7 +11,7 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 | Etappe | Worum es geht | Punkte |
 |---|---|---|
 | 1 | Reparieren: Hier ging etwas schief | fertig |
-| 2 | Sicher und verlässlich im Alltag | 5 |
+| 2 | Sicher und verlässlich im Alltag | fertig |
 | 3 | Bequemer und schneller | 7 |
 | 4 | Bessere Schnitte | 7 |
 | Nebenher | Mit echten Aufnahmen prüfen, das geht nur mit dir | 8 |
@@ -28,13 +28,13 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 - [x] **1.8 Abbruch beim Hochladen:** Umbenennen in einem Schritt. Auf Dateisystemen, die das nicht können, bleibt der alte Weg, der bei Fehlern aufräumt. Nur ein Stromausfall in genau diesem Moment kann dort noch eine leere Datei hinterlassen (Prüfliste 12)
 - [x] **1.9 Beschädigte gelernte Person** wird genannt (Prüfliste 11)
 
-## Etappe 2: Sicher und verlässlich im Alltag
+## Etappe 2: Sicher und verlässlich im Alltag (fertig 28.12.)
 
-- [ ] **2.1 Lange Aufnahmen brauchen zu viel Speicher.** *Ausprobiert mit drei Stunden:* Kamerabewegung 4,9 GB, Musik 1,9 GB, Mitschreiben 1,4 GB allein für den Ton. Das Ansehen selbst ist mit 0,8 GB in Ordnung. Lösung: stückweise rechnen, zuerst bei der Kamerabewegung. `kamera.py`, `sprache.py`, `musik.py`, mittel (Prüfliste 7)
-- [ ] **2.2 Deine Zustimmung kommt wirklich von dir.** *Gelesen:* Bevor Bilder den Rechner verlassen, muss der Agent nur behaupten, dass du Ja gesagt hast. Lösung: Du erlaubst es je Projekt selbst, am Handy oder im Terminal, und monk führt Buch, was hinausging. Ein Agent mit eigenem Terminal könnte auch das umgehen, es schützt also vor Versehen und nicht vor Absicht. `mcp.py`, `app.py`, mittel (Prüfliste 4)
-- [ ] **2.3 Nur geprüfte Stände holen.** `monk aktualisieren` nimmt heute, was gerade auf `main` liegt. Lösung: Jeder Stand, der `./testen.sh` bestanden hat, bekommt eine Marke, und geholt werden nur markierte. Von selbst läuft das nur, wenn du es eingeschaltet hast. `aktuell.py`, mittel (Prüfliste 1 und 21)
-- [ ] **2.4 Feste Paketversionen.** Heute holt die Installation die neuesten passenden Pakete. Ein fehlerhaftes neues Paket trifft dich dann sofort. Lösung: genau die geprüften Versionen samt Prüfsumme festhalten, für Python 3.10 und 3.12. `install.sh`, mittel (Prüfliste 1)
-- [ ] **2.5 Prüfsumme für Bildmodell und Spracherkennung,** wie sie die Gesichtserkennung schon hat. `sehen.py`, `sprache.py`, klein (Prüfliste 5)
+- [x] **2.1 Lange Aufnahmen brauchen viel weniger Speicher.** Nachgemessen mit drei Stunden: Kamerabewegung 0,07 statt 4,9 GB, Mitschreiben 0,23 statt 1,4 GB, Musik 1,0 statt 1,9 GB (Prüfliste 7)
+- [x] **2.2 Deine Zustimmung kommt wirklich von dir:** `monk erlaube`, am Handy unter „Material“, und ein Eintrag im Tagebuch, sobald etwas hinausgeht. Gilt auch für Befehle, die ein Agent ohne Menschen davor eintippt. Es schützt vor Versehen, nicht vor Absicht (Prüfliste 4)
+- [x] **2.3 Nur geprüfte Stände holen:** Marke `geprueft-...` nach dem grünen Lauf. Ohne jede Marke gilt `main` (Prüfliste 1 und 21)
+- [x] **2.4 Feste Paketversionen** mit Prüfsummen, geschrieben von `./pakete.sh` (Prüfliste 1)
+- [x] **2.5 Prüfsumme für Bildmodell und Spracherkennung** beim Laden. Was schon auf der Platte liegt, wird nicht noch einmal geprüft (Prüfliste 5)
 
 ## Etappe 3: Bequemer und schneller
 

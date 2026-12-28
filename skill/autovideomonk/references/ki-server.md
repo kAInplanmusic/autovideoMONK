@@ -48,7 +48,7 @@ Festes Modell je Aufgabe: `MONK_LLM_MODEL`, `MONK_KI_HOEREN`, `MONK_KI_STIMME_MO
 ## Was den Rechner verlässt
 
 - Text, Dateinamen, Stichworte: bei jedem Auftrag, wenn ein Server eingerichtet ist.
-- Standbilder: nur bei `beschreibe`, `blick`, `--zweiter-blick`, `erzeuge ... --vorlage`. Text des Gesagten: nur bei `rede --auswahl`. Ton: nur bei `mitschreiben --server`. Vorher fragen, vor allem wenn Personen zu sehen oder zu hören sind.
+- Standbilder: nur bei `beschreibe`, `blick`, `--zweiter-blick`, `erzeuge ... --vorlage`. Text des Gesagten: nur bei `rede --auswahl`. Ton: nur bei `mitschreiben --server`. Der Mensch muss es für das Projekt selbst erlaubt haben (`monk erlaube ORDNER`). Trotzdem vorher fragen, vor allem wenn Personen zu sehen oder zu hören sind.
 - `auto` nutzt auch Anbieter ohne Schlüssel. Bei AI Horde rechnen Freiwillige und können Eingaben sehen. Für Privates im Router abschalten oder ein festes Modell wählen.
 
 ## Fehler

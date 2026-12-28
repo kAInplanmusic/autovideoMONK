@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from . import MonkFehler
-from .ff import ffmpeg, tonspur
+from .ff import ffmpeg, ffmpeg_zahlen, tonspur
 from .projekt import fest, schreibe_json
 
 SR = 22050
@@ -23,8 +23,7 @@ def lade(pfad, sr=SR, kanaele=1, ab=None, anzahl=None):
                      "-ac", kanaele, "-ar", sr, "-f", "f32le", "-", roh=True)
         x = np.frombuffer(roh, np.float32)
         return x if kanaele == 1 else x.reshape(-1, kanaele)
-    roh = ffmpeg("-i", pfad, "-map", f"0:a:{tonspur(pfad)}", "-ac", kanaele, "-ar", sr, "-f", "f32le", "-", roh=True)
-    x = np.frombuffer(roh, np.float32)
+    x = ffmpeg_zahlen("-i", pfad, "-map", f"0:a:{tonspur(pfad)}", "-ac", kanaele, "-ar", sr, "-f", "f32le", "-")
     if len(x) < sr * kanaele:
         raise MonkFehler(f"Musikdatei ist leer oder zu kurz: {pfad}")
     return x if kanaele == 1 else x.reshape(-1, kanaele)

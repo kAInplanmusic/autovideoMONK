@@ -65,7 +65,7 @@ monk app --neuer-code                           # neuer Code, alle Geräte müss
 **Pflegen**
 
 ```bash
-monk aktualisieren                              # neuesten Stand holen
+monk aktualisieren                              # neuesten geprüften Stand holen
 monk aufraeumen ORDNER                          # Platz schaffen, fragt vorher
 monk archiv ORDNER /media/platte/projekt        # Projekt samt Videos wegsichern
 monk gedaechtnis --sichern /media/stick         # alles Gelernte mitnehmen
@@ -276,7 +276,8 @@ Du kannst mehrere einrichten. monk fragt zuerst den KI-Server, dann NVIDIA, dann
 | Sprecherstimme | `monk sprich ORDNER "Text"` | Text |
 | Bild oder kurzen Film erzeugen | `monk erzeuge ORDNER bild "..."` | Text, mit `--vorlage` ein Standbild |
 
-- Bilder und Ton gehen nur bei diesen Befehlen hinaus, nie von selbst. FreeLLMAPI reicht sie an die eingestellten Anbieter weiter. `auto` nutzt auch Anbieter ohne Schlüssel, darunter Freiwilligenrechner.
+- Bilder und Ton gehen nur bei diesen Befehlen hinaus, nie von selbst. Tippst du sie selbst ein, legt monk los. Ein Agent wie Hermes braucht vorher deine Erlaubnis, je Projekt: `monk erlaube ORDNER` im Terminal oder am Handy unter „Material“. Zurücknehmen: `monk erlaube ORDNER --weg`. Was hinausging: `monk erinnere Hinausgegangen`. Ein Agent mit eigenem Terminal könnte das mit Absicht umgehen, es schützt vor Versehen.
+- FreeLLMAPI reicht sie an die eingestellten Anbieter weiter. `auto` nutzt auch Anbieter ohne Schlüssel, darunter Freiwilligenrechner.
 - **Bilder zwischen zwei Bildern:** `monk zwischen ORDNER clipA@ende clipB@0` rechnet lokal und kostenlos. Ein Filmmodell mit Start- und Endbild bietet FreeLLMAPI derzeit nicht.
 - Jeder andere OpenAI-kompatible Server geht auch, zum Beispiel Ollama. Fällt er aus, arbeitet monk mit eingebauten Regeln weiter.
 - Welche Modelle man wofür einschaltet: [skill/autovideomonk/references/ki-server.md](skill/autovideomonk/references/ki-server.md)

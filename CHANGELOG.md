@@ -28,6 +28,11 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - Ein abgebrochener Zwischenclip bleibt nicht mehr als kaputtes Video zwischen deinen Aufnahmen liegen
 - Ein hängendes PDF hält monk nicht mehr auf, eine aufgeblähte oder kaputte Word-Datei wird abgelehnt
 - Bricht ein Upload im letzten Augenblick ab, bleibt keine leere Datei zurück
+- **Bilder und Ton verlassen den Rechner nur mit deiner Erlaubnis:** Ein Agent wie Hermes kann nicht mehr einfach behaupten, du hättest Ja gesagt. Du erlaubst es je Projekt selbst, am Handy unter „Material“ oder mit `monk erlaube ORDNER`. Tippst du den Befehl selbst ins Terminal, gilt das wie bisher. Was hinausging, zeigt `monk erinnere Hinausgegangen`
+- **`monk aktualisieren` holt nur noch geprüfte Stände.** Liegt etwas Neueres auf GitHub, dessen Prüfung noch läuft, sagt monk das und wartet
+- **Die Installation nimmt genau die geprüften Pakete,** jede Datei mit Prüfsumme. Ein fehlerhaftes neues Paket trifft dich nicht mehr
+- Bildmodell und Spracherkennung werden beim Laden geprüft. Passt etwas nicht, benutzt monk es nicht
+- **Lange Aufnahmen brauchen viel weniger Arbeitsspeicher,** beim Erkennen von Kamerabewegung, beim Mitschreiben und bei langer Musik
 - Sind die Messwerte einer gelernten Person beschädigt, sagt monk, wen es neu lernen muss
 
 ## 0.4.0 (27. Dezember 2026)

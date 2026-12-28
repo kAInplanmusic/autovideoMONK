@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, grund, kameras, ki, lexikon, mcp, personen, rede, sichten, tagebuch, varianten
+from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, erlaubnis, grund, kameras, ki, lexikon, mcp, personen, rede, sichten, tagebuch, varianten
 from .bau import aendere, bildmodell_von, fertig_rechnen, keine_szene, mach, melde, zweiter_blick
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
@@ -640,6 +640,7 @@ def parser():
     x.add_argument("--vergiss-regel", type=int, metavar="NR", help="Regel löschen")
     tagebuch.melde_an(neu)
     aktuell.melde_an(neu)
+    erlaubnis.melde_an(neu)
     sichten.melde_an(neu, ohne)
     mcp.melde_an(neu)
     lexikon.melde_an(neu)

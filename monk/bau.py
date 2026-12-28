@@ -207,7 +207,9 @@ def erfahrung_ohne_wahl(plan, art):
 
 def zweiter_blick(p, clips, plan, augen, vorschau):
     """Bildmodell schaut den Schnitt an, beanstandete Szenen werden einmal ersetzt."""
-    from . import plan as pl, regel, urteil
+    from . import erlaubnis, plan as pl, regel, urteil
+    erlaubnis.brauche(p.wurzel, "Standbilder")
+    erlaubnis.geht_hinaus(p.wurzel, f"Bilderbogen mit {len(plan['plaetze'])} Szenen")
     u = urteil.frage(plan, p.eigen / "boegen" / f"schnitt_v{plan['version']:03}.jpg")
     print(f"\nUrteil des Bildmodells: {u['gesamt'] or 'ohne Kommentar'}")
     for s in u["schlecht"]:
@@ -419,6 +421,9 @@ def mach(a):
     from . import auftrag, material, musik, plan as pl, regel, zusammen
     from .projekt import Projekt, lies_text
     t0, p = time.time(), Projekt(a.ordner)
+    if a.zweiter_blick:             # vor der langen Arbeit fragen, nicht danach
+        from . import erlaubnis
+        erlaubnis.brauche(p.wurzel, "Standbilder")
     text = " ".join(a.auftrag).strip()
     if not getattr(a, "fertiger_auftrag", None):
         art, *was = eigener_weg(p, text) or [None]

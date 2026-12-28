@@ -48,6 +48,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 | `monk suche ORDNER "..."` | nach Inhalt, Zeit, Ort, Farbe, Eigenschaft, auch gemischt |
 | `monk bibliothek ["..."]` | bekannte Projekte zeigen oder in allen suchen, `--vergiss ORDNER` |
 | `monk beschreibe ORDNER` | Bildmodell beschreibt Clips für bessere Suche (KI-Server) |
+| `monk erlaube ORDNER` | **nur der Mensch selbst:** Standbilder und Ton dieses Projekts dürfen an die KI-Quellen. `--weg` nimmt es zurück, ohne Ordner: was erlaubt ist |
 | `monk mitschreiben ORDNER` | Sprache zu Text auf diesem Rechner, braucht einmal `bash install.sh --sprache`. `--server`: der KI-Server hört zu, der Ton verlässt den Rechner |
 | `monk shotlist ORDNER "..."` | welche Bilder noch fehlen |
 | `monk sichern KARTE ZIEL`, `monk archiv ORDNER ZIEL` | geprüft kopieren |
@@ -86,7 +87,7 @@ Alles Erzeugte heißt `KI_...`, damit es erkennbar bleibt.
 | `monk erinnere --zurueckholen NR` | alten Schnitt als neueste Fassung ins Projekt legen |
 | `monk gedaechtnis --sichern ORDNER` | Gedächtnis, Tagebuch und Regeln sichern, `restic:ABLAGE` verschlüsselt. Keine Videos, keine Schlüssel |
 | `monk gedaechtnis --holen DATEI` | Sicherung zurückspielen, der jetzige Stand wird vorher gesichert |
-| `monk aktualisieren` | neuen Stand holen, ausprobieren, bei einem Fehler zurück. `--pruefen` schaut nur, `--automatisch an` oder `aus` |
+| `monk aktualisieren` | neuen geprüften Stand holen, ausprobieren, bei einem Fehler zurück. `--pruefen` schaut nur, `--automatisch an` oder `aus` |
 | `monk mcp --einrichten` | zeigt, wie ein Agent monk als Werkzeugkasten bekommt |
 
 Beim Tempo gilt: erst der Auftrag, dann die angenommene `monk regel` aus korrigierten Timelines, dann die Noten.

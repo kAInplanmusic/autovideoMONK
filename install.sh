@@ -84,13 +84,12 @@ lade() {
   rm -f "$fehler"
 }
 echo "Lade Programmpakete (belegen rund 1 GB, je nach Internet ein paar Minuten) ..."
-lade --upgrade pip
+# Genau die geprüften Versionen, jede Datei mit Prüfsumme. Die Listen schreibt ./pakete.sh
 # Wer das Sprachpaket einmal wollte, behält es auch beim Aktualisieren
-if [ -n "$sprache" ] || "$umgebung/bin/python" -c 'import faster_whisper' 2>/dev/null; then
-  lade -e ".[sprache]"
-else
-  lade -e .
-fi
+liste=pakete.txt
+if [ -n "$sprache" ] || "$umgebung/bin/python" -c 'import faster_whisper' 2>/dev/null; then liste=pakete-sprache.txt; fi
+lade --no-deps --require-hashes -r "$liste"
+lade --no-deps --no-build-isolation -e .
 
 # Liegt das Programm auf einer anderen Platte als der Benutzerordner, kommt auch das Bildmodell (750 MB) dorthin
 einst="$HOME/.config/autovideomonk/einstellungen.env"

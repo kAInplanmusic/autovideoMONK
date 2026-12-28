@@ -218,6 +218,11 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
     <div id="fotos" hidden><h2 id="fotoszahl"></h2><p class="leise">Sag im Gespräch „mit Fotos“, dann kommen sie ins Video.</p><ul class="dateien"></ul></div>
     <div id="musik" hidden><h2>Musik</h2><ul class="dateien"></ul></div>
     <button class="breit" id="weiter" hidden>Weiter zum Gespräch</button>
+    <div id="netz" class="stapel" hidden>
+      <h2>Bilder und Ton an die KI</h2>
+      <p class="leise" id="netzstand"></p>
+      <button type="button" class="breit still" id="netzknopf"></button>
+    </div>
     <form id="umbenennen" class="stapel">
       <h2><label for="neuername">Name des Projekts</label></h2>
       <div class="reihe"><input class="fuellt" type="text" id="neuername" maxlength="80" autocomplete="off" required><button>Umbenennen</button></div>
@@ -462,6 +467,9 @@ function zeigeMaterial() {
   $("fotoszahl").textContent = `${stand.fotos.length} ${stand.fotos.length === 1 ? "Foto" : "Fotos"}`;
   if (document.activeElement !== $("neuername")) $("neuername").value = name;
   $("weiter").hidden = !stand.videos.length;
+  $("netz").hidden = !stand.netz.da && !stand.netz.erlaubt;
+  $("netzstand").textContent = stand.netz.erlaubt ? "Erlaubt: Agenten wie Hermes dürfen Standbilder und Ton aus diesem Projekt an deine KI-Quellen schicken." : "Nicht erlaubt: Agenten wie Hermes können keine Standbilder und keinen Ton aus diesem Projekt verschicken.";
+  $("netzknopf").textContent = stand.netz.erlaubt ? "Nicht mehr erlauben" : "Für dieses Projekt erlauben";
   $("materialsuche").hidden = !stand.videos.length;
   if ($("suche").parentElement !== $("materialsuche")) sucheNach($("materialsuche"), null);
 }
@@ -474,6 +482,11 @@ async function loesche(d, warnung) {        // fragt nach, und noch einmal, wenn
   }
 }
 async function loescheDatei(datei) { if (await loesche({ datei }, `„${datei}“ vom Rechner löschen? Auf dem Handy bleibt die Datei.`)) neuLaden(); }
+$("netzknopf").onclick = async () => {
+  const an = !stand.netz.erlaubt;
+  if (an && !confirm("Dürfen Standbilder und Ton aus diesem Projekt den Rechner verlassen?")) return;
+  try { await hole("/api/erlaube", { p: name, an }); neuLaden(); } catch (f) { sagFehler(f); }
+};
 $("projektweg").onclick = async () => {
   if (await loesche({ projekt: true }, `Das Projekt „${name}“ mit allen Uploads, Fassungen und fertigen Videos vom Rechner löschen? Das lässt sich nicht zurückholen.`)) location.hash = "";
 };

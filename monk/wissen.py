@@ -9,7 +9,7 @@ import shutil
 
 import numpy as np
 
-from . import MonkFehler, router
+from . import MonkFehler, erlaubnis, router
 from .ff import ffmpeg
 from .material import _schluessel, kennungen
 from .projekt import fest, lies_json, schreibe_json
@@ -87,6 +87,8 @@ def beschreibe(projekt, clips, melde=print, neu=False):
     d = _lies(projekt, "beschreibung.json")
     offen = [c for c in clips if neu or eintrag(projekt, d, c.pfad) is None]
     fertig = unbrauchbar = 0
+    if offen:
+        erlaubnis.geht_hinaus(projekt.wurzel, f"Standbilder aus {len(offen)} {'Clip' if len(offen) == 1 else 'Clips'}")
     for i in range(0, len(offen), JE_ANFRAGE):
         gruppe = offen[i:i + JE_ANFRAGE]
         melde(f"beschreibe Clip {i + 1} bis {i + len(gruppe)} von {len(offen)}")
@@ -129,6 +131,8 @@ def schreibe_mit(projekt, clips, melde=print, sprache="de", neu=False, server=Fa
             d[_schluessel(c.pfad)] = {"datei": c.name, "stellen": sp.schreibe_mit(c, ohr, sprache, melde)}
             schreibe_json(_datei(projekt, "gesprochen.json"), d)
         return sum(bool((eintrag(projekt, d, c.pfad) or {}).get("stellen")) for c in clips)
+    if offen:
+        erlaubnis.geht_hinaus(projekt.wurzel, f"Ton aus {len(offen)} {'Clip' if len(offen) == 1 else 'Clips'}")
     for i, c in enumerate(offen, 1):
         melde(f"höre {c.name} an ({i} von {len(offen)})")
         stellen, ab = [], 0.0

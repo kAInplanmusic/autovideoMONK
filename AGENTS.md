@@ -7,6 +7,8 @@
 - Python-Paket `monk`, ohne Grafikkarte lauffähig, muss mit FFmpeg 4.4 und 6.1 gehen. Python ab 3.10.
 - Tests: `pip install -e ".[test]" && pytest -n 3`. Das dauert etwa eine halbe Stunde, gezielt also `pytest tests/test_verstehen.py`. Wie viele Sätze monk versteht: `python tests/saetze_messen.py v`. Neue Sätze kommen in `tests/saetze.json`. Dieselbe Zählung für die frühere Blindprobe: `python tests/saetze_messen.py tests/saetze_blind.json`. Bausteine für Tests stehen in `tests/hilfen.py` und `tests/conftest.py`. `ruff check .` muss sauber sein. Auf `main` kommt nur, was mit `./testen.sh` auf beiden Ubuntu-Ständen grün ist.
 - `./testen.sh` prüft alles auf dem eigenen Rechner, in Docker mit Ubuntu 22.04 und 24.04. Nur ein Stand oder nur bestimmte Tests: `./testen.sh 22.04 test_monk.py`. GitHub prüft nicht von selbst, nur von Hand unter „Actions“, denn ein Lauf kostet rund 110 Minuten Guthaben.
+- Nach einem grünen Lauf auf `main` bekommt der Stand eine Marke (`geprueft-...`), `testen.sh` nennt den Befehl. `monk aktualisieren` holt nur Stände mit Marke.
+- Neue oder andere Pakete: `pyproject.toml` ändern, dann `./pakete.sh`. Es schreibt `pakete.txt` und `pakete-sprache.txt`, daraus installiert `install.sh`.
 - `MONK_DEBUG=1` zeigt bei Fehlern alles und bei Sätzen, welche Regel gegriffen hat.
 - Neues kommt in `CHANGELOG.md`, die Versionsnummer steht nur in `monk/__init__.py`.
 - Was als Nächstes dran ist: `TODO.md`, von oben nach unten, die einzige Liste mit offenen Punkten. Was fertig ist und die Regeln: `WEGPLAN.md`. Alte Prüfberichte: `archiv/`. Was es an Schnittfunktionen gibt und was fehlt: `STATUS.md`. Wie die Funktionen arbeiten und was als Nächstes lohnt: `WHITEPAPER.md`. Neue Bausteine mit Lizenz: `LICENSES.md`.
@@ -44,6 +46,7 @@
 | `aktuell.py` | Sich selbst aktualisieren, ausprobieren, zurückgehen. `stelle_uhr` lässt Befehle zu festen Zeiten laufen |
 | `sichten.py` | Zu festen Zeiten neues Rohmaterial in allen Projekten ansehen, weicht dem Menschen aus (`projekt.sperre`) |
 | `mcp.py` | Werkzeugkasten für Agenten. Ein neuer Befehl für Agenten gehört in `WERKZEUGE` |
+| `erlaubnis.py` | Dürfen Bilder und Ton eines Projekts hinaus? Alles, was sie verschickt, ruft vorher `brauche` und `geht_hinaus` auf |
 | `aufraeumen.py` | Zwischenspeicher und alte Fassungen löschen |
 
 **Regeln**

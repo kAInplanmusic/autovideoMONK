@@ -27,7 +27,7 @@ from pathlib import Path
 from queue import Queue
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
-from . import MonkFehler, aufraeumen, grund, varianten
+from . import MonkFehler, aufraeumen, erlaubnis, grund, router, varianten
 from .ablage import Ablage, Nein, _hochgeladen, lege_hin, loesche_datei, merke_upload, ohne_pfade, saubere_datei, vom_handy
 from .bibliothek import falsches_datum
 from .router import gespeichert, speichere
@@ -1113,6 +1113,7 @@ class Bedienung(BaseHTTPRequestHandler):
         "/api/abbrechen": "p_abbrechen",
         "/api/hochweg": "p_hochweg",
         "/api/umbenennen": "p_umbenennen",
+        "/api/erlaube": "p_erlaube",
         "/api/loeschen": "p_loeschen",
     }
 
@@ -1151,7 +1152,8 @@ class Bedienung(BaseHTTPRequestHandler):
 
     def g_projekt(self):
         p, f = self._projekt(), self.app.faden(self.q["p"])
-        self._json({**projekt_stand(self.q["p"], p), "laeuft": f.laeuft()}, **self._bleib())
+        netz = {"da": router.da(), "erlaubt": erlaubnis.erlaubt(p.wurzel)}
+        self._json({**projekt_stand(self.q["p"], p), "netz": netz, "laeuft": f.laeuft()}, **self._bleib())
 
     def g_fassung(self):
         self._json(fassung_stand(self.q.get("p"), self._projekt(), _nr(self.q.get("v"))))
@@ -1224,13 +1226,23 @@ class Bedienung(BaseHTTPRequestHandler):
     # --- Verwalten
     def p_umbenennen(self):
         d = self._koerper()
-        self._projekt(d.get("p"))
+        alt = self._projekt(d.get("p")).wurzel
         self.app.ruhe(d["p"])
         with self.app.schloss:
             n = self.app.ablage.umbenennen(d["p"], _text(d, "name", 200))
             if n != d["p"]:
                 self.app.faeden.pop(d["p"], None)
+                erlaubnis.ziehe_um(alt, alt.with_name(n))
         self._json({"name": n})
+
+    def p_erlaube(self):
+        """Dürfen Agenten Standbilder und Ton aus diesem Projekt an die KI-Quellen geben?"""
+        d = self._koerper()
+        p = self._projekt(d.get("p"))
+        if not isinstance(d.get("an"), bool):
+            raise Nein(400, "Ja oder nein?")
+        erlaubnis.setze(p.wurzel, d["an"])
+        self._json({"erlaubt": d["an"]})
 
     def p_loeschen(self):
         """Eine Datei, eine Fassung oder das ganze Projekt"""
@@ -1250,6 +1262,7 @@ class Bedienung(BaseHTTPRequestHandler):
         else:
             with self.app.schloss:
                 self.app.ablage.loeschen(d["p"])
+                erlaubnis.ziehe_um(p.wurzel, None)
                 self.app.faeden.pop(d["p"], None)
         self._json({"ok": True})
 
