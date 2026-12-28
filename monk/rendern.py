@@ -18,7 +18,7 @@ from . import effekte as ef
 from . import gestaltung as g
 from . import wissen
 from . import titel
-from . import farbe, klang, zusammen
+from . import farbe, klang, kopien, zusammen
 from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, hardware, hdr_filter, kodierer, option_da, rauschfilter_verzug, xfades
 from .musik import lade
 from .projekt import fest
@@ -129,7 +129,8 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False, ruhig=None):
     return ",".join(f) + ",format=yuv420p" + nach
 
 
-def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, hw=()):
+def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, hw=(), klein=True):
+    """klein: für die Vorschau die kleinen Kopien nehmen. Der Name der Szene hängt nur am Original."""
     fps, s = plan["fps"], plan["plaetze"][i]
     n = s["bis"] - s["von"]
     vor = plan["plaetze"][i - 1] if i else None
@@ -163,6 +164,9 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
         return ziel
     tmp = ziel.with_name(f"tmp_{os.getpid()}_{i}_{ziel.name}")
     halt = "tpad=stop_mode=clone:stop_duration=600"       # Quelle zu kurz: letztes Bild hält an, Bildzahl bleibt exakt
+    if klein := klein and schnell:
+        c, cv = (x and kopien.fuer(projekt, x) for x in (c, cv if art else None))
+        klein = c is not clips[s["quelle"]] or bool(art) and cv is not clips[vor["quelle"]]
     ein, null = _ab(c, s["ab_s"], hw)
     messung = tempfile.TemporaryDirectory(prefix="monk_") if ruhig(s) else None
     weg = _beruhigt(c, s["ab_s"], s, n + _blendlaenge(plan, i + 1), fps, hw, messung.name) if messung else None
@@ -186,9 +190,9 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
     try:
         _rechne_szene(ein, kette, n, fps, schnell, fein, tmp, messung and messung.name)
     except MonkFehler:
-        if not hw:
+        if not hw and not klein:
             raise
-        return _szene(projekt, clips, plan, i, b, h, schnell, fein=fein)       # der Grafikchip konnte es nicht: ohne ihn
+        return _szene(projekt, clips, plan, i, b, h, schnell, fein=fein, klein=False)       # der Grafikchip konnte es nicht oder die Kopie ist kaputt: ohne
     fest(tmp)
     tmp.replace(ziel)
     return ziel

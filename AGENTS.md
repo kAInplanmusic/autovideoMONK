@@ -46,6 +46,7 @@
 | `tagebuch.py` | Alles Gemachte wiederfinden, zurückholen, sichern. Neues dort mit `halte_fest` eintragen |
 | `aktuell.py` | Sich selbst aktualisieren, ausprobieren, zurückgehen. `stelle_uhr` lässt Befehle zu festen Zeiten laufen |
 | `sichten.py` | Zu festen Zeiten neues Rohmaterial in allen Projekten ansehen, weicht dem Menschen aus (`projekt.sperre`) |
+| `kopien.py` | Kleine Kopien von 4K-Aufnahmen, nur für die Vorschau. Das fertige Video nimmt immer das Original |
 | `mcp.py` | Werkzeugkasten für Agenten. Ein neuer Befehl für Agenten gehört in `WERKZEUGE` |
 | `erlaubnis.py` | Dürfen Bilder und Ton eines Projekts hinaus? Alles, was sie verschickt, ruft vorher `brauche` und `geht_hinaus` auf |
 | `aufraeumen.py` | Zwischenspeicher und alte Fassungen löschen |

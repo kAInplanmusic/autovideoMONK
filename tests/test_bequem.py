@@ -1,13 +1,16 @@
 """Etappe 3 aus TODO.md: Varianten im Gespräch, gleiche Nummer für die volle Größe, Regelvorschlag im Gespräch"""
 import json
 import os
+import subprocess
 import time
+from types import SimpleNamespace
 
 import pytest
 from hilfen import ff, plan_von
 from test_gespraech import ohne_bildschirm, spiele  # noqa: F401
 
-from monk import app, cli, gedaechtnis as gd, material, varianten, wissen, wortlaut
+from monk import MonkFehler, app, cli, gedaechtnis as gd, kopien, material, rendern, sichten as si, varianten, wissen, wortlaut
+from monk.ff import sonde
 from monk.projekt import Projekt
 
 
@@ -37,7 +40,6 @@ def test_bearbeitete_timeline_wird_nie_ueberschrieben(ordner):
 
 
 def test_fehler_beim_rechnen_laesst_die_fassung_heil(ordner, monkeypatch):
-    from monk import MonkFehler, rendern
     assert not cli.main(["mach", str(ordner), "4 Sekunden", "--vorschau", "--ohne-bildmodell"])
     f = ordner / "autovideomonk" / "plaene" / "plan_v001.json"
     vorher = f.read_bytes()
@@ -143,7 +145,6 @@ WORTE = [[1.0, 1.3, "Der"], [1.3, 1.6, "Mong"], [1.6, 2.0, "schneidet,"], [2.0, 
 
 
 def _film(ab=0.0, sek=6, worte=True, **au):
-    from types import SimpleNamespace
     z = {"von": 1.0, "bis": 5.0, "text": " ".join(w[2] for w in WORTE)} | ({"worte": WORTE} if worte else {})
     return ({"fps": 25, "bilder": sek * 25, "groesse": [1080, 1920], "auftrag": {"untertitel": True, **au}, "plaetze": [{"von": 0, "bis": sek * 25, "quelle": "a", "ab_s": ab, "originalton": True}]},
             [SimpleNamespace(name="a", gesprochen=[z])])
@@ -185,7 +186,6 @@ def test_untertitel_weg_dazu_und_im_drehbuch():
 
 
 def test_untertitel_ohne_untertitel_und_falsche_nummer():
-    from monk import MonkFehler
     plan, clips = _film(untertitel=False)
     with pytest.raises(MonkFehler, match="noch keine Untertitel"):
         wortlaut.verbessere(plan, [], [["1", "x"]])
@@ -226,3 +226,115 @@ def test_untertitel_im_ganzen_weg(ordner, capsys):
 def test_untertitel_von_der_seite_werden_geprueft(texte):
     with pytest.raises(app.Nein):
         app.handlung({"was": "untertitel", "fassung": 1, "texte": texte})
+
+
+# --- 3.2 Kleine Kopien für die Vorschau bei 4K -----------------------------------------------------------
+def _zahlen(ziel, breite=2560, hoehe=1440, fps=25, dauer=4, mehr=()):
+    """Jedes Bild hat eine eigene Helligkeit, daran lässt es sich erkennen"""
+    ff("-f", "lavfi", "-i", f"color=black:s={breite}x{hoehe}:r={fps}:d={dauer},format=yuv420p,geq=lum='16+mod(37*N\\,200)':cb=128:cr=128", *mehr, "-c:v", "libx264", "-preset", "ultrafast", "-g", 50, ziel)
+
+
+def _hell(datei):
+    import numpy as np
+    roh = subprocess.run(["ffmpeg", "-v", "error", "-i", str(datei), "-vf", "scale=8:8:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(roh, np.uint8).reshape(-1, 64).mean(1).round()
+
+
+@pytest.mark.parametrize("versatz", [0, 1.4])
+def test_kleine_kopie_zeigt_dieselben_bilder(tmp_path, versatz):
+    o = tmp_path / "Dreh"
+    o.mkdir()
+    _zahlen(o / "a.mov" if not versatz else o / "a.mkv", mehr=["-output_ts_offset", versatz] if versatz else [])
+    p = Projekt(o)
+    f = p.videos()[0]
+    c = SimpleNamespace(name=f.name, pfad=f, info=sonde(f))
+    assert kopien.offen(p) == [f] and kopien.fuer(p, c) is c
+    platz = {"von": 0, "bis": 30, "nr": 1, "quelle": c.name, "ab_s": 1.52, "uebergang": "schnitt"}
+    plan = {"fps": 25, "bilder": 60, "groesse": [1920, 1080], "auftrag": {}, "plaetze": [platz, {**platz, "von": 30, "bis": 60, "nr": 2, "ab_s": .4, "uebergang": "blende"}]}
+    vorher = []
+    for i in (0, 1):
+        z = rendern._szene(p, {c.name: c}, plan, i, 640, 360, True)
+        vorher.append(_hell(z))
+        z.unlink()
+    k = kopien.mache(p, f)
+    assert not kopien.offen(p) and sonde(k)["hoehe"] == 720 and not list(k.parent.glob("tmp_*")) and not list(k.parent.glob("*.versuch"))
+    assert kopien.fuer(p, c).pfad == k and c.pfad == f
+    gelesen = []
+    echt = rendern._rechne_szene
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(rendern, "_rechne_szene", lambda ein, *a: (gelesen.append(ein), echt(ein, *a)))
+        for i in (0, 1):
+            z = rendern._szene(p, {c.name: c}, plan, i, 640, 360, True)
+            neu = _hell(z)
+            assert len(neu) == len(vorher[i]) == 30 and abs(neu - vorher[i]).max() < 12, (neu, vorher[i])
+            z.unlink()
+        assert all(k in x and f not in x for x in gelesen)
+        gelesen.clear()
+        rendern._szene(p, {c.name: c}, plan, 0, 1920, 1080, False)          # das fertige Video nimmt immer das Original
+        assert f in gelesen[0] and k not in gelesen[0]
+        k.write_bytes(b"kaputt" * 100)
+        rendern._szene(p, {c.name: c}, plan, 0, 640, 360, True).unlink()
+
+
+def test_kleine_kopie_nur_wo_es_lohnt_und_nicht_ewig(tmp_path, monkeypatch):
+    o = tmp_path / "Dreh"
+    o.mkdir()
+    _zahlen(o / "klein.mp4", 1920, 1080, dauer=1)
+    _zahlen(o / "gross.mp4", dauer=1)
+    p = Projekt(o)
+    assert [f.name for f in kopien.offen(p)] == ["gross.mp4"]
+
+    def kaputt(*a, **k):
+        raise MonkFehler("geht nicht")
+    monkeypatch.setattr(kopien, "ffmpeg", kaputt)
+    for _ in range(kopien.VERSUCHE):
+        with pytest.raises(MonkFehler):
+            kopien.mache(p, o / "gross.mp4")
+    assert not kopien.offen(p)
+
+
+# --- 3.5 Morgens liegt eine Vorschau bereit --------------------------------------------------------------
+def test_erste_vorschau_beim_ansehen(tmp_path, monkeypatch, capfd):
+    monkeypatch.setattr(si, "FRISCH", -1)
+    h = tmp_path / "Projekte"
+    for name in ("Neu", "Alt"):
+        (h / name).mkdir(parents=True)
+        for f in ("red", "blue"):
+            ff("-f", "lavfi", "-i", f"testsrc2=s=320x180:r=25:d=5,drawbox=c={f}:t=fill:w=160", "-c:v", "libx264", "-preset", "ultrafast", h / name / f"{f}.mp4")
+    _zahlen(h / "Neu" / "gross.mp4", dauer=2)
+    assert not cli.main(["mach", str(h / "Alt"), "3 Sekunden", "--vorschau", "--ohne-bildmodell"])
+    capfd.readouterr()
+    assert not cli.main(["sichten", str(h), "--vorschau", "--wunsch", "3 Sekunden, hochkant", "--ohne-bildmodell"])
+    aus = capfd.readouterr().out
+    neu = Projekt(h / "Neu")
+    assert "Neu: 3 von 3 fertig angesehen. Eine erste Vorschau liegt bereit. 1 kleine Kopie" in aus, aus
+    assert neu.plan_laden()["format"] == "9:16" and [f.name.endswith("_vorschau.mp4") for f in neu.fertige(1)] == [True]
+    assert len(Projekt(h / "Alt").plaene()) == 1 and not kopien.offen(neu)
+    assert not cli.main(["sichten", str(h), "--vorschau", "--ohne-bildmodell"]) and "Nichts Neues" in capfd.readouterr().out
+
+
+def test_ohne_wunsch_wird_nichts_geschnitten_und_scheitern_wartet(tmp_path, monkeypatch, capfd):
+    p = Projekt(tmp_path)
+    (tmp_path / "a.mp4").write_bytes(b"x")
+    assert si.braucht_vorschau(p)
+
+    def kaputt(a):
+        raise MonkFehler("Zu wenig Material.")
+    monkeypatch.setattr(cli, "lies_befehl", lambda argv: SimpleNamespace(f=kaputt))
+    si._baue_vorschau(p, "", True)
+    assert "Zu wenig Material" in capfd.readouterr().out and not si.braucht_vorschau(p)
+    os.utime(si._vorschau_zettel(p), (time.time() - 90000,) * 2)
+    assert si.braucht_vorschau(p)
+
+
+def test_vorschau_von_selbst_nur_auf_wunsch(tmp_path, monkeypatch, capsys):
+    rufe = []
+    monkeypatch.setattr(si.aktuell, "stelle_uhr", lambda name, an, was, befehl, *a: rufe.append(befehl))
+    monkeypatch.setattr(si, "einstellungsdatei", lambda: tmp_path / "c" / "e.json")
+    (tmp_path / "P").mkdir()
+    assert not cli.main(["sichten", str(tmp_path / "P"), "--automatisch", "an"])
+    assert "--vorschau" not in rufe[-1] and "Vorschau" not in capsys.readouterr().out
+    assert not cli.main(["sichten", str(tmp_path / "P"), "--automatisch", "an", "--vorschau", "--wunsch", "hochkant"])
+    assert rufe[-1][-3:] == ["--vorschau", "--wunsch", "hochkant"] and "erste Vorschau" in capsys.readouterr().out
+    cli.main(["sichten", "--stand"])
+    assert "erste Vorschau: „hochkant“" in capsys.readouterr().out

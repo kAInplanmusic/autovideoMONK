@@ -117,7 +117,8 @@ def sperre(ordner, lesen=False):
                 return
             if not _hoert_auf(eigen, f):
                 raise MonkFehler(f"In diesem Ordner arbeitet monk gerade schon{_wer_sperrt(eigen / '.sperre')}")
-        for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz"), *eigen.glob("cache/fotos/tmp_*")]:
+        for rest in [*eigen.glob("cache/szenen/tmp_*"), *eigen.glob("fertig/tmp_*"), *eigen.glob("cache/sicht/*.tmp.npz"), *eigen.glob("cache/fotos/tmp_*"),
+                     *eigen.glob("cache/kopien/tmp_*")]:
             if gehoert_monk(eigen, rest):
                 rest.unlink(missing_ok=True)        # Reste abgebrochener Läufe
         yield True

@@ -39,10 +39,10 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 ## Etappe 3: Bequemer und schneller
 
 - [ ] **3.1 Schnelle Testrunde.** Reine Logiktests in ein bis zwei Minuten, dazu ein Test, der die Handyseite in einem echten Browser öffnet. Der volle Lauf bleibt Pflicht vor `main`. `pyproject.toml`, `tests/`, mittel (Prüfliste 14)
-- [ ] **3.2 Kleine Kopien für schnellere Vorschau bei 4K.** Mittel
+- [x] **3.2 Kleine Kopien für schnellere Vorschau bei 4K.** Sie entstehen beim Ansehen von selbst (`monk sichten`)
 - [x] **3.3 Varianten am Handy und im Gespräch:** „Zeig mir drei Varianten“ an jeder Stelle oder der Knopf vor dem Bauen, dann eine antippen
 - [x] **3.4 Die volle Größe behält die Nummer der Vorschau.** Eine neue Nummer gibt es nur, wenn sonst ein fertiges Video oder eine von Hand bearbeitete Timeline überschrieben würde
-- [ ] **3.5 Morgens liegt eine Vorschau bereit.** Das nächtliche Ansehen gibt es schon (`monk sichten`), das Schneiden fehlt. Nur, wenn du es einschaltest. Mittel
+- [x] **3.5 Morgens liegt eine Vorschau bereit,** wenn du es einschaltest: `monk sichten HAUPTORDNER --automatisch an --vorschau`
 - [x] **3.6 Untertitel vor dem Rendern verbessern:** am Handy, als Satz oder mit `monk untertitel`
 - [x] **3.7 Zweimal dieselbe Kritik:** monk fragt im Gespräch, ob daraus eine Regel werden soll
 

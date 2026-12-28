@@ -36,6 +36,8 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Die volle Größe behält die Nummer der Vorschau.** Aus Fassung 3 wird Fassung 3 in voller Größe, nicht Fassung 4
 - Kritisierst du zweimal dasselbe, fragt monk im Gespräch, ob daraus eine Regel werden soll. Bisher ging das nur im Terminal
 - **Untertitel verbessern, bevor das Video in voller Größe gerechnet wird:** am Handy im Schnitt, im Satz „im Untertitel Fräse statt Fräße“ oder mit `monk untertitel ORDNER`. Das gilt weiter, wenn du danach anders schneiden lässt
+- **Morgens liegt eine Vorschau bereit,** wenn du es einschaltest: `monk sichten HAUPTORDNER --automatisch an --vorschau`. Nur in Projekten, in denen es noch keine Fassung gibt
+- **Vorschau bei 4K viel schneller:** Beim Ansehen von selbst (`monk sichten`) macht monk kleine Kopien. Eine Szene rechnet damit rund zehnmal so schnell, Bild für Bild gleich. Das fertige Video nimmt immer das Original
 - **Lange Aufnahmen brauchen viel weniger Arbeitsspeicher,** beim Erkennen von Kamerabewegung, beim Mitschreiben und bei langer Musik
 - Sind die Messwerte einer gelernten Person beschädigt, sagt monk, wen es neu lernen muss
 

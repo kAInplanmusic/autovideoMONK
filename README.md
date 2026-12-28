@@ -403,6 +403,7 @@ monk gedaechtnis --holen DATEI.zip          # und zurück
 
 ```bash
 monk sichten HAUPTORDNER --automatisch an   # jeden Tag von 0 bis 2, 10 bis 12 und 16 bis 18 Uhr
+monk sichten HAUPTORDNER --automatisch an --vorschau --wunsch "30 Sekunden, hochkant"   # dazu eine erste Vorschau, wo es noch keine Fassung gibt
 monk sichten --stand                        # was wurde angesehen, was ging nicht
 monk sichten HAUPTORDNER                    # einmal sofort
 ```
