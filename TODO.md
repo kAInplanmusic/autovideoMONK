@@ -43,7 +43,7 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 - [x] **3.3 Varianten am Handy und im Gespräch:** „Zeig mir drei Varianten“ an jeder Stelle oder der Knopf vor dem Bauen, dann eine antippen
 - [x] **3.4 Die volle Größe behält die Nummer der Vorschau.** Eine neue Nummer gibt es nur, wenn sonst ein fertiges Video oder eine von Hand bearbeitete Timeline überschrieben würde
 - [ ] **3.5 Morgens liegt eine Vorschau bereit.** Das nächtliche Ansehen gibt es schon (`monk sichten`), das Schneiden fehlt. Nur, wenn du es einschaltest. Mittel
-- [ ] **3.6 Untertitel vor dem Rendern verbessern** können. Mittel
+- [x] **3.6 Untertitel vor dem Rendern verbessern:** am Handy, als Satz oder mit `monk untertitel`
 - [x] **3.7 Zweimal dieselbe Kritik:** monk fragt im Gespräch, ob daraus eine Regel werden soll
 
 ## Etappe 4: Bessere Schnitte

@@ -68,6 +68,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 | Jemand spricht in die Kamera | `monk rede ORDNER --text` zeigen, der Mensch wählt, dann `monk rede ORDNER --raus 3,5 --vorschau --untertitel`. Danach `monk aendere ORDNER "Satz 3 raus, Satz 5 wieder rein"` |
 | Mehrere Kameras oder Playback-Takes | `monk kameras ORDNER --vorschau`, bei Playback mit `--ton SONG` |
 | Untertitel | `monk mitschreiben ORDNER`, dann „mit Untertiteln“ (auf diesem Rechner, nur mit `--server` verlässt der Ton ihn) |
+| Untertitel falsch geschrieben | `monk untertitel ORDNER` zeigt alle mit Nummer, dann `monk aendere ORDNER "im Untertitel Fräse statt Fräße"` oder `"Untertitel 3: So ist es richtig"`. Vor dem fertigen Video einmal durchsehen, vor allem Namen |
 | Verwackelt, verrauscht | im Auftrag oder bei `aendere`: „Wackler raus“, „Szene 3 beruhigen“, „Ton entrauschen“ |
 | Früheres wiederfinden | `monk erinnere "Drehbank Dezember"` |
 | Neues Material in allen Projekten vorab ansehen | `monk sichten HAUPTORDNER`. Jeden Tag von selbst mit `--automatisch an`, nur auf Wunsch des Menschen |

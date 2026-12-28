@@ -135,6 +135,7 @@ details .treffer { margin-top: 12px; }
 .saetze b { flex: none; min-width: 1.3em; text-align: right; font: 600 18px/1 var(--schmal); font-variant-numeric: tabular-nums; }
 .saetze input:not(:checked) ~ * { color: var(--leise); }
 .saetze .geaendert { box-shadow: inset 4px 0 var(--stift); padding-left: 10px; }
+.saetze textarea { flex: 1; margin-block: 6px; line-height: 1.3; }
 .saetze button { flex: none; background: none; color: var(--leise); font-variant-numeric: tabular-nums; padding-inline: 10px; }
 .kameras { display: flex; flex-wrap: wrap; gap: 8px; }
 .kameras button { flex: 1 1 40%; overflow-wrap: anywhere; }
@@ -271,6 +272,10 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
           <div class="umschalter" role="group" aria-label="Wofür gilt das?"><button type="button" id="fuerszene" aria-pressed="true">Nur diese Szene</button><button type="button" id="fueralles" aria-pressed="false">Ganzes Video</button></div>
           <button class="haupt breit">Ändern</button>
         </form>
+        <details id="untertitel" hidden><summary>Untertitel verbessern</summary>
+          <form class="stapel"><p class="leise">Tippe in den Text und schreib ihn richtig. Ein leeres Feld lässt den Untertitel weg.</p>
+            <ul class="saetze" aria-label="Untertitel"></ul>
+            <button class="haupt breit" id="untertitelneu">Übernehmen</button></form></details>
         <details id="looks"><summary>Look aussuchen</summary><p class="leise">So sieht die gewählte Szene in jedem Look aus. Antippen färbt das ganze Video.</p><ul class="treffer" id="lookliste"></ul></details>
         <div class="fassungswahl"><button id="aelter" aria-label="Ältere Fassung">‹</button><h2 id="fassungsname" aria-live="polite"></h2><button id="neuer" aria-label="Neuere Fassung">›</button></div>
         <p id="fassungssatz"></p>
@@ -746,7 +751,7 @@ async function zeigeSchnitt() {
   $("fassungweg").textContent = `Fassung ${fassung} löschen`;
   $("vergleich").hidden = !vergleich;
   if (vergleich) for (const [k, nr] of [["vgl-a", plan.vorher], ["vgl-b", fassung]]) { $(k).textContent = `Fassung ${nr}`; $(k).setAttribute("aria-pressed", vergleich === nr); $(k).onclick = () => { vergleich = nr; lade(F(nr), $("film").currentTime, !$("film").paused); zeigeSchnitt(); }; }
-  zeigeSaetze(); zeigeSzene();
+  zeigeSaetze(); zeigeUntertitel(); zeigeSzene();
 }
 function lade(f, t, weiter) {
   const v = $("film"), fertig = f.fertig.find(x => x.direkt), url = f.vorschau || fertig && fertig.url;
@@ -840,6 +845,24 @@ function zeigeSaetze() {
 $("saetze").onsubmit = async e => {
   e.preventDefault(); const [weg, rein] = satzAenderung();
   if (weg.length + rein.length) await tu({ was: "aendern", text: [weg.length && `Satz ${satzReihe(weg)} raus`, rein.length && `Satz ${satzReihe(rein)} wieder rein`].filter(Boolean).join(", ") });
+};
+// Untertitel berichtigen: geschickt wird nur, was anders ist
+let untertitelVon = null;
+const untertitelNeu = () => [...$("untertitel").querySelectorAll("textarea")].filter(x => x.value.trim() !== x.defaultValue.trim());
+function zeigeUntertitel() {
+  $("untertitel").hidden = !plan.untertitel.length;
+  const von = JSON.stringify([name, fassung, plan.untertitel]);
+  if (von === untertitelVon) return;
+  untertitelVon = von;
+  const melde = () => { const n = untertitelNeu(); $("untertitelneu").disabled = !n.length; for (const x of $("untertitel").querySelectorAll("textarea")) x.closest("li").classList.toggle("geaendert", n.includes(x)); };
+  $("untertitel").querySelector("ul").replaceChildren(...plan.untertitel.map(u => el("li", {},
+    el("button", { type: "button", textContent: zeit(u.bei), "aria-label": `Zu Untertitel ${u.nr} springen, ${zeit(u.bei)}`, onclick: () => { $("film").currentTime = u.bei; $("film").play().catch(() => { }); } }),
+    el("textarea", { rows: 2, maxLength: 300, defaultValue: u.text, "aria-label": `Untertitel ${u.nr}`, oninput: melde }))));
+  $("untertitelneu").disabled = true;
+}
+$("untertitel").querySelector("form").onsubmit = async e => {
+  e.preventDefault(); const texte = untertitelNeu().map(x => ({ nr: plan.untertitel[[...$("untertitel").querySelectorAll("textarea")].indexOf(x)].nr, text: x.value }));
+  if (texte.length) await tu({ was: "untertitel", texte });
 };
 // Looks an der gewählten Szene, gerechnet erst beim Aufklappen
 let lookVon = null;

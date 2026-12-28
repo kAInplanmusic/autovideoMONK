@@ -842,7 +842,7 @@ class _Aenderung:
             print(f"Das habe ich nicht verstanden und nicht geändert: „{vs.lesbar(s)}“." if not grund else grund, f"Meinst du „{x}“ oder „{y}“?")
         for x in dict.fromkeys(e["schon"]):
             print(x)
-        if vs.verstanden({**e, "felder": self.felder, "schon": []}) or a.neu or self.look or getattr(a, "sprecher", None) or self.setzen:
+        if vs.verstanden({**e, "felder": self.felder, "schon": []}) or a.neu or self.look or getattr(a, "sprecher", None) or self.setzen or a.wortlaut:
             return True
         if e["schon"]:
             return False
@@ -962,7 +962,7 @@ class _Aenderung:
         nur = {k for k, v in e.items() if k not in ("offen", "rat", "klar", "schon", "felder") and v not in (None, [], {}, False)}
         nur |= {k for k in self.felder if self.felder[k] != self.alt["auftrag"].get(k)}
         self.behalte()
-        if not (nur and nur <= {"behalten", "aufloesung", "ausgabe"} and a.vorschau and not self.look and not a.neu or nur == {"behalten"}):
+        if a.wortlaut or not (nur and nur <= {"behalten", "aufloesung", "ausgabe"} and a.vorschau and not self.look and not a.neu or nur == {"behalten"}):
             return False
         schreibe_json(self.p.eigen / "plaene" / f"plan_v{self.plan['version']:03}.json", self.plan)
         if e["behalten"]:
@@ -1179,13 +1179,16 @@ class _Aenderung:
 
 def aendere(a):
     import copy
-    from . import fassung, warum
-    fragen, rest = warum.trenne(" ".join(a.wunsch))
+    from . import fassung, warum, wissen, wortlaut
+    texte, wunsch = wortlaut.trenne(" ".join(a.wunsch))
+    a.wortlaut, gesagt = [*(getattr(a, "wortlaut", None) or []), *texte], " ".join(a.wunsch)
+    a.wunsch = [wunsch] if wunsch else []
+    fragen, rest = warum.trenne(wunsch)
     if fragen:          # "Warum Szene 5?" ändert nichts, steht aber oft vor einem Wunsch
         from .projekt import Projekt
         print("\n".join(warum.antworte(Projekt(a.ordner).plan_laden(a.version), fragen)))
         a.wunsch = [rest] if rest else []
-        if not rest:
+        if not rest and not a.wortlaut:
             return 0
     w = _Aenderung(a)
     w.gestaltung_lesen()
@@ -1197,6 +1200,8 @@ def aendere(a):
     if w.nur_merken():
         return 0
     w.material()
+    if a.wortlaut:
+        w.fehlt += wortlaut.verbessere(w.plan, wissen.untertitel(w.plan, w.clips), a.wortlaut)
     if w.look:
         w.aussehen()
     w.titel_und_ton()
@@ -1219,5 +1224,5 @@ def aendere(a):
     satz = fassung.satz(w.alt, w.plan)
     print(satz)
     from . import tagebuch
-    tagebuch.halte_fest("aenderung", w.p.wurzel, w.plan["version"], " ".join(filter(None, [f"„{' '.join(a.wunsch)}“." if a.wunsch else "", satz])))
+    tagebuch.halte_fest("aenderung", w.p.wurzel, w.plan["version"], " ".join(filter(None, [f"„{gesagt}“." if gesagt else "", satz])))
     return rueck

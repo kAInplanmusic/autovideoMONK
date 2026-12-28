@@ -23,6 +23,7 @@ monk doktor                     # prüft, ob alles da ist
 monk                                                        # am einfachsten: monk fragt, du antwortest
 monk mach ORDNER "30 Sekunden, hochkant" --vorschau         # alles in einem Satz, erst als Vorschau
 monk varianten ORDNER "30 Sekunden, hochkant"               # drei Vorschauen zur Auswahl
+monk untertitel ORDNER                                        # alle Untertitel mit Nummer, zum Verbessern
 monk aendere ORDNER "Szene 3 raus, Titel Neubau" --vorschau # ändern, so oft du willst
 monk render ORDNER                                          # die letzte Fassung in voller Größe
 monk render ORDNER --version 2                              # eine bestimmte Fassung
@@ -296,6 +297,7 @@ Alles geht mit `monk aendere` oder im Gespräch. Was keine Szenennummer braucht,
 | Farben wie auf einem Foto | „Farben wie vorbild.jpg“, „Farben wie in Szene 4“ |
 | Geräusche auf den Schnitten | „mit Geräuschen auf den Schnitten“, „Klick auf jedem Schnitt“. Eigene Klänge: Unterordner „Geräusche“ |
 | Untertitel für Reels | „Untertitel Wort für Wort“ |
+| Ein Untertitel ist falsch | „Im Untertitel Fräse statt Fräße“ oder „Untertitel 3: So ist es richtig“. Am Handy: im Schnitt unter „Untertitel verbessern“ |
 | Lied mit echtem Schluss | „Musik passend kürzen“ |
 | Ruhige Bilder | „nur feste Einstellungen“, „keine Zooms“, „am Anfang ein Schwenk“ |
 

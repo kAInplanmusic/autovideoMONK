@@ -14,6 +14,7 @@
 | `monk render ORDNER` | letzte Fassung in voller Größe |
 | `monk looks ORDNER` | alle Farblooks auf einem Blatt, an der längsten Szene. `monk looks ORDNER 3` nimmt Szene 3. `--lut super8` oder `--lut vorbild.jpg` macht daraus eine Farbtabelle (`.cube`) |
 | `monk varianten ORDNER "Auftrag"` | drei Vorschauen als eigene Fassungen, mit Messwerten. `--anzahl 2` bis `4`. Die Wahl trifft der Mensch. Was danach mit `--version NR` in voller Qualität gerechnet wird, merkt sich monk als seinen Geschmack |
+| `monk untertitel ORDNER` | alle Untertitel mit Nummer und Zeit. Verbessern: `monk aendere ORDNER --untertitel 3 "So ist es richtig"` oder `--untertitel Fräße Fräse` für ein Wort überall |
 | `monk warum ORDNER 5` | warum Szene 5 gewählt wurde. Ohne Nummer alle Szenen kurz. Ändert nichts |
 | `monk blick ORDNER` | Bildmodell prüft den Schnitt (KI-Server, Standbilder verlassen den Rechner) |
 

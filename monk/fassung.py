@@ -300,6 +300,8 @@ def _auftrag_aenderungen(alt, neu):
         t.append("mit Sprecher" if b.get("sprecher") else "ohne Sprecher")
     if bool(a.get("untertitel")) != bool(b.get("untertitel")):
         t.append("mit Untertiteln" if b.get("untertitel") else "ohne Untertitel")
+    elif (a.get("wortlaut") or []) != (b.get("wortlaut") or []):
+        t.append("Untertitel berichtigt")
     t += kapitel.aenderungen(alt, neu)
     for k, n in (("titel", "Titel"), ("abspann", "Abspann")):
         if (a.get(k) or None) != (b.get(k) or None):

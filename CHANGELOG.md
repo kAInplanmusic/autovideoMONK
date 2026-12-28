@@ -35,6 +35,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Varianten am Handy und im Gespräch:** „Zeig mir drei Varianten“ oder der Knopf „Drei Varianten zum Aussuchen“. monk zeigt alle, du tippst eine an, und es geht mit ihr weiter
 - **Die volle Größe behält die Nummer der Vorschau.** Aus Fassung 3 wird Fassung 3 in voller Größe, nicht Fassung 4
 - Kritisierst du zweimal dasselbe, fragt monk im Gespräch, ob daraus eine Regel werden soll. Bisher ging das nur im Terminal
+- **Untertitel verbessern, bevor das Video in voller Größe gerechnet wird:** am Handy im Schnitt, im Satz „im Untertitel Fräse statt Fräße“ oder mit `monk untertitel ORDNER`. Das gilt weiter, wenn du danach anders schneiden lässt
 - **Lange Aufnahmen brauchen viel weniger Arbeitsspeicher,** beim Erkennen von Kamerabewegung, beim Mitschreiben und bei langer Musik
 - Sind die Messwerte einer gelernten Person beschädigt, sagt monk, wen es neu lernen muss
 

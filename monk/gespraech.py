@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, kamera, kapitel, rede, router, varianten, verstehen as vs
+from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, kamera, kapitel, rede, router, varianten, verstehen as vs, wortlaut
 from .formate import LAGE, MASSE, absage, verhaeltnis
 from .projekt import nummer
 
@@ -1259,7 +1259,8 @@ class Gespraech:
                 self._baue_varianten(v.args[0])
 
     def _direkt(self, d):
-        """Handlungen aus der Oberfläche: aendern (text), rendern (ziel, hoehe), note (text), freigeben (nr), setze (nr, datei, ab), kamera (nr, kamera). version: worauf sie sich beziehen."""
+        """Handlungen aus der Oberfläche: aendern (text), rendern (ziel, hoehe), note (text), freigeben (nr), setze (nr, datei, ab), kamera (nr, kamera), untertitel (texte).
+        version: worauf sie sich beziehen."""
         try:
             if d.mehr.get("version") not in (None, self.version):
                 self._lies_plan(self.p.plan_laden(d.mehr["version"]))
@@ -1271,6 +1272,8 @@ class Gespraech:
                 self._aendere("", setze=[[str(d.mehr["nr"]), f"{d.mehr['datei']}@{d.mehr['ab']:.2f}"]])
             elif d.was == "kamera":
                 self._aendere("", tausche=[[str(d.mehr["nr"]), d.mehr["kamera"]]])
+            elif d.was == "untertitel":
+                self._aendere("", texte=d.mehr["texte"])
             elif d.was == "note":
                 self._bewerte(d.mehr["text"])
             elif d.was == "freigeben":
@@ -1340,10 +1343,12 @@ class Gespraech:
                 self.sage("", str(f))
         return rest if fragen else text, bool(fragen)
 
-    def _aendere(self, text, felder=None, setze=None, tausche=None):
+    def _aendere(self, text, felder=None, setze=None, tausche=None, texte=None):
         """Eine Änderung. Unklares wird genau einmal nachgefragt, erst danach wird gebaut."""
+        gesagt, text = wortlaut.trenne(text)
+        texte = [*(texte or []), *gesagt]
         text, gefragt = self._warum(text)
-        if gefragt and not text and not felder and not setze and not tausche:
+        if gefragt and not text and not felder and not setze and not tausche and not texte:
             return
         e = vs.aenderung(text, self._lieder(), len(self.plan["plaetze"]), kapitel.stand(self.plan))
         teile = list(e["klar"])
@@ -1364,7 +1369,7 @@ class Gespraech:
                     neu = None
                 teile = [x.replace(m, neu.lstrip("\0")) if neu else None if m in x else x for x in teile]
                 teile = [x for x in teile if x]
-        if not teile and not felder and not setze and not tausche:
+        if not teile and not felder and not setze and not tausche and not texte:
             self.sage("Es bleibt, wie es ist.")
             return
         vorher = max(nummer(x) for x in self.p.plaene())
@@ -1375,6 +1380,7 @@ class Gespraech:
                 felder=felder or {},
                 **({"setze": setze} if setze else {}),
                 **({"tausche": tausche} if tausche else {}),
+                **({"wortlaut": texte} if texte else {}),
             )
         except (MonkFehler, OSError) as f:
             self.sage(str(f), "Es bleibt, wie es war.")

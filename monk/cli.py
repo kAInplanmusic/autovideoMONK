@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, erlaubnis, grund, kameras, ki, lexikon, mcp, personen, rede, sichten, tagebuch, varianten
+from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, erlaubnis, grund, kameras, ki, lexikon, mcp, personen, rede, sichten, tagebuch, varianten, wortlaut
 from .bau import aendere, bildmodell_von, fertig_rechnen, keine_szene, mach, melde, zweiter_blick
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
@@ -552,6 +552,7 @@ def parser():
     x.add_argument("--raus", action="append", metavar="NR", help="Szene entfernen, das Video wird kürzer")
     x.add_argument("--laenge", action="append", nargs=2, metavar=("NR", "SEKUNDEN"), help="Szene so lang zeigen, z. B. 3 2.5 oder 3 +1, einrastend auf den Takt")
     x.add_argument("--setze", action="append", nargs=2, metavar=("NR", "CLIP@SEKUNDE"), help="genau diese Stelle in Szene NR zeigen")
+    x.add_argument("--untertitel", dest="wortlaut", action="append", nargs=2, metavar=("NR", "TEXT"), help="Untertitel NR (siehe monk untertitel) oder ein verhörtes Wort berichtigen")
     x.add_argument("--sprecher", metavar="DATEI", help="Tondatei im Projektordner über die Musik legen, \"aus\" nimmt sie weg")
     x.add_argument("--tausche", action="append", nargs=2, metavar=("NR", "BILD"))
     x.add_argument("--tempo", type=float, help="Faktor, z. B. 1.3 = schneller")
@@ -574,6 +575,7 @@ def parser():
     x.add_argument("--version", type=int)
     x.add_argument("--lut", metavar="LOOK|BILD", help="aus einem Look oder einem Vorbild eine Farbtabelle (.cube) machen")
     varianten.melde_an(neu, bildform, ohne)
+    wortlaut.melde_an(neu)
     x = neu("warum", warum, "Erklären, warum monk eine Szene gewählt hat")
     x.add_argument("ordner")
     x.add_argument("szene", nargs="*", help="Nummer der Szene, auch mehrere. Ohne Nummer: alle in Kurzform")

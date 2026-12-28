@@ -133,7 +133,7 @@ GEHT = {None: ["austauschen", "suchen", "raus", "laenger", "kuerzer", "zeitlupe"
 
 
 def fassung_stand(name, p, nr):
-    from . import fassung, kameras, looks, rede, warum
+    from . import fassung, kameras, looks, rede, warum, wortlaut
     plan = p.plan_laden(nr)
     art = plan["auftrag"].get("bauart")
     fps, alle = plan["fps"], [nummer(x) for x in p.plaene()]
@@ -150,6 +150,7 @@ def fassung_stand(name, p, nr):
     return {"nr": plan["version"], "looks": [{"id": k, "name": n, "satz": looks.satz(k)} for k, n in looks.NAMEN.items()],
             "vorher": vorher, "satz": satz, "vierk": plan["auftrag"].get("aufloesung") == 2160,
             "geht": GEHT.get(art, GEHT[None]), "saetze": rede.stand(plan) if art == "rede" else [],
+            "untertitel": [{"nr": i, "bei": z[0], "text": z[2].replace("\n", " ")} for i, z in enumerate(wortlaut.karten(p, plan), 1)],
             "szenen": [{"nr": s["nr"], "von": round(s["von"] / fps, 3), "bis": round(s["bis"] / fps, 3), "quelle": Path(s["quelle"]).name, "suche": s.get("suche"), "effekt": s.get("effekt"),
                         **({"kameras": sorted(kameras.laufende(plan, s)), "kamera": s["quelle"]} if art == "kameras" else {}),
                         "kapitel": next((k["titel"] for i, k in enumerate(plan["auftrag"].get("kapitel") or [], 1) if i == s.get("kapitel")), None),
@@ -940,6 +941,12 @@ def handlung(d):
         if not isinstance(k, str) or not 0 < len(k) <= 1000:
             raise Nein(404, "Diese Kamera gibt es nicht.")
         return {"tu": was, "version": v, "nr": n, "kamera": k}, f"Szene {n}: Kamera {k.rsplit('/', 1)[-1]}"
+    if was == "untertitel":
+        l = d.get("texte")
+        if not isinstance(l, list) or not 0 < len(l) <= 500 or not all(isinstance(x, dict) for x in l):
+            raise Nein(400, "Ändere erst einen Untertitel.")
+        texte = [[str(_nr(x.get("nr"), "Diesen Untertitel gibt es nicht.")), _text(x, "text", 300)] for x in l]
+        return {"tu": was, "version": v, "texte": texte}, "Untertitel berichtigen: " + ", ".join(f"„{t}“" if t else f"Nummer {n} weg" for n, t in texte[:3]) + (" und mehr" if len(texte) > 3 else "")
     if was == "setze":
         n, datei, ab = _nr(d.get("nr"), "Diese Szene gibt es nicht."), d.get("datei"), d.get("ab")
         if not isinstance(datei, str) or len(datei) > 1000 or any(unicodedata.category(c)[0] == "C" for c in datei):

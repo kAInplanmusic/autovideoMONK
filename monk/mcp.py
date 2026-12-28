@@ -78,6 +78,8 @@ WERKZEUGE = {
         "ordner": _O, "version": {"type": "integer", "description": "sonst die neueste. Nach varianten immer die Nummer, die der Mensch gewählt hat: Daraus lernt monk"}}, ["ordner"],
                lambda a: ["render", *_schalter(a, version="--version"), "--", a["ordner"]]),
     "warum": ("Warum hat monk diese Szenen gewählt?", {"ordner": _O, "szene": {"type": "integer"}}, ["ordner"], lambda a: ["warum", "--", a["ordner"], *([str(a["szene"])] if a.get("szene") else [])]),
+    "untertitel": ("Alle Untertitel mit Nummer. Verbessern mit aendere: im Untertitel Fräse statt Fräße, oder Untertitel 3: So ist es richtig", {"ordner": _O}, ["ordner"],
+                   lambda a: ["untertitel", "--", a["ordner"]]),
     "looks": ("Alle Farbstimmungen an einem Bild des Projekts, als Bilddatei", {"ordner": _O}, ["ordner"], lambda a: ["looks", "--", a["ordner"]]),
     "varianten": ("Mehrere Vorschauen zum selben Auftrag bauen und nachmessen, wenn der Mensch unentschlossen ist. "
                   "Danach alle zeigen, ihn wählen lassen, nie selbst wählen, und die Nummer an fertig oder aendere geben",

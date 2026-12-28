@@ -4,18 +4,14 @@ import os
 import time
 
 import pytest
-from hilfen import plan_von
+from hilfen import ff, plan_von
 from test_gespraech import ohne_bildschirm, spiele  # noqa: F401
 
-from monk import app, cli, gedaechtnis as gd, varianten
+from monk import app, cli, gedaechtnis as gd, material, varianten, wissen, wortlaut
 from monk.projekt import Projekt
 
 
 # --- 3.4 Die volle Größe behält die Nummer der Vorschau ------------------------------------------------
-def namen(ordner):
-    return sorted(f.name[-len("v001_vorschau.mp4"):].split("_v")[-1] if "_vorschau" not in f.name else f.name.split("_v0")[-1] for f in (ordner / "autovideomonk" / "fertig").glob("*.mp4"))
-
-
 def test_volle_groesse_behaelt_die_nummer(ordner, capsys):
     assert not cli.main(["mach", str(ordner), "4 Sekunden", "--vorschau", "--ohne-bildmodell"])
     p, plan = Projekt(ordner), plan_von(ordner)
@@ -121,3 +117,112 @@ def test_zweimal_dieselbe_kritik_fragt_nach_einer_regel(ordner, antwort):
     t = spiele(str(ordner), [("weiterarbeiten", "ja"), ("Was soll anders", "fertig"), ("voller Größe", "4"), ("Note", "2, zu schnell"), ("Künftig immer", antwort)])
     assert "monk gedaechtnis" not in t
     assert len(gd.lade()["regeln"]) == (antwort == "ja")
+
+
+# --- 3.6 Untertitel verbessern --------------------------------------------------------------------------
+@pytest.mark.parametrize("satz, texte, rest", [
+    ("im Untertitel monk statt Mong", [["Mong", "monk"]], ""),
+    ("Titel weg, im Untertitel statt Mong monk", [["Mong", "monk"]], "Titel weg"),
+    ("in den Untertiteln „guten Tag“ durch „gute Tat“ ersetzen, Musik leiser", [["guten Tag", "gute Tat"]], "Musik leiser"),
+    ("im Untertitel heißt es monk, nicht Mong", [["Mong", "monk"]], ""),
+    ("im Untertitel nicht Mong, sondern monk", [["Mong", "monk"]], ""),
+    ("ersetze Mong durch monk in den Untertiteln", [["Mong", "monk"]], ""),
+    ("Untertitel 3: Heute zeige ich, wie das geht.", [["3", "Heute zeige ich, wie das geht."]], ""),
+    ("hochkant, Untertitel 12 soll heißen: Warum nicht?", [["12", "Warum nicht?"]], "hochkant"),
+])
+def test_untertitel_wunsch(satz, texte, rest):
+    assert wortlaut.trenne(satz) == (texte, rest)
+
+
+@pytest.mark.parametrize("satz", ["mit Untertiteln", "Untertitel weg", "Untertitel Wort für Wort", "statt Szene 3 die Drehbank", "Untertitel hochkant", "Szene 3 austauschen", "Titel statt Untertitel", "30 Sekunden mit Untertiteln"])
+def test_kein_untertitel_wunsch(satz):
+    assert wortlaut.trenne(satz) == ([], satz)
+
+
+WORTE = [[1.0, 1.3, "Der"], [1.3, 1.6, "Mong"], [1.6, 2.0, "schneidet,"], [2.0, 2.4, "ähm"], [2.4, 2.9, "Videos."], [4.0, 4.5, "Mongs"], [4.5, 5.0, "Mong!"]]
+
+
+def _film(ab=0.0, sek=6, worte=True, **au):
+    from types import SimpleNamespace
+    z = {"von": 1.0, "bis": 5.0, "text": " ".join(w[2] for w in WORTE)} | ({"worte": WORTE} if worte else {})
+    return ({"fps": 25, "bilder": sek * 25, "groesse": [1080, 1920], "auftrag": {"untertitel": True, **au}, "plaetze": [{"von": 0, "bis": sek * 25, "quelle": "a", "ab_s": ab, "originalton": True}]},
+            [SimpleNamespace(name="a", gesprochen=[z])])
+
+
+def _text(plan, clips):
+    return [z[2].replace("\n", " ") for z in wissen.untertitel(plan, clips)]
+
+
+@pytest.mark.parametrize("worte", [True, False])
+def test_untertitel_berichtigen(worte):
+    plan, clips = _film(worte=worte)
+    vorher = _text(plan, clips)
+    assert wortlaut.verbessere(plan, wissen.untertitel(plan, clips), [["mong", "alte monk"], ["Frosch", "x"]]) == ["„Frosch“ steht in keinem Untertitel."]
+    t = " ".join(_text(plan, clips))
+    assert "Der alte monk schneidet," in t and "Mongs" in t and t.endswith("alte monk!") and WORTE[1][2] == "Mong"
+    zeilen = wissen.untertitel(plan, clips)
+    neu = zeilen[0][2].replace("\n", " ").replace("Der", "Unser lieber").replace("schneidet,", "schneidet gern")
+    wortlaut.verbessere(plan, zeilen, [["1", neu]])
+    t = " ".join(_text(plan, clips))
+    assert t.startswith("Unser lieber alte monk schneidet gern") and t.endswith("alte monk!")
+    json.dumps(plan)
+    plan["plaetze"][0]["ab_s"] = 1.25           # anderer Schnitt: Es bleibt berichtigt
+    assert "lieber alte monk schneidet gern" in " ".join(_text(plan, clips)) or "alte monk schneidet gern" in " ".join(_text(plan, clips))
+    assert vorher != _text(plan, clips)
+
+
+def test_untertitel_weg_dazu_und_im_drehbuch():
+    plan, clips = _film()
+    n = len(wissen.untertitel(plan, clips))
+    wortlaut.verbessere(plan, wissen.untertitel(plan, clips), [[str(n), ""]])
+    assert len(wissen.untertitel(plan, clips)) == n - 1
+    wortlaut.verbessere(plan, wissen.untertitel(plan, clips), [["1", "Ja: " + _text(plan, clips)[0] + " Immer."]])
+    t = _text(plan, clips)[0]
+    assert t.startswith("Ja: Der Mong") and "Immer." in " ".join(_text(plan, clips))
+    plan, _ = _film(drehbuch=[[0, 3, "Vier Farben sind genug."], [3, 6, "Mehr braucht keiner."]])
+    wortlaut.verbessere(plan, wissen.untertitel(plan, []), [["1", "Fünf Farben sind genug."], ["keiner", "niemand"]])
+    assert " ".join(_text(plan, [])) == "Fünf Farben sind genug. Mehr braucht niemand."
+
+
+def test_untertitel_ohne_untertitel_und_falsche_nummer():
+    from monk import MonkFehler
+    plan, clips = _film(untertitel=False)
+    with pytest.raises(MonkFehler, match="noch keine Untertitel"):
+        wortlaut.verbessere(plan, [], [["1", "x"]])
+    plan, clips = _film()
+    with pytest.raises(MonkFehler, match="Untertitel 99 gibt es nicht"):
+        wortlaut.verbessere(plan, wissen.untertitel(plan, clips), [["99", "x"]])
+
+
+def _alles(p, nr):
+    return " ".join(z[2] for z in wortlaut.karten(p, p.plan_laden(nr)))
+
+
+def test_untertitel_im_ganzen_weg(ordner, capsys):
+    for v in list(ordner.rglob("*.mp4")):
+        v.unlink()
+    ff("-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=8", "-f", "lavfi", "-i", "sine=300:d=8", "-c:v", "libx264", "-g", "25", "-pix_fmt", "yuv420p", "-c:a", "aac", ordner / "rede.mp4")
+    assert not cli.main(["mach", str(ordner), "4 Sekunden, Originalton, mit Untertiteln", "--vorschau", "--ohne-bildmodell"])
+    p, plan = Projekt(ordner), plan_von(ordner)
+    d = {material._schluessel(f): {"datei": p.rel(f), "stellen": [{"von": 0.0, "bis": 60.0, "text": " ".join(["Mong schneidet Videos"] * 30)}]} for f in p.videos()}
+    (p.eigen / "gesprochen.json").write_text(json.dumps(d))
+    capsys.readouterr()
+    assert not cli.main(["untertitel", str(ordner)]) and "Mong" in capsys.readouterr().out
+    assert not cli.main(["aendere", str(ordner), "im Untertitel monk statt Mong", "--vorschau", "--ohne-bildmodell"])
+    assert "Untertitel berichtigt" in capsys.readouterr().out
+    assert plan_von(ordner)["plaetze"] == plan["plaetze"] and "Mong" not in _alles(p, 2)
+    u = app.fassung_stand("x", p, 2)["untertitel"]
+    assert u and u[0]["nr"] == 1 and "monk" in " ".join(x["text"] for x in u)
+    tat, satz = app.handlung({"was": "untertitel", "fassung": 2, "texte": [{"nr": 1, "text": " Neu hier "}]})
+    assert tat["texte"] == [["1", "Neu hier"]] and "Neu hier" in satz
+    assert not cli.main(["aendere", str(ordner), "9:16", "--untertitel", "1", "Neu hier", "--vorschau", "--ohne-bildmodell"])       # neu gebaut, die Berichtigungen bleiben
+    au = plan_von(ordner)["auftrag"]
+    assert len(au["wortlaut"]) >= 2 and "Mong" not in _alles(p, 3)
+    assert not cli.main(["render", str(ordner), "--ziel", "schnell"])
+    assert "Mong" not in (t := next((p.eigen / "fertig").glob("*_v003*.srt")).read_text()) and "monk" in t
+
+
+@pytest.mark.parametrize("texte", [None, [], ["x"], [{"nr": 1}], [{"nr": "a", "text": "x"}], [{"nr": 1, "text": "x" * 301}]])
+def test_untertitel_von_der_seite_werden_geprueft(texte):
+    with pytest.raises(app.Nein):
+        app.handlung({"was": "untertitel", "fassung": 1, "texte": texte})

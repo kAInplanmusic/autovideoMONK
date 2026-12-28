@@ -9,7 +9,7 @@ import shutil
 
 import numpy as np
 
-from . import MonkFehler, erlaubnis, router
+from . import MonkFehler, erlaubnis, router, wortlaut
 from .ff import ffmpeg
 from .material import _schluessel, kennungen
 from .projekt import fest, lies_json, schreibe_json
@@ -194,13 +194,14 @@ def _karten(worte, versatz, ende, breite, je=3.5):
         t = " ".join(x[2] for x in k)
         zeile = Zeile((round(max(0, k[0][0] + versatz), 3), round(min(folgt, max(k[-1][1] + .25, k[0][0] + min(1.2, .06 * len(t) + .3)) + versatz), 3), "\n".join(_umbruch(t, breite))))
         zeile.worte = [round(x[0] + versatz, 3) for x in k]
+        zeile.woerter = k
         aus.append(zeile)
     return aus
 
 
 class Zeile(tuple):
-    """(von, bis, Text), dazu in worte der Beginn jedes Wortes"""
-    worte = ()
+    """(von, bis, Text), dazu in worte der Beginn jedes Wortes, in woerter [von, bis, Wort] mit der Zeit in der Aufnahme quelle"""
+    worte, woerter, quelle = (), (), ""
 
 
 def untertitel(plan, clips):
@@ -208,11 +209,12 @@ def untertitel(plan, clips):
     fps, idx, aus = plan["fps"], {c.name: c for c in clips}, []
     b, h = plan["groesse"]
     breite = 24 if h > b else min(40, int(30 * b / h))         # Zeichen je Zeile
+    anders = (plan.get("auftrag") or {}).get("wortlaut")         # von Hand berichtigt
     if buch := (plan.get("auftrag") or {}).get("drehbuch"):
         for von, bis, text in buch:
             w = text.split()
             t = np.cumsum([0] + [len(x) + 1 for x in w]) / max(1, sum(len(x) + 1 for x in w)) * (bis - von) + von         # lange Wörter dauern länger
-            aus += _karten([[t[i], t[i + 1], x] for i, x in enumerate(w)], 0, plan["bilder"] / fps, breite)
+            aus += _karten(wortlaut.wende_an([[t[i], t[i + 1], x] for i, x in enumerate(w)], "", anders), 0, plan["bilder"] / fps, breite)
         return aus
     for s in plan["plaetze"]:
         c = idx.get(s["quelle"])
@@ -220,8 +222,12 @@ def untertitel(plan, clips):
             continue
         a, d = s["von"] / fps, (s["bis"] - s["von"]) / fps
         for z in getattr(c, "gesprochen", ()):
-            if z.get("worte"):
-                aus += _karten([w for w in z["worte"] if s["ab_s"] <= (w[0] + w[1]) / 2 < s["ab_s"] + d], a - s["ab_s"], a + d, breite)
+            if z.get("worte") or wortlaut.betrifft(z, c.name, anders):
+                worte = wortlaut.wende_an(z.get("worte") or wortlaut.worte_von(z), c.name, anders)
+                neu = _karten([w for w in worte if s["ab_s"] <= (w[0] + w[1]) / 2 < s["ab_s"] + d], a - s["ab_s"], a + d, breite)
+                for x in neu:
+                    x.quelle = c.name
+                aus += neu
                 continue
             v, b = max(z["von"], s["ab_s"]), min(z["bis"], s["ab_s"] + d)
             if b - v < .35:
@@ -231,11 +237,13 @@ def untertitel(plan, clips):
             i, j = round((v - z["von"]) / lang * n), round((b - z["von"]) / lang * n)
             zeilen = _umbruch(" ".join(worte[i:max(j, i + 1)]), breite)
             karten = ["\n".join(zeilen[k:k + 2]) for k in range(0, len(zeilen), 2)]
-            gesamt, t = sum(map(len, karten)) or 1, a + v - s["ab_s"]
+            gesamt, t, alle = sum(map(len, karten)) or 1, a + v - s["ab_s"], wortlaut.worte_von(z)[i:]
             for k in karten:
                 e = t + (b - v) * len(k) / gesamt
                 if k.strip():
-                    aus.append((round(t, 3), round(e, 3), k))
+                    aus.append(Zeile((round(t, 3), round(e, 3), k)))
+                    aus[-1].quelle, aus[-1].woerter = c.name, alle[:len(k.split())]
+                    alle = alle[len(k.split()):]
                 t = e
     return aus
 
