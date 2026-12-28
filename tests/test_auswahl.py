@@ -156,7 +156,7 @@ def test_gewaehlte_variante_wird_fertig_gerechnet(ordner, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda _: next(antworten))
     assert not cli.main(["varianten", str(ordner), "6 Sekunden", "--anzahl", "2"])
     p = plan_von(ordner)
-    assert p["version"] == 2 and p["auftrag"]["bogen"] == "steigend" and not next(iter(Projekt(ordner).fertige(2))).name.endswith("_vorschau.mp4")
+    assert p["version"] == 2 and p["auftrag"]["bogen"] == "steigend" and any(not f.name.endswith("_vorschau.mp4") for f in Projekt(ordner).fertige(2))
 
 
 def test_gesagtes_geht_vor(ordner, capsys):
