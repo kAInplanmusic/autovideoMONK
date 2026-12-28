@@ -200,6 +200,6 @@ Nicht gelesen, weil gesperrt, gelöscht oder nur nach Anmeldung: X/Twitter, YouT
 
 A bis K und das Wiedererkennen von Personen und Tieren sind fertig. Die zweite Wunschliste (Etappe 4c) auch: Varianten, Spannungsbogen, Material verbessern, neue Looks und Übergänge, Ausgabe fürs Web.
 
-Als Nächstes kommt die Prüfung mit echten Aufnahmen: Personen, Greenscreen, Sprechvideo, mehrere Kameras und ein echter Filmtext. Alles Offene steht in [WEGPLAN.md](WEGPLAN.md).
+Als Nächstes kommt die Prüfung mit echten Aufnahmen: Personen, Greenscreen, Sprechvideo, mehrere Kameras und ein echter Filmtext. Alles Offene steht geordnet in [TODO.md](TODO.md).
 
 Für alles gilt: zuerst ein Test, dann der Bau. Nichts verlässt den Rechner. Was monk nicht sicher weiß, sagt es.

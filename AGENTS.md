@@ -9,7 +9,7 @@
 - `./testen.sh` prüft alles auf dem eigenen Rechner, in Docker mit Ubuntu 22.04 und 24.04. Nur ein Stand oder nur bestimmte Tests: `./testen.sh 22.04 test_monk.py`. GitHub prüft nicht von selbst, nur von Hand unter „Actions“, denn ein Lauf kostet rund 110 Minuten Guthaben.
 - `MONK_DEBUG=1` zeigt bei Fehlern alles und bei Sätzen, welche Regel gegriffen hat.
 - Neues kommt in `CHANGELOG.md`, die Versionsnummer steht nur in `monk/__init__.py`.
-- Reihenfolge und offene Punkte: `WEGPLAN.md`. Was es an Schnittfunktionen gibt und was fehlt: `STATUS.md`. Wie die Funktionen arbeiten und was als Nächstes lohnt: `WHITEPAPER.md`. Neue Bausteine mit Lizenz: `LICENSES.md`.
+- Was als Nächstes dran ist: `TODO.md`, von oben nach unten, die einzige Liste mit offenen Punkten. Was fertig ist und die Regeln: `WEGPLAN.md`. Alte Prüfberichte: `archiv/`. Was es an Schnittfunktionen gibt und was fehlt: `STATUS.md`. Wie die Funktionen arbeiten und was als Nächstes lohnt: `WHITEPAPER.md`. Neue Bausteine mit Lizenz: `LICENSES.md`.
 
 | Datei | Zuständig für |
 |---|---|
