@@ -310,7 +310,8 @@ def test_fassung_ueber_1000_und_nummer_im_ordnernamen(tmp_path):
     p = Projekt(o)
     for v in (2, 999):
         (o / "autovideomonk" / "plaene" / f"plan_v{v:03}.json").write_text('{"version": %d}' % v)
-    assert [nummer(p.plan_speichern({})) for _ in range(3)] == [1000, 1001, 1002]
+    plan = {"fps": 25, "bilder": 25, "format": "9:16", "auftrag": {}, "musik": {}, "plaetze": [{"nr": 1, "von": 0, "bis": 25, "quelle": "a.mp4", "ab_s": 0}]}
+    assert [nummer(p.plan_speichern(dict(plan))) for _ in range(3)] == [1000, 1001, 1002]
     assert p.plan_laden()["version"] == 1002 and p.plan_laden(1000)["version"] == 1000
     for n in ("dreh_v001_v001.mp4", "dreh_v001_v002_vorschau.mp4", "dreh_v001_v1002.mp4"):
         (o / "autovideomonk" / "fertig" / n).write_bytes(b"")

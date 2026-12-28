@@ -466,4 +466,4 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 
 Was monk von einem großen Schnittprogramm kann und was nicht: [STATUS.md](STATUS.md). Fremde Bausteine und ihre Lizenzen: [LICENSES.md](LICENSES.md).
 
-Messwerte: [tests/messung.md](tests/messung.md). Tests: `pip install -e ".[test]" && pytest`.
+Messwerte: [tests/messung.md](tests/messung.md). Tests: `pip install -e ".[test]" && pytest`, nur die schnellen in einer Minute: `pytest --schnell`.

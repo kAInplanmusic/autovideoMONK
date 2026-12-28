@@ -37,13 +37,17 @@ pruefe() {
       apt-get update -qq && apt-get install -yqq ffmpeg python3-venv git >/dev/null 2>&1
       useradd -m pruefer
       mkdir /home/pruefer/monk && tar -x -C /home/pruefer/monk --no-same-owner
+      # Ein Browser für tests/test_browser.py, beim nächsten Mal liegt er schon da. Geht das nicht, werden nur diese Tests übersprungen.
+      export PLAYWRIGHT_BROWSERS_PATH=/pip/browser BROWSER=""
+      python3 -m venv /tmp/pw && PIP_CACHE_DIR=/pip /tmp/pw/bin/pip install -q "playwright>=1.45,<2" && /tmp/pw/bin/playwright install --with-deps chromium >/tmp/pw.log 2>&1 \
+        && BROWSER="playwright==$(/tmp/pw/bin/pip show playwright | sed -n "s/^Version: //p")" || { echo "Ohne Browser, tests/test_browser.py wird übersprungen."; tail -n 3 /tmp/pw.log || true; }
       chown -R pruefer /home/pruefer /pip
       export HOME=/home/pruefer PIP_CACHE_DIR=/pip
       cd /home/pruefer/monk
       exec setpriv --reuid pruefer --regid pruefer --clear-groups bash -euc "
         ffmpeg -version | head -1; python3 -V
         ./install.sh
-        .venv/bin/pip install -q pytest pytest-xdist \"ruff>=0.6,<1\"
+        .venv/bin/pip install -q pytest pytest-xdist \"ruff>=0.6,<1\" $BROWSER
         .venv/bin/ruff check .
         cd tests && ../.venv/bin/python -m pytest -q --tb=short -o tmp_path_retention_policy=failed -n \$KERNE --dist worksteal \$TEIL"'
 }

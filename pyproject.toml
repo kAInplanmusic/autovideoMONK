@@ -27,6 +27,7 @@ dependencies = [
 # Spracherkennung auf dem eigenen Rechner, siehe monk/sprache.py. Freiwillig: bash install.sh --sprache
 sprache = ["faster-whisper>=1.1,<2"]
 test = ["pytest>=8", "pytest-xdist>=3.5", "ruff>=0.6"]
+browser = ["playwright>=1.45,<2"]         # für tests/test_browser.py, dazu einmal: playwright install chromium
 [project.scripts]
 monk = "monk.cli:main"
 [tool.setuptools]
