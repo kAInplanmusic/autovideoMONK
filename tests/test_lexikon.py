@@ -32,6 +32,18 @@ def test_deutsch_und_englisch_fuehren_zum_selben_bild():
         assert x and y and x[0][0]["name"] == y[0][0]["name"], (a, b)
 
 
+@pytest.mark.parametrize("wort,name", [("Oberfräse", "Oberfräse"), ("dovetail joint", "Holzverbindung"), ("Damaststahl", "Messerbau"), ("plasma cutter", "Plasmaschneider"), ("Boombox", "Ghettoblaster"),
+                                       ("sound check", "Soundcheck"), ("Diskokugel", "Discokugel"), ("Frequenzweiche", "Frequenzweiche"), ("skull", "Totenkopf"), ("Vocals aufnehmen", "Gesangsaufnahme")])
+def test_werkstatt_und_musikvideo(wort, name):
+    assert [e["name"] for e, _, _ in lx.finde(wort)] == [name]
+
+
+@pytest.mark.parametrize("satz", ["meine Mutter im Garten", "wir essen Brot", "ich esse Kuchen", "die Feder vom Vogel", "Körner im Brot", "Drachen steigen lassen"])
+def test_neue_fachwoerter_stoeren_den_alltag_nicht(satz):
+    fach = {"Sechskantmutter", "Schmiedefeuer", "Anreißen", "Drachenmotiv", "Kugellager"}
+    assert not fach & {e["name"] for e, _, _ in lx.finde(satz)}
+
+
 def test_mehrdeutiges_nur_im_passenden_gebiet():
     assert [e["name"] for e, _, _ in lx.finde("Flash am Himmel")] == ["Himmel"] and lx.suchtexte("Flash") == [[("Flash", 1)]]
     assert lx.finde("Flash", ("tattoo",)) and lx.finde("Flash neben dem Tattoo")

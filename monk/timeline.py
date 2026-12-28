@@ -5,6 +5,7 @@ zeigt das Programm falsche Stellen oder eine leere Timeline.
 """
 import hashlib
 import json
+import os
 import shutil
 import tempfile
 import xml.etree.ElementTree as ET
@@ -143,7 +144,9 @@ def _titel(projekt, plan):
                        f"[0:v]format=rgba,fade=t=in:st=0:d={min(ein, d / 2):.3f}:alpha=1,fade=t=out:st={d - aus:.3f}:d={aus:.3f}:alpha=1,"
                        f"pad={b}:{h}:{x + links}:{y + oben}:color=black@0,format=yuva444p10le[v]",
                        "-map", "[v]", "-frames:v", n, "-c:v", "prores_ks", "-profile:v", "4444", "-alpha_bits", 8, "-qscale:v", 9, tmp / "t.mov")
-                shutil.move(tmp / "t.mov", datei)
+                neben = ort / f"tmp_{os.getpid()}_{datei.name}"          # erst ganz ablegen, dann umbenennen: Ein halber Film gälte sonst beim nächsten Mal als fertig
+                shutil.move(tmp / "t.mov", neben)
+                neben.replace(datei)
             q = (_Quelle(datei, sonde(datei), fps), von, bis, text.get(rolle) or rolle)
             if frei := next((s for s in spuren if s[-1][2] <= von), None):
                 frei.append(q)

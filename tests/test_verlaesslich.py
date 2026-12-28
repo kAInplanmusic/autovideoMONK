@@ -114,6 +114,17 @@ def test_agent_kann_sich_die_erlaubnis_nicht_selbst_geben(eigen, monkeypatch, ca
     assert cli.main(["erlaube", str(eigen), "--weg"]) == 0 and not erlaubnis.erlaubt(eigen) and ruf()["isError"]
 
 
+def test_zugangsdaten_stehen_nicht_im_tagebuch(eigen, monkeypatch):
+    monkeypatch.setattr(router, "quellen", lambda: [("router", "KI-Server")])
+    for u, soll in (("https://ich:geheim@ki.example:8443/v1?key=geheim", "ki.example:8443"), ("http://localhost:3001/v1", "localhost:3001"), ("https://ki.example/geheim/v1", "ki.example"),
+                    ("http://ki.example:geheim/v1", "KI-Server")):
+        monkeypatch.setenv("MONK_LLM_URL", u)
+        gemerkt = []
+        monkeypatch.setattr(tagebuch, "halte_fest", lambda *a: gemerkt.append(a))
+        erlaubnis.geht_hinaus(eigen, "Standbilder aus 2 Clips")
+        assert soll in gemerkt[0][3] and "geheim" not in str(gemerkt), u
+
+
 def test_kaputte_erlaubnis_heisst_nein(eigen):
     erlaubnis.setze(eigen, True)
     assert erlaubnis.erlaubt(eigen) and not erlaubnis.erlaubt(eigen.parent)

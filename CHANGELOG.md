@@ -52,6 +52,12 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Titel, Namen und Abspann kommen in Premiere, Resolve und Kdenlive mit,** als durchsichtige Filme auf einer eigenen Spur. Das gilt für das fertige Video, bei der Vorschau stehen dort Marken
 - **Jeder Übergang steht in der Timeline an seiner Stelle,** als weiche Blende. Eine Marke sagt, welcher dort hingehört
 - Das Bildmodell lässt sich wieder an der Stelle weiterladen, an der es hängen blieb
+- **Über 90 neue Fachwörter** aus Werkstatt, Musikvideo und Tattoo-Motiven, auf Deutsch und Englisch: von Oberfräse, Schwalbenschwanz und Frequenzweiche bis Soundcheck, Discokugel und Totenkopf
+- **Mehr Sätze verstanden:** „das Brot kommt am Ende aus dem Ofen“, „am Anfang die alte Küche, am Ende die neue“, „die Nadel nicht in Nahaufnahme“, „erst der Start“, „auf keinen Fall Blut zeigen“, „der Sänger am Anfang ganz nah“, „Messerbau: Schmiedefeuer, Schleifen, fertiges Messer“. Ein Grund wie „sie kippt sonst um“ wird nicht mehr als Bild gesucht
+- **Deep Code** findet den Skill von selbst, `monk mcp --einrichten` zeigt den Eintrag dafür
+- Im Tagebuch steht vom KI-Server nur noch der Name des Rechners, nie Zugangsdaten aus seiner Adresse
+- `monk aufraeumen --alles` räumt auch weg, wo monk Gesichter gefunden hat
+- Ein halb geschriebener Titelfilm für Schnittprogramme wird nicht mehr benutzt
 
 ## 0.4.0 (27. Dezember 2026)
 

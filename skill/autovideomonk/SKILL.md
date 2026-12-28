@@ -10,7 +10,7 @@ Der Befehl `monk` erledigt alles lokal. Schreibe keine eigenen ffmpeg-Befehle f�
 
 Fehlt `monk`: `bash install.sh` im Repo ausführen, dann `monk doktor`. Alle Befehle und Schalter: [references/befehle.md](references/befehle.md). Alles mit KI-Server (FreeLLMAPI): [references/ki-server.md](references/ki-server.md). FFmpeg-Tipps: [references/ffmpeg-quickref.md](references/ffmpeg-quickref.md).
 
-**Hast du die Werkzeuge des MCP-Servers `monk`** (`mach`, `rede`, `aendere`, `stand` ...), nimm sie statt des Terminals. Lange Arbeiten geben eine Auftragsnummer zurück: mit `stand` nachfragen, nie neu starten. Anmelden, einmal und durch den Menschen: `hermes mcp add monk --command ~/.local/bin/monk --args mcp`, dann `/reload mcp`.
+**Hast du die Werkzeuge des MCP-Servers `monk`** (`mach`, `rede`, `aendere`, `stand` ...), nimm sie statt des Terminals. Lange Arbeiten geben eine Auftragsnummer zurück: mit `stand` nachfragen, nie neu starten. Anmelden, einmal und durch den Menschen: `hermes mcp add monk --command ~/.local/bin/monk --args mcp`, dann `/reload mcp`. Bei anderen Agenten zeigt `monk mcp --einrichten`, was einzutragen ist.
 
 ## Projektordner aus verstreutem Material anlegen
 
@@ -36,6 +36,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
    Nur angeben, was gewünscht ist. `--mitte` in der Reihenfolge, wie es erscheinen soll.
 4. **Prüfen:** Lies die Ausgabe. Jede Zeile mit `FEHLER` oder `Hinweis` ist wichtig. Sieh dir den Kontaktbogen `boegen/schnitt_vNNN.jpg` an, wenn du Bilder lesen kannst: Passt jede Szene zum Wunsch, gibt es Dopplungen?
 5. **Nachbessern:** `monk aendere ORDNER --austauschen 7 --tausche 3 "Drehbank" --vorschau`
+   Oder als Satz: `monk aendere ORDNER "nach Szene 3 noch eine Szene mit der Drehbank" --vorschau` fügt eine Szene ein, auch „am Ende noch eine Szene mit ...“, „2 Sekunden lang“.
    `--raus 7` entfernt eine Szene und kürzt das Video, `--laenge 4 +1` zeigt Szene 4 eine Sekunde länger, `--setze 3 clip.mp4@12.5` nimmt genau diese Stelle (Zeiten stehen in `monk suche`). Alle Nummern in einem Aufruf meinen die Fassung davor, danach neu nachsehen. Tempo getrennt ändern (`--tempo 1.3`). Höchstens drei Runden selbst nachbessern, dann den Menschen fragen.
 6. **Fertig rendern:** `monk render ORDNER` erzeugt die letzte Fassung in voller Auflösung und bester Qualität. Vorher kurz fragen, was zählt: `--ziel qualitaet` (Vorgabe), `ausgewogen`, `klein` oder `schnell`.
 7. **Melden:** Pfad zum Video, was gut passt und welche Wünsche laut Hinweis nicht im Material gefunden wurden.
@@ -71,7 +72,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 | Untertitel falsch geschrieben | `monk untertitel ORDNER` zeigt alle mit Nummer, dann `monk aendere ORDNER "im Untertitel Fräse statt Fräße"` oder `"Untertitel 3: So ist es richtig"`. Vor dem fertigen Video einmal durchsehen, vor allem Namen |
 | Verwackelt, verrauscht | im Auftrag oder bei `aendere`: „Wackler raus“, „Szene 3 beruhigen“, „Ton entrauschen“ |
 | Früheres wiederfinden | `monk erinnere "Drehbank Dezember"` |
-| Neues Material in allen Projekten vorab ansehen | `monk sichten HAUPTORDNER`. Jeden Tag von selbst mit `--automatisch an`, nur auf Wunsch des Menschen |
+| Neues Material in allen Projekten vorab ansehen | `monk sichten HAUPTORDNER`. Jeden Tag von selbst mit `--automatisch an`, dazu `--vorschau` für eine fertige Vorschau am Morgen. Beides nur auf Wunsch des Menschen |
 | monk erneuern | `monk aktualisieren`. `--automatisch an` nur auf Wunsch des Menschen |
 | Sprecherstimme | `monk sprich ORDNER "Text"`, dann `monk aendere ORDNER --sprecher DATEI` (KI-Server) |
 | Fließender Übergang zwischen zwei Bildern | `monk zwischen ORDNER clipA@ende clipB@0` (lokal) |
@@ -79,6 +80,9 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 | 4K, anderer Dateityp | `monk render ORDNER --aufloesung 4k --ziel youtube` |
 | Anderes Bildformat | `monk aendere ORDNER "in 4:5" --vorschau` |
 | Personen oder Tiere beim Namen finden | `monk personen lerne ORDNER` (je Name ein Unterordner), danach „am Anfang Erika“ |
+| Keine Gesichter zeigen | einmal `monk personen laden` (nur dafür braucht es Internet), dann im Auftrag oder bei `aendere`: „keine Gesichter“. Ohne das findet monk Gesichter nicht sicher, sag das dem Menschen und lass ihn das Ergebnis ansehen |
+| Warum diese Szene? | `monk aendere ORDNER "Warum Szene 5?"`, ändert nichts |
+| Im Schnittprogramm weiterarbeiten | Nach `monk render` liegen in `autovideomonk/export/` Timelines für Resolve, Kdenlive (`.otio`) und Premiere (`.xml`), Titel und Namen auf eigenen Spuren. Bei der Vorschau stehen dort nur Marken |
 | Längeres Video, Doku | Kapitel im Auftrag: „Kapitel: Anfahrt, Werkstatt, Fest, 3 Minuten“. Namen vom Menschen erfragen, nicht erfinden |
 | Der Mensch ist unentschlossen | `monk varianten ORDNER "Auftrag"`, alle Vorschauen zeigen, ihn wählen lassen, dann `monk render ORDNER --version NR` oder zuerst `monk aendere ORDNER --version NR "..."`. monk lernt aus dieser Wahl, deshalb nie selbst wählen |
 | Farblook aussuchen | `monk looks ORDNER`, das Blatt dem Menschen zeigen, dann `monk aendere ORDNER "im Super-8-Look" --vorschau` |

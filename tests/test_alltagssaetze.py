@@ -41,6 +41,38 @@ AUFTRAG = [
     # Einzelne Szenen gibt es vor dem ersten Video nicht
     ("Szene 2 raus", {"szenen": [], "unklar": ["Szene 2 raus"]}),
     ("Szene 3 austauschen, 20 Sekunden", {"szenen": [], "dauer_s": 20, "unklar": ["Szene 3 austauschen"]}),
+    # Ein Satz um „am Ende“ herum ist ein einziges Bild
+    ("der Zug fährt am Ende in den Tunnel", {"szenen": [("ende", "Zug in den Tunnel")]}),
+    ("am Anfang das Meer, das Boot liegt am Ende im Hafen", {"szenen": [("anfang", "Meer"), ("ende", "Boot im Hafen")]}),
+    ("die Werkstatt, am Ende im Garten", {"szenen": [("ueberall", "Werkstatt"), ("ende", "Garten")]}),
+    # „mit dem neuen“: das Hauptwort steht davor
+    ("fang mit dem alten Motor an und hör mit dem neuen auf", {"szenen": [("anfang", "alten Motor"), ("ende", "neuen Motor")]}),
+    ("am Anfang die alte Küche, am Ende die fertige", {"szenen": [("anfang", "alte Küche"), ("ende", "fertige Küche")]}),
+    # Nicht in Nahaufnahme heißt: dieses Bild meiden, nicht alle Nahaufnahmen
+    ("das Gesicht nicht in Nahaufnahme, 20 Sekunden", {"szenen": [], "meiden": ["Gesicht in Nahaufnahme"]}),
+    ("die Werkstatt, die Wunde bitte nicht von nahem", {"szenen": [("ueberall", "Werkstatt")], "meiden": ["Wunde in Nahaufnahme"]}),
+    ("nicht in Nahaufnahme, 20 Sekunden", {"szenen": [], "meiden": ["Nahaufnahme"]}),
+    # Gründe und Beiwerk sind keine Bilder
+    ("die Drehbank, 25 Sekunden reichen", {"szenen": [("ueberall", "Drehbank")], "dauer_s": 25}),
+    ("die Drehbank, mein Chef schimpft sonst", {"szenen": [("ueberall", "Drehbank")]}),
+    # „Start“ ist mit Ort ein Bild
+    ("erst der Start, dann die Kurve, am Ende das Ziel", {"szenen": [("anfang", "Start"), ("mitte", "Kurve"), ("ende", "Ziel")]}),
+    ("zum Start die Werkstatt", {"szenen": [("anfang", "Werkstatt")]}),
+    ("Schrankbau, los mit dem rohen Holz, dann die Säge", {"szenen": [("ueberall", "Schrankbau"), ("anfang", "rohen Holz"), ("mitte", "Säge")]}),
+    # Wie es gezeigt wird, gehört zum Bild davor
+    ("Sänger am Anfang ganz nah, 20 Sekunden", {"szenen": [("anfang", "Sänger ganz nah")]}),
+    ("die Werkstatt, der Rücken am Ende komplett", {"szenen": [("ueberall", "Werkstatt"), ("ende", "Rücken komplett")]}),
+    ("die Halle am Anfang von oben", {"szenen": [("anfang", "Halle von oben")]}),
+    # Verbote in ganzen Sätzen
+    ("auf keinen Fall Blut zeigen, 20 Sekunden", {"szenen": [], "meiden": ["Blut"]}),
+    ("bitte auf gar keinen Fall den Hund", {"szenen": [], "meiden": ["Hund"]}),
+    ("die Kundin will ihr Gesicht nicht sehen, 20 Sekunden", {"szenen": [], "meiden": ["Gesicht"]}),
+    ("mein Chef möchte seinen Schreibtisch nicht zeigen", {"szenen": [], "meiden": ["Schreibtisch"]}),
+    # Wieder normal ist kein schneller Schnitt
+    ("Schweißen in Zeitlupe am Anfang, danach normal schnell die Werkstatt", {"tempo": 1.0, "szenen": [("anfang", "Schweißen"), ("mitte", "Werkstatt")]}),
+    # „Thema: A, B, C“
+    ("Reel vom Messerbau: Schmiedefeuer, Schleifen, fertiges Messer", {"szenen": [("ueberall", "Messerbau"), ("ueberall", "Schmiedefeuer"), ("ueberall", "Schleifen"), ("ueberall", "fertiges Messer")]}),
+    ("am Anfang: Eingang, am Ende: Garten", {"szenen": [("anfang", "Eingang"), ("ende", "Garten")]}),
     # Datum, das es nicht gibt
     ("nur vom 31. Februar, 20 Sekunden", {"nur": [], "szenen": [], "dauer_s": 20, "unklar": ["31. Februar"]}),
 ]

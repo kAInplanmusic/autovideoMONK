@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 
 from . import MonkFehler
@@ -56,10 +57,19 @@ def brauche(ordner, was, mensch=True):
                          f"am Handy unter Material, „Bilder und Ton an die KI“, oder im eigenen Terminal mit: monk erlaube \"{_name(ordner)}\"")
 
 
+def _rechner(adresse):
+    """Nur Name und Anschluss: In der Adresse selbst können Zugangsdaten stehen"""
+    try:
+        t = urllib.parse.urlsplit(adresse.strip())
+        return f" ({t.hostname}{f':{t.port}' if t.port else ''})" if t.hostname else ""
+    except ValueError:
+        return ""
+
+
 def geht_hinaus(ordner, was):
     """Ins Tagebuch, bevor es losgeht. So steht es auch da, wenn die Verbindung mittendrin abbricht."""
     from . import router, tagebuch
-    wohin = ", sonst ".join(f"{n} ({os.environ['MONK_LLM_URL'].strip()})" if k == "router" else n for k, n in router.quellen())
+    wohin = ", sonst ".join(n + _rechner(os.environ["MONK_LLM_URL"]) if k == "router" else n for k, n in router.quellen())
     tagebuch.halte_fest("ausgang", _name(ordner), None, f"{was} an {wohin or 'den KI-Server'}")
 
 

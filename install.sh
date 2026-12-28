@@ -121,7 +121,7 @@ Terminal=true
 Categories=AudioVideo;Video;
 ENDE
 
-# Skill für Agenten verlinken. ~/.agents/skills lesen Codex, Cursor, Gemini CLI, OpenCode und andere, Hermes und Claude Code haben eigene Ordner.
+# Skill für Agenten verlinken. ~/.agents/skills lesen Codex, Cursor, Deep Code, Gemini CLI, OpenCode und andere, Hermes und Claude Code haben eigene Ordner.
 mkdir -p "$HOME/.agents"
 for ziel in "$HOME/.agents" "$HOME/.hermes" "$HOME/.claude"; do
   if [ -d "$ziel" ]; then

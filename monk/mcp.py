@@ -302,7 +302,7 @@ Danach in Hermes: /reload mcp
 In Claude Code:
   claude mcp add monk -- {monk} mcp
 
-Andere Agenten nehmen diesen Eintrag:
+Deep Code und andere Agenten nehmen diesen Eintrag. Bei Deep Code kommt er in ~/.deepcode/settings.json, was dort schon steht, bleibt. Danach zeigt /mcp, ob es klappt:
   {json.dumps({'mcpServers': {'monk': {'command': monk, 'args': ['mcp']}}}, ensure_ascii=False)}
 
 Liegen deine Projekte alle in einem Ordner, trag ihn in {einstellungsdatei()} ein, dann genügt der Name:

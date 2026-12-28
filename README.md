@@ -238,7 +238,7 @@ Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`.
 
 **Was der Wunsch versteht:** Länge ("60 Sekunden", "1:30"), Format ("hochkant", "Reel", "16:9", "4:5", "21:9"), Bilder je Sekunde ("mit 60 fps"), Reihenfolge ("am Anfang", "dann", "am Ende"), Ausschlüsse ("keine Gesichter"), Tempo ("ruhig", "schnelle Schnitte"), Übergänge ("weiche Übergänge"), Ton ("mit Originalton"), "chronologisch", Titel und Abspann in Anführungszeichen. Deutsch, Englisch und gemischt ("start with the stencil, 30 seconds, hochkant"). Alles geht auch als fester Schalter: `monk mach --help`.
 
-**Fachwörter und eigene Namen:** monk kennt über 350 Begriffe vom Tätowieren, Filmen und für Gefühle, auf Deutsch und Englisch. Aus „Zukunft“ wird die Straße zum Horizont, aus „Matrize“ das Stencil. Namen bringst du ihm selbst bei, sie bleiben auf deinem Rechner:
+**Fachwörter und eigene Namen:** monk kennt über 1200 Begriffe auf Deutsch und Englisch: Tätowieren, Werkstatt, Musik, Filmen, Gefühle und Alltag. Aus „Zukunft“ wird die Straße zum Horizont, aus „Matrize“ das Stencil. Namen bringst du ihm selbst bei, sie bleiben auf deinem Rechner:
 
 ```bash
 monk lexikon stencil                                   # wonach monk dann sucht
@@ -248,13 +248,13 @@ monk lexikon --weg Bello                               # wieder vergessen
 
 ## Mit einem Agenten
 
-`install.sh` verlinkt den Skill für Hermes (`~/.hermes`), Claude Code (`~/.claude`) und alle, die `~/.agents/skills` lesen, zum Beispiel Codex, Cursor, Gemini CLI und OpenCode. Danach reicht im Terminal-Chat: „Mach aus ~/meinvideo ein Reel mit den besten Funkenszenen.“
+`install.sh` verlinkt den Skill für Hermes (`~/.hermes`), Claude Code (`~/.claude`) und alle, die `~/.agents/skills` lesen, zum Beispiel Codex, Cursor, Deep Code, Gemini CLI und OpenCode. Danach reicht im Terminal-Chat: „Mach aus ~/meinvideo ein Reel mit den besten Funkenszenen.“
 
 **Noch besser mit direktem Anschluss (MCP):** Der Agent bekommt monk als Werkzeugkasten und tippt keine Befehle mehr. Lange Arbeiten laufen weiter, auch wenn er zwischendurch neu startet.
 
 ```bash
 hermes mcp add monk --command ~/.local/bin/monk --args mcp      # danach in Hermes: /reload mcp
-monk mcp --einrichten                                           # dasselbe für Claude Code und andere
+monk mcp --einrichten                                           # dasselbe für Claude Code, Deep Code und andere
 ```
 
 ## KI-Server anschließen (freiwillig)

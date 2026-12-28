@@ -216,3 +216,26 @@ def test_vorschau_rechnet_keine_titel_sondern_setzt_marken(dreh):
     timeline.exportiere(p, plan, clips, titel=False)
     assert not (p.eigen / "export" / "titel").exists() and len(_xml(p).findall("./sequence/media/video/track")) == 1
     assert [(m.findtext("in"), m.findtext("comment")) for m in _xml(p).findall("./sequence/marker")] == [("0", "Titel: Unser Tag"), ("50", "Name im Bild: Muster"), ("150", "Abspann: Danke")]
+
+
+def test_halb_geschriebener_titelfilm_wird_nie_benutzt(dreh, monkeypatch):
+    """Bricht das Ablegen ab, etwa weil die Platte voll ist, darf der halbe Film nicht beim nächsten Mal als fertig gelten"""
+    from pathlib import Path
+
+    from monk import aufraeumen
+    p, plan, clips = dreh
+    plan["auftrag"].update(titel="Unser Tag")
+    echt = timeline.shutil.move
+
+    def halb(von, nach):
+        Path(nach).write_bytes(Path(von).read_bytes()[:500])
+        raise OSError("voll")
+    monkeypatch.setattr(timeline.shutil, "move", halb)
+    with pytest.raises(OSError):
+        timeline.exportiere(p, plan, clips)
+    monkeypatch.setattr(timeline.shutil, "move", echt)
+    timeline.exportiere(p, plan, clips)
+    liegt = list((p.eigen / "export" / "titel").iterdir())
+    reste = aufraeumen._titelfilme(p, set())
+    gut = [f for f in liegt if f not in reste]
+    assert len(gut) == 1 and gut[0].stat().st_size > 500 and all(f.name.startswith("tmp_") for f in reste)
