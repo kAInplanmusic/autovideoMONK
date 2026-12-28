@@ -43,6 +43,8 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Schon verlangsamte Handyclips:** Hat ein Android-Handy oder eine Sony-Kamera die Zeitlupe schon in die Datei gerechnet, erkennt monk das. Der Clip wird nicht noch einmal verlangsamt, und sein gedehnter Ton bleibt weg
 - **DJI und Sony:** monk liest Uhrzeit, Ort und Kamera aus den Begleitdateien (`.SRT` und `M01.XML`), wenn sie neben dem Video liegen
 - **Uhrzeit am Aufnahmeort:** Kennt monk den Ort, rechnet es mit der Zeit dort statt mit der Zeit deines Rechners. In Ländern mit mehreren Zeitzonen, wie den USA, geht das noch nicht
+- **„Keine Gesichter mehr“** findet die Szenen jetzt selbst, auch bei kleinen Gesichtern. Einmal nötig: `monk personen laden`. monk sagt danach, ob es noch eins gefunden hat. Ganz kleine oder abgewandte kann es übersehen
+- Was du ausdrücklich nicht sehen willst („kein Obst“, „keine Zooms“), kommt nur noch, wenn sonst nichts mehr frei ist
 
 ## 0.4.0 (27. Dezember 2026)
 

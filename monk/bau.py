@@ -1045,7 +1045,7 @@ class _Aenderung:
 
     def ausschluss(self):
         """„Kein Obst mehr“: die Szenen selbst finden, nur sie tauschen und das Motiv auch später meiden"""
-        from . import bibliothek as bib, fassung, plan as pl
+        from . import bibliothek as bib, fassung, personen, plan as pl
         au, plan = self.au, self.plan
         for t in self.e["nicht_mehr"]:
             gemeint = lambda s: bool(s) and t.lower() in s.lower()
@@ -1053,7 +1053,9 @@ class _Aenderung:
             if self.augen is not None:          # auch was für dieses Motiv ausgesucht wurde: Vom Drachenclip bliebe sonst der leere Himmel übrig
                 alle = sorted({*alle, *(s["nr"] for s in plan["plaetze"] if gemeint(s["suche"]))})
             if not alle:
-                self.fehlt.append(f"„{t}“ sehe ich in keiner Szene sicher." + (" Ohne Bildmodell kenne ich nur Dateinamen." if self.augen is None else "")
+                sieht = personen.meint_gesichter(t) and personen.gesichter_da(self.clips) is not None
+                warum = "" if sieht else f" {personen.FEHLT}." if personen.meint_gesichter(t) else " Ohne Bildmodell kenne ich nur Dateinamen." if self.augen is None else ""
+                self.fehlt.append(f"„{t}“ sehe ich in keiner Szene sicher.{warum}"
                                   + " Nenn mir die Nummer, zum Beispiel: Szene 3 austauschen.")
                 continue
             f, rest = bib.deute(t, da=lambda x: any(c.merkmale and bib.liegt_in(c.merkmale["wo"], x) for c in self.clips))

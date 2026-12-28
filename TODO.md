@@ -53,7 +53,7 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 - [x] **4.3 Schon verlangsamt gespeicherte Handyclips erkennen:** Android und Sony. iPhones vermerken es nicht
 - [ ] **4.4 Szene zusätzlich an beliebiger Stelle einfügen.** Bisher wird ersetzt oder verschoben. Mittel
 - [ ] **4.5 Titel und die übrigen Übergänge an andere Schnittprogramme geben.** Mittel
-- [ ] **4.6 „Keine Gesichter mehr“** findet die Szenen selbst. Mittel
+- [x] **4.6 „Keine Gesichter mehr“** findet die Szenen selbst
 - [x] **4.7 Aufnahmen von DJI und Sony:** Begleitdateien, Zeitzone aus dem Aufnahmeort
 
 ## Nebenher: mit echten Aufnahmen prüfen

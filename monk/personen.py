@@ -54,14 +54,18 @@ def _modell(was, laden=False, melde=print):
     return str(ort / datei)
 
 
+def _leise():
+    try:
+        cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)        # sonst kommt je Bild eine Warnung ohne Bedeutung
+    except AttributeError:
+        pass
+
+
 class Blick:
     """Gesichter in einem Bild: finden, gerade rücken, in 128 Zahlen fassen"""
 
     def __init__(self, laden=False, melde=print):
-        try:
-            cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)        # sonst kommt je Bild eine Warnung ohne Bedeutung
-        except AttributeError:
-            pass
+        _leise()
         self.finder = cv2.FaceDetectorYN.create(_modell("finden", laden, melde), "", (320, 320), .75, .3, 50)
         self.kenner = cv2.FaceRecognizerSF.create(_modell("kennen", laden, melde), "")
 
@@ -91,8 +95,8 @@ def _lies_bild(f):
         return np.asarray(x)[..., ::-1].copy()
 
 
-def _filmbilder(f, je_s, hoechstens, breite=BREITE):
-    roh = ffmpeg("-v", "error", "-i", f, "-map", "0:v:0", "-an", "-vf", f"fps={je_s:.5f}:round=near,scale='min({breite},iw)':-2,format=bgr24",
+def _filmbilder(f, je_s, hoechstens, breite=BREITE, ab=0):
+    roh = ffmpeg("-v", "error", *(["-ss", f"{ab:.3f}"] if ab else []), "-i", f, "-map", "0:v:0", "-an", "-vf", f"fps={je_s:.5f}:round=near,scale='min({breite},iw)':-2,format=bgr24",
                  "-frames:v", hoechstens, "-c:v", "bmp", "-f", "image2pipe", "-", roh=True)
     aus, i = [], 0
     while i + 6 <= len(roh) and roh[i:i + 2] == b"BM":
@@ -275,6 +279,71 @@ def _gesichter(clip, blick=None):
         tmp.replace(ablage)
     clip.gesichter = t, v
     return clip.gesichter
+
+
+# --- „Keine Gesichter mehr“ --------------------------------------------------------------
+FEHLT = "Gesichter finde ich nur sicher, wenn die Gesichtserkennung da ist. Einmal mit Internet: monk personen laden"
+
+
+def meint_gesichter(text):
+    """„Gesichter“, „ein Gesicht“, „faces“: irgendein Gesicht. „Gesicht aus Stein“ sucht das Bildmodell."""
+    return bool(re.fullmatch(r"\W*(?:(?:die|das|irgendwelche|irgendein|ein|alle|fremden?|erkennbaren?|any|the)\s+)*(?:gesicht(?:er|ern|s)?|faces?)\W*", text or "", re.I))
+
+
+class Finder:
+    """Sagt nur, ob ein Gesicht im Bild ist, auch ein kleines. Vergleicht niemanden."""
+
+    def __init__(self):
+        _leise()
+        self.netz = cv2.FaceDetectorYN.create(_modell("finden"), "", (320, 320), .7, .3, 50)
+
+    def __call__(self, bgr):
+        h, b = bgr.shape[:2]
+        self.netz.setInputSize((b, h))
+        return self.netz.detect(bgr)[1] is not None
+
+
+def _mit_gesicht(clip, finder):
+    """(Sekunden mit Gesicht, Bilder je Sekunde). Einmal gemessen, dann gemerkt."""
+    if getattr(clip, "mit_gesicht", None) is not None:
+        return clip.mit_gesicht
+    ablage = clip.ablage.with_name(re.sub(r"_[\d.]+\.npz$", "_gesicht.npz", clip.ablage.name)) if getattr(clip, "ablage", None) else None
+    try:
+        with np.load(ablage) as z:
+            if int(z["stand"]) == STAND:
+                clip.mit_gesicht = z["t"], float(z["je_s"])
+                return clip.mit_gesicht
+    except Exception:           # noch nicht da, alt oder beschädigt: messen
+        pass
+    dauer = clip.info["dauer"]
+    je_s, zeit = min(2.0, max(.2, 1200 / dauer)), []
+    for ab in np.arange(0, dauer, 60 / je_s):           # stückweise, sonst wird bei langen Clips der Speicher knapp
+        for i, x in enumerate(_filmbilder(clip.pfad, je_s, 60, ab=float(ab))):
+            if finder(x):
+                zeit.append(ab + i / je_s)
+    t = np.array(zeit, np.float32)
+    if ablage:
+        tmp = ablage.with_suffix(".tmp.npz")
+        np.savez_compressed(tmp, t=t, stand=STAND, je_s=je_s)
+        tmp.replace(ablage)
+    clip.mit_gesicht = t, je_s
+    return clip.mit_gesicht
+
+
+def gesichter_da(clips):
+    """Messpunkte aller Clips hintereinander, an denen ein Gesicht zu sehen ist. None: Die Gesichtserkennung ist nicht geladen."""
+    try:
+        finder = Finder()
+    except MonkFehler:
+        return None
+    aus = []
+    for c in clips:
+        da = np.zeros(len(c.t), bool)
+        t, je_s = _mit_gesicht(c, finder)
+        for z in t:
+            da |= np.abs(c.t - z) <= max(.8, 1.05 / je_s)
+        aus.append(da)
+    return np.concatenate(aus)
 
 
 def _wie(v, werte):

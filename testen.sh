@@ -34,7 +34,7 @@ pruefe() {
   git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' f; do [ ! -e "$f" ] || printf '%s\0' "$f"; done \
     | tar --null -T - -c | docker run --rm -i --network host -v monk-pip:/pip "${netz[@]}" -e "TEIL=$teil" -e "KERNE=$kerne" "ubuntu:$stand" bash -euc '
       export DEBIAN_FRONTEND=noninteractive
-      apt-get update -qq && apt-get install -yqq ffmpeg python3-venv git >/dev/null 2>&1
+      apt-get update -qq && apt-get install -yqq ffmpeg python3-venv git libatomic1 >/dev/null 2>&1
       useradd -m pruefer
       mkdir /home/pruefer/monk && tar -x -C /home/pruefer/monk --no-same-owner
       # Ein Browser für tests/test_browser.py, beim nächsten Mal liegt er schon da. Geht das nicht, werden nur diese Tests übersprungen.

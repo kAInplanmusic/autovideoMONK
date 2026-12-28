@@ -284,6 +284,8 @@ class Auswahl:
 
     def zeigt(self, text):
         """Messpunkte, an denen das Motiv ziemlich sicher zu sehen ist (auch Zeit und Ort)"""
+        if personen.meint_gesichter(text) and (da := personen.gesichter_da(self.clips)) is not None:
+            return da
         rest, ja = self._wann_wo(text)
         if not rest:
             return ja
@@ -382,7 +384,8 @@ class Auswahl:
             dazu("sprache", 1.5 * self.sprache)
         p, fertig = self._fenster(p, d), True         # ab hier zählt jede Stelle für sich, davor der Durchschnitt über die Szene
         dazu("unbrauchbar", -6 * (self._fenster(self.unbrauchbar.astype(float), d) > 0))
-        dazu("meiden", -8 * (self._fenster(self.tabu.astype(float), d) > 0))        # mehr als für eine Wiederholung: "kein Obst" ist ausdrücklich gesagt
+        verboten = self._fenster(self.tabu.astype(float), d) > 0
+        dazu("meiden", -8 * verboten)        # mehr als für eine Wiederholung: "kein Obst" ist ausdrücklich gesagt
         if self.chrono:
             dazu("folge", -6 * np.abs(self.lauf - platz))
         for c, a, b in self.belegt:
@@ -416,6 +419,11 @@ class Auswahl:
                 dazu("aehnlich", -5. * (self.gruppe == g))
         for c in nachbarn:
             dazu("nachbar", -(1.6 if wunsch is None else .8) * (self.ci == c))
+        if verboten.any():          # solange noch etwas anderes frei ist, wiegt keine Abwechslung den ausdrücklichen Wunsch auf
+            frei = ok & ~verboten & ~self.unbrauchbar
+            for c, a, b in self.belegt:
+                frei &= ~((self.ci == c) & (self.ab < b) & (self.ab + d > a))
+            ok = frei if frei.any() else ok
         self.teile = teile
         return p, ok
 
@@ -787,6 +795,7 @@ def setze_aufloesung(plan, clips):
         plan["groesse"] = masse(fmt, will)
     _pixelhinweis(plan, clips)
     _szenenhinweise(plan)
+    _gesichterhinweis(plan, clips)
 
 
 def _szenenhinweise(plan):
@@ -976,6 +985,20 @@ def szenen_mit(plan, clips, augen, text):
         if da[treffer].any():
             nrn.append(s["nr"])
     return nrn
+
+
+def _gesichterhinweis(plan, clips):
+    """Wer keine Gesichter will, muss wissen, wo doch eins ist und wie sicher das ist"""
+    wer = next((x for x in plan["auftrag"].get("meiden") or [] if personen.meint_gesichter(x)), None)
+    plan["hinweise"] = [h for h in plan.get("hinweise", []) if h != personen.FEHLT and not h.startswith("Ohne Gesichter: ")]
+    if not wer:
+        return
+    if personen.gesichter_da(clips) is None:
+        plan["hinweise"].append(personen.FEHLT)
+    elif nrn := szenen_mit(plan, clips, None, wer):
+        plan["hinweise"].append(f"Ohne Gesichter: In Szene {', '.join(map(str, nrn))} ist trotzdem eins zu sehen, das Material gibt nicht genug anderes her.")
+    else:
+        plan["hinweise"].append("Ohne Gesichter: Ich habe keins gefunden. Ganz kleine oder abgewandte kann ich übersehen, sieh das Video vor dem Veröffentlichen an.")
 
 
 def mehr_davon(plan, clips, m, augen, text, wo=None, regel=None):

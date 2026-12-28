@@ -138,3 +138,63 @@ def test_kaputtes_und_leeres(tmp_path):
     personen.ordner().mkdir(parents=True)
     (personen.ordner() / "x.npz").write_bytes(b"kaputt")
     assert personen.bekannte() == {}
+
+
+# --- „Keine Gesichter mehr“ ------------------------------------------------------------
+class Finder:
+    def __call__(self, bgr):
+        return bool(Blick()(bgr))
+
+
+@pytest.mark.parametrize("text, ja", [("Gesichter", True), ("ein Gesicht", True), ("die Gesichter", True), ("faces", True), ("erkennbaren Gesichter", True),
+                                      ("Gesicht aus Stein", False), ("Schmerzgesicht", False), ("Hund", False), ("", False), (None, False)])
+def test_gesichter_gemeint(text, ja):
+    assert personen.meint_gesichter(text) is ja
+
+
+def test_keine_gesichter_mehr(leute, monkeypatch, capsys):
+    monkeypatch.setattr(personen, "Finder", Finder)
+    o = leute / "Dreh"
+    farbe = "testsrc2=s=640x360:r=25:d=6,hue=s=0,eq=contrast=.3"
+    ff("-f", "lavfi", "-i", farbe, *FF, o / "e.mp4")
+    mal = lambda *a: cli.main([a[0], str(o), "--vorschau", "--ohne-bildmodell", *a[1:]])
+    assert mal("mach", "--ohne-musik", "8 Sekunden") == 0
+    war = plan_von(o)
+    mit = [s["nr"] for s in war["plaetze"] if s["quelle"][0] in "abc"]
+    assert mit and len(mit) < len(war["plaetze"])
+    capsys.readouterr()
+    assert mal("aendere", "keine Gesichter mehr") in (0, 3)
+    p, t = plan_von(o), capsys.readouterr().out
+    assert {s["quelle"] for s in p["plaetze"]} <= {"d.mp4", "e.mp4"} and p["auftrag"]["meiden"] == ["Gesichter"] and "Ohne Gesichter: Ich habe keins gefunden" in t
+    assert all((a["quelle"], a["ab_s"]) == (b["quelle"], b["ab_s"]) for a, b in zip(war["plaetze"], p["plaetze"]) if a["nr"] not in mit)
+    # gleich beim ersten Mal gesagt, und was einmal gemessen ist, wird nicht noch einmal gemessen
+    monkeypatch.setattr(Finder, "__call__", lambda *_: pytest.fail("noch einmal gemessen"))
+    assert mal("mach", "--ohne-musik", "6 Sekunden, ohne Gesichter") == 0
+    assert {s["quelle"] for s in plan_von(o)["plaetze"]} <= {"d.mp4", "e.mp4"}
+
+
+def test_gesichter_wenn_das_material_nichts_anderes_hergibt(leute, monkeypatch, capsys):
+    monkeypatch.setattr(personen, "Finder", Finder)
+    o = leute / "Dreh"
+    (o / "d.mp4").unlink()
+    assert cli.main(["mach", str(o), "--vorschau", "--ohne-musik", "--ohne-bildmodell", "6 Sekunden, ohne Gesichter"]) == 0
+    assert "ist trotzdem eins zu sehen" in capsys.readouterr().out
+
+
+def test_ohne_gesichtserkennung_sagt_monk_was_fehlt(leute, monkeypatch, capsys):
+    monkeypatch.setenv("MONK_GESICHTER", str(leute / "leer"))
+    o = leute / "Dreh"
+    assert cli.main(["mach", str(o), "--vorschau", "--ohne-musik", "--ohne-bildmodell", "6 Sekunden, ohne Gesichter"]) == 0
+    assert "monk personen laden" in capsys.readouterr().out
+    assert cli.main(["mach", str(o), "--vorschau", "--ohne-musik", "--ohne-bildmodell", "6 Sekunden"]) == 0
+    capsys.readouterr()
+    assert cli.main(["aendere", str(o), "--vorschau", "--ohne-bildmodell", "keine Gesichter mehr"]) == 0
+    assert "monk personen laden" in capsys.readouterr().out
+
+
+def test_lange_clips_werden_stueckweise_gelesen(tmp_path):
+    f = tmp_path / "lang.mp4"
+    ff("-f", "lavfi", "-i", "color=0x787878:s=320x180:r=10:d=70,drawbox=x=100:y=40:w=80:h=80:color=0xc81e1e:t=fill:enable='between(t,50,53)'", *FF, f)
+    clip = type("Clip", (), {"pfad": f, "info": {"dauer": 70.0}, "ablage": None})()
+    t, je_s = personen._mit_gesicht(clip, Finder())
+    assert je_s == 2 and t.min() == pytest.approx(50, abs=.6) and t.max() == pytest.approx(53, abs=.6)

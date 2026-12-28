@@ -319,6 +319,8 @@ monk personen zeige ORDNER         # wer ist in welchem Video
 monk personen vergiss Erika
 ```
 
+**Keine Gesichter:** Sag „ohne Gesichter“ oder nach der Vorschau „keine Gesichter mehr“. Dafür einmal `monk personen laden`. monk tauscht die Szenen und sagt, ob es noch eins gefunden hat. Ganz kleine oder abgewandte kann es übersehen, sieh das Video also vor dem Veröffentlichen an.
+
 Danach geht „am Anfang Erika“, „am Ende Erika und Waldemar“ oder „ohne Bello“. Gemerkt werden nur Messwerte auf deinem Rechner, keine Bilder. Frag die Leute vorher. Von hinten, sehr klein oder verdeckt wird niemand erkannt. Zwei ähnliche Tiere kann monk verwechseln.
 
 ## Look, Übergänge, Effekte
@@ -408,7 +410,7 @@ monk sichten --stand                        # was wurde angesehen, was ging nich
 monk sichten HAUPTORDNER                    # einmal sofort
 ```
 
-Im Hauptordner ist jeder Ordner ein Projekt. monk sieht nach, ob Videos dazugekommen sind, und sieht sie fertig an: Szenen, Schärfe, Bewegung, was zu sehen ist. Öffnest du das Projekt später, geht es gleich los. Geschnitten wird nichts, und deine Dateien bleiben, wie sie sind.
+Im Hauptordner ist jeder Ordner ein Projekt. monk sieht nach, ob Videos dazugekommen sind, und sieht sie fertig an: Szenen, Schärfe, Bewegung, was zu sehen ist. Öffnest du das Projekt später, geht es gleich los. Geschnitten wird nur, wenn du es mit `--vorschau` einschaltest, und deine Dateien bleiben, wie sie sind.
 
 - Andere Zeiten: `--zeiten "22-6"`. Ausschalten: `--automatisch aus`.
 - Arbeitest du selbst in einem Projekt, lässt monk es in Ruhe. Fängst du an, während es dort etwas ansieht, hört es sofort auf und macht später weiter.

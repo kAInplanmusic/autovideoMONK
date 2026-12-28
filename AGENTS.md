@@ -39,7 +39,7 @@
 | `farbe.py`, `klang.py` | Farben nach einem Vorbild, Rauschen messen und mindern, Farbtabellen, Geräusche auf den Schnitten |
 | `kapitel.py` | Kapitel: verstehen, Zeit aufteilen, ändern, Marken für Datei und YouTube. Die Nummer des Kapitels steht an jeder Szene |
 | `kamera.py`, `kritik.py` | Schwenk, Zoom und feste Kamera erkennen, den fertigen Schnitt gegenprüfen |
-| `personen.py` | Personen und Tiere lernen und wiederfinden. Echte Namen und Gesichter gehören nie ins Repo, auch nicht in Tests |
+| `personen.py` | Personen und Tiere lernen und wiederfinden, „keine Gesichter mehr“. Echte Namen und Gesichter gehören nie ins Repo, auch nicht in Tests |
 | `sprache.py`, `rede.py` | Mitschreiben mit Whisper auf dem Rechner, Sprechvideo nach Sätzen schneiden |
 | `drehbuch.py` | Text als Regie: zerlegen, Zeiten aus Aufnahme oder Schätzung, Bild je Satz, Drehliste |
 | `kameras.py` | Mehrere Kameras über den Ton gleichsetzen und umschneiden |
