@@ -2,6 +2,80 @@
 
 Ordner mit Videos, Fotos und Musik + ein Satz = fertiges Video, bis 4K. Läuft lokal, kostenlos, ohne API-Schlüssel und ohne Grafikkarte.
 
+## Alle wichtigen Befehle
+
+`ORDNER` ist der Ordner mit deinen Videos, zum Beispiel `~/Videos/Werkstatt`. Deine Originale ändert monk nie.
+
+**Einmal einrichten** (Linux Mint, Ubuntu, Debian)
+
+```bash
+sudo apt install ffmpeg python3-venv git
+git clone https://github.com/kAInplanmusic/autovideoMONK.git
+cd autovideoMONK
+bash install.sh                 # einrichten, repariert auch eine kaputte Einrichtung
+bash install.sh --sprache       # dazu: Gesprochenes verstehen, für Sprechvideos
+monk doktor                     # prüft, ob alles da ist
+```
+
+**Video machen**
+
+```bash
+monk                                                        # am einfachsten: monk fragt, du antwortest
+monk mach ORDNER "30 Sekunden, hochkant" --vorschau         # alles in einem Satz, erst als Vorschau
+monk varianten ORDNER "30 Sekunden, hochkant"               # drei Vorschauen zur Auswahl
+monk aendere ORDNER "Szene 3 raus, Titel Neubau" --vorschau # ändern, so oft du willst
+monk render ORDNER                                          # die letzte Fassung in voller Größe
+monk render ORDNER --version 2                              # eine bestimmte Fassung
+```
+
+**Besondere Videos**
+
+```bash
+monk rede ORDNER --vorschau --untertitel        # Sprechvideo: Pausen, Ähms und Versprecher raus
+monk kameras ORDNER --vorschau                  # mehrere Kameras, über den Ton zusammengesetzt
+monk drehbuch ORDNER --vorschau                 # Video nach deinem Text
+```
+
+**Ansehen und finden**
+
+```bash
+monk zeig ORDNER                                # was ist im Material?
+monk suche ORDNER "Hände bei der Arbeit"        # eine Stelle finden
+monk looks ORDNER                               # alle Farbstimmungen an deinem Bild
+monk warum ORDNER 5                             # warum gerade diese Szene?
+monk erinnere "Werkstatt"                       # was habe ich früher gemacht?
+```
+
+**Damit es besser wird**
+
+```bash
+monk bewerte ORDNER 4 "Tempo super"             # Note 1 bis 5, daraus lernt monk
+monk personen lerne BEISPIELE                   # Personen und Tiere, je Name ein Ordner mit Bildern
+```
+
+**Im Browser, auch vom Handy**
+
+```bash
+monk app --ordner ~/Videos                      # nur an diesem Rechner
+monk app --ordner ~/Videos --tailscale          # auch vom Handy
+monk app --code                                 # Zugangscode zeigen
+monk app --neuer-code                           # neuer Code, alle Geräte müssen sich neu anmelden
+```
+
+**Pflegen**
+
+```bash
+monk aktualisieren                              # neuesten Stand holen
+monk aufraeumen ORDNER                          # Platz schaffen, fragt vorher
+monk archiv ORDNER /media/platte/projekt        # Projekt samt Videos wegsichern
+monk gedaechtnis --sichern /media/stick         # alles Gelernte mitnehmen
+monk sichten ~/Videos --automatisch an          # neues Material jeden Tag von selbst ansehen
+```
+
+Mehr zu einem Befehl: `monk mach --help`. Alle Befehle: `monk --help`. Beenden mit Strg+C, Fertiges bleibt gemerkt.
+
+## Was es ist
+
 Wie monk arbeitet, was Profi-Programme können und was noch kommt: [WHITEPAPER.md](WHITEPAPER.md).
 
 Einfach `monk` eintippen. Es schaut sich dein Material an, stellt dir Fragen, zeigt eine Vorschau und verbessert sie mit dir, bis es passt:

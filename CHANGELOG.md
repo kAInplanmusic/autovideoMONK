@@ -19,6 +19,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - Die Handyseite zeigt unter einer Szene nur noch Knöpfe, die in diesem Video auch gehen
 - Ein Titel wie „Alles raus“ in Anführungszeichen löscht den Titel nicht mehr
 - `bash install.sh` repariert eine halb eingerichtete Python-Umgebung selbst. Bisher brach es ab mit „Cannot uninstall autovideomonk None“
+- **Alle wichtigen Befehle** stehen jetzt ganz oben in der README
 - **Abmelden am Handy wirkt jetzt richtig:** Die alte Anmeldung gilt danach nicht mehr. Neu ist „Alle Geräte abmelden“. Wer 30 Tage nicht da war, gibt den Code neu ein, wer regelmäßig kommt, bleibt angemeldet
 - `monk app --neuer-code` wirkt sofort, auch wenn die Oberfläche gerade läuft. Bisher erst nach ihrem nächsten Start
 - **KI-Server nur noch verschlüsselt ins Internet:** Adressen mit `http://` gehen nur für den eigenen Rechner, das Heimnetz und Tailscale. Liegt deiner im Internet, trag die Adresse mit `https://` ein
