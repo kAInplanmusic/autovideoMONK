@@ -45,6 +45,8 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Uhrzeit am Aufnahmeort:** Kennt monk den Ort, rechnet es mit der Zeit dort statt mit der Zeit deines Rechners. In Ländern mit mehreren Zeitzonen, wie den USA, geht das noch nicht
 - **„Keine Gesichter mehr“** findet die Szenen jetzt selbst, auch bei kleinen Gesichtern. Einmal nötig: `monk personen laden`. monk sagt danach, ob es noch eins gefunden hat. Ganz kleine oder abgewandte kann es übersehen
 - Was du ausdrücklich nicht sehen willst („kein Obst“, „keine Zooms“), kommt nur noch, wenn sonst nichts mehr frei ist
+- **Schnitte genauer auf dem Taktanfang:** monk achtet jetzt auch darauf, wo die Harmonie wechselt. Bei Techno liegen die Schnitte nicht mehr zwischen den Schlägen
+- **Walzer und andere Lieder im Dreivierteltakt** erkennt monk, wenn sie sich klar so anhören, und schneidet nach ganzen Takten. Im Zweifel gelten vier Schläge
 
 ## 0.4.0 (27. Dezember 2026)
 

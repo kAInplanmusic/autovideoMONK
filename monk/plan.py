@@ -10,7 +10,7 @@ from . import MonkFehler, begleit, bibliothek as bib, kamera, kapitel as kap, le
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
 from .formate import LAGE, MASSE, RATEN, masse
 from .material import RAND, als_zeitlupe, bildweg
-from .musik import energie_bei, stufe
+from .musik import energie_bei, stufe, taktlage
 from .sehen import SCHWELLE
 
 LEERES_BILD, LEER_ABZUG = "leerer Himmel", 1.5     # gemessen an echten Drachenclips, siehe tests/messung.md
@@ -47,7 +47,8 @@ def raster(m, ab, dauer, fps, tempo=1.0, faktor=None, tempo_bei=None, zwang=()):
     idx = [i for i, t in enumerate(m["schlaege"]) if ab - .02 <= t < ab + dauer]
     if not idx:
         return [(0, n, "mittel")]
-    lage = lambda i: (i - m["phase"]) % 4
+    lagen = taktlage(m)
+    lage = lambda i: lagen[i][0]
     wechsel = [i for i in idx if any(abs(m["schlaege"][i] - t) < .01 for t in m.get("uebergaenge", []))]      # neuer Song, neues Bild
     for t in zwang:         # hier muss ein Schnitt hin, etwa zu Beginn eines Kapitels: auf der nächsten Eins, sonst auf dem nächsten Schlag
         eins = [i for i in idx if lage(i) == 0 and abs(m["schlaege"][i] - t) <= 1.1]
@@ -62,14 +63,16 @@ def raster(m, ab, dauer, fps, tempo=1.0, faktor=None, tempo_bei=None, zwang=()):
         takt = np.median(np.diff(m["schlaege"][max(0, i - 4):i + 5]))
         tp = tempo * (tempo_bei((t - ab) / dauer) if tempo_bei else 1)
         ziel = ZIEL_S[s] * faktor.get(s, 1.0) / tp
-        if s == "laut" and ((i - m["phase"]) // 4) % 2:
+        if s == "laut" and lagen[i][2] % 2:
             ziel /= 2       # jeder zweite Takt doppelt so schnell: Wechsel statt Dauerfeuer
         # Zwischenwerte entstehen durch Abwechseln der beiden Nachbarn (z. B. 4 und 2 Schläge), der Rest wird mitgenommen
         rest_s = max(-ziel, min(ziel, rest_s))
-        unten = max([k for k in (1, 2, 4, 8, 16) if k * takt <= ziel * 1.02], default=1)
-        schritt = min((unten, min(16, unten * 2)), key=lambda k: abs(ziel + rest_s - k * takt))
+        lang = lagen[i][1]
+        leiter = (1, 3, 6, 12) if lang == 3 else (1, 2, 4, 8, 16)         # im Walzer ein Schlag oder ganze Takte
+        unten = max([k for k in leiter if k * takt <= ziel * 1.02], default=1)
+        schritt = min((unten, leiter[min(leiter.index(unten) + 1, len(leiter) - 1)]), key=lambda k: abs(ziel + rest_s - k * takt))
         # auf Taktgrenzen einrasten: lange Einstellungen beginnen auf der Eins
-        block = min(schritt, 4)
+        block = min(schritt, lang)
         rest = lage(i) % block
         weiter = schritt - rest if rest else schritt
         weiter = min([weiter] + [w - i for w in wechsel if w > i])

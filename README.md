@@ -453,7 +453,7 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 ## Grenzen
 
 - Es liefert einen guten Rohschnitt, keine Regiearbeit. Geschichte, Humor und Anschlüsse beurteilt weiterhin ein Mensch.
-- Die Takterkennung nimmt 4/4 an. Bei Walzer liegt die Eins oft daneben, die Schnitte bleiben auf dem Schlag.
+- Dreivierteltakt erkennt monk nur, wenn das Lied sich klar so anhört, sonst gelten vier Schläge je Takt. Manchmal hört es das Tempo doppelt oder halb so schnell, die Schnitte bleiben aber auf einem Schlag.
 - Handschriften und Stile sind Annäherungen im Schnitt. Licht, Kamera und Schauspiel entstehen beim Dreh.
 - Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
 - Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.

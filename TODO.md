@@ -49,7 +49,7 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 ## Etappe 4: Bessere Schnitte
 
 - [ ] **4.1 Übergänge zwischen Szenen bewerten,** nach Bewegung und Farbe. Mittel
-- [ ] **4.2 Taktanfang genauer erkennen, Dreivierteltakt.** Mittel
+- [x] **4.2 Taktanfang genauer erkennen, Dreivierteltakt.** Offen bleibt: Manchmal hört monk das Tempo doppelt oder halb so schnell
 - [x] **4.3 Schon verlangsamt gespeicherte Handyclips erkennen:** Android und Sony. iPhones vermerken es nicht
 - [ ] **4.4 Szene zusätzlich an beliebiger Stelle einfügen.** Bisher wird ersetzt oder verschoben. Mittel
 - [ ] **4.5 Titel und die übrigen Übergänge an andere Schnittprogramme geben.** Mittel

@@ -67,6 +67,74 @@ def _mel(y, hop, *arten, n=2048, block=8192):
     return [np.concatenate(t, axis=1) for t in teile]
 
 
+def _harmonie(y, hop):
+    """Wie stark jeder der zwölf Töne klingt, in Stücken gerechnet"""
+    import librosa
+    return np.concatenate([librosa.feature.chroma_stft(y=y[i:i + SR * 60 + 2048], sr=SR, hop_length=hop, center=False) for i in range(0, max(1, len(y) - 2048), SR * 60 // hop * hop)], 1)
+
+
+def _je_schlag(x, zeit, dauer, hop):
+    """Mittel der Spalten von x zwischen je zwei Schlägen"""
+    g = np.clip(np.round(np.append(zeit, dauer) * SR / hop).astype(int), 0, x.shape[1])
+    return np.stack([x[:, a:max(a + 1, b)].mean(1) if a < x.shape[1] else np.zeros(len(x)) for a, b in zip(g, g[1:])])
+
+
+def _norm(x, spiel=1e-9):
+    """Abstand zum Mittel, ohne Ausreißer. spiel: Schwankungen darunter sind Zufall und werden nicht aufgeblasen."""
+    mitte = np.median(x)
+    return np.clip((x - mitte) / max(x.std(), spiel), -2.5, 2.5)
+
+
+def _auf_den_bass(zeit, tief, hop):
+    """Bei Techno rastet die Erkennung gern auf der Hi-Hat zwischen den Schlägen ein. Sitzt der Bass klar in der Mitte, rücken alle Schläge dorthin."""
+    mitte = (zeit[:-1] + zeit[1:]) / 2
+    stark = lambda t: np.mean([tief[max(0, i - 3):i + 4].max() for i in np.clip(np.round(t * SR / hop).astype(int), 0, len(tief) - 1)])
+    return mitte if stark(mitte) > BASS_DANEBEN * max(stark(zeit), 1e-6) else zeit
+
+
+BASS_DANEBEN = 1.6      # gemessen: richtig liegende Lieder bis 1.12, um einen halben Schlag verschobene ab 1.97
+DREI_VORSPRUNG = .06    # so viel deutlicher muss sich jeder dritte Schlag wiederholen als jeder vierte. Gemessen: Walzer ab +.12, andere Lieder bis +.02. Im Zweifel gelten vier
+
+
+def _takt(kraft, klang):
+    """(Schläge je Takt, Nummer der ersten Eins). Die Eins hat oft den kräftigsten Bass, und dort wechselt die Harmonie:
+    Klingen Schlag 1 und 3 gleich laut, entscheidet das."""
+    n = len(kraft)
+    v = klang - klang.mean(1, keepdims=True)
+    v = v / (np.linalg.norm(v, axis=1, keepdims=True) + 1e-6)
+    wechsel = np.full(n, np.nan)        # Am Rand gibt es nichts zu vergleichen
+    for i in range(1, n - 1):
+        a, b = v[max(0, i - 2):i].sum(0), v[i:i + 2].sum(0)
+        wechsel[i] = 1 - a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-6)
+    wechsel[np.isnan(wechsel)] = np.nanmedian(wechsel) if n > 2 else 0
+    a = _norm(kraft) + _norm(wechsel, .15)
+    gleich = lambda k: float(np.mean([np.corrcoef(a[:-j], a[j:])[0, 1] for j in (k, 2 * k, 3 * k)])) if n >= 6 * k and a.std() > 1e-9 else 0.0
+    je = 3 if n >= 24 and gleich(3) > max(.15, gleich(4) + DREI_VORSPRUNG) else 4
+    return je, int(np.argmax([a[p::je].mean() if len(a[p::je]) else -9 for p in range(je)]))
+
+
+def einsen(m):
+    """Nummern der Schläge, auf denen ein Takt beginnt"""
+    return m["eins"] if m.get("eins") else list(range(m["phase"], len(m["schlaege"]), m.get("je_takt", 4)))
+
+
+def _einszeiten(m):
+    return [m["schlaege"][i] for i in einsen(m)]
+
+
+def taktlage(m):
+    """(Platz im Takt, Schläge dieses Takts, Nummer des Takts) je Schlag. Bei mehreren Songs kann sich die Taktart mittendrin ändern."""
+    e, n = einsen(m), len(m["schlaege"])
+    if not e:
+        return [(i % 4, 4, i // 4) for i in range(n)]
+    lang = [b - a for a, b in zip(e, e[1:])] or [m.get("je_takt", 4)]
+    aus = [((i - e[0]) % lang[0], lang[0], -1) for i in range(min(e[0], n))]
+    for k, a in enumerate(e):
+        z = lang[min(k, len(lang) - 1)]
+        aus += [(i - a, z, k) for i in range(a, e[k + 1] if k + 1 < len(e) else n)]
+    return aus
+
+
 def analysiere(pfad, ablage=None, rand=False):
     """rand=True: auch Beginn und Ende des hörbaren Teils. Das fehlt in Analysen aus älteren Versionen."""
     st = pfad.stat()
@@ -76,7 +144,7 @@ def analysiere(pfad, ablage=None, rand=False):
         if not f.exists() and alt.exists():         # alter Name, fällt mit Version 0.5.0 weg
             alt.replace(f)
         e = _aus_ablage(f)
-        if e and (not rand or "hoerbar" in e):
+        if e and "je_takt" in e and (not rand or "hoerbar" in e):       # ohne je_takt: aus einer Fassung, die nur Viervierteltakt kannte
             return e
     y = lade(pfad)
     dauer = len(y) / SR
@@ -89,24 +157,26 @@ def analysiere(pfad, ablage=None, rand=False):
         tempo, schlaege = librosa.beat.beat_track(onset_envelope=an, sr=SR, hop_length=hop, trim=False)
         tief = librosa.onset.onset_strength(S=librosa.power_to_db(bass), sr=SR, hop_length=hop)
         laut = librosa.feature.rms(y=y, frame_length=2048, hop_length=hop)[0]
+        harm = _harmonie(y, 512)
     zeit = librosa.frames_to_time(schlaege, sr=SR, hop_length=hop)
     bpm = float(np.atleast_1d(tempo)[0])
     sicher = True
     if len(zeit) < 8:      # Fläche, Rauschen, Sprache: festes Raster ist besser als erfundene Schläge
         bpm, sicher = 120.0, False
         zeit = np.arange(0, dauer, .5)
+    if sicher:
+        zeit = _auf_den_bass(zeit, tief, hop)
     # Raster nach vorn und hinten bis an die Ränder fortsetzen
     ab = float(np.median(np.diff(zeit)))
     vorn = np.arange(zeit[0] - ab, 0, -ab)[::-1]
     hinten = np.arange(zeit[-1] + ab, dauer, ab)
     zeit = np.concatenate([vorn, zeit, hinten])
-    # Takteins: Phase mit dem stärksten Bass-Einsatz (4/4 angenommen)
     fr = np.clip(librosa.time_to_frames(zeit, sr=SR, hop_length=hop), 0, len(tief) - 1)
     kraft = np.array([tief[max(0, i - 3):i + 4].max() for i in fr]) + .5 * np.array([an[max(0, i - 3):i + 4].max() for i in fr])
-    phase = int(np.argmax([np.mean(kraft[p::4]) if len(kraft[p::4]) else 0 for p in range(4)]))
+    je_takt, phase = _takt(kraft, _je_schlag(harm, zeit, dauer, 512))
     # Energie je Takt, geglättet über vier Takte
     db = 20 * np.log10(np.maximum(laut, 1e-5))
-    grenzen = np.append(zeit[phase::4], dauer)
+    grenzen = np.append(zeit[phase::je_takt], dauer)
     if grenzen[0] > 0:
         grenzen = np.insert(grenzen, 0, 0.0)
     takte = []
@@ -120,7 +190,7 @@ def analysiere(pfad, ablage=None, rand=False):
     da = np.flatnonzero(db > np.percentile(db, 95) - 35) * hop / SR
     energie = np.full(len(glatt), .5) if o - u < 2.5 else np.clip((glatt - u) / (o - u), 0, 1)
     e = {"dauer": round(dauer, 3), "hoerbar": [round(float(da[0]), 3), round(min(dauer, float(da[-1])), 3)] if len(da) else [0.0, round(dauer, 3)], "bpm": round(bpm, 1), "takt_sicher": sicher,
-         "schlaege": np.round(zeit, 4).tolist(), "phase": phase,
+         "schlaege": np.round(zeit, 4).tolist(), "phase": phase, "je_takt": je_takt,
          "takt_ab": np.round(grenzen[:-1], 3).tolist(), "energie": np.round(energie, 3).tolist()}
     if ablage is not None:
         ablage.mkdir(parents=True, exist_ok=True)
@@ -141,7 +211,7 @@ def bester_start(m, dauer):
     """Ausschnitt, der auf einer Takteins beginnt und sich steigert: ruhiger Einstieg, kräftige zweite Hälfte."""
     if m["dauer"] - dauer < 1:
         return 0.0
-    eins = [t for t in m["schlaege"][m["phase"]::4] if t + dauer <= m["dauer"]] or [0.0]
+    eins = [t for t in _einszeiten(m) if t + dauer <= m["dauer"]] or [0.0]
 
     def wert(s):
         x = [energie_bei(m, s + dauer * k / 24) for k in range(24)]
@@ -169,7 +239,7 @@ def plane_folge(daten, dauer, alle=False, ab=None):
     aus und nimmt nur so viele, wie das Video braucht. Sonst kommt jeder Song vor und bekommt einen gleichen Anteil.
     Liefert [(Nummer des Songs, ab, bis)] in Songzeit.
     """
-    eins = lambda m: m["schlaege"][m["phase"]::4]
+    eins = _einszeiten
     kopf = lambda m: next((t for t in eins(m) if t >= m["hoerbar"][0] - .05), 0.0)
     n = len(daten) if alle else max(1, min(len(daten), int(dauer // MIN_SONG)))
     anteile, uebrig = [1e9] * n, dauer
@@ -205,11 +275,9 @@ def _klangbild(pfad, m):
         import librosa
         warnings.simplefilter("ignore")
         mel = librosa.power_to_db(_mel(y, hop, {"n_mels": 40})[0], top_db=50)         # was niemand hört, darf auch nicht zählen
-        harm = np.concatenate([librosa.feature.chroma_stft(y=y[i:i + SR * 60 + 2048], sr=SR, hop_length=hop, center=False) for i in range(0, max(1, len(y) - 2048), SR * 60 // hop * hop)], 1)
+        harm = _harmonie(y, hop)
     n = min(mel.shape[1], harm.shape[1])
-    g = np.clip(np.round(np.asarray([*m["schlaege"], m["dauer"]]) * SR / hop).astype(int), 0, n)
-    mitte = lambda x: np.stack([x[:, a:max(a + 1, b)].mean(1) if a < n else np.zeros(len(x)) for a, b in zip(g, g[1:])])
-    a, b = mitte(mel), mitte(harm)
+    a, b = (_je_schlag(x[:, :n], m["schlaege"], m["dauer"], hop) for x in (mel, harm))
     a = (a - a.mean(0)) / (a.std(0) + np.median(a.std(0)) + 3)            # Bereiche, in denen nur Rauschen schwankt, zählen weniger
     b = b - b.mean(1, keepdims=True)
     return np.hstack([a / (np.linalg.norm(a, axis=1, keepdims=True) + 1e-6), 1.2 * b / (np.linalg.norm(b, axis=1, keepdims=True) + 1e-6)])
@@ -226,7 +294,7 @@ def kuerze(pfad, m, dauer, spiel=2.5):
     kopf = m["hoerbar"][0] if m["hoerbar"][0] > .3 else 0.0
     if schluss - kopf <= dauer + spiel or not m["takt_sicher"] or dauer < 8:
         return None
-    v, eins = _klangbild(pfad, m), np.arange(m["phase"], len(m["schlaege"]), 4)
+    v, eins = _klangbild(pfad, m), np.array(einsen(m))
     t = np.asarray(m["schlaege"])
     norm = (v * v).sum(1)
     best = None
@@ -257,7 +325,7 @@ def verbinde(stuecke, ziel, ablage=None):
         e = _aus_ablage(ziel.with_suffix(".json"))
         if e:
             return e
-    e = {"schlaege": [], "phase": 0, "takt_ab": [], "energie": [], "uebergaenge": [], "takt_sicher": True, "ab": 0.0}
+    e = {"schlaege": [], "phase": 0, "eins": [], "takt_ab": [], "energie": [], "uebergaenge": [], "takt_sicher": True, "ab": 0.0}
     pos, daten = 0, [analysiere(f, ablage) for f, *_ in stuecke]
     laengen = [round((bis - ab) * FOLGE_SR) for _, ab, bis in stuecke]
     mix = np.zeros((sum(laengen), 2), np.float32)
@@ -266,7 +334,10 @@ def verbinde(stuecke, ziel, ablage=None):
         bei = pos / FOLGE_SR
         schlag = [(i, t) for i, t in enumerate(m["schlaege"]) if ab - .001 <= t < bis - .02]
         if k == 0 and schlag:
-            e["phase"], e["bpm"] = (m["phase"] - schlag[0][0]) % 4, m["bpm"]
+            e["je_takt"], e["bpm"] = m.get("je_takt", 4), m["bpm"]
+            e["phase"] = (m["phase"] - schlag[0][0]) % e["je_takt"]
+        nr = set(einsen(m))
+        e["eins"] += [len(e["schlaege"]) + j for j, (i, _) in enumerate(schlag) if i in nr]
         e["schlaege"] += [round(t - ab + bei, 4) for _, t in schlag]
         e["takt_sicher"] &= m["takt_sicher"]
         e["takt_ab"].append(round(bei, 3)), e["energie"].append(energie_bei(m, ab))
