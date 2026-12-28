@@ -142,7 +142,7 @@ class Platz(TypedDict, total=False):
 
 
 class Plan(TypedDict, total=False):
-    """plan_v001.json. Eine neue Fassung ist eine neue Datei, alte werden nie geändert (Ausnahme: „fest“, „variante“ und die Ausgabe)."""
+    """plan_v001.json. Eine neue Fassung ist eine neue Datei, alte werden nie geändert (Ausnahme: „fest“, „variante“, die Ausgabe und die Größe, wenn das Video in voller Größe dazukommt)."""
     schema: str                     # "autovideomonk/1"
     version: int
     text: str                       # der Satz des Nutzers

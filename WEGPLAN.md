@@ -122,7 +122,7 @@ Die offenen Punkte aller Etappen stehen seit dem 28. Dezember geordnet in [TODO.
 | Vorschau zeigt, was monk selbst entschieden hat | Forschung, cutmatic | fertig, 24.12. |
 | Vorher/Nachher je Änderung | AgentShot | als Satz fertig, Bild in `TODO.md` |
 | Szenennummer in der Vorschau | Werkzeugvergleich | fertig, 24.12. |
-| Zweimal dieselbe Kritik wird ein Regelvorschlag | tastecut | als Befehl fertig, im Gespräch: `TODO.md` 3.7 |
+| Zweimal dieselbe Kritik wird ein Regelvorschlag | tastecut | als Befehl fertig, im Gespräch fragt monk danach |
 | „Keine Gesichter mehr“ findet die Szenen selbst | Helfer | `TODO.md` 4.6 |
 | Kleine Kopien für schnellere Vorschau bei 4K | Helfer | `TODO.md` 3.2 (Handyseite hat sie zum Ansehen) |
 | Zeitzone aus dem Aufnahmeort, Begleitdateien von DJI und Sony lesen, Grafikchip in `monk doktor` | Helfer | `TODO.md` 4.7 und „Nebenher“ |

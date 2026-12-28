@@ -297,8 +297,9 @@ class Projekt:
         """Vor dem Löschen des Plans aufrufen"""
         schreibe_json(self.pfad("geloescht.json"), {"hoechste": max(nr, self.naechste_nummer() - 1)})
 
-    def plan_speichern(self, plan):
-        plan["version"] = self.naechste_nummer()
+    def plan_speichern(self, plan, nr=None):
+        """nr: diese Fassung ist es schon, sie bekommt nur ihr Video in voller Größe"""
+        plan["version"] = nr or self.naechste_nummer()
         p = self.pfad("plaene", f"plan_v{plan['version']:03}.json")
         schreibe_json(p, plan)
         return p

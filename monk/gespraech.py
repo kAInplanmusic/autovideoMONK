@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, kamera, kapitel, rede, router, verstehen as vs
+from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, kamera, kapitel, rede, router, varianten, verstehen as vs
 from .formate import LAGE, MASSE, absage, verhaeltnis
 from .projekt import nummer
 
@@ -66,6 +66,10 @@ class Zurueck(Exception):
 
 class Los(Exception):
     pass
+
+
+class Varianten(Exception):
+    """Mehrere Vorschauen verlangt, nachdem es schon eine Fassung gibt: (Anzahl, was davor noch zu ändern ist)"""
 
 
 class NachText(Exception):
@@ -190,9 +194,10 @@ class Gespraech:
         self.version = None
         self.offen = {"oeffnen": None}
         self.pannen, self.pause = 0, 1.5
-        self.phase, self.schritt = "klaeren", 0
+        self.phase, self.schritt, self.fragt = "klaeren", 0, False
         self._stand = stand or self.sage
         self.knoepfe, self.weiter, self.vorgemerkt = knoepfe, weiter, None
+        self.varianten = 0          # so viele Vorschauen zur Auswahl sind verlangt, 0: eine
         self.angebot = {"knoepfe": [], "leer": None}        # knoepfe: (Aufschrift, Antwort), leer: was eine leere Antwort bedeutet
         self.gesichert = None       # None: nichts zu sichern, True: liegt auf der Platte, Text: Grund, warum nicht
 
@@ -240,6 +245,14 @@ class Gespraech:
                 self.sage(self.zusammenfassung())
             elif hasattr(self, "p") and self._eigener_weg(t):
                 raise NachText(t)
+            elif (self.phase == "verbessern" or self.fragt) and (v := varianten.gemeint(t)):
+                if self.phase == "verbessern":
+                    raise Varianten(*v)
+                self.varianten = v[0]
+                self.sage(f"Gut, ich baue {self._zahl(v[0])} Varianten zum Aussuchen.")
+                if not v[1]:
+                    raise Los
+                return v[1]
             elif k == "sprachmodell" and router.da():
                 self.frei, self.pannen = True, 0
                 self.sage("Gut, ab der nächsten Runde versuche ich es wieder mit dem Sprachmodell.")
@@ -247,6 +260,10 @@ class Gespraech:
                 self._nachschlagen(m[1])
             else:
                 return t
+
+    @staticmethod
+    def _zahl(n):
+        return {2: "zwei", 3: "drei", 4: "vier"}[n]
 
     def _eigener_weg(self, t):
         """Verlangt der Satz ein Sprechvideo, mehrere Kameras oder ein Drehbuch? Gibt es schon eine Fassung, muss er es beim Namen nennen: „Pausen raus“ ist dann nur eine Änderung."""
@@ -502,7 +519,15 @@ class Gespraech:
 
     # --- Klären: nur fragen, was offen ist ------------------------------------
     def _klaere(self, ab=0):
-        self.phase = "klaeren"
+        self.phase, self.fragt, self.varianten = "klaeren", True, 0
+        try:
+            self._klaere_alles(ab)
+        except Los:
+            pass
+        finally:
+            self.fragt = False
+
+    def _klaere_alles(self, ab):
         if not ab and (texte := drehbuch.texte(self.p)):
             self.sage("", f"Im Ordner liegt ein Text: {self.p.rel(texte[0])}. Soll ich danach schneiden, sag: Nimm {self.p.rel(texte[0])} als Drehbuch")
         if self.frei and not ab:
@@ -940,7 +965,7 @@ class Gespraech:
         self.sage("", self.zusammenfassung(), "", "Passt das? Sag mir sonst, was anders sein soll.")
         prompt = "(Enter = Vorschau bauen) du> "
         while True:
-            t = self.hoere(prompt, leer="Vorschau bauen")
+            t = self.hoere(prompt, [("Drei Varianten zum Aussuchen", "drei Varianten")], "Vorschau bauen")
             if not t.strip(" !.") or vs.ist(t, "ja", "los", "fertig", "egal"):
                 return True
             if vs.ist(t, "nein"):
@@ -1107,9 +1132,10 @@ class Gespraech:
         """Vorschau bauen. False, wenn es nicht ging: Das Gespräch geht mit allen Antworten weiter. text: der Satz, der eine Textdatei als Drehbuch nennt"""
         self.s.warte(self._stand)
         self._sichere()
-        au = json.loads(json.dumps(self.au))
-        for s in au["szenen"]:
-            s.pop("geprueft", None)
+        if self.varianten and not text:
+            n, self.varianten = self.varianten, 0
+            return self._baue_varianten(n)
+        au = self._sauberer_auftrag()
         art = (self._eigener_weg(text) or ["text"])[0] if text else None
         self.sage("", {"text": "Ich lese deinen Text und baue danach die Vorschau.", "kameras": "Ich höre mir alle Kameras an und lege sie übereinander. Danach kommt die Vorschau.",
                        None: "Ich baue die Vorschau."}.get(art, "Ich schreibe mit, was gesagt wird, und schneide danach. Beim ersten Mal dauert das ein paar Minuten."))
@@ -1132,6 +1158,52 @@ class Gespraech:
         if saetze := rede.stand(self.plan):
             weg = sum(s["raus"] is not None for s in saetze)
             self.sage(f"Drin sind {len(saetze) - weg} von {len(saetze)} Sätzen." + (" Im Schnitt siehst du alle Sätze und kannst sie antippen." if self.knoepfe else ""))
+        return True
+
+    def _sauberer_auftrag(self):
+        au = json.loads(json.dumps(self.au))
+        for s in au["szenen"]:
+            s.pop("geprueft", None)
+        return au
+
+    def _baue_varianten(self, n):
+        """Mehrere Vorschauen zum selben Auftrag, der Mensch wählt. False, wenn es nicht ging."""
+        if self.au.get("bauart"):
+            self.sage("", "Hier gibt der Ton oder der Text den Schnitt vor, da gibt es keine Varianten.")
+            return False
+        self.sage("", f"Ich baue {self._zahl(n)} Vorschauen, die dauern zusammen etwas länger.")
+        text = " / ".join(x for x in self.wunsch if x)
+        befehl = ["mach", self.ordner, "--vorschau", "--sicher"] + (["--art", self.art] if self.art else [])
+        try:
+            fertig = varianten.baue(self.p, n, lambda felder: self._fuehre_aus(befehl, fertiger_auftrag=(self._sauberer_auftrag(), text), variante=felder), sag=lambda t: self.sage(t.strip("\n -")))
+        except (MonkFehler, OSError) as f:
+            self.sage("", f"Die Varianten haben nicht geklappt. {f}", "Deine Antworten sind noch da. Ändere etwas oder versuch es noch einmal.")
+            return False
+        self.phase = "verbessern"
+        if len(fertig) == 1:
+            self._lies_plan(fertig[0]["plan"])
+            self._sichere()
+            self.sage("", "Dein Auftrag legt schon alles fest, deshalb gibt es nur eine Fassung.")
+            self._zeige()
+            return True
+        for x in fertig:
+            self._lies_plan(x["plan"])
+            self.sage("", f"Fassung {self.version} „{x['name']}“: {x['was']}", "  " + varianten._satz(x["wert"]))
+            if self.knoepfe or self.offen["oeffnen"]:
+                self._oeffne(self._video(self.version))
+            else:
+                self.sage(f"  {x['video']}")
+        self._lies_plan(fertig[0]["plan"])
+        self._sichere()
+        worte = [f"„{x['name']}“, Fassung {x['plan']['version']}" for x in fertig]
+        try:
+            w = self.frage("Welche gefällt dir?", worte, hinweis="Enter = weiß ich noch nicht")
+        except (Zurueck, Los):
+            w = None
+        if w in worte:
+            self._lies_plan(fertig[worte.index(w)]["plan"])
+            self._sichere()
+        self.sage("", f"Wir machen mit Fassung {self.version} weiter." + ("" if w in worte else " Die anderen bleiben da."))
         return True
 
     def _bericht(self, gesagt):
@@ -1181,6 +1253,10 @@ class Gespraech:
                 return self._verbessere_im_gespraech()
             except Direkt as d:
                 self.vorgemerkt = d
+            except Varianten as v:
+                if v.args[1]:
+                    self._aendere(v.args[1])
+                self._baue_varianten(v.args[0])
 
     def _direkt(self, d):
         """Handlungen aus der Oberfläche: aendern (text), rendern (ziel, hoehe), note (text), freigeben (nr), setze (nr, datei, ab), kamera (nr, kamera). version: worauf sie sich beziehen."""
@@ -1363,11 +1439,16 @@ class Gespraech:
 
     def _bewerte(self, text):
         n, grund = vs.note(text)
-        worte = ([str(n)] if n else []) + ([grund] if grund else [])
+        worte, vorschlaege = ([str(n)] if n else []) + ([grund] if grund else []), []
         try:
-            self._fuehre_aus(["bewerte", self.ordner, "x", "--version", str(self.version)], urteil=worte)
+            self._fuehre_aus(["bewerte", self.ordner, "x", "--version", str(self.version)], urteil=worte, vorschlaege=vorschlaege)
         except MonkFehler as f:
             self.sage(str(f))
+        for x in vorschlaege:           # zweimal dieselbe Kritik. Ohne ein klares Ja wird daraus nichts
+            if self.ja(x["text"], standard=False):
+                with gd.offen() as g:
+                    gd.annehmen(g, x["nr"])
+                self.sage("Gut, das gilt ab jetzt.")
         if re.search(r"\b(immer|nie|niemals|grundsätzlich|in zukunft|ab jetzt|nächstes mal)\b", text, re.I):
             if self.ja("Das klingt nach einer festen Regel. Soll ich sie mir merken?"):
                 self._merke(grund or text)

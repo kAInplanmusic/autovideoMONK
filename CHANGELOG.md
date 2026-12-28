@@ -32,6 +32,9 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **`monk aktualisieren` holt nur noch geprüfte Stände.** Liegt etwas Neueres auf GitHub, dessen Prüfung noch läuft, sagt monk das und wartet
 - **Die Installation nimmt genau die geprüften Pakete,** jede Datei mit Prüfsumme. Ein fehlerhaftes neues Paket trifft dich nicht mehr
 - Bildmodell und Spracherkennung werden beim Laden geprüft. Passt etwas nicht, benutzt monk es nicht
+- **Varianten am Handy und im Gespräch:** „Zeig mir drei Varianten“ oder der Knopf „Drei Varianten zum Aussuchen“. monk zeigt alle, du tippst eine an, und es geht mit ihr weiter
+- **Die volle Größe behält die Nummer der Vorschau.** Aus Fassung 3 wird Fassung 3 in voller Größe, nicht Fassung 4
+- Kritisierst du zweimal dasselbe, fragt monk im Gespräch, ob daraus eine Regel werden soll. Bisher ging das nur im Terminal
 - **Lange Aufnahmen brauchen viel weniger Arbeitsspeicher,** beim Erkennen von Kamerabewegung, beim Mitschreiben und bei langer Musik
 - Sind die Messwerte einer gelernten Person beschädigt, sagt monk, wen es neu lernen muss
 

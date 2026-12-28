@@ -289,7 +289,21 @@ def ausgabe(plan, ziel):
     return z
 
 
-def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
+def _behaelt_nummer(p, nr, plan, vorher, ziel):
+    """Kommt das Video in voller Größe zur Fassung nr dazu? Nicht, wenn dabei etwas überschrieben würde: ein fertiges Video oder eine von Hand bearbeitete Timeline."""
+    voll = [f for f in p.fertige(nr) if "_vorschau" not in f.name]
+    endung = f"_v{nr:03}{'' if ziel == 'standard' else '_' + ziel}"
+    if any(f.stem.endswith(endung) for f in voll) or voll and plan.get("groesse") != vorher:
+        return False
+    bericht = p.eigen / "berichte" / f"bericht_v{nr:03}.json"             # wird nach der Timeline geschrieben
+    if not bericht.exists():
+        return False
+    return not any(f.stat().st_mtime > bericht.stat().st_mtime + 1 for f in (p.eigen / "export").glob(f"schnitt_v{nr:03}.*"))
+
+
+def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True, behalte=None):
+    """behalte: Nummer der Fassung, die unverändert in voller Größe gerechnet wird"""
+    vorher = plan.get("groesse")
     unter = isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("untertitel")        # von Hand geänderte Pläne prüft erst rendere
     if unter and not plan["auftrag"].get("drehbuch") and not any(c.gesprochen for c in clips):
         plan["hinweise"] = [*plan.get("hinweise", []), f"Untertitel brauchen den Text dazu. Einmal ausführen: monk mitschreiben \"{p.wurzel}\""]
@@ -310,9 +324,11 @@ def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
     m = musikdaten(p, plan)
     _beigaben(p, plan["auftrag"])
     ziel = ausgabe(plan, ziel)
-    plan["version"] = p.naechste_nummer()
+    if behalte and (vorschau or not _behaelt_nummer(p, behalte, plan, vorher, ziel)):
+        behalte = None
+    plan["version"] = behalte or p.naechste_nummer()
     video = rendern.rendere(p, clips, plan, vorschau, melde, ziel, nummern)
-    pfad = p.plan_speichern(plan)           # erst jetzt: Nach einem Fehler oder Abbruch bleibt keine Fassung ohne Video zurück
+    pfad = p.plan_speichern(plan, behalte)          # erst jetzt: Nach einem Fehler oder Abbruch bleibt keine Fassung ohne Video zurück
     melde("Prüfe das Ergebnis ...")
     b = pruefen.pruefe_video(p, plan, video, m)
     b["hinweise"] += kritik.hinweise(plan, clips)

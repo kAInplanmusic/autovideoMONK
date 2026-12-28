@@ -15,6 +15,7 @@ from .formate import MASSE, RATEN, waehle, waehle_rate
 
 
 def bewerte(a):
+    """a.vorschlaege, falls da: Liste, in die Regelvorschläge kommen. Dann fragt das Gespräch selbst danach."""
     from . import gedaechtnis as gd
     from .projekt import Projekt
     p = Projekt(a.ordner)
@@ -37,7 +38,9 @@ def bewerte(a):
         print("  Als Gesamtnote abgelegt, keinem einzelnen Bereich gutgeschrieben.\n  Nenne gern, was gut oder schlecht war: Tempo, Anfang, Übergänge, Farben, Spannung.")
     eintrag = max((b for b in g["belege"] if b["quelle"] == "note"), key=lambda b: g["belege"].index(b))
     for x in gd.vorschlaege(g):
-        if eintrag["nr"] in x["aus"]:
+        if eintrag["nr"] in x["aus"] and hasattr(a, "vorschlaege"):
+            a.vorschlaege.append(x)
+        elif eintrag["nr"] in x["aus"]:
             print(f"Vorschlag: {x['text']} Annehmen: monk gedaechtnis --annehmen {x['nr']}")
     return 0
 
@@ -254,9 +257,10 @@ def render(a):
     clips, _ = material.einlesen(p, None, melde, fotos=isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("fotos") or None)
     if a.aufloesung and isinstance(plan.get("auftrag"), dict):
         plan["auftrag"]["aufloesung"] = a.aufloesung
-    r = fertig_rechnen(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern)
+    war = plan["version"] if not a.plan else None
+    r = fertig_rechnen(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern, war)
     if not a.vorschau:
-        varianten.gewaehlt(p, plan, genannt=a.version is not None or bool(a.plan))
+        varianten.gewaehlt(p, plan, genannt=a.version is not None or bool(a.plan), war=war)
     return r
 
 
