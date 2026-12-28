@@ -23,6 +23,7 @@
 | `lexikon.py`, `lexikon.txt`, `woerter.txt` | Fachwörter, Gefühle und eigene Namen in Suchtexte fürs Bildmodell übersetzen; weitere Wörter für Looks und Übergänge |
 | `fassung.py`, `laenge.py` | Was sich von Fassung zu Fassung ändert, einzelne Szenen verschieben, kürzen, ersetzen |
 | `material.py`, `sehen.py`, `bibliothek.py`, `wissen.py` | Sichten, Bildinhalt, Zeit, Ort, Farbe, Beschreibungen |
+| `begleit.py` | Begleitdateien von DJI und Sony, Zeitzone am Aufnahmeort, schon verlangsamte Clips |
 | `schema.py` | Alle Felder von Auftrag und Schnittplan mit Erklärung. Neue Felder gehören hier hinein |
 | `projekt.py`, `eckdaten.py` | Ordner, Sperre, sicheres Schreiben, Fingerabdruck der Dateien |
 | `musik.py`, `plan.py`, `effekte.py`, `formate.py` | Takt, Szenenwahl, Looks, Bildformat und Bildrate |

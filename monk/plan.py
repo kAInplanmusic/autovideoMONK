@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import MonkFehler, bibliothek as bib, kamera, kapitel as kap, lexikon, personen
+from . import MonkFehler, begleit, bibliothek as bib, kamera, kapitel as kap, lexikon, personen
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
 from .formate import LAGE, MASSE, RATEN, masse
 from .material import RAND, als_zeitlupe, bildweg
@@ -724,6 +724,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             plan["plaetze"][-1]["kapitel"] = nr + 1
             if kapitel[nr].get("filter"):
                 plan["plaetze"][-1]["filter"] = [list(f) for f in kapitel[nr]["filter"]]
+    _schon_langsam(plan, clips)
     kap.merke(plan)
     plan["stille"] = _stille(m, ab, slots, fps) if auftrag.get("stille") else None
     if auftrag.get("stille") and not plan["stille"]:
@@ -812,6 +813,21 @@ def _pixelhinweis(plan, clips):
             )
 
 
+def _schon_langsam(plan, clips):
+    """Zeitlupe gewünscht, und der Clip ist schon verlangsamt gespeichert: dann so zeigen, wie er ist. Fehlt dafür der Platz, bleibt die Zeitlupe."""
+    idx, fps = {c.name: c for c in clips}, plan["fps"]
+    for s in plan["plaetze"]:
+        c = idx[s["quelle"]]
+        if s.get("effekt") != "zeitlupe" or not begleit.verlangsamt(c.info):
+            continue
+        d = (s["bis"] - s["von"]) / fps
+        a, b = next(((a, b) for a, b in c.szenen if a - .01 <= s["ab_s"] < b), (0, 0))
+        ab = min(s["ab_s"], b - RAND - d)
+        andere = [(x["ab_s"], x["ab_s"] + quellzeit(x, c.info, fps)) for x in plan["plaetze"] if x is not s and x["quelle"] == s["quelle"]]
+        if ab >= a and not any(v < ab + d and ab < n for v, n in andere):         # sonst käme dasselbe Bild zweimal
+            s.update(effekt=None, ab_s=round(ab, 3))
+
+
 def _hinweise(plan, clips):
     """Sagt, was am Material auffällt. Ändert nichts."""
     _pixelhinweis(plan, clips)
@@ -822,7 +838,10 @@ def _hinweise(plan, clips):
         wenig = sum(idx[s["quelle"]].info["fps"] < fps * .97 for s in pl)
         if wenig > len(pl) / 2:
             plan["hinweise"].append(f"Die meisten Aufnahmen haben weniger Bilder je Sekunde als die gewünschten {fps}. Bewegungen werden dadurch nicht flüssiger.")
-    lupe = [s for s in pl if als_zeitlupe(idx[s["quelle"]].info) and not s.get("effekt")]
+    langsam = {s["quelle"]: s["nr"] for s in reversed(pl) if begleit.verlangsamt(idx[s["quelle"]].info) and s.get("effekt") != "zeitlupe"}
+    for q, nr in list(langsam.items())[:3]:
+        plan["hinweise"].append(f"{q} (Szene {nr}) ist schon verlangsamt gespeichert, {begleit.verlangsamt(idx[q].info):g}-fach. Deshalb ohne Originalton und ohne weitere Zeitlupe.")
+    lupe = [s for s in pl if als_zeitlupe(idx[s["quelle"]].info) and s["quelle"] not in langsam and not s.get("effekt")]
     if lupe:
         s = lupe[0]
         f = idx[s["quelle"]].info["fps"]

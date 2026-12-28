@@ -360,7 +360,7 @@ Deine eigene Vorgabe setzt du mit `MONK_AUSGABE=ausgewogen` in `~/.config/autovi
 
 **Lautstärke:** „Musik leiser“, „Originalton lauter“, im Auftrag oder nach der Vorschau. Auch nur an einer Stelle: „Musik am Ende leiser“, „am Anfang ohne Musik“. Anfang und Ende sind je ein Fünftel des Videos, höchstens 10 Sekunden.
 
-**Zeitlupe:** Clips ab 95 Bildern je Sekunde ergeben echte, weiche Zeitlupe. `monk zeig` nennt sie.
+**Zeitlupe:** Clips ab 95 Bildern je Sekunde ergeben echte, weiche Zeitlupe. `monk zeig` nennt sie. Clips, die das Handy schon verlangsamt gespeichert hat, laufen so, wie sie sind, ohne ihren gedehnten Ton. Bei Android und Sony steht das in der Datei, beim iPhone nicht.
 
 Der Katalog sagt zu jedem Begriff ehrlich: automatisch, auf Wunsch, Wissen für den Dreh, Zukunft, nicht umsetzbar oder Unsinn.
 
