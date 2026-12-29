@@ -6,6 +6,7 @@ Alles, was monk kann, im Einzelnen. Neu hier? Fang mit der [README](README.md) a
 - [Einrichten, genauer](#einrichten-genauer)
 - [Im Gespräch](#im-gespräch)
 - [Benutzen](#benutzen)
+- [Der Regisseur](#der-regisseur)
 - [Dein Text führt Regie](#dein-text-führt-regie)
 - [Jemand spricht: Pausen, Ähms und Versprecher heraus](#jemand-spricht-pausen-ähms-und-versprecher-heraus)
 - [Mehrere Kameras](#mehrere-kameras)
@@ -99,6 +100,35 @@ monk lexikon stencil                                   # wonach monk dann sucht
 monk lexikon "Bello" "brauner Hund mit weißer Pfote"   # danach geht: "am Anfang Bello"
 monk lexikon --weg Bello                               # wieder vergessen
 ```
+
+## Der Regisseur
+
+Bevor monk schneidet, plant es das Video als Ganzes: Welche Themen gibt es, was gehört zusammen, womit fängt es an, worauf läuft es zu? Der Ablauf steht danach in der Ausgabe, etwa `Ablauf: Hof (2), Kühe (4), Ernte (5)`.
+
+- **Themen:** Ähnliche Bilder kommen zusammen, statt durcheinander. Zeigt alles dasselbe, erfindet monk keine Themen.
+- **Bildgröße:** weit, halbnah und nah im Wechsel. Am Anfang ein Überblick, am Ende etwas Ruhiges, nie zwei fast gleiche Bilder hintereinander. Halbnah und nah verwechselt das Bildmodell manchmal.
+- **Höhepunkt:** Sag „der Höhepunkt ist das fertige Teil“. Er kommt dort, wo die Musik loslegt, am liebsten im Refrain, und vorher möglichst nicht. Ist er mit mindestens etwa dreimal so vielen Bildern gefilmt, wie das Video hat, läuft er in Zeitlupe. Zurück: „Szene 7 ohne Zeitlupe“.
+- **Auf den Schlag:** Hat eine Szene einen klaren Moment, legt monk ihn auf einen Schlag der Musik. Bei ruhigen Bildern ohne solchen Moment bleibt alles, wie es ist.
+- **Personen:** Kennt monk jemanden ([Personen und Tiere](#personen-und-tiere-beim-namen)), achtet es darauf, dass er vorkommt.
+
+Was du verlangst, geht immer vor. Kapitel und Reihenfolgen wie „nach Aufnahmezeit“ bleiben, wie du sie willst.
+
+Wer plant, hängt davon ab, was da ist:
+
+| Weg | So geht es | Was den Rechner verlässt |
+|---|---|---|
+| Eingebaut | von selbst, ohne KI | nichts |
+| KI-Server, DeepSeek oder ein eigenes Modell | von selbst, sobald eingerichtet: `monk ki --einrichten --anbieter deepseek`. Abschalten: `--regisseur eingebaut` | Text: dein Auftrag und je Szene ein paar Stichworte. Keine Bilder, kein Ton, keine Orte, keine Namen, außer du schreibst sie in den Auftrag |
+| Über einen Agenten oder irgendeinen Chat | siehe unten | nur, was du selbst dort einfügst |
+
+```bash
+monk ablauf ORDNER "60 Sekunden, der Höhepunkt ist das fertige Teil"        # schreibt die Frage nach autovideomonk/ablauf/frage.txt
+monk mach ORDNER "60 Sekunden, der Höhepunkt ist das fertige Teil" --ablauf antwort.txt --vorschau
+```
+
+Den Text aus `frage.txt` gibst du in den Chat, die Antwort speicherst du als `antwort.txt`. Unbrauchbare Antworten erkennt monk und plant dann selbst.
+
+Ein Sprachmodell auf dem eigenen Prozessor geht auch, braucht aber Geduld: rund vier Minuten mit einem Modell mittlerer Größe (8 Milliarden Werte, vier Kerne). Kleinere antworten oft unbrauchbar.
 
 ## Dein Text führt Regie
 
@@ -278,10 +308,34 @@ monk gedaechtnis        # was sich bei welcher Videoart bewährt hat
 - Beim nächsten Video nimmt es das Bewährte und probiert **höchstens eine** Sache neu. Es sagt vorher, welche. `--sicher` schaltet Versuche ab.
 - Was du ausdrücklich verlangst, geht immer vor. Auch Änderungen mit `monk aendere` zählen als Hinweis.
 - Nach `monk varianten` lernt es aus deiner Wahl: Es zählt die Fassung, die du mit `monk render ORDNER --fassung NR` oder am Handy in voller Qualität rechnen lässt. Nach zweimal gleich macht monk es bei Videos derselben Art von selbst so.
+- **Ein Ordner voller Vorbilder:** siehe unten.
 - Vorbilder sind Dateien auf deinem Rechner, die du nutzen darfst. Gespeichert werden nur Messwerte, nie das Video. Einen Downloader gibt es bewusst nicht.
 - Eine Note zählt nur für das, was du nennst, änderst oder ausdrücklich wünschst.
 - **Ab wann gilt etwas?** Jede Note und jede Wahl ist ein Beleg. monk übernimmt etwas, sobald genug dafür spricht, das kann schon nach ein oder zwei klaren Belegen sein. Es sagt dann „erster Eindruck“ dazu. „Bewährt“ sagt es erst ab drei. Aus wenigen Videos lernt es also auch Zufälle. Stört dich etwas, sag es: Was du verlangst, geht vor.
 - `monk gedaechtnis` zeigt alles mit Nummer, `--loesche NR` entfernt einen Eintrag. Lesbar auch in `~/.config/autovideomonk/gedaechtnis.md`.
+
+### Ein Ordner voller Vorbilder
+
+```
+Vorbilder/
+  Werkstatt/
+    funken.mp4
+    funken.txt              Tempo super, Farben nicht übernehmen
+    [Einstieg] messe.mp4    zählt vor allem für den Einstieg
+    links.txt               je Zeile ein Link und was daran gut ist
+```
+
+```bash
+monk vorbild ~/Vorbilder                        # liest alles Neue, was es schon kennt, überspringt es
+monk mach ORDNER "30 Sekunden im Stil Werkstatt" --vorschau
+```
+
+- **Der Unterordner ist die Stilrichtung.** Danach geht „im Stil Werkstatt“ in jedem Auftrag und im Gespräch.
+- **Die Notiz** sagt, was zählt und was nicht. „ab 0:20 bis 1:10“ oder „erste 30 Sekunden“ nimmt nur diesen Teil. Ohne Notiz zählt ein Video nur wenig.
+- **Gelernt werden** Tempo, Einstieg, Übergänge, Look, Spannungsbogen und wie oft auf dem Schlag geschnitten wird. Bildinhalt, Schrift und Kamerafahrten nicht.
+- **Links** öffnet monk nicht. Von ihnen bleibt deine Notiz als Merksatz.
+- Nach dem Schnitt sagt monk, wie nah es dran ist: „Deine Vorbilder schneiden im Mittel alle 1,4 s, dieses Video alle 2,1 s.“
+- Heißt der Ordner `Vorbilder` und liegt in deinem Hauptordner, liest `monk sichten HAUPTORDNER` ihn mit.
 
 Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du in DaVinci Resolve oder Kdenlive korrigiert hast (`autovideomonk/export/`). Titel und Namen liegen dort nach dem fertigen Video als durchsichtige Filme auf eigenen Spuren, Übergänge als weiche Blende mit einer Marke, welcher gemeint ist. `monk regel` zeigt den Vorschlag, `monk regel --ja` übernimmt ihn.
 
@@ -364,6 +418,7 @@ Du kannst mehrere einrichten. monk fragt zuerst den KI-Server, dann NVIDIA, dann
 | Dann geht auch | Befehl | Was den Rechner verlässt |
 |---|---|---|
 | Freies Gespräch, freie Aufträge | `monk`, `monk mach` | Text, Dateinamen, Stichworte, Szenenliste, Noten, Merksätze |
+| Ablauf planen | `monk mach` | Auftrag und Stichworte je Szene, siehe [Der Regisseur](#der-regisseur) |
 | Bildmodell beurteilt den Schnitt | `monk blick`, `--zweiter-blick` | Standbilder |
 | Clips genau beschreiben | `monk beschreibe` | Standbilder |
 | Mitschreiben auf dem Server statt hier | `monk mitschreiben --server` | Ton |
@@ -400,6 +455,7 @@ Bei Bildern von Kunden, Kindern oder aus deiner Wohnung:
 | Mehrere Kameras | Vergleich der Tonspuren, eigene Rechnung mit NumPy |
 | Gesichter (nur wenn du Personen anlernst oder „keine Gesichter“ willst) | YuNet und SFace mit OpenCV |
 | Tiere beim Namen | SigLIP 2, Vergleich des ganzen Tiers |
+| Themen und Ablauf | Gruppen ähnlicher Bilder mit SigLIP 2, eigene Suche nach der besten Reihenfolge |
 | Szenenwahl | Bewertung aus Inhalt, Schärfe, Bewegung passend zur Musik, Abwechslung |
 | Ausschnitt, der im Hochformat mitläuft | eigene Bewegungsmessung mit OpenCV |
 | Wackeln beruhigen | vid.stab in FFmpeg |
@@ -416,11 +472,11 @@ Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein 
 
 ## Grenzen
 
-- Es liefert einen guten Rohschnitt, keine Regiearbeit. Geschichte, Humor und Anschlüsse beurteilt weiterhin ein Mensch.
+- Der Regisseur ordnet nach Themen, Bildgröße und Musik. Was die Bilder erzählen, versteht er nicht. Geschichte, Humor und Anschlüsse beurteilt weiterhin ein Mensch.
 - Dreivierteltakt erkennt monk nur, wenn das Lied sich klar so anhört, sonst gelten vier Schläge je Takt. Manchmal hört es das Tempo doppelt oder halb so schnell, die Schnitte bleiben aber auf einem Schlag.
 - Handschriften und Stile sind Annäherungen im Schnitt. Licht, Kamera und Schauspiel entstehen beim Dreh.
 - Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
-- Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
+- Songteile wie „Refrain“ kennt es nicht beim Namen. Es merkt, was laut ist und was wiederkommt.
 - Reden schneidet es nach Pausen, Füllwörtern und doppelten Anläufen. Nach Sinn wählt nur ein Sprachmodell aus (`monk rede --auswahl`), und das kann danebenliegen.
 - Nach einem Text sucht es zu jedem Satz das Bild eines Wortes. Ironie, Andeutungen und Bezüge über mehrere Sätze versteht es nicht, dafür sind die eckigen Klammern da.
 - Whisper verhört sich bei Dialekt, Namen und lautem Hintergrund. Sieh dir vor dem Schneiden `monk rede ORDNER --text` an.

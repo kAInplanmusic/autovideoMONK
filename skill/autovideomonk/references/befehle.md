@@ -78,9 +78,17 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 
 Alles Erzeugte heißt `KI_...`, damit es erkennbar bleibt.
 
+## Ablauf planen
+
+| Befehl | Tut |
+|---|---|
+| `monk ablauf ORDNER "AUFTRAG"` | Liste der Einstellungen und Frage an ein Sprachmodell, in `autovideomonk/ablauf/frage.txt`. Baut nichts |
+| `monk mach ORDNER "AUFTRAG" --ablauf DATEI` | baut nach der Antwort. Derselbe Auftrag wie oben |
+| `--regisseur ki`, `eingebaut`, `aus` | wer plant. Vorgabe: Sprachmodell, wenn eines eingerichtet ist, sonst eingebaut |
+
 ## Lernen und Nachschlagen
 
-`monk bewerte ORDNER 4 "Grund"`, `monk vorbild DATEI "Grund"`, `monk merke "Satz"`, `monk gedaechtnis`, `monk lerne ORDNER korrigiert.otio`, `monk regel`, `monk katalog BEGRIFF`, `monk lexikon WORT`, `monk lexikon "NAME" "was man sieht"`, `monk lexikon --weg NAME`, `monk doktor`.
+`monk bewerte ORDNER 4 "Grund"`, `monk vorbild DATEI "Grund"`, `monk vorbild ORDNER` (Unterordner = Stilrichtung, `NAME.txt` = Notiz), `monk merke "Satz"`, `monk gedaechtnis`, `monk lerne ORDNER korrigiert.otio`, `monk regel`, `monk katalog BEGRIFF`, `monk lexikon WORT`, `monk lexikon "NAME" "was man sieht"`, `monk lexikon --weg NAME`, `monk doktor`.
 
 | Befehl | Tut |
 |---|---|

@@ -98,6 +98,15 @@ Sätze verstehen, `saetze.json`, 199 Sätze: 42 % vorher, 98 % nachher. Das sind
 
 28. Dezember 2026: `saetze.json` 208 von 208, `saetze_blind.json` 133 von 133. Zwei Sätze der Blindprobe („travel vlog“, „Dokumentarisch und langsam“) galten bis dahin als falsch, weil sie einen Look bekamen. Er ist dort aber verlangt, die Vorgabe wurde berichtigt. An beiden Listen ist inzwischen entwickelt worden, für neue Sätze sagen sie also nichts mehr aus. Die neuen Lexikoneinträge sind nicht mit dem Bildmodell nachgemessen.
 
+## Regisseur (29. Dezember 2026)
+
+Zwei alte, frei verfügbare Filme, in Einstellungen zerlegt, nach Augenschein beurteilt, keine Zählung mit Fremden.
+
+- 40 Sekunden, 18 Szenen: Die Themen bleiben zusammen (Frau, Huhn, Mann, Kuh, Schwein). Gruppen mit vielem Verschiedenen tragen manchmal einen falschen Namen, etwa „Mann“ für einen Schuppen.
+- Gewünschter Höhepunkt „Wasserfall“: liegt genau auf dem Einsatz der Musik und kommt vorher nicht vor.
+- Klare Momente für den Schlag: in 3 von 36 Szenen. Alter Film zittert und zeigt wenig einzelne Bewegungen, bei Werkstatt oder Sport dürften es mehr sein. Noch nicht gemessen.
+- Sprachmodell auf vier Prozessorkernen: 3 Milliarden Werte 165 s, die Antwort war kaputt und nur nachsichtig lesbar. 8 Milliarden 242 s, gültiger Ablauf. DeepSeek ist nicht mit echtem Schlüssel geprüft.
+
 ## Genauigkeit (automatische Tests)
 
 - Jedes einzelne Bild stammt aus der geplanten Quelle, gemischte Bildraten 25, 30, 29,97 und 60.

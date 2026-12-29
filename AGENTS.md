@@ -28,6 +28,9 @@
 | `begleit.py` | Begleitdateien von DJI und Sony, Zeitzone am Aufnahmeort, schon verlangsamte Clips |
 | `schema.py` | Alle Felder von Auftrag und Schnittplan mit Erklärung. Neue Felder gehören hier hinein |
 | `projekt.py`, `eckdaten.py` | Ordner, Sperre, sicheres Schreiben, Fingerabdruck der Dateien |
+| `regisseur.py` | Themen, nah und weit, Ablauf, Höhepunkt. Eingebaut, mit Sprachmodell oder über `monk ablauf`. Macht nur Vorschläge für `plan.py` |
+| `moment.py` | Klare Bewegungen auf den Schlag legen |
+| `vorbilder.py` | Ordner mit Lieblingsvideos: Notizen, Stilrichtungen, Vergleich |
 | `musik.py`, `plan.py`, `effekte.py`, `formate.py` | Takt, Szenenwahl, Looks, Bildformat und Bildrate |
 | `looks.py` | Alle Looks an einem Bild zeigen, welche es gibt und wie man sie sagt |
 | `varianten.py` | Mehrere Vorschauen zum selben Auftrag, nachmessen, wählen lassen, die Wahl ans Gedächtnis geben |

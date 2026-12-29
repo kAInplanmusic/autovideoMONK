@@ -118,6 +118,7 @@ Beim ersten Mal dauert es, weil monk jede Aufnahme einmal ansieht: rund 22 Sekun
 | | Im Handbuch |
 |---|---|
 | Im Gespräch schneiden und ändern | [Im Gespräch](HANDBUCH.md#im-gespräch) |
+| Themen erkennen, Ablauf und Höhepunkt planen | [Der Regisseur](HANDBUCH.md#der-regisseur) |
 | Ein Video nach deinem Text oder Drehbuch | [Dein Text führt Regie](HANDBUCH.md#dein-text-führt-regie) |
 | Sprechvideos von Pausen, Ähms und Versprechern befreien | [Jemand spricht](HANDBUCH.md#jemand-spricht-pausen-ähms-und-versprecher-heraus) |
 | Mehrere Kameras zusammenschneiden | [Mehrere Kameras](HANDBUCH.md#mehrere-kameras) |
@@ -125,7 +126,7 @@ Beim ersten Mal dauert es, weil monk jede Aufnahme einmal ansieht: rund 22 Sekun
 | Stellen finden nach Inhalt, Ort, Zeit und Farbe | [Material finden](HANDBUCH.md#material-finden) |
 | Looks, Übergänge, Zeitlupe, Titel, 4K | [Look, Übergänge, Effekte](HANDBUCH.md#look-übergänge-effekte) |
 | Personen und Tiere beim Namen finden | [Personen und Tiere](HANDBUCH.md#personen-und-tiere-beim-namen) |
-| Aus deinen Noten lernen | [Es lernt dich kennen](HANDBUCH.md#es-lernt-dich-kennen) |
+| Aus deinen Noten und Lieblingsvideos lernen | [Es lernt dich kennen](HANDBUCH.md#es-lernt-dich-kennen) |
 | Mit Hermes, Claude Code, Deep Code und anderen | [Mit einem Agenten](HANDBUCH.md#mit-einem-agenten) |
 
 ## Was deinen Rechner verlässt
@@ -136,7 +137,7 @@ Einen KI-Server kannst du freiwillig anschließen. Dann gehen Texte hinaus, Bild
 
 ## Grenzen
 
-- monk liefert einen Rohschnitt, keine Regiearbeit. Geschichte, Humor und Anschlüsse beurteilt ein Mensch.
+- monk plant einen Ablauf nach Themen, Bildgröße und Musik. Ob die Geschichte stimmt, Humor und Anschlüsse beurteilt ein Mensch.
 - Es verhört sich bei Dialekt, Namen und lautem Hintergrund, und manchmal hört es das Tempo eines Lieds doppelt oder halb so schnell.
 - Jemanden ohne grünen Hintergrund freistellen kann es nicht.
 - Wie oft der erste Schnitt schon passt, ist noch nicht an vielen echten Videos gemessen.

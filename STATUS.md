@@ -36,12 +36,14 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | V07 | Doppelte Takes | teils | `rede.py` | nimmt den letzten vollständigen, bewertet Bild und Stimme nicht | kein |
 | V08 | Kameras gleichsetzen | ja | `kameras.py` | Timecode wird nicht gelesen, Kameras ohne Ton gehen nicht | kein |
 | V09 | Kamerawechsel nach Sprecher | teils | `kameras.py` (`--sprecher`) | nach dem lautesten Mikrofon, keine Stimmerkennung | pyannote-Modell CC BY 4.0 |
-| V10 | Schnitt auf Musik | ja | `musik.py`, `plan.py` | Songteile beim Namen | kein |
+| V10 | Schnitt auf Musik | ja | `musik.py`, `plan.py`, `moment.py` | Songteile beim Namen | kein |
 | V11 | Klappen lesen | nein | | ganz | kein |
-| V12 | Höhepunkte finden | teils | `rede.py` (`--auswahl`), `plan.py` | Text und Bild gemeinsam bewerten | kein |
+| V12 | Höhepunkte finden | teils | `rede.py` (`--auswahl`), `regisseur.py`, `plan.py` | Text und Bild gemeinsam bewerten | kein |
 | V13 | Personen und Tiere beim Namen | ja | `personen.py` | Tiere nach dem ganzen Bild, ähnliche werden verwechselt | YuNet MIT, SFace Apache 2.0 |
 | V14 | Kamerabewegung | ja | `kamera.py` | Schwenk und seitliche Fahrt sehen gleich aus | kein |
 | V15 | Schnitt gegenprüfen | teils | `kritik.py` | nur Messbares, kein Urteil über die Geschichte | kein |
+| V16 | Ablauf nach Themen planen | ja | `regisseur.py` | versteht nicht, was die Bilder erzählen | kein |
+| V17 | Aus Vorbildern lernen | teils | `vorbilder.py`, `gedaechtnis.py` | Schrift, Kamerafahrten und Bildinhalt | kein |
 
 ## Bild
 

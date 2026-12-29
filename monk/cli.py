@@ -50,7 +50,8 @@ def vorbild(a):
     video = Path(a.video).expanduser()
     if video.is_dir():
         n, m, fehler = vorbilder.lerne(video, melde)
-        print("\n".join(["  Hinweis: " + x for x in fehler] + [f"Neu gelernt: {n} Videos, {m} Links mit Notiz." if n or m else "Nichts Neues in den Vorbildern."] + vorbilder.bericht(gd.lade())))
+        neu = f"Neu gelernt: {n} {'Video' if n == 1 else 'Videos'}" + (f", {m} {'Link' if m == 1 else 'Links'} mit Notiz" if m else "") + "."
+        print("\n".join(["  Hinweis: " + x for x in fehler] + [neu if n or m else "Nichts Neues in den Vorbildern."] + vorbilder.bericht(gd.lade())))
         return 0
     gd.lade()                                  # kaputtes Gedächtnis vor dem langen Messen melden
     f = vorbilder.fokus(" ".join(a.grund))

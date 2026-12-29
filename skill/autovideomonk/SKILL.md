@@ -41,6 +41,16 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 6. **Fertig rendern:** `monk render ORDNER` erzeugt die letzte Fassung in voller Auflösung und bester Qualität. Vorher kurz fragen, was zählt: `--ziel qualitaet` (Vorgabe), `ausgewogen`, `klein` oder `schnell`.
 7. **Melden:** Pfad zum Video, was gut passt und welche Wünsche laut Hinweis nicht im Material gefunden wurden.
 
+## Regie: den Ablauf selbst planen
+
+monk plant den Ablauf von selbst. Du kannst es oft besser, denn du verstehst den Auftrag:
+
+1. `monk ablauf ORDNER "AUFTRAG"` zeigt alle Einstellungen mit Nummer, Thema, Bildgröße und Bewegung, dazu die Plätze im Video und die Regeln.
+2. Überlege dir eine Geschichte: Auftakt, Teile mit je einem Thema, Höhepunkt, ruhiger Schluss. Schreib die Antwort als JSON in eine Datei, genau in der gezeigten Form.
+3. `monk mach ORDNER "AUFTRAG" --ablauf DATEI --vorschau` mit **demselben** Auftrag.
+
+Kennst du den Höhepunkt, gehört er in den Auftrag: „der Höhepunkt ist das fertige Teil“. Weißt du ihn nicht, frag den Menschen.
+
 ## Gestaltung
 
 - Bevor du einen Effekt, Stil oder Fachbegriff zusagst: `monk katalog BEGRIFF`. Nur "automatisch" und "auf Wunsch" sind machbar. Bei "Wissen" gib den Rat weiter, bei "Zukunft", "nicht umsetzbar" und "Unsinn" sag das offen.
@@ -55,7 +65,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 3. Die Zeilen "bewährt" und "Versuch" aus der Ausgabe an den Menschen weitergeben.
 4. **Nachher** nach einer Note von 1 bis 5 und dem Warum fragen und wörtlich eintragen: `monk bewerte ORDNER 4 "Tempo super, Übergänge nerven"`. Nie selbst eine Note erfinden.
 5. Sagt der Mensch etwas Dauerhaftes ("immer", "nie wieder"): `monk merke "..." --art NAME`.
-6. Gefällt ihm ein Video auf seinem Rechner: `monk vorbild DATEI "Begründung" --art NAME`. Keine Videos von Plattformen herunterladen.
+6. Gefällt ihm ein Video auf seinem Rechner: `monk vorbild DATEI "Begründung" --art NAME`. Ein ganzer Ordner mit Stilrichtungen: `monk vorbild ORDNER`, danach im Auftrag „im Stil NAME“. Keine Videos von Plattformen herunterladen.
 
 ## Was willst du? Welcher Befehl?
 

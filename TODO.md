@@ -81,6 +81,8 @@ Alle Tests laufen mit künstlichem Material. Hier zeigt sich, was im Alltag wirk
 | Große Dateien wie `bau.py` aufteilen, Typangaben (Prüfliste 20) | nur dort, wo ohnehin umgebaut wird |
 | Mehr Tests mit kaputten Dateien (Prüfliste 15) | bei jedem Leser, der ohnehin angefasst wird. Eine Stichprobe mit 15 kaputten Textdateien am 28.12. ergab keinen Absturz |
 | FCPXML für neues Final Cut, Klappen lesen, Rollen und Slide, freie Zeitkurven, Hall entfernen, feste Wörter an einer Stelle | wenn du es wirklich brauchst |
+| Zwischenbilder mit Grafikkarte, Blickführung von Schnitt zu Schnitt, Ton schon vor dem Bild als Vorgabe (auf Wunsch geht es) | wenn du es an einem echten Video vermisst |
+| Vorbilder direkt vom Handy an monk teilen | wenn der Ordner dir zu umständlich ist |
 | Probeschnitt gegen AgentShot, Vorher und Nachher als Bild, „Bild steht“ | wenn Zeit ist |
 | Drei alte Zweige auf GitHub löschen: `testergebniss`, `claude/awesome-fermat-nv4o0t`, `arena/386d243f-autovideomonk` | jederzeit, sie stecken vollständig in `main`. Die zehn älteren sind schon weg |
 
