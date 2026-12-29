@@ -85,7 +85,7 @@ Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit
 | Platz schaffen | `monk aufraeumen ORDNER` |
 | Alte Fassungen löschen | `monk aufraeumen ORDNER --behalte 3` oder `--fassung 2 4` |
 
-Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`.
+Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`. Nach jeder Änderung liegt dort auch `vergleich_vNNN.jpg`: vorher und nachher nebeneinander, nur die Szenen, die jetzt anders aussehen.
 
 `monk aufraeumen` zeigt erst, was wegkann, und löscht nach deinem Ja. Deine Originale, Erzeugtes (`KI_...`), Beschreibungen und Mitschriften bleiben immer. Mit `--alles` geht auch weg, was monk sich über dein Material gemerkt hat. Dann sieht es alles neu an, das dauert.
 
@@ -157,6 +157,8 @@ monk rede ORDNER --vorschau --untertitel    # schneidet lange Pausen, Ähms und 
 monk mach ORDNER "Sprechvideo, hochkant, mit Untertiteln" --vorschau   # dasselbe als Satz
 monk aendere ORDNER "Satz 3 raus, Satz 5 wieder rein" --vorschau       # Look, Titel und Musik bleiben
 ```
+
+**Es verhört sich oft?** `monk mitschreiben ORDNER --genau` holt das größere Modell (1,6 GB, braucht gut 2 GB Arbeitsspeicher) und schreibt alles neu mit. Es gilt danach für jedes Projekt. Neue Installationen haben es schon.
 
 Von mehreren Anläufen bleibt der letzte vollständige. Sätze wählst du mit `--raus 3,5-7`, `--nur 1,4-6`, `--rein 3`. Mit `--skript text.txt` sucht monk zu jeder Zeile den besten Anlauf und nennt, was nie gesagt wurde. `--naeher` geht bei jedem zweiten Stück etwas näher heran, das verdeckt die Sprünge. `--musik NAME` legt leise Musik darunter. Der Ton bleibt auf deinem Rechner.
 

@@ -4,6 +4,13 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Vorher und nachher als Bild:** Nach jeder Änderung liegt `boegen/vergleich_vNNN.jpg` da und zeigt nebeneinander, welche Szenen jetzt anders aussehen
+- **Sprechvideo, an echten Aufnahmen geprüft:** monk schnitt manchmal ein Wort an oder heraus, etwa „um“ in „Ich bitte um Verständnis“, die zweite Hälfte von „aufgrund“ oder ein „Naja“ nach einer Pause. Das ist behoben
+- **Ähms in der ganzen Aufnahme:** Bisher fand monk sie nur in den ersten 30 Sekunden zuverlässig. Schon mitgeschriebene Aufnahmen frischt `monk mitschreiben ORDNER --neu` auf
+- **Genauere Spracherkennung:** Neue Installationen laden ein größeres Modell, das weniger als halb so viele Wörter falsch versteht. Wer schon eines hat, holt es mit `monk mitschreiben ORDNER --genau`
+- **Dateinamen mit Endung:** „Am Anfang drehbank.mp4“ geht jetzt. Bisher zerlegte der Punkt den Satz
+- **Greenscreen:** Das Video für den Hintergrund taucht nicht mehr zusätzlich als eigene Szene auf
+- Passt zu einer Gruppe von Bildern kein Name sicher, heißt sie im Ablauf „Verschiedenes“ statt falsch
 - **Ein Regisseur plant das Video als Ganzes:** Er erkennt Themen im Material, hält Zusammengehöriges beieinander, wechselt zwischen weit und nah, beginnt mit einem Überblick und endet ruhig. Zwei fast gleiche Bilder kommen nicht hintereinander. Geht ohne KI, mit KI-Server oder DeepSeek, und auch über jeden beliebigen Chat: `monk ablauf ORDNER "Auftrag"`
 - **Höhepunkt:** „Der Höhepunkt ist das fertige Teil“. Er kommt dort, wo die Musik loslegt, und wird vorher nicht verraten. Ist er mit vielen Bildern je Sekunde gefilmt, läuft er in Zeitlupe
 - **Refrain statt lauter Stelle:** monk erkennt, welche Teile eines Lieds wiederkommen, und legt den Höhepunkt eher dorthin als auf einen einzelnen Krach

@@ -1,6 +1,6 @@
 # Was noch zu tun ist
 
-Stand: 28. Dezember 2026. **Das ist die einzige Liste mit offenen Punkten.** Sie wird von oben nach unten abgearbeitet.
+Stand: 29. Dezember 2026. **Das ist die einzige Liste mit offenen Punkten.** Sie wird von oben nach unten abgearbeitet.
 
 Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12., `WEGPLAN.md` und `STATUS.md`. Die ausführlichen Berichte stehen unverändert in [archiv/PRUEFUNGEN_2026-12.md](archiv/PRUEFUNGEN_2026-12.md). „Prüfliste 8“ meint dort Punkt 8.
 
@@ -60,9 +60,9 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 
 Alle Tests laufen mit künstlichem Material. Hier zeigt sich, was im Alltag wirklich hakt. **Was dabei auffällt, geht vor allem anderen.** Aufnahmen und Namen bleiben auf deinem Rechner (Prüfliste 13).
 
-- [ ] Sprechvideo, ein bis zwei Minuten: Ist ein Wort abgeschnitten, ein Satz falsch erkannt?
-- [ ] Zwei Kameras oder Handys, dieselbe Szene
-- [ ] Greenscreen
+- [ ] Sprechvideo, ein bis zwei Minuten: Ist ein Wort abgeschnitten, ein Satz falsch erkannt? *Vorgeprüft mit zwei fremden Aufnahmen, vier Fehler behoben*
+- [ ] Zwei Kameras oder Handys, dieselbe Szene. *Vorgeprüft mit echter Rede und nachgemachter zweiter Spur*
+- [ ] Greenscreen mit echtem Stoff und einem Menschen davor. *Vorgeprüft mit einem Computerbild vor Grün*
 - [ ] Personen und Tiere mit den echten Beispielbildern anlernen
 - [ ] Ein echter Filmtext als Drehbuch
 - [ ] Suche am eigenen Material, danach die Grenze „finde ich nicht sicher“ einstellen
@@ -76,14 +76,13 @@ Alle Tests laufen mit künstlichem Material. Hier zeigt sich, was im Alltag wirk
 |---|---|
 | Eigene Lizenz, `SECURITY.md`, `CONTRIBUTING.md`, englische Kurzfassung (Prüfliste 17, 19, 22) | sobald das Repo öffentlich wird. Zurzeit ist es privat. Die Lizenz musst du wählen |
 | Prüfung auf GitHub bei jedem Hochladen (Prüfliste 18) | sobald andere mitarbeiten. Ein voller Lauf kostet rund 110 Minuten Guthaben, `./testen.sh` nichts |
-| Größeres Modell für die Spracherkennung wählbar | wenn Whisper small sich bei dir zu oft verhört. Das zeigt sich beim ersten echten Sprechvideo |
 | Beispielvideo und Bilder in der README | sobald ein Video da ist, das du zeigen willst |
 | Große Dateien wie `bau.py` aufteilen, Typangaben (Prüfliste 20) | nur dort, wo ohnehin umgebaut wird |
-| Mehr Tests mit kaputten Dateien (Prüfliste 15) | bei jedem Leser, der ohnehin angefasst wird. Eine Stichprobe mit 15 kaputten Textdateien am 28.12. ergab keinen Absturz |
+| Mehr Tests mit kaputten Dateien (Prüfliste 15) | bei jedem Leser, der ohnehin angefasst wird. Stichproben am 28. und 29.12. mit zusammen 127 Fällen ergaben keinen Absturz |
 | FCPXML für neues Final Cut, Klappen lesen, Rollen und Slide, freie Zeitkurven, Hall entfernen, feste Wörter an einer Stelle | wenn du es wirklich brauchst |
 | Zwischenbilder mit Grafikkarte, Blickführung von Schnitt zu Schnitt, Ton schon vor dem Bild als Vorgabe (auf Wunsch geht es) | wenn du es an einem echten Video vermisst |
 | Vorbilder direkt vom Handy an monk teilen | wenn der Ordner dir zu umständlich ist |
-| Probeschnitt gegen AgentShot, Vorher und Nachher als Bild, „Bild steht“ | wenn Zeit ist |
+| Probeschnitt gegen AgentShot, „Bild steht“ | wenn Zeit ist |
 | Drei alte Zweige auf GitHub löschen: `testergebniss`, `claude/awesome-fermat-nv4o0t`, `arena/386d243f-autovideomonk` | jederzeit, sie stecken vollständig in `main`. Die zehn älteren sind schon weg |
 
 ## Geprüft und verworfen

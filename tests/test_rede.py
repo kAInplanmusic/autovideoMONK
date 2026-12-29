@@ -177,3 +177,51 @@ def test_zusammenschnitt_nach_wort(werkstatt, capsys):
     assert cli.main(["rede", str(o), "--wort", "Gedult"]) == 2
     assert "geduld" in capsys.readouterr().err
     assert len(rede.fundstellen([{"worte": [[0, 1, "Die"], [1, 2, "Farben,"], [2, 3, "Hautfarbe"]]}], "Farbe")) == 1
+
+
+def test_zu_frueh_angesetztes_wort_bleibt_ganz():
+    """Whisper dehnt Wörter in die Pause davor. Die Mitte liegt dann in der Stille, und vom Wort blieb nur ein Rest."""
+    import numpy as np
+
+    from monk import rede
+    sr, r = rede.sp.SR, np.random.default_rng(1)
+    x = r.normal(size=5 * sr) * .0005
+    for a, b in ((.3, 1.0), (2.05, 2.5), (2.55, 3.0), (3.05, 4.0)):           # könnte – (Pause) – Naja – nur dieses – Reden
+        x[int(a * sr):int(b * sr)] += r.normal(size=int(b * sr) - int(a * sr)) * .1
+    worte = [[.3, 1.0, "könnte"], [1.55, 2.46, "Naja,"], [2.6, 3.0, "ähm"], [3.05, 4.0, "Reden"]]
+    s = {"nr": 1, "quelle": "a.mp4", "worte": worte, "text": ""}
+    teile = rede.stuecke([s], {"a.mp4": rede.Ton(x.astype(np.float32))})
+    naja = next(t for t in teile if "Naja," in t[3])
+    assert naja[1] < 2.05 and naja[2] > 2.45, teile
+
+
+def _ton(dauer, *laut):
+    import numpy as np
+
+    from monk import rede
+    sr, r = rede.sp.SR, np.random.default_rng(1)
+    x = r.normal(size=int(dauer * sr)) * .0005
+    for a, b, pegel in laut:
+        x[int(a * sr):int(b * sr)] += r.normal(size=int(b * sr) - int(a * sr)) * pegel
+    return rede.Ton(x.astype(np.float32))
+
+
+def test_schnitt_nicht_mitten_im_wort():
+    """„auf|grund“: Vor dem g ist es kurz still. Das ist keine Pause, geschnitten wird an der Wortgrenze."""
+    from monk import rede
+    ton = _ton(4, (.3, 1.36, .1), (1.44, 1.6, .1), (1.6, 1.9, .06), (1.9, 3.5, .1))
+    worte = [[.3, 1.0, "ablehne"], [1.0, 1.6, "aufgrund,"], [1.62, 1.9, "äh,"], [1.95, 3.5, "Vermutungen"]]
+    teile = rede.stuecke([{"nr": 1, "quelle": "a", "worte": worte, "text": ""}], {"a": ton})
+    assert "aufgrund," in teile[0][3] and 1.5 < teile[0][2] < 1.75, teile
+    assert ton.luecke(1.0, 1.8)[0] < 1.45                                # ohne Wortgrenze gilt weiter die längste Stille
+
+
+def test_wort_ohne_laenge_bleibt():
+    """Kurze Wörter bekommen von Whisper manchmal die Länge null. Gesagt sind sie trotzdem."""
+    from types import SimpleNamespace as N
+
+    from monk import rede
+    ton = _ton(5, (.3, 1.0, .1), (1.1, 1.4, .1), (1.5, 2.4, .1))
+    clip = lambda *w: N(name="a", gesprochen=[{"worte": [list(x) for x in w]}])
+    assert rede.saetze(clip((.3, 1.0, "wegen"), (1.4, 1.4, "von"), (1.5, 2.4, "Regen")), ton)[0]["worte"][1] == [1.1, 1.4, "von"]
+    assert rede.saetze(clip((.3, 1.0, "wegen"), (4.4, 4.4, "von")), ton)[0]["text"] == "wegen"            # dort ist es still

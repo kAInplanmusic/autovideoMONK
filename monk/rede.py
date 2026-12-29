@@ -12,6 +12,7 @@ from . import sprache as sp
 from .wissen import fuellwort
 
 VOR, NACH = .12, .18        # so viel Luft bleibt vor und nach dem Gesprochenen
+VERSCHLUSS = .15            # so lange ist es vor p, t, k, b, d, g höchstens still
 PAUSE = .55                 # längere Pausen werden auf VOR + NACH gekürzt
 SATZ = 1.0                  # so lange Stille beendet einen Satz auch ohne Punkt
 SUCHE_S = 60                # so weit liegen zwei Anläufe desselben Satzes höchstens auseinander
@@ -39,16 +40,30 @@ class Ton:
         d = self.db[max(0, int(a * 100)):max(1, int(b * 100) + 1)]
         return bool(len(d)) and float(d.max()) > self.grenze
 
-    def luecke(self, a, b):
-        """Längste Stille zwischen a und b als (Ende des Gesprochenen, Anfang des nächsten). Ohne Stille die leiseste Stelle zweimal."""
+    def mitte(self, w):
+        """Mitte dessen, was von einem Wort zu hören ist. Whisper dehnt Wörter gern in die Pause davor oder danach."""
+        i = max(0, int(w[0] * 100))
+        laut = np.flatnonzero(self.db[i:int(w[1] * 100) + 1] > self.grenze)
+        return (i + float(np.median(laut))) / 100 if len(laut) else (w[0] + w[1]) / 2
+
+    def luecke(self, a, b, grenze=None):
+        """Längste Stille zwischen a und b als (Ende des Gesprochenen, Anfang des nächsten). Ohne Stille die leiseste Stelle zweimal.
+        grenze: Ende und Anfang der beiden Wörter laut Mitschrift. Kurze Stille weit davon ist ein Laut wie das g in „aufgrund“, keine Pause."""
         i, j = max(0, int(a * 100)), min(len(self.db), int(b * 100) + 1)
         if j - i < 2:
             return a, max(a, b)
         still = np.concatenate([[False], self.db[i:j] <= self.grenze, [False]])
         kanten = np.flatnonzero(still[1:] != still[:-1])
         laeufe = [(y - x, x, y) for x, y in zip(kanten[::2], kanten[1::2])]
+        fern = np.zeros(j - i)
+        if grenze:
+            zeit, (g0, g1) = np.arange(i, j) / 100, sorted(grenze)
+            fern = np.maximum(0, np.maximum(g0 - zeit, zeit - g1))
+            for _, x, y in [s for s in laeufe if s[0] < VERSCHLUSS * 100 and fern[s[1]:s[2]].min() > .08]:
+                fern[x:y] = 9
+            laeufe = [s for s in laeufe if fern[s[1]] < 9]
         if not laeufe or max(laeufe)[0] < 4:
-            t = (i + int(np.argmin(self.db[i:j]))) / 100
+            t = (i + int(np.argmin(self.db[i:j] + 60 * fern))) / 100
             return t, t
         _, x, y = max(laeufe)
         return (i + x) / 100, (i + y) / 100
@@ -56,7 +71,12 @@ class Ton:
 
 def saetze(clip, ton):
     """[{quelle, worte, text}]: Mitschrift in Sätze geteilt. Erfundenes in der Stille fällt weg."""
-    worte = [w for z in clip.gesprochen for w in z.get("worte") or [] if w[1] - w[0] >= .02 and ton.laut(w[0] - .15, w[1])]
+    worte = []
+    for w in (w for z in clip.gesprochen for w in z.get("worte") or []):
+        if w[1] - w[0] < .02:               # ein kurzes Wort ohne eigene Zeit: Es liegt in der Lücke davor
+            w = [round(max(w[0] - .3, worte[-1][1] if worte else 0), 2), w[1], *w[2:]]
+        if w[1] - w[0] >= .02 and ton.laut(w[0] - .15, w[1]):
+            worte.append(w)
     aus = []
     for w in worte:
         neu = not aus or w[0] - aus[-1]["worte"][-1][1] > SATZ or re.search(r"[.!?…]$", aus[-1]["worte"][-1][2])
@@ -116,11 +136,11 @@ def stuecke(saetze_, toene, pause=PAUSE, fueller=True):
                 weg = _wiederholt([w for w in s["worte"]]) if fueller else set()
                 alle += [(w, "raus" not in s and not (fueller and (fuellwort(w[2]) or i in weg)), s) for i, w in enumerate(s["worte"])]
         alle.sort(key=lambda x: x[0][0])
-        mitte = lambda w: (w[0] + w[1]) / 2
+        mitte = ton.mitte
         ende = len(ton.db) / 100
         # Lücke vor jedem Wort und hinter dem letzten
         grenzen = [ton.luecke(max(0, alle[0][0][0] - 1.5), mitte(alle[0][0]))] if alle else []
-        grenzen += [ton.luecke(mitte(a[0]), mitte(b[0])) for a, b in zip(alle, alle[1:])]
+        grenzen += [ton.luecke(mitte(a[0]), mitte(b[0]), (a[0][1], b[0][0])) for a, b in zip(alle, alle[1:])]
         if alle:
             grenzen.append(ton.luecke(mitte(alle[-1][0]), min(ende, alle[-1][0][1] + 1.5)))
         lauf = None

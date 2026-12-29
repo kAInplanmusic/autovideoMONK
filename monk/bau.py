@@ -1255,6 +1255,9 @@ def aendere(a):
         rueck = fertig_rechnen(w.p, w.clips, w.plan, a.vorschau)
     satz = fassung.satz(w.alt, w.plan)
     print(satz)
+    from . import pruefen
+    if bild := pruefen.vergleich(w.p, w.alt, w.plan):
+        print(f"Vorher und nachher: {bild}")
     from . import tagebuch
     tagebuch.halte_fest("aenderung", w.p.wurzel, w.plan["version"], " ".join(filter(None, [f"„{gesagt}“." if gesagt else "", satz])))
     return rueck

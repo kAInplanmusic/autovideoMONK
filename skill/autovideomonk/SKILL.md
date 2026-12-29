@@ -34,7 +34,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
      --titel "Mein Titel" --musik songname
    ```
    Nur angeben, was gewünscht ist. `--mitte` in der Reihenfolge, wie es erscheinen soll.
-4. **Prüfen:** Lies die Ausgabe. Jede Zeile mit `FEHLER` oder `Hinweis` ist wichtig. Sieh dir den Kontaktbogen `boegen/schnitt_vNNN.jpg` an, wenn du Bilder lesen kannst: Passt jede Szene zum Wunsch, gibt es Dopplungen?
+4. **Prüfen:** Lies die Ausgabe. Jede Zeile mit `FEHLER` oder `Hinweis` ist wichtig. Sieh dir den Kontaktbogen `boegen/schnitt_vNNN.jpg` an, nach einer Änderung auch `boegen/vergleich_vNNN.jpg` (vorher und nachher), wenn du Bilder lesen kannst: Passt jede Szene zum Wunsch, gibt es Dopplungen?
 5. **Nachbessern:** `monk aendere ORDNER --austauschen 7 --tausche 3 "Drehbank" --vorschau`
    Oder als Satz: `monk aendere ORDNER "nach Szene 3 noch eine Szene mit der Drehbank" --vorschau` fügt eine Szene ein, auch „am Ende noch eine Szene mit ...“, „2 Sekunden lang“.
    `--raus 7` entfernt eine Szene und kürzt das Video, `--laenge 4 +1` zeigt Szene 4 eine Sekunde länger, `--setze 3 clip.mp4@12.5` nimmt genau diese Stelle (Zeiten stehen in `monk suche`). Alle Nummern in einem Aufruf meinen die Fassung davor, danach neu nachsehen. Tempo getrennt ändern (`--tempo 1.3`). Höchstens drei Runden selbst nachbessern, dann den Menschen fragen.

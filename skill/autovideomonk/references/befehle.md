@@ -50,7 +50,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 | `monk bibliothek ["..."]` | bekannte Projekte zeigen oder in allen suchen, `--vergiss ORDNER` |
 | `monk beschreibe ORDNER` | Bildmodell beschreibt Clips für bessere Suche (KI-Server) |
 | `monk erlaube ORDNER` | **nur der Mensch selbst:** Standbilder und Ton dieses Projekts dürfen an die KI-Quellen. `--weg` nimmt es zurück, ohne Ordner: was erlaubt ist |
-| `monk mitschreiben ORDNER` | Sprache zu Text auf diesem Rechner, braucht einmal `bash install.sh --sprache`. `--server`: der KI-Server hört zu, der Ton verlässt den Rechner |
+| `monk mitschreiben ORDNER` | Sprache zu Text auf diesem Rechner, braucht einmal `bash install.sh --sprache`. `--genau`: größeres Modell holen und alles neu mitschreiben. `--server`: der KI-Server hört zu, der Ton verlässt den Rechner |
 | `monk shotlist ORDNER "..."` | welche Bilder noch fehlen |
 | `monk sichern KARTE ZIEL`, `monk archiv ORDNER ZIEL` | geprüft kopieren |
 | `monk saetze` | was monk nicht verstanden hat, nur auf diesem Rechner, `--loeschen` leert die Liste |
