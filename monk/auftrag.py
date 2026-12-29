@@ -8,7 +8,7 @@ import os
 import re
 
 from . import beiwerk, englisch, bibliothek as bib, effekte as ef, formate as fo, kamera, kapitel, verstehen as vs
-from .projekt import einstellungsdatei
+from .projekt import einstellungsdatei, ohne_endung
 
 LEER = {
     "dauer_s": None,
@@ -130,7 +130,7 @@ def vergiss_unverstanden():
     _saetze_datei().unlink(missing_ok=True)
 
 
-WO = ("anfang", "mitte", "ende", "ueberall")
+WO = ("anfang", "mitte", "ende", "ueberall", "hoehepunkt")
 FUELL = set(
     """mach mache mir bitte ein eine einen einer eines das der die den dem des daraus aus und dann danach mit von vom zum zur für über video videos clip
 clips film musikvideo filmchen lang langes langer länge sekunden sekunde minuten minute sek min kurzes kurz kurzen schönes schön cooles cool geiles
@@ -936,6 +936,25 @@ def ohne_anrede(text):
     return text.strip()
 
 
+_GIPFEL = r"(?:große[rn]?\s+)?(?:höhepunkt|climax|payoff)\w*"
+_HOEHEPUNKT = re.compile(
+    rf"(?:^|(?<=[,;.!?\n]))\s*(?:und\s+)?(?:(?:der|den|am|zum|als|beim|the|mein|unser)\s+)?{_GIPFEL}\s*(?::|=|-)?\s*(?:(?:ist|is|soll|kommt|wird|zeig\w*|sieht\s+man|sehen\s+wir)\s+)?"
+    r"(?!in\b|mitte\b|am\b|zeit)(?P<was>[^,;.!?\n]{3,}?)(?:\s+(?:sein|zeigen|kommen|zu\s+sehen|sehen))?\s*(?=$|[,;.!?\n]|\bund\s+(?:am|dann|danach|zum)\b)"
+    r"|\balles\s+(?:soll|läuft|muss)\s+auf\s+(?P<ziel>[^,;.!?\n]+?)\s+(?:zu(?:laufen|steuern)?|hinaus(?:laufen)?)\b", re.I)
+
+
+def hoehepunkt(text):
+    """„Höhepunkt: der Kuss“, „alles läuft auf die fertige Maschine zu“ -> (["Kuss"], Rest)"""
+    aus = []
+
+    def nimm(m):
+        if not (kern := _kern(vs.glatt(m["was"] or m["ziel"]))):
+            return m[0]
+        aus.append(kern)
+        return ", "
+    return aus, _HOEHEPUNKT.sub(nimm, text)
+
+
 def regeln(text, lieder=()):
     """Satz -> Auftrag ohne Sprachmodell. lieder: vorhandene Musikdateien, damit ihre Namen erkannt werden."""
     a = json.loads(json.dumps(LEER))
@@ -948,7 +967,8 @@ def regeln(text, lieder=()):
     nicht_so = []
     text = re.sub(r"\b(?:outro|abspann)\s+mit\s+(?:(?:der|den|dem|meine[rnm]?|unsere[rnm]?)\s+)?(?:adresse|telefonnummer|nummer|web(?:seite|site)|homepage|kontakt\w*|öffnungszeiten)\b(?!\s*[:\"„“»])",
                   lambda m: nicht_so.append(m[0]) or ", ", dazu["rest"], flags=re.I)
-    text = englisch.deutsch(text)
+    text = englisch.deutsch(ohne_endung(text))
+    gipfel, text = hoehepunkt(text)
                        # „nicht mit der Maschine anfangen“, „schwarzweiß außer der roten Tinte“: kann monk nicht, also sagen statt still weglassen
     text = re.sub(r"\bnicht\s+(?:am\s+(?:Anfang|Ende)\s+[^,;.!?]+|mit\s+[^,;.!?]+?\s+(?:anfangen|beginnen|starten|aufhören|enden))(?=\s*(?:$|[,;.!?]|\b(?:sondern|aber|und)\b))(?:\s*,?\s*sondern)?"
                   r"|(?<=schwarzweiß)\s+(?:außer|except|bis\s+auf|aber\s+nicht)\s+[^,;.!?]+", lambda m: nicht_so.append(m[0].strip(" ,")) or ", ", text, flags=re.I)
@@ -980,7 +1000,7 @@ def regeln(text, lieder=()):
     t = _gestaltung(a, t)
     _tempo(a, t.lower())
     _szenenwuensche(a, t)
-    a["szenen"] = dazu["wuensche"] + a["szenen"]
+    a["szenen"] = dazu["wuensche"] + a["szenen"] + [{"wo": "hoehepunkt", "suche": x} for x in gipfel[:1]]
     leise = dazu["felder"].pop("geraeusche_db", 0)
     a["fest"] += ["bogen"] if "bogen" in dazu["felder"] else []       # auch „ohne Spannungsbogen“ ist ein Wunsch
     a.update(dazu["felder"], **({"geraeusche_db": leise} if leise and dazu["felder"].get("geraeusche") else {}))
@@ -1000,7 +1020,7 @@ ANWEISUNG = (
     """Du übersetzt einen Videoauftrag in JSON. Antworte NUR mit JSON, ohne Erklärung. Felder:
 dauer_s (Zahl oder null), kapitel (Liste aus {"titel":"Überschrift","szenen":["was man sieht"],"dauer_s":Zahl oder null}, nur wenn Kapitel gewünscht sind), format ("""
     + ",".join(f'"{f}"' for f in fo.MASSE)
-    + """ oder null), szenen (Liste aus {"wo":"anfang|mitte|ende|ueberall","suche":"kurze deutsche Bildbeschreibung, was man SIEHT"}, in Reihenfolge),
+    + """ oder null), szenen (Liste aus {"wo":"anfang|mitte|ende|ueberall|hoehepunkt","suche":"kurze deutsche Bildbeschreibung, was man SIEHT"}, in Reihenfolge),
 meiden (Liste kurzer Bildbeschreibungen), tempo (0.4 sehr ruhig bis 1 normal bis 2 sehr schnell), tempo_anfang und tempo_ende (Faktor nur für diesen Teil, \
 sonst 1), titel, abspann (Text oder null), originalton (true/false),
 chronologisch (true/false), musik (Dateiname, mehrere mit " + " in Reihenfolge, "alle" oder null), ohne_musik (true bei Wunsch ohne Musik), aufloesung (2160 \

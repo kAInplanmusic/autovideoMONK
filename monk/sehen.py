@@ -39,7 +39,11 @@ lachende Menschen;tanzende Menschen;Band auf der Bühne;Sängerin am Mikrofon;Gi
 Hochzeit;Geburtstag;Sport;Fußball;Laufen;Fahrrad;Motorrad;Auto;Auto fahren;Straße;Autobahn;Zug;Flugzeug;Boot;Stadt;Hochhäuser;altes Gebäude;
 Dorf;Haus;Garten;Wohnzimmer;Küche;Büro;Klassenzimmer;Werkstatt;Fabrikhalle;Fließband;Maschine;Werkzeug;Metall bearbeiten;Schrauben;Holz sägen;
 Schweißen mit Funken;Elektronik und Platinen;Computerbildschirm;Lautsprecher;Tätowieren;Tätowierung;Supermarkt;Geschäft;Essen;Kochen;Obst und Gemüse;
-Getränk;Flaschen;Kaffee;Hund;Katze;Pferd;Vogel;Wald;Berge;Strand;Meer;Wellen;See;Fluss;Wasserfall;Schnee;Regen;Himmel mit Wolken;Sonnenuntergang;
+Getränk;Flaschen;Kaffee;
+Hund;Katze;Pferd;Vogel;Kuh;Schwein;Schaf oder Ziege;Huhn;Fisch;Insekt;Zootiere;Bauernhof;Traktor;Acker;Bagger und Baustelle;Roboter;
+Drohne;Flughafen;Bahnhof;Brücke;Denkmal;Kirche;Treppe;Spielplatz;spielende Kinder;Paar;Tanzen;Schwimmbad;Klettern;Skifahren;Zelten;
+Malen und Zeichnen;Nähen;Friseur;Arzt und Krankenhaus;Markt;Restaurant;Kuchen;Grillen;Pflanzen;Baum;Wüste;Park;Museum;Schild;Landkarte;
+Wald;Berge;Strand;Meer;Wellen;See;Fluss;Wasserfall;Schnee;Regen;Himmel mit Wolken;Sonnenuntergang;
 Sonnenaufgang;Nacht;Lichter in der Nacht;Feuerwerk;Feuer;Rauch;Blumen;Wiese;Luftaufnahme;Bildschirmaufnahme;Text und Schrift;leerer Raum;dunkles Bild"""
 ETIKETTEN = [e.strip() for e in ETIKETTEN.replace("\n", "").split(";") if e.strip()]
 

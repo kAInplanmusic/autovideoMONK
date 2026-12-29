@@ -79,6 +79,21 @@ def _je_schlag(x, zeit, dauer, hop):
     return np.stack([x[:, a:max(a + 1, b)].mean(1) if a < x.shape[1] else np.zeros(len(x)) for a, b in zip(g, g[1:])])
 
 
+def _aufbau(v, lang=4):
+    """Der Aufbau des Lieds aus dem Vergleich jedes Takts mit jedem anderen. Je Takt: Kommt das, was hier beginnt, noch einmal (1 = genau so)? Beginnt hier etwas Neues?"""
+    n = len(v)
+    if n < 3 * lang:
+        return [0.0] * n, [0.0] * n
+    gleich, wieder, neu = v @ v.T, np.zeros(n), np.zeros(n)
+    for i in range(n):
+        weg = [float(np.mean([gleich[i + k, j + k] for k in range(lang) if i + k < n and j + k < n])) for j in range(n) if abs(i - j) >= lang and min(n - i, n - j) >= 2]
+        wieder[i] = max(weg, default=0)
+        if 1 <= i < n:
+            a, b = v[max(0, i - lang):i].mean(0), v[i:i + lang].mean(0)
+            neu[i] = 1 - a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-9)
+    return np.clip(wieder, 0, 1).round(3).tolist(), np.clip(neu, 0, 1).round(3).tolist()
+
+
 def _norm(x, spiel=1e-9):
     """Abstand zum Mittel, ohne Ausreißer. spiel: Schwankungen darunter sind Zufall und werden nicht aufgeblasen."""
     mitte = np.median(x)
@@ -144,7 +159,7 @@ def analysiere(pfad, ablage=None, rand=False):
         if not f.exists() and alt.exists():         # alter Name, fällt mit Version 0.5.0 weg
             alt.replace(f)
         e = _aus_ablage(f)
-        if e and "je_takt" in e and (not rand or "hoerbar" in e):       # ohne je_takt: aus einer Fassung, die nur Viervierteltakt kannte
+        if e and "je_takt" in e and "wieder" in e and (not rand or "hoerbar" in e):       # ohne je_takt oder wieder: aus einer älteren Fassung
             return e
     y = lade(pfad)
     dauer = len(y) / SR
@@ -189,9 +204,14 @@ def analysiere(pfad, ablage=None, rand=False):
     u, o = np.percentile(hoerbar, [10, 90])
     da = np.flatnonzero(db > np.percentile(db, 95) - 35) * hop / SR
     energie = np.full(len(glatt), .5) if o - u < 2.5 else np.clip((glatt - u) / (o - u), 0, 1)
+    farbe, ton = _je_schlag(librosa.power_to_db(breit, top_db=50), grenzen[:-1], dauer, hop), _je_schlag(harm, grenzen[:-1], dauer, 512)
+    farbe = (farbe - farbe.mean(0)) / (farbe.std(0) + np.median(farbe.std(0)) + 3)
+    ton = ton - ton.mean(1, keepdims=True)
+    bild = np.hstack([x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-6) for x in (farbe, ton)]) / 2 ** .5
+    wieder, neu = _aufbau(bild)
     e = {"dauer": round(dauer, 3), "hoerbar": [round(float(da[0]), 3), round(min(dauer, float(da[-1])), 3)] if len(da) else [0.0, round(dauer, 3)], "bpm": round(bpm, 1), "takt_sicher": sicher,
          "schlaege": np.round(zeit, 4).tolist(), "phase": phase, "je_takt": je_takt,
-         "takt_ab": np.round(grenzen[:-1], 3).tolist(), "energie": np.round(energie, 3).tolist()}
+         "takt_ab": np.round(grenzen[:-1], 3).tolist(), "energie": np.round(energie, 3).tolist(), "wieder": wieder, "neu": neu}
     if ablage is not None:
         ablage.mkdir(parents=True, exist_ok=True)
         schreibe_json(f, e)
@@ -217,6 +237,25 @@ def bester_start(m, dauer):
         x = [energie_bei(m, s + dauer * k / 24) for k in range(24)]
         return np.mean(x[8:20]) + .5 * (np.mean(x[8:20]) - np.mean(x[:5])) + (.1 if s < 2 else 0)
     return float(max(eins, key=wert))
+
+
+def hoehepunkt(m, ab, dauer):
+    """Sekunde im Video, an der die Musik am deutlichsten loslegt: Nach diesem Takt ist sie laut, davor war sie es nicht. None: Sie bleibt gleich.
+    Unter ähnlich starken Stellen zählt die, an der ein neuer Teil beginnt, der im Lied wiederkommt. Das ist meistens der Refrain, ein einzelner lauter Takt ist es nicht.
+    Nicht im ersten Drittel, sonst wäre das Beste zu früh vorbei, und nicht ganz am Schluss."""
+    if not m.get("takt_sicher") or dauer < 8:
+        return None
+    e, takt = lambda t: energie_bei(m, min(max(t, 0), m["dauer"])), 240 / m["bpm"]
+    zeiten, sprung, wert = [x - ab for x in m["takt_ab"]], [], []
+    leer = [0.0] * len(zeiten)
+    wieder, neu = (m[k] if len(m.get(k) or []) == len(zeiten) else leer for k in ("wieder", "neu"))
+    for t, w, u in zip(zeiten, wieder, neu):
+        danach, davor = (np.mean([e(ab + t + z * takt * k) for k in (.5, 1.5, 2.5)]) for z in (1, -1))
+        sprung.append(float(danach - davor))
+        wert.append(float(danach - davor + .3 * danach + .5 * w + .3 * u))
+    # nur wo der Sprung am größten ist, nicht einen Takt daneben. Die Energie ist geglättet, zwei Takte können deshalb fast gleichauf liegen
+    da = [i for i, t in enumerate(zeiten) if .3 * dauer <= t <= .9 * dauer and sprung[i] >= max(.2, max(sprung[max(0, i - 1):i + 2]) - .05)]
+    return zeiten[max(da, key=lambda i: wert[i])] if da else None
 
 
 def ohne_musik(dauer):
@@ -325,7 +364,7 @@ def verbinde(stuecke, ziel, ablage=None):
         e = _aus_ablage(ziel.with_suffix(".json"))
         if e:
             return e
-    e = {"schlaege": [], "phase": 0, "eins": [], "takt_ab": [], "energie": [], "uebergaenge": [], "takt_sicher": True, "ab": 0.0}
+    e = {"schlaege": [], "phase": 0, "eins": [], "takt_ab": [], "energie": [], "wieder": [], "neu": [], "uebergaenge": [], "takt_sicher": True, "ab": 0.0}
     pos, daten = 0, [analysiere(f, ablage) for f, *_ in stuecke]
     laengen = [round((bis - ab) * FOLGE_SR) for _, ab, bis in stuecke]
     mix = np.zeros((sum(laengen), 2), np.float32)
@@ -340,10 +379,10 @@ def verbinde(stuecke, ziel, ablage=None):
         e["eins"] += [len(e["schlaege"]) + j for j, (i, _) in enumerate(schlag) if i in nr]
         e["schlaege"] += [round(t - ab + bei, 4) for _, t in schlag]
         e["takt_sicher"] &= m["takt_sicher"]
-        e["takt_ab"].append(round(bei, 3)), e["energie"].append(energie_bei(m, ab))
-        for t, x in zip(m["takt_ab"], m["energie"]):
+        e["takt_ab"].append(round(bei, 3)), e["energie"].append(energie_bei(m, ab)), e["wieder"].append(0.0), e["neu"].append(0.0)
+        for t, x, w, u in zip(m["takt_ab"], m["energie"], m["wieder"], m["neu"]):
             if ab + .02 < t < bis - .02:
-                e["takt_ab"].append(round(t - ab + bei, 3)), e["energie"].append(x)
+                e["takt_ab"].append(round(t - ab + bei, 3)), e["energie"].append(x), e["wieder"].append(w), e["neu"].append(u)
         if k:
             e["uebergaenge"].append(round(bei, 4))
         x = lade(f, FOLGE_SR, 2)

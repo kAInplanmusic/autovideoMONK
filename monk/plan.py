@@ -6,11 +6,11 @@ from pathlib import Path
 
 import numpy as np
 
-from . import MonkFehler, begleit, bibliothek as bib, kamera, kapitel as kap, lexikon, personen
+from . import MonkFehler, begleit, bibliothek as bib, kamera, kapitel as kap, lexikon, moment, personen, regisseur
 from .effekte import SZENENEFFEKT, UEBERGANG, bedarf
 from .formate import LAGE, MASSE, RATEN, masse
 from .material import RAND, als_zeitlupe, bildweg
-from .musik import energie_bei, stufe, taktlage
+from .musik import energie_bei, hoehepunkt, stufe, taktlage
 from .sehen import SCHWELLE
 
 LEERES_BILD, LEER_ABZUG = "leerer Himmel", 1.5     # gemessen an echten Drachenclips, siehe tests/messung.md
@@ -361,7 +361,7 @@ class Auswahl:
             summe += (k & ~am_rand).sum() * _schritt(c) + .5 * (k & am_rand).sum() * _schritt(c)
         return float(summe)
 
-    def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False, glatt=None, neben=(), grenzen=None, fremd=None):
+    def bewerte(self, d, wunsch=None, energie=.5, platz=.5, allgemein=(), nachbarn=(), davor=None, hook=False, glatt=None, neben=(), grenzen=None, fremd=None, ziel=None):
         ok = (self.ab + d <= self.sb - RAND + 1e-6) & self.erlaubt
         if grenzen and (enger := ok & (self.lauf >= grenzen[0]) & (self.lauf <= grenzen[1])).any():
             ok = enger
@@ -381,6 +381,8 @@ class Auswahl:
             dazu("thema", .8 * a / len(allgemein))
         if fremd is not None:
             dazu("fremd", -(3 if wunsch is None else 1) * fremd)
+        if ziel is not None:        # was der Regisseur hier vorgesehen hat
+            im = (self.ci == ziel[0]) & (self.ab >= ziel[1] - .01) & (self.ab < ziel[2])
         for m in self.meiden:
             dazu("meiden", -1.3 * np.maximum(0, m))
         dazu("scharf", .7 * self.scharf)
@@ -390,7 +392,14 @@ class Auswahl:
         if self.reden:
             dazu("sprache", 1.5 * self.sprache)
         p, fertig = self._fenster(p, d), True         # ab hier zählt jede Stelle für sich, davor der Durchschnitt über die Szene
+        am_ende = np.arange(len(self.t))
+        for k in range(1, int(np.ceil(d / .5)) + 1):
+            j = np.minimum(np.arange(len(self.t)) + k, len(self.t) - 1)
+            am_ende = np.where((self.ci[j] == self.ci) & (self.t[j] <= self.t + d), j, am_ende)
+        dazu("wackel", -.7 * np.maximum(self.wackel, self.wackel[am_ende]))           # der Ruck beim Ein- und Ausschalten: am Schnitt stört er am meisten
         dazu("unbrauchbar", -6 * (self._fenster(self.unbrauchbar.astype(float), d) > 0))
+        if ziel is not None:
+            dazu("ablauf", ziel[3] * im)
         verboten = self._fenster(self.tabu.astype(float), d) > 0
         dazu("meiden", -8 * verboten)        # mehr als für eine Wiederholung: "kein Obst" ist ausdrücklich gesagt
         if self.chrono:
@@ -451,7 +460,7 @@ class Auswahl:
         fuer, gegen = {}, {}
         for name, (roh, einzeln) in self.teile.items():
             x = (self._fenster(roh, d) if np.ndim(roh) else 0) + einzeln
-            if not np.ndim(x):
+            if not np.ndim(x) or name == "ablauf":        # den nennt warum.py eigens
                 continue
             mehr = float(x[i] - x[ok].mean())
             if mehr >= .15 and (name not in ("nachbar", "aehnlich", "nochmal") and x[i] > -.3):
@@ -584,8 +593,9 @@ def uebliche_laenge(auftrag, vorhanden):
     return kap.gesamtlaenge(auftrag["kapitel"], vorhanden) if auftrag.get("kapitel") else min(60.0, max(8.0, vorhanden * .8))
 
 
-def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None, slots_fps=None):
-    """Kompletter Plan aus Material, Musikdaten und Auftrag. slots: Schnittpunkte einer früheren Fassung (in Bildern bei slots_fps), gelten bei gleicher Länge weiter."""
+def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None, slots_fps=None, ablauf=None):
+    """Kompletter Plan aus Material, Musikdaten und Auftrag. slots: Schnittpunkte einer früheren Fassung (in Bildern bei slots_fps), gelten bei gleicher Länge weiter.
+    ablauf: wer den Ablauf plant, siehe regisseur.plane: {"art", "vorlage", "text"}"""
     regel = regel or {}
     if not auftrag.get("fotos"):
         clips = [c for c in clips if not c.info.get("foto")] or clips
@@ -613,7 +623,7 @@ def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None, slo
             "plaetze": [], "hinweise": hinweise}
     if slots and slots_fps and slots_fps != fps:
         slots = umgerechnet(slots, slots_fps, fps, m, ab)
-    return fuelle(plan, clips, m, auftrag, augen, regel, slots if slots and slots[-1][1] == plan["bilder"] else None)
+    return fuelle(plan, clips, m, auftrag, augen, regel, slots if slots and slots[-1][1] == plan["bilder"] else None, ablauf=ablauf, melde=melde)
 
 
 def umgerechnet(slots, alt, neu, m, ab):
@@ -640,7 +650,7 @@ def bogen(form, x):
     return 1
 
 
-def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
+def fuelle(plan, clips, m, auftrag, augen, regel, slots=None, ablauf=None, melde=print):
     ta, te = auftrag.get("tempo_anfang", 1), auftrag.get("tempo_ende", 1)
     fps, ab, dauer = plan["fps"], plan["musik"]["ab_s"], plan["bilder"] / plan["fps"]
     if auftrag.get("ein_take"):
@@ -650,10 +660,12 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             plan["hinweise"].append("Mit nur einer Einstellung gibt es keine Kapitel.")
     kapitel = auftrag.get("kapitel") or []
     beginn = kap.beginne(kapitel, dauer) if kapitel else []
+    los = hoehepunkt(m, ab, dauer)          # hier legt die Musik los, also gehört genau dorthin ein Schnitt
     if not slots:
         je_kapitel = kap.tempo_bei(kapitel, dauer) if kapitel else lambda x: 1
         slots = raster(m, ab, dauer, fps, auftrag["tempo"], regel.get("tempo"),
-                   lambda x: (ta if x < .25 else te if x > .75 else 1) * bogen(auftrag.get("bogen"), x) * je_kapitel(x), [ab + t for t in beginn[1:]])
+                   lambda x: (ta if x < .25 else te if x > .75 else 1) * bogen(auftrag.get("bogen"), x) * je_kapitel(x),
+                   [ab + t for t in [*beginn[1:], *([los] if los is not None else [])]])
     anfaenge = kap.auf_schnitte(slots, beginn, fps) if kapitel else []
     if kapitel:
         plan["hinweise"] += kap.passt_nicht(kapitel, dauer)
@@ -696,34 +708,57 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
             teil, dazu = _nach_vorrat(teil, slots, fps, aw, bool(kapitel))
             grob.update(teil)
             plan["hinweise"] += dazu
+    gipfel, t = [s for s in auftrag["szenen"] if s["wo"] == "hoehepunkt"], los
+    hoch = None if t is None else min(range(len(slots)), key=lambda i: abs(slots[i][0] / fps - t))
+    if gipfel and len(slots) > 2:
+        if hoch is None or not .5 * dauer <= slots[hoch][0] / fps or hoch == len(slots) - 1:         # die Musik legt nirgends oder zu früh los
+            hoch = min(range(1, len(slots) - 1), key=lambda i: abs(slots[i][0] / fps - .75 * dauer))
+        grob[hoch] = (gipfel[0]["suche"], gipfel[0].get("effekt"))
     fremd = [_fremde(kapitel, k, aw) for k in range(len(kapitel))]
     wahl, warum, eff = [None] * len(slots), {}, _effekte(slots, auftrag, grob)
+    blickfang = auftrag.get("hook") or (LAGE.get(plan["format"]) == "hochkant" and dauer <= 60)
+
+    def umstand(i):
+        """Was für Platz i feststeht, bevor eine Szene gewählt ist: (Sekunden Quelle, Angaben für bewerte)"""
+        a, b, _ = slots[i]
+        # so viel Quelle wird gebraucht. Zeitlupe höchstens die Hälfte, aus schnellen Clips noch weniger
+        d = (b - a) / fps * (SZENENEFFEKT[eff[i]][1] if eff[i] else 1)
+        return d, dict(wunsch=aw.wunsch(grob[i][0], d) if i in grob else None, energie=energie_bei(m, ab + a / fps), platz=i / max(1, len(slots) - 1), allgemein=allg,
+                       fremd=fremd[kap.nummer(anfaenge, a)] if kapitel else None, glatt=1.96 * fps if eff[i] == "zeitlupe" else None, hook=i == 0 and blickfang)
+    regie = {"ziel": [None] * len(slots), "teil": [None] * len(slots), "rolle": {}}
+    ablauf = ablauf or {}
+    gipfel_in_zeitlupe = ablauf.get("lupe") and not auftrag.get("effekte")
+    if ablauf.get("art") != "aus" and not (auftrag.get("schnittart") or auftrag.get("ein_take") or auftrag["chronologisch"] or nach_text):
+        spaeter = _zurueckgehalten(slots, grob, auftrag, kapitel, aw)
+
+        def wert(i):
+            d, u = umstand(i)
+            p, ok = aw.bewerte(d, **u)
+            return p - (spaeter if spaeter is not None and i not in grob and (not gipfel or i < hoch) else 0), ok
+        r = regisseur.plane(aw, slots, grob, wert, hoch, blickfang, ablauf.get("art") or "eingebaut", ablauf.get("vorlage"), ablauf.get("text", ""), fps, not kapitel,
+                            ablauf.get("zeigen"), melde)
+        if r:
+            regie, plan["ablauf"] = r
+    elif ablauf.get("vorlage") or ablauf.get("zeigen"):
+        raise MonkFehler("Bei diesem Auftrag steht die Reihenfolge schon fest, zum Beispiel durch „chronologisch“ oder nur eine Einstellung. Da gibt es keinen Ablauf zu planen.")
     # Wunschplätze zuerst, sonst nimmt ihnen ein beliebiger Platz die beste Stelle weg
     for i in sorted(range(len(slots)), key=lambda i: (i not in grob, i)):
         a, b, s = slots[i]
-        # so viel Quelle wird gebraucht. Zeitlupe höchstens die Hälfte, aus schnellen Clips noch weniger
-        d = (b - a) / fps * (SZENENEFFEKT[eff[i]][1] if eff[i] else 1)
+        d, fest = umstand(i)
         vor = (wahl[i - 1][0], wahl[i - 1][1] + (slots[i - 1][1] - slots[i - 1][0]) / fps * bedarf(eff[i - 1], clips[wahl[i - 1][0]].info["fps"], fps)) if i and wahl[i - 1] else None
-        e = energie_bei(m, ab + a / fps)
         nb = [wahl[j][0] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]]
-        w = aw.wunsch(grob[i][0], d) if i in grob else None
         zeit = None
         if auftrag["chronologisch"]:        # zwischen dem, was davor und danach schon feststeht
             lauf = lambda j: aw.lauf[np.argmin(np.where(aw.ci == wahl[j][0], np.abs(aw.t - wahl[j][1]), 1e9))]
             zeit = max((lauf(j) for j in range(i) if wahl[j]), default=0), min((lauf(j) for j in range(i + 1, len(slots)) if wahl[j]), default=1)
         f = aw.waehle(
             d,
-            wunsch=w,
-            energie=e,
-            platz=i / max(1, len(slots) - 1),
-            allgemein=allg,
-            fremd=fremd[kap.nummer(anfaenge, a)] if kapitel else None,
+            **fest,
+            ziel=regie["ziel"][i],
             nachbarn=nb,
             neben=[wahl[j][:2] for j in (i - 1, i + 1) if 0 <= j < len(slots) and wahl[j]],
             grenzen=zeit,
             davor=vor,
-            glatt=1.96 * fps if eff[i] == "zeitlupe" else None,
-            hook=i == 0 and (auftrag.get("hook") or (LAGE.get(plan["format"]) == "hochkant" and dauer <= 60)),
         )
         if f is None:       # alle Szenen kürzer als dieser Platz: längsten Clip nehmen, letztes Bild hält notfalls an
             c = max(range(len(clips)), key=lambda c: clips[c].info["dauer"])
@@ -736,12 +771,19 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
                                 "uebergang": auftrag["uebergang"] if i and auftrag["uebergang"] in UEBERGANG and b - a > max(.6, 2.2 * UEBERGANG[auftrag["uebergang"]][1]) * fps else "schnitt",
                                 "grund": f"{s}e Musikstelle" + (f", gesucht: {grob[i][0]}" if i in grob else ", beste freie Stelle")
                                          + f" (Wert {p:.1f})", "warum": warum[i]})
+        if regie["teil"][i]:
+            plan["plaetze"][-1]["teil"] = regie["teil"][i]
+        if i in regie["rolle"]:
+            plan["plaetze"][-1]["rolle"] = regie["rolle"][i]
         if kapitel:
             nr = kap.nummer(anfaenge, a)
             plan["plaetze"][-1]["kapitel"] = nr + 1
             if kapitel[nr].get("filter"):
                 plan["plaetze"][-1]["filter"] = [list(f) for f in kapitel[nr]["filter"]]
+    if gipfel_in_zeitlupe:
+        _gipfel_in_zeitlupe(plan, clips)
     _schon_langsam(plan, clips)
+    moment.auf_den_schlag(plan, clips, m, plan["plaetze"], lambda s: _spielraum(plan, clips, s))
     kap.merke(plan)
     plan["stille"] = _stille(m, ab, slots, fps) if auftrag.get("stille") else None
     if auftrag.get("stille") and not plan["stille"]:
@@ -752,6 +794,16 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None):
     _zuschnitt(plan, clips, plan["plaetze"])
     _hinweise(plan, clips)
     return plan
+
+
+def _zurueckgehalten(slots, grob, auftrag, kapitel, aw):
+    """Was erst am Ende zu sehen sein soll, wird vorher nicht gezeigt: Abzug je Messpunkt für die Plätze davor. None: nichts dergleichen."""
+    zuletzt = ("ende", "hoehepunkt")
+    ende = {s["suche"] for s in auftrag["szenen"] if s["wo"] in zuletzt} - {s["suche"] for s in auftrag["szenen"] if s["wo"] not in zuletzt}
+    if kapitel or not ende:
+        return None
+    da = np.max([aw.zeigt(t).astype(float) if aw.zeigt(t) is not None else np.zeros(len(aw.t)) for t in ende], 0)
+    return (5. if da.mean() < .3 else 2.) * da          # „am Ende das Brautpaar“: Das ist überall zu sehen, ganz ohne geht es vorher nicht
 
 
 def _sichere_kapitel(kapitel, aw, augen):
@@ -829,6 +881,38 @@ def _pixelhinweis(plan, clips):
             plan["hinweise"].append(
                 f"Nur {gut} von {len(pl)} Szenen haben genug Bildpunkte für 4K, der Rest wird hochgerechnet und bleibt weich. In 1080 sieht es genauso aus und ist schneller fertig."
             )
+
+
+def _spielraum(plan, clips, s):
+    """(frühester, spätester Anfang) im Clip, ohne in eine andere Szene der Aufnahme oder des Plans zu geraten"""
+    c = next(c for c in clips if c.name == s["quelle"])
+    d = quellzeit(s, c.info, plan["fps"])
+    a, b = next(((a, b) for a, b in c.szenen if a - .01 <= s["ab_s"] < b), (s["ab_s"], s["ab_s"] + d))
+    lo, hi = a + (RAND if a > 0 else 0), b - RAND - d
+    for x in plan["plaetze"]:
+        if x is not s and x["quelle"] == s["quelle"]:
+            v, n = x["ab_s"], x["ab_s"] + quellzeit(x, c.info, plan["fps"])
+            if n <= s["ab_s"] + .01:
+                lo = max(lo, n)
+            elif v >= s["ab_s"] + d - .01:
+                hi = min(hi, v - d)
+            else:
+                return s["ab_s"], s["ab_s"]
+    return min(lo, s["ab_s"]), max(hi, s["ab_s"])
+
+
+ECHT_LANGSAM = 3.2          # ab so viel mehr Bildern als im Video wird aus einer Aufnahme eine wirklich weiche Zeitlupe
+
+
+def _gipfel_in_zeitlupe(plan, clips):
+    """Der Höhepunkt läuft in Zeitlupe, wenn er dafür gefilmt ist. Wer mit 120 Bildern filmt, will das meist, und gesagt wird es auch."""
+    idx = {c.name: c for c in clips}
+    for s in plan["plaetze"]:
+        i = idx[s["quelle"]].info
+        if s.get("rolle") == "hoehepunkt" and not s.get("effekt") and not i.get("foto") and not s["originalton"] and i["fps"] >= ECHT_LANGSAM * plan["fps"] and s["bis"] - s["von"] >= plan["fps"]:
+            s["effekt"] = "zeitlupe"
+            plan["hinweise"].append(f"Szene {s['nr']} ist der Höhepunkt und läuft in Zeitlupe, sie ist mit {i['fps']:.0f} Bildern je Sekunde gefilmt. "
+                                    f"Anders gewünscht: „Szene {s['nr']} ohne Zeitlupe“.")
 
 
 def _schon_langsam(plan, clips):
@@ -1072,7 +1156,7 @@ def tausche(plan, nummern, clips, m, augen, suche=None, regel=None):
         if f is None:
             raise MonkFehler(f"Für Szene {nr} ({d:.1f} s) gibt es keine andere Stelle, die lang genug ist.")
         plan.setdefault("gesperrt", []).append({"quelle": s["quelle"], "ab_s": s["ab_s"], "dauer_s": round(d, 3)})
-        for k in ("dazu", "hinten", "name"):
+        for k in ("dazu", "hinten", "name", "teil"):
             if s.pop(k, None) and k == "name":
                 plan.setdefault("hinweise", []).append(f"Szene {nr} zeigt jetzt etwas anderes, deshalb ist der Name dort weg.")
         s.update(quelle=clips[f[0]].name, ab_s=round(f[1], 3), suche=w, grund=f"ausgetauscht{', gesucht: ' + w if w else ''} (Wert {f[2]:.1f})", warum=aw.warum,

@@ -98,6 +98,26 @@ Sätze verstehen, `saetze.json`, 199 Sätze: 42 % vorher, 98 % nachher. Das sind
 
 28. Dezember 2026: `saetze.json` 208 von 208, `saetze_blind.json` 133 von 133. Zwei Sätze der Blindprobe („travel vlog“, „Dokumentarisch und langsam“) galten bis dahin als falsch, weil sie einen Look bekamen. Er ist dort aber verlangt, die Vorgabe wurde berichtigt. An beiden Listen ist inzwischen entwickelt worden, für neue Sätze sagen sie also nichts mehr aus. Die neuen Lexikoneinträge sind nicht mit dem Bildmodell nachgemessen.
 
+## Regisseur (29. Dezember 2026)
+
+Zwei alte, frei verfügbare Filme, in Einstellungen zerlegt, nach Augenschein beurteilt, keine Zählung mit Fremden.
+
+- 40 Sekunden, 18 Szenen: Die Themen bleiben zusammen (Frau, Huhn, Mann, Kuh, Schwein). Gruppen mit vielem Verschiedenen hießen manchmal falsch, etwa „Mann“ für einen Schuppen. Jetzt muss der Name bei mindestens 55 % der Bilder unter den ersten drei liegen (richtige Namen: 60 bis 100 %, falsche: 0 bis 52 %), sonst heißt die Gruppe „Verschiedenes“.
+- Gewünschter Höhepunkt „Wasserfall“: liegt genau auf dem Einsatz der Musik und kommt vorher nicht vor.
+- Klare Momente für den Schlag: in 3 von 36 Szenen. Alter Film zittert und zeigt wenig einzelne Bewegungen, bei Werkstatt oder Sport dürften es mehr sein. Noch nicht gemessen.
+- Sprachmodell auf vier Prozessorkernen: 3 Milliarden Werte 165 s, die Antwort war kaputt und nur nachsichtig lesbar. 8 Milliarden 242 s, gültiger Ablauf. DeepSeek ist nicht mit echtem Schlüssel geprüft.
+
+## Sprechvideo, zwei Kameras, Greenscreen (29. Dezember 2026)
+
+Freie Aufnahmen aus dem Netz, nichts davon liegt im Repo.
+
+- Spracherkennung, 150 s gemeinfreie Lesung mit bekanntem Text: kleines Modell 10,3 % falsche Wörter, genaues 4 bis 5 %. Arbeitsspeicher 0,9 und 2,1 GB.
+- Freie Rede, 320 s: Füllwörter gefunden vorher 0 und 1, jetzt je 10.
+- Zwei Sprechvideos aus je 110 s echter Rede, Ergebnis noch einmal mitgeschrieben und verglichen: anfangs fehlten „um“, „von“, „aufgrund“ und „Naja“ ganz oder halb. Jetzt fehlen nur noch gewollt entfernte Wiederholungen, dazu Hörunterschiede.
+- Zwei Kameras: echte Rede, die zweite Spur mit Hall und Rauschen versehen, also keine echte zweite Kamera. 27 von 27 richtig gelegt, höchstens 0,1 ms daneben, auch bei nur 8 s. Fremder Ton wurde zweimal abgelehnt.
+- Greenscreen: ein Computerbild vor Grün, sauber freigestellt. Echter Stoff mit Falten und Haaren ist noch nicht geprüft.
+- 112 Fälle mit kaputten Dateien (Texte, Notizen, Ablauf, Farbtabellen, Fotos, Videos, Zwischenspeicher): kein Absturz.
+
 ## Genauigkeit (automatische Tests)
 
 - Jedes einzelne Bild stammt aus der geplanten Quelle, gemischte Bildraten 25, 30, 29,97 und 60.

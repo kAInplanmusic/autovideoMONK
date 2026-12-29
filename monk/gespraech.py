@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, kamera, kapitel, rede, router, varianten, verstehen as vs, wortlaut
+from . import MonkFehler, auftrag as at, drehbuch, effekte as ef, gedaechtnis as gd, grund, kamera, kapitel, rede, router, varianten, verstehen as vs, vorbilder, wortlaut
 from .formate import LAGE, MASSE, absage, verhaeltnis
 from .projekt import nummer
 
@@ -576,6 +576,8 @@ class Gespraech:
 
     def _uebernimm(self, text):
         """Freier Text -> Auftragsfelder. Bereits Gesagtes bleibt, Neues ergänzt oder ersetzt. False, wenn nichts zu erkennen war."""
+        stil, text = vorbilder.stil_im_text(text)
+        self.art = stil or self.art
         neu = at.regeln(text, self._lieder())
         vorher = json.dumps(self.au, sort_keys=True)
         klar = any(v != at.LEER[k] for k, v in neu.items() if k != "unklar")
@@ -584,7 +586,7 @@ class Gespraech:
         fest = neu.pop("fest")
         for s in neu.pop("szenen"):
             # "am Ende lieber die Flaschen" ersetzt das bisherige Ende
-            self.au["szenen"] = [x for x in self.au["szenen"] if x["suche"].lower() != s["suche"].lower() and (s["wo"] not in ("anfang", "ende") or x["wo"] != s["wo"])] + [s]
+            self.au["szenen"] = [x for x in self.au["szenen"] if x["suche"].lower() != s["suche"].lower() and (s["wo"] not in ("anfang", "ende", "hoehepunkt") or x["wo"] != s["wo"])] + [s]
         for k, v in neu.items():
             if v != at.LEER[k]:
                 self.au[k] = self.au[k] + [x for x in v if x not in self.au[k]] if isinstance(v, list) and k != "kapitel" else v
@@ -616,7 +618,7 @@ class Gespraech:
         at.merke_unverstanden(neu["unklar"])
         for x in neu["unklar"]:
             self.sage((absage(x) or f"{zitat(x)} kann ich so nicht umsetzen, den Rest nehme ich") + ".")
-        return klar or json.dumps(self.au, sort_keys=True) != vorher
+        return klar or bool(stil) or json.dumps(self.au, sort_keys=True) != vorher
 
     def _pruefe_logo(self):
         """Fehlt das Logo, dann jetzt sagen und nicht erst beim Bauen."""
@@ -652,7 +654,7 @@ class Gespraech:
                 self.wunsch.pop()
                 self.sage("Daraus kann ich noch nichts bauen. Ich frage dich der Reihe nach.")
             m = re.search(r"\b(reel|story|short|tiktok|youtube|trailer|werbung|hochzeit|tutorial|vlog|doku)s?\b", vs.glatt(t), re.I)
-            self.art = m[1].lower() if m else None
+            self.art = vorbilder.stil_im_text(t)[0] or (m[1].lower() if m else None)
         return True
 
     def _f_zweck(self):
@@ -861,7 +863,7 @@ class Gespraech:
         return self._f_szene("anfang", "Was soll man als Erstes sehen? Das entscheidet, ob jemand dranbleibt.")
 
     def _f_ende(self):
-        return self._f_szene("ende", "Und womit soll es aufhören?")
+        return self._f_szene("ende", "Und womit soll es aufhören? Darauf läuft alles zu, vorher zeige ich es nicht.")
 
     def _f_mitte(self):
         return self._f_szene("mitte", "Was darf dazwischen nicht fehlen? Mehreres mit Komma, in der gewünschten Reihenfolge.")
@@ -1056,7 +1058,7 @@ class Gespraech:
         )
         z.append(f"  {zeit(a['dauer_s'])}, {fmt}" if a["dauer_s"] else f"  Länge offen, {fmt}")
         z += kapitel.uebersicht(a["kapitel"])
-        for wo, name in (("anfang", "Anfang"), ("mitte", "Mitte"), ("ende", "Ende"), ("ueberall", "Überall")):
+        for wo, name in (("anfang", "Anfang"), ("mitte", "Mitte"), ("hoehepunkt", "Höhepunkt"), ("ende", "Ende"), ("ueberall", "Überall")):
             s = [x["suche"] + (f" ({x['effekt']})" if x.get("effekt") else "") for x in a["szenen"] if x["wo"] == wo]
             if s:
                 z.append(f"  {name}: " + ", dann ".join(s))
@@ -1209,13 +1211,15 @@ class Gespraech:
 
     def _bericht(self, gesagt):
         """Was monk selbst entschieden hat und was offen blieb. Beides aus dem fertigen Plan gelesen."""
-        from . import fassung
+        from . import fassung, regisseur
         t = fassung.entschieden(gesagt, self.plan, len(self.p.musik()))
         if t:
             self.sage("Selbst entschieden: " + ", ".join(t) + ".")
         versuch = (self.plan.get("erfahrung") or {}).get("versuch")
         if versuch:
             self.sage(f"Davon probiere ich neu: {gd.NAME[versuch['bereich']]} {versuch['option']}.")
+        if satz := regisseur.satz(self.plan):
+            self.sage(satz)
         offen = fassung.offen_geblieben(self.plan, self._im_material)
         self.sage(*(["Offen geblieben:"] + ["  " + x for x in offen] if offen else ["Alle deine Wünsche sind drin."] if self.plan["auftrag"]["szenen"] else []))
 
@@ -1564,7 +1568,7 @@ lang", "hochkant", "Format 4:5", "in 4K", "mit 60 fps", "andere Musik", "Musik: 
 "Kapitel 2 heißt NAME", "Kapitel 2 raus", "Kapitel 2 länger", "Kapitel 2 ruhiger", "Kapitel 3 vor Kapitel 1", \
 "Titel größer", "Titel unten", "Titel weg", "Titel \\"...\\"", "im Stil NAME", ein \
 Filter- oder Übergangsname), "fertig" (volle Größe rechnen), "note" (text = Worte des Menschen mit seiner Zahl), "merken" (text = dauerhafter Wunsch des Menschen).
-Auftragsfelder: dauer_s, format ({", ".join(MASSE)}), fps (24, 25, 30, 50, 60), szenen (vollständige Liste aus {{"wo": "anfang|mitte|ende|ueberall", "suche": \
+Auftragsfelder: dauer_s, format ({", ".join(MASSE)}), fps (24, 25, 30, 50, 60), szenen (vollständige Liste aus {{"wo": "anfang|mitte|ende|ueberall|hoehepunkt", "suche": \
 "was man sieht"}}), kapitel (für längere Videos, vollständige Liste aus {{"titel": "Überschrift", "szenen": ["was man sieht"], "dauer_s": Zahl oder null}}), \
 meiden, tempo (0.4 bis 2), titel, abspann, originalton, uebergang ({", ".join(ef.UEBERGANG)}), stil ({", ".join(ef.STIL)}), \
 regie ({", ".join(ef.REGIE)}), filter (Liste [name, 0 bis 1]: {", ".join(ef.FILTER)}), musik (Dateiname, mehrere mit " + ", oder "alle"), ohne_musik, aufloesung (1080 \

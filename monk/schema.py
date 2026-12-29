@@ -16,7 +16,7 @@ class Merkmal(TypedDict):
 
 class Wunsch(TypedDict, total=False):
     """Ein Bildwunsch im Auftrag"""
-    wo: str             # anfang, mitte, ende, ueberall, zeit
+    wo: str             # anfang, mitte, ende, ueberall, hoehepunkt, zeit
     zeit: list[float]   # nur bei wo = zeit: [von, bis] in Sekunden, siehe drehbuch.py
     suche: str          # "Drehbank"
     effekt: str
@@ -122,6 +122,8 @@ class Platz(TypedDict, total=False):
     quelle: str                     # Datei, vom Projektordner aus
     ab_s: float                     # Beginn in der Datei
     suche: str | None               # der Wunsch dahinter
+    teil: str                       # Name des Teils, zu dem die Szene im Ablauf gehört, siehe regisseur.py
+    rolle: str                      # Aufgabe im Ablauf, siehe regisseur.ROLLE
     grund: str                      # warum diese Stelle, für Menschen
     warum: dict | None              # {"fuer": [Stichwort], "gegen": [Stichwort], "dahinter": {"quelle", "ab_s", "knapp"}}, in Worten: warum.py
     uebergang: str                  # Übergang in diese Szene hinein
@@ -154,6 +156,7 @@ class Plan(TypedDict, total=False):
     bilder: int                     # Länge in Bildern
     musik: dict                     # datei, folge (mehrere Songs), ab_s, bpm, takt_sicher, passend (endet mit dem echten Schluss)
     plaetze: list[Platz]
+    ablauf: dict                    # {"wer", "idee"}: wer den Ablauf geplant hat und mit welchem Gedanken, siehe regisseur.py
     stille: list[int] | None        # [von, bis] in Bildern: kurz ohne Musik vor dem Höhepunkt
     gesperrt: list[dict]            # {"quelle", "ab_s", "dauer_s"}: schon abgelehnte Stellen
     umbau: list[str]                # was sich an Reihenfolge und Längen geändert hat, für den Bericht

@@ -590,7 +590,8 @@ def zeitfilter(effekt, d, fps, quell_fps):
         misch = quell_fps < fps * 1.96
         return ("trim=start=-0.3," if misch else "") + f"setpts={zeitlupe(quell_fps, fps)}*PTS" + (f",minterpolate=fps={fps}:mi_mode=blend" if misch else ""), ""
     if effekt == "zeitraffer":
-        return "setpts=PTS/4", ""
+        n = min(16, round(4 * quell_fps / fps))          # die übersprungenen Bilder mitteln: Einfach weglassen flimmert
+        return (f"tmix=frames={n}," if n > 1 else "") + "setpts=PTS/4", ""
     if effekt == "rampe":
         t1 = .9 * d
         return f"setpts='if(lt(T,{t1:.5f}),T/1.8,{t1 / 1.8:.5f}+(T-{t1:.5f})/0.5)/TB'", ""

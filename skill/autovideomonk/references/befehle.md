@@ -50,7 +50,7 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 | `monk bibliothek ["..."]` | bekannte Projekte zeigen oder in allen suchen, `--vergiss ORDNER` |
 | `monk beschreibe ORDNER` | Bildmodell beschreibt Clips für bessere Suche (KI-Server) |
 | `monk erlaube ORDNER` | **nur der Mensch selbst:** Standbilder und Ton dieses Projekts dürfen an die KI-Quellen. `--weg` nimmt es zurück, ohne Ordner: was erlaubt ist |
-| `monk mitschreiben ORDNER` | Sprache zu Text auf diesem Rechner, braucht einmal `bash install.sh --sprache`. `--server`: der KI-Server hört zu, der Ton verlässt den Rechner |
+| `monk mitschreiben ORDNER` | Sprache zu Text auf diesem Rechner, braucht einmal `bash install.sh --sprache`. `--genau`: größeres Modell holen und alles neu mitschreiben. `--server`: der KI-Server hört zu, der Ton verlässt den Rechner |
 | `monk shotlist ORDNER "..."` | welche Bilder noch fehlen |
 | `monk sichern KARTE ZIEL`, `monk archiv ORDNER ZIEL` | geprüft kopieren |
 | `monk saetze` | was monk nicht verstanden hat, nur auf diesem Rechner, `--loeschen` leert die Liste |
@@ -78,9 +78,17 @@ Schalter bei `aendere`: `--raus NR` (entfernen, Video wird kürzer), `--austausc
 
 Alles Erzeugte heißt `KI_...`, damit es erkennbar bleibt.
 
+## Ablauf planen
+
+| Befehl | Tut |
+|---|---|
+| `monk ablauf ORDNER "AUFTRAG"` | Liste der Einstellungen und Frage an ein Sprachmodell, in `autovideomonk/ablauf/frage.txt`. Baut nichts |
+| `monk mach ORDNER "AUFTRAG" --ablauf DATEI` | baut nach der Antwort. Derselbe Auftrag wie oben |
+| `--regisseur ki`, `eingebaut`, `aus` | wer plant. Vorgabe: Sprachmodell, wenn eines eingerichtet ist, sonst eingebaut |
+
 ## Lernen und Nachschlagen
 
-`monk bewerte ORDNER 4 "Grund"`, `monk vorbild DATEI "Grund"`, `monk merke "Satz"`, `monk gedaechtnis`, `monk lerne ORDNER korrigiert.otio`, `monk regel`, `monk katalog BEGRIFF`, `monk lexikon WORT`, `monk lexikon "NAME" "was man sieht"`, `monk lexikon --weg NAME`, `monk doktor`.
+`monk bewerte ORDNER 4 "Grund"`, `monk vorbild DATEI "Grund"`, `monk vorbild ORDNER` (Unterordner = Stilrichtung, `NAME.txt` = Notiz), `monk merke "Satz"`, `monk gedaechtnis`, `monk lerne ORDNER korrigiert.otio`, `monk regel`, `monk katalog BEGRIFF`, `monk lexikon WORT`, `monk lexikon "NAME" "was man sieht"`, `monk lexikon --weg NAME`, `monk doktor`.
 
 | Befehl | Tut |
 |---|---|
@@ -118,7 +126,7 @@ Einstellungen stehen in `~/.config/autovideomonk/einstellungen.env`, je Zeile `N
 | `MONK_GRUENDLICH` | `1` sichtet jedes Bild, langsamer |
 | `MONK_LLM_URL`, `MONK_LLM_KEY`, `MONK_LLM_MODEL` | KI-Server, richtet `monk ki --einrichten` ein |
 | `MONK_NVIDIA_KEY`, `MONK_NVIDIA_MODELL`, `MONK_DEEPSEEK_KEY`, `MONK_DEEPSEEK_MODELL` | weitere Quellen, richtet `monk ki --einrichten --anbieter NAME` ein. Das Modell sucht monk sonst selbst |
-| `MONK_SPRACHMODELL` | Ordner mit dem Whisper-Modell |
+| `MONK_SPRACHMODELL` | `genau`, `klein` oder ein Ordner mit einem eigenen Whisper-Modell |
 | `MONK_KI_BILD`, `MONK_KI_FILM`, `MONK_KI_HOEREN`, `MONK_KI_STIMME_MODELL` | festes Modell für Bild, Film, Mitschrift, Stimme |
 | `MONK_GEDAECHTNIS`, `MONK_REGEL`, `MONK_EINSTELLUNGEN` | andere Orte für diese Dateien |
 | `MONK_DEBUG` | `1` zeigt bei einem Fehler alles. Sonst steht es in `fehler.log` neben den Einstellungen |

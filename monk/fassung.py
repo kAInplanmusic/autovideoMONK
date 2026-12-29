@@ -175,7 +175,8 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
                  originalton=pl.mit_ton(au, idx[s["quelle"]].info["ton"], s.get("effekt")))
         if au["uebergang"] == alt["auftrag"].get("uebergang"):
             z["uebergang"] = erlaubt(s["uebergang"], z, fps) if j else "schnitt"
-        for k in ("filter", "fest", "name", "dazu", "hinten"):
+        z.pop("teil", None)
+        for k in ("filter", "fest", "name", "dazu", "hinten", "teil"):
             if s.get(k) is not None and (k != "dazu" or alt.get("groesse") == neu.get("groesse")):
                 z[k] = s[k]
         da.add(j)
@@ -215,7 +216,7 @@ def vertausche(plan, a, b, clips):
         ab = _start(idx[quelle["quelle"]], quelle["ab_s"], _bedarf(quelle, ziel["bis"] - ziel["von"], plan["fps"]))
         if ab is None:
             raise MonkFehler(f"Szene {a} und {b} kann ich nicht tauschen: Eine Aufnahme ist zu kurz für den anderen Platz.")
-        neu.append({k: quelle.get(k) for k in ("quelle", "suche", "effekt", "originalton", "filter", "fest", "grund", "warum", "name", "dazu", "hinten")} | {"ab_s": ab})
+        neu.append({k: quelle.get(k) for k in ("quelle", "suche", "effekt", "originalton", "filter", "fest", "grund", "warum", "name", "dazu", "hinten", "teil")} | {"ab_s": ab})
     x.update(neu[0]), y.update(neu[1])
     pl._zuschnitt(plan, clips, [x, y])
 

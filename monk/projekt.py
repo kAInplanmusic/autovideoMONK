@@ -124,6 +124,11 @@ def sperre(ordner, lesen=False):
         yield True
 
 
+def ohne_endung(text):
+    """„am Anfang drehbank.mp4“ -> „am Anfang drehbank“: Der Punkt würde den Satz teilen, und gesucht wird nach dem Namen."""
+    return re.sub(rf"(?<=[\w)])(?:{'|'.join(map(re.escape, sorted(VIDEO - UNKLAR - {'.360', '.rm', '.dv'}, key=len, reverse=True)))})(?!\w)", "", text, flags=re.I)
+
+
 def lies_text(pfad):
     """Textdatei, auch aus dem alten Windows-Editor."""
     roh = Path(pfad).read_bytes()

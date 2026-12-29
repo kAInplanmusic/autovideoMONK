@@ -291,3 +291,27 @@ def test_bericht_nennt_was_dazukam():
     t = fassung.satz(a, b)
     assert "Szene 1 mit Namen" in t and "Szene 2 mit mehreren Bildern" in t and "Szene 3 mit neuem Hintergrund" in t
     assert "nichts geändert" not in t and "Szene 1 ohne Namen" in fassung.satz(b, a)
+
+
+@pytest.mark.parametrize("text, szenen", [
+    ("am Anfang panzer.mp4, am Ende IMG_2034.MOV, 20 Sekunden", [("anfang", "panzer"), ("ende", "IMG_2034")]), ("10 Sekunden, nur panzer.mp4", [("ueberall", "panzer")]),
+    ("der Höhepunkt ist GX010012.MP4", [("hoehepunkt", "GX010012")]),
+])
+def test_dateiname_mit_endung_bleibt_ein_wort(text, szenen):
+    a = auftrag.regeln(text)
+    assert [(s["wo"], s["suche"]) for s in a["szenen"]] == szenen and not a["unklar"]
+
+
+def test_dateiname_beim_aendern():
+    e = aenderung("Szene 2 durch panzer.mp4 ersetzen", (), 9)
+    assert e["tausche"] == [(2, "panzer")] and not e["offen"]
+    assert aenderung("ohne panzer.mp4", (), 9)["nicht_mehr"] == ["panzer"]
+    assert auftrag.regeln("ersetze den grünen Hintergrund durch strand.mp4")["gruen"] == "strand.mp4"
+
+
+def test_hintergrundvideo_ist_keine_eigene_szene(studio, tmp_path):
+    import shutil
+    [shutil.copy(studio / n, tmp_path) for n in ("wand.mp4", "rot.mp4", "blau.mp4")]
+    assert cli.main(["mach", str(tmp_path), "6 Sekunden, ersetze den grünen Hintergrund durch rot.mp4", "--nur-plan", "--ohne-bildmodell"]) == 0
+    p = plan_von(tmp_path)
+    assert "rot.mp4" not in {s["quelle"] for s in p["plaetze"]} and any((s.get("hinten") or {}).get("quelle") == "rot.mp4" for s in p["plaetze"]), p["plaetze"]

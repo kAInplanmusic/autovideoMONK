@@ -4,6 +4,20 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Vorher und nachher als Bild:** Nach jeder Änderung liegt `boegen/vergleich_vNNN.jpg` da und zeigt nebeneinander, welche Szenen jetzt anders aussehen
+- **Sprechvideo, an echten Aufnahmen geprüft:** monk schnitt manchmal ein Wort an oder heraus, etwa „um“ in „Ich bitte um Verständnis“, die zweite Hälfte von „aufgrund“ oder ein „Naja“ nach einer Pause. Das ist behoben
+- **Ähms in der ganzen Aufnahme:** Bisher fand monk sie nur in den ersten 30 Sekunden zuverlässig. Schon mitgeschriebene Aufnahmen frischt `monk mitschreiben ORDNER --neu` auf
+- **Genauere Spracherkennung:** Neue Installationen laden ein größeres Modell, das weniger als halb so viele Wörter falsch versteht. Wer schon eines hat, holt es mit `monk mitschreiben ORDNER --genau`
+- **Dateinamen mit Endung:** „Am Anfang drehbank.mp4“ geht jetzt. Bisher zerlegte der Punkt den Satz
+- **Greenscreen:** Das Video für den Hintergrund taucht nicht mehr zusätzlich als eigene Szene auf
+- Passt zu einer Gruppe von Bildern kein Name sicher, heißt sie im Ablauf „Verschiedenes“ statt falsch
+- **Ein Regisseur plant das Video als Ganzes:** Er erkennt Themen im Material, hält Zusammengehöriges beieinander, wechselt zwischen weit und nah, beginnt mit einem Überblick und endet ruhig. Zwei fast gleiche Bilder kommen nicht hintereinander. Geht ohne KI, mit KI-Server oder DeepSeek, und auch über jeden beliebigen Chat: `monk ablauf ORDNER "Auftrag"`
+- **Höhepunkt:** „Der Höhepunkt ist das fertige Teil“. Er kommt dort, wo die Musik loslegt, und wird vorher nicht verraten. Ist er mit vielen Bildern je Sekunde gefilmt, läuft er in Zeitlupe
+- **Refrain statt lauter Stelle:** monk erkennt, welche Teile eines Lieds wiederkommen, und legt den Höhepunkt eher dorthin als auf einen einzelnen Krach
+- **Bewegung auf dem Schlag:** Gibt es in einer Szene einen klaren Moment, etwa einen Hammerschlag, liegt er jetzt auf einem Schlag der Musik
+- **Weniger Wackler am Schnitt:** Der Ruck beim Ein- und Ausschalten der Kamera wird gemieden. Zeitraffer flimmert nicht mehr
+- **Ordner mit Vorbildern:** `monk vorbild ~/Vorbilder`. Jeder Unterordner ist eine Stilrichtung, eine Notiz daneben sagt, was zählt: „Tempo super, Farben nicht übernehmen“. Danach: „30 Sekunden im Stil Werkstatt“
+
 - **Kapitel für längere Videos:** „Kapitel: Anfahrt, Werkstatt, Fest, 3 Minuten“ oder „Kapitel 1: Werkstatt, 40 Sekunden, ruhig, Kapitel 2: Fest“. Jedes Kapitel zeigt seine eigenen Bilder, beginnt auf dem Takt und blendet seinen Namen ein (abschalten mit „ohne Kapiteltitel“). Länge, Tempo und Farbe gehen je Kapitel
 - **Kapitel ändern:** „Kapitel 2 heißt Montage“, „Kapitel 2 raus“, „Kapitel 2 länger“, „Kapitel 3 vor Kapitel 1“, „neues Kapitel Abschied“
 - **Kapitelmarken** stehen in der Videodatei und in der Timeline. Neben dem fertigen Video liegt eine Textdatei mit den Zeiten für die Beschreibung bei YouTube

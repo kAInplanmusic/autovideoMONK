@@ -1,6 +1,8 @@
 """„Warum Szene 5?“: erklärt, warum monk eine Stelle gewählt hat. Die Gründe schreibt plan.Auswahl.waehle beim Auswählen in den Plan, hier werden sie nur in Worte gefasst."""
 import re
 
+from . import regisseur
+
 FUER = {
     "wunsch": "passt zu deinem Wunsch",
     "thema": "passt zum Thema des Videos",
@@ -16,6 +18,8 @@ FUER = {
     "bewegung": "viel Bewegung",
     "folge": "richtige Reihenfolge",
     "licht": "Helligkeit passt zu den Szenen daneben",
+    "moment": "die stärkste Bewegung liegt auf dem Schlag",
+    "ablauf": "gehört hier in den Ablauf",
 }
 GEGEN = {
     "wunsch": "passt nur ungefähr zu deinem Wunsch",
@@ -120,6 +124,10 @@ def saetze(plan, nr):
             aus.append(f"Im Text heißt es hier: „{t}“")
     if s.get("kapitel") and s["kapitel"] <= len(k := (plan.get("auftrag") or {}).get("kapitel") or []):
         aus.append(f"Sie gehört zu Kapitel {s['kapitel']} „{k[s['kapitel'] - 1]['titel']}“." if k[s["kapitel"] - 1]["titel"] else f"Sie gehört zu Kapitel {s['kapitel']}.")
+    if s.get("teil"):
+        aus.append(f"Im Ablauf gehört sie zum Teil „{s['teil']}“.")
+    if s.get("rolle") in regisseur.ROLLE:
+        aus.append(f"Ihre Aufgabe: {regisseur.ROLLE[s['rolle']]}.")
     if suche:
         aus.append(f"Hier sollte „{suche}“ zu sehen sein.")
     elif w:
@@ -154,7 +162,7 @@ def kurz(plan, nr):
         return f"Szene {nr}: {s.get('grund') or 'von Hand gesetzt'}"
     if s.get("grund") == "ausgetauscht, von Hand gewählt":
         return f"Szene {nr}: von dir gewählt"
-    teile = [f"gesucht „{suche}“" if suche else "frei gewählt"] + _fuer(plan, s, [x for x in w.get("fuer", []) if x != "wunsch"][:2])
+    teile = [f"gesucht „{suche}“" if suche else f"Teil „{s['teil']}“" if s.get("teil") else "frei gewählt"] + _fuer(plan, s, [x for x in w.get("fuer", []) if x != "wunsch"][:2])
     return f"Szene {nr}: {', '.join(teile)}"
 
 
