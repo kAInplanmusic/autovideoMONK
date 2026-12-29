@@ -123,7 +123,35 @@ def test_sichten_liest_den_ordner_mit_und_haelt_ihn_nicht_fuer_ein_projekt(tmp_p
     (tmp_path / "Dreh/b.mp4").write_bytes(b"x")
     assert [o.name for o in sichten.projekte(tmp_path)] == ["Dreh"]
     gesehen = []
+    monkeypatch.setattr(sichten, "FRISCH", -5)
     monkeypatch.setattr(vb, "lerne", lambda o, melde: gesehen.append(o.name) or (2, 1, []))
     monkeypatch.setattr(sichten, "projekte", lambda h: [])
     sichten.rundgang([tmp_path])
     assert gesehen == ["Vorbilder"] and "2 neue Vorbilder" in capsys.readouterr().out
+
+
+def test_halb_kopiertes_vorbild_wartet(tmp_path, monkeypatch):
+    (tmp_path / "Vorbilder/Reel").mkdir(parents=True)
+    (tmp_path / "Vorbilder/Reel/a.mp4").write_bytes(b"halb")
+    gesehen = []
+    monkeypatch.setattr(gd, "vermesse", lambda f, melde=print: gesehen.append(f.name) or {"dauer": 9, "format": "9:16", "laenge_im_mittel": 1., "auf_dem_schlag": None, "wahl": {}})
+    monkeypatch.setattr(sichten, "projekte", lambda h: [])
+    sichten.rundgang([tmp_path])
+    assert not gesehen
+    monkeypatch.setattr(sichten, "FRISCH", -5)
+    sichten.rundgang([tmp_path])
+    assert gesehen == ["a.mp4"]
+
+
+# --- Im Gespräch -------------------------------------------------------------------------------------------
+def test_gespraech_nimmt_den_stil_und_nur_einen_hoehepunkt(tmp_path):
+    from monk.gespraech import Gespraech
+    from monk.projekt import Projekt
+    gelernt("doku")
+    (tmp_path / "a.mp4").write_bytes(b"x")
+    g = Gespraech(str(tmp_path), ein=lambda p: "ende", aus=lambda t="": None)
+    g.p = Projekt(tmp_path)
+    assert g._uebernimm("im Stil Doku") and g.art == "doku"
+    g._uebernimm("der Höhepunkt ist der Hafen")
+    g._uebernimm("der Höhepunkt ist das Feuerwerk")
+    assert [(s["wo"], s["suche"]) for s in g.au["szenen"]] == [("hoehepunkt", "Feuerwerk")] and g.art == "doku"

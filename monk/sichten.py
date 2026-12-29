@@ -318,6 +318,9 @@ def rundgang(haupt, bis=0, ohne_modell=False, leise=False, wunsch=None):
             sag(f"{o.name}: {grund(f) if isinstance(f, OSError) else f}")
     for v in (o for h in haupt for o in Path(h).expanduser().iterdir() if o.is_dir() and o.name.lower() == vorbilder.NAME):
         try:
+            if _wird_kopiert(f for f in v.rglob("*") if f.is_file()):         # ein halbes Video ergäbe falsche Werte
+                sag(f"{v.name}: Hier wird vielleicht noch kopiert, das kommt in ein paar Minuten dran.")
+                continue
             n, m, _ = vorbilder.lerne(v, sag)
             if n or m:
                 print(f"{v.name}: {n} neue Vorbilder und {m} Links mit Notiz gelernt.", flush=True)

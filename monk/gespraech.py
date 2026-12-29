@@ -577,6 +577,7 @@ class Gespraech:
     def _uebernimm(self, text):
         """Freier Text -> Auftragsfelder. Bereits Gesagtes bleibt, Neues ergänzt oder ersetzt. False, wenn nichts zu erkennen war."""
         stil, text = vorbilder.stil_im_text(text)
+        self.art = stil or self.art
         neu = at.regeln(text, self._lieder())
         vorher = json.dumps(self.au, sort_keys=True)
         klar = any(v != at.LEER[k] for k, v in neu.items() if k != "unklar")
@@ -585,7 +586,7 @@ class Gespraech:
         fest = neu.pop("fest")
         for s in neu.pop("szenen"):
             # "am Ende lieber die Flaschen" ersetzt das bisherige Ende
-            self.au["szenen"] = [x for x in self.au["szenen"] if x["suche"].lower() != s["suche"].lower() and (s["wo"] not in ("anfang", "ende") or x["wo"] != s["wo"])] + [s]
+            self.au["szenen"] = [x for x in self.au["szenen"] if x["suche"].lower() != s["suche"].lower() and (s["wo"] not in ("anfang", "ende", "hoehepunkt") or x["wo"] != s["wo"])] + [s]
         for k, v in neu.items():
             if v != at.LEER[k]:
                 self.au[k] = self.au[k] + [x for x in v if x not in self.au[k]] if isinstance(v, list) and k != "kapitel" else v
@@ -617,7 +618,7 @@ class Gespraech:
         at.merke_unverstanden(neu["unklar"])
         for x in neu["unklar"]:
             self.sage((absage(x) or f"{zitat(x)} kann ich so nicht umsetzen, den Rest nehme ich") + ".")
-        return klar or json.dumps(self.au, sort_keys=True) != vorher
+        return klar or bool(stil) or json.dumps(self.au, sort_keys=True) != vorher
 
     def _pruefe_logo(self):
         """Fehlt das Logo, dann jetzt sagen und nicht erst beim Bauen."""
@@ -653,7 +654,7 @@ class Gespraech:
                 self.wunsch.pop()
                 self.sage("Daraus kann ich noch nichts bauen. Ich frage dich der Reihe nach.")
             m = re.search(r"\b(reel|story|short|tiktok|youtube|trailer|werbung|hochzeit|tutorial|vlog|doku)s?\b", vs.glatt(t), re.I)
-            self.art = m[1].lower() if m else None
+            self.art = vorbilder.stil_im_text(t)[0] or (m[1].lower() if m else None)
         return True
 
     def _f_zweck(self):
