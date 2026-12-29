@@ -179,7 +179,7 @@ def zwei(haupt):
 @pytest.mark.parametrize("was", KAPUTT)
 def test_beschaedigte_fassung_wird_genannt(zwei, was):
     zwei.pfad("plaene", "plan_v002.json").write_text(KAPUTT[was])
-    with pytest.raises(MonkFehler, match=r"Fassung 2 ist beschädigt.*--version 1"):
+    with pytest.raises(MonkFehler, match=r"Fassung 2 ist beschädigt.*--fassung 1"):
         zwei.plan_laden()
     assert zwei.plan_laden(1)["version"] == 1
     s = ap.projekt_stand("A", zwei)

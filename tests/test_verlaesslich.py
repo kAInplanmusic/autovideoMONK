@@ -1,7 +1,9 @@
 """Etappe 2 aus TODO.md: lange Aufnahmen, deine Zustimmung, geprüfte Stände, feste Pakete, geprüfte Modelle"""
 import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
 import tracemalloc
 from pathlib import Path
@@ -276,3 +278,40 @@ def test_jedes_modell_hat_eine_pruefsumme():
 
 
 _ = ap, aktuell
+
+
+# --- Entfernen ----------------------------------------------------------------------------------------
+def test_entfernen_laesst_gelerntes_und_fremdes_liegen(tmp_path):
+    """bash install.sh --weg nimmt nur weg, was die Installation angelegt hat. Videos, Gelerntes und fremde Dateien bleiben."""
+    heim, prog = tmp_path / "heim", tmp_path / "autovideoMONK"
+    (prog / ".venv" / "bin").mkdir(parents=True)
+    (prog / ".venv" / "bin" / "monk").write_text("")
+    (prog / "skill" / "autovideomonk").mkdir(parents=True)
+    shutil.copy(WURZEL / "install.sh", prog)
+    for o in (".local/bin", ".agents/skills", ".claude/skills/autovideomonk", ".hermes/skills", ".cache/autovideomonk/siglip2", ".config/autovideomonk", ".config/systemd/user", ".local/share/applications",
+              "Videos/autovideomonk"):
+        (heim / o).mkdir(parents=True)
+    (heim / ".local/bin/monk").symlink_to(prog / ".venv/bin/monk")
+    (heim / ".agents/skills/autovideomonk").symlink_to(prog / "skill/autovideomonk")
+    (heim / ".hermes/skills/autovideomonk").symlink_to(tmp_path / "anderswo")
+    (heim / ".claude/skills/autovideomonk/SKILL.md").write_text("eigener")
+    (heim / ".config/autovideomonk/gedaechtnis.json").write_text("{}")
+    (heim / "Videos/autovideomonk/a.mp4").write_text("x")
+    for n in ("monk-app.service", "monk-sichten.timer", "monk-sichten.service", "fremd.service"):
+        (heim / ".config/systemd/user" / n).write_text("")
+    (heim / ".local/share/applications/autovideomonk.desktop").write_text("")
+    umgebung = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "MONK_", "DBUS_"))} | {"HOME": str(heim), "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}"}
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "systemctl").write_text(f"#!/bin/sh\necho \"$@\" >> '{tmp_path}/dienste'\n")         # nie die echten Dienste dieses Rechners anfassen
+    (tmp_path / "bin" / "systemctl").chmod(0o755)
+    r = subprocess.run(["bash", str(prog / "install.sh"), "--weg"], env=umgebung, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    weg = [prog / ".venv", *(heim / x for x in (".local/bin/monk", ".agents/skills/autovideomonk", ".cache/autovideomonk", ".local/share/applications/autovideomonk.desktop",
+                                               ".config/systemd/user/monk-app.service", ".config/systemd/user/monk-sichten.timer"))]
+    assert not [x for x in weg if x.exists() or x.is_symlink()]
+    bleibt = [prog / "skill/autovideomonk", *(heim / x for x in (".claude/skills/autovideomonk/SKILL.md", ".config/autovideomonk/gedaechtnis.json", "Videos/autovideomonk/a.mp4", ".config/systemd/user/fremd.service"))]
+    assert all(x.exists() for x in bleibt) and (heim / ".hermes/skills/autovideomonk").is_symlink()
+    assert ".config/autovideomonk" in r.stdout
+    dienste = (tmp_path / "dienste").read_text()
+    assert "disable --now monk-app.service" in dienste and "fremd" not in dienste
+    assert subprocess.run(["bash", str(prog / "install.sh"), "--weg"], env=umgebung, capture_output=True, timeout=60).returncode == 0         # noch einmal schadet nicht

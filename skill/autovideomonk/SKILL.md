@@ -46,7 +46,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 - Bevor du einen Effekt, Stil oder Fachbegriff zusagst: `monk katalog BEGRIFF`. Nur "automatisch" und "auf Wunsch" sind machbar. Bei "Wissen" gib den Rat weiter, bei "Zukunft", "nicht umsetzbar" und "Unsinn" sag das offen.
 - Der Wunsch darf Deutsch, Englisch oder gemischt sein. Gib ihn unverändert weiter, nicht übersetzen. Was monk unter einem Fachwort sucht, zeigt `monk lexikon WORT`.
 - Namen von Menschen, Tieren und Dingen kann das Bildmodell nicht kennen. Frag, was man sieht, und merke es: `monk lexikon "Bello" "brauner Hund"`.
-- `--stil`, `--regie`, `--filter NAME:0.4`, `--uebergang`, `--effekt NR NAME`, `--lut look.cube`, `--angleichen`. Sparsam: ein Stil, höchstens zwei Extras.
+- `--look`, `--regie`, `--filter NAME:0.4`, `--uebergang`, `--effekt NR NAME`, `--lut look.cube`, `--angleichen`. Sparsam: ein Stil, höchstens zwei Extras.
 
 ## Gedächtnis: bei jedem Auftrag benutzen
 
@@ -84,7 +84,7 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 | Warum diese Szene? | `monk aendere ORDNER "Warum Szene 5?"`, ändert nichts |
 | Im Schnittprogramm weiterarbeiten | Nach `monk render` liegen in `autovideomonk/export/` Timelines für Resolve, Kdenlive (`.otio`) und Premiere (`.xml`), Titel und Namen auf eigenen Spuren. Bei der Vorschau stehen dort nur Marken |
 | Längeres Video, Doku | Kapitel im Auftrag: „Kapitel: Anfahrt, Werkstatt, Fest, 3 Minuten“. Namen vom Menschen erfragen, nicht erfinden |
-| Der Mensch ist unentschlossen | `monk varianten ORDNER "Auftrag"`, alle Vorschauen zeigen, ihn wählen lassen, dann `monk render ORDNER --version NR` oder zuerst `monk aendere ORDNER --version NR "..."`. monk lernt aus dieser Wahl, deshalb nie selbst wählen |
+| Der Mensch ist unentschlossen | `monk varianten ORDNER "Auftrag"`, alle Vorschauen zeigen, ihn wählen lassen, dann `monk render ORDNER --fassung NR` oder zuerst `monk aendere ORDNER --fassung NR "..."`. monk lernt aus dieser Wahl, deshalb nie selbst wählen |
 | Farblook aussuchen | `monk looks ORDNER`, das Blatt dem Menschen zeigen, dann `monk aendere ORDNER "im Super-8-Look" --vorschau` |
 | Fehlende Bilder vor dem Dreh | `monk shotlist ORDNER "Wünsche"` |
 | Speicherkarte sichern | `monk sichern KARTE ZIEL`, Karten löscht nur der Mensch |

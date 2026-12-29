@@ -62,6 +62,18 @@ Schrift im Bild, 127 Stellen aus 50 Clips, Ausschnitt 9:16: Bei 19 Stellen fand 
 
 Texttafeln (mehr als ein Fünftel genau einfarbig, dazu eine Zeile Schrift): Beide Tafeln in den 50 Clips erkannt, kein anderer Clip fälschlich.
 
+## Arbeitsspeicher (29. Dezember 2026)
+
+Vier Kerne, vier künstliche Clips in 4K zu je 20 Sekunden, mit Bildmodell, 15 Sekunden Video. Höchster Stand von monk samt FFmpeg, alle 0,3 Sekunden gemessen.
+
+| Schritt | Speicher | Dauer |
+|---|---:|---:|
+| Alles ansehen und Vorschau bauen | 2,6 GB | 91 s |
+| Volle Größe, Full HD | 0,9 GB | 27 s |
+| Volle Größe, 4K | 2,2 GB | 78 s |
+
+Sprechvideos und Rechner mit mehr Kernen sind nicht gemessen.
+
 ## Fachwörter und Englisch (26. Dezember 2026)
 
 729 Fotos und Filmbilder in 38 Gruppen, davon 19 zum Tätowieren, dazu 16 Begriffe, die nicht vorkommen. Gezählt wird die mittlere Genauigkeit: 1 heißt, alle passenden Bilder stehen vorn.

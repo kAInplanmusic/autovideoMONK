@@ -83,12 +83,12 @@ Marker | wissen | Setzt man im Schnittprogramm. Die Begründung je Szene steht i
 Stringout = assembly cut, assembly edit, Rohmontage | befehl | monk mach ORDNER "chronologisch, ruhig" reiht das Material der Reihe nach auf.
 Rough Cut = Rohschnitt, first cut, erste Fassung | auto | Das ist die erste Fassung.
 Fine Cut = Feinschnitt | befehl | monk aendere, so oft nötig. Jede Fassung bleibt erhalten.
-Lock Cut = picture lock, locked cut, Bildabnahme | befehl | Version merken und mit monk render --version N ausgeben.
+Lock Cut = picture lock, locked cut, Bildabnahme | befehl | Fassung merken und mit monk render ORDNER --fassung N ausgeben.
 J/L-Cut = versetzter Schnitt | befehl | "mit J-Cut" oder "mit L-Cut" im Auftrag. Braucht Originalton.
 
 # 7 Farbe
 Color Correction = Farbkorrektur, colour correction | befehl | --angleichen gleicht Helligkeit und Farbstich der Szenen an.
-Color Grading = Farbgebung, colour grading, Grading, color grade | befehl | Fertiger Look mit --stil, eigene LUT mit --lut oder einzelne Filter.
+Color Grading = Farbgebung, colour grading, Grading, color grade | befehl | Fertiger Look mit --look, eigene LUT mit --lut oder einzelne Filter.
 Primary Correction = Primärkorrektur, primaries | befehl | Wirkt auf das ganze Bild: --angleichen, Belichtung, Kontrast, Farbbalance.
 Secondary Correction = Sekundärkorrektur, secondaries, qualifier, power window | zukunft | Gezielt nur Haut oder Himmel ändern. Bis dahin in DaVinci Resolve, Übergabe per OTIO.
 LUT = look-up table, lookup table, Farbtabelle | befehl | --lut look.cube, Datei im Projektordner.
@@ -171,42 +171,42 @@ Sound-Bridge Cut = Tonbrücke, sound bridge | befehl | "mit Tonbrücke": Origina
 Frame Hold = Haltebild, hold frame | befehl | --effekt NR haltebild: läuft an und friert dann ein.
 
 # Stilrichtungen
-Cinematic | befehl | --stil cinematic: Kinofarben, mehr Kontrast, Balken 2,39:1, ruhiger.
-Documentary | befehl | --stil doku: Originalton, ruhig, Farben angeglichen.
-Corporate | befehl | --stil firma: hell, sauber, weiche Blenden.
-Commercial | befehl | --stil werbung: kräftig, scharf, zügig.
-Music Video | befehl | --stil musikvideo: Kontrast und Tempo.
-Vlog | befehl | --stil vlog: hell, Originalton.
-Travel | befehl | --stil reise: warm, bunt, Reißschwenks.
-Lifestyle | befehl | --stil lifestyle: warm, leichtes Glühen.
-Fashion | befehl | --stil mode: entsättigt, hart, Blitze.
-Product | befehl | --stil produkt: scharf, langsam, weich geblendet.
-Event | befehl | --stil event: farbig und zügig.
-Wedding | befehl | --stil hochzeit: warm, weich, sehr ruhig.
-Sports | befehl | --stil sport: schnell, scharf, Speed Ramps.
-Action | befehl | --stil action: Kinobalken, harter Kontrast, sehr schnell.
-Horror | befehl | --stil horror: kalt, dunkel, Vignette, Schwarzblenden.
-Film Noir | befehl | --stil noir: Schwarzweiß, harter Kontrast.
-Retro/Vintage | befehl | --stil vintage: verblasst, Korn, Sepia.
-VHS | befehl | --stil vhs: Farbsaum, Rauschen, Bildstörungen.
-Super 8 | befehl | --stil super8: warm, viel Korn, Filmbrand.
-Found Footage | befehl | --stil foundfootage: Wackeln erlaubt, Originalton, chronologisch.
-Mockumentary | befehl | --stil mockumentary: Handkamera und Originalton. Der Witz entsteht beim Dreh.
-Experimental | befehl | --stil experimentell: Falschfarben, Störungen, sehr schnell.
-Minimalist | befehl | --stil minimal: wenige, lange Einstellungen.
-Handheld/Verité | befehl | --stil handkamera: Wackeln erlaubt, Originalton.
-One-Take = oner, Plansequenz, single take, long take | befehl | --stil onetake: eine einzige Einstellung, wenn eine lang genug ist.
+Cinematic | befehl | --look cinematic: Kinofarben, mehr Kontrast, Balken 2,39:1, ruhiger.
+Documentary | befehl | --look doku: Originalton, ruhig, Farben angeglichen.
+Corporate | befehl | --look firma: hell, sauber, weiche Blenden.
+Commercial | befehl | --look werbung: kräftig, scharf, zügig.
+Music Video | befehl | --look musikvideo: Kontrast und Tempo.
+Vlog | befehl | --look vlog: hell, Originalton.
+Travel | befehl | --look reise: warm, bunt, Reißschwenks.
+Lifestyle | befehl | --look lifestyle: warm, leichtes Glühen.
+Fashion | befehl | --look mode: entsättigt, hart, Blitze.
+Product | befehl | --look produkt: scharf, langsam, weich geblendet.
+Event | befehl | --look event: farbig und zügig.
+Wedding | befehl | --look hochzeit: warm, weich, sehr ruhig.
+Sports | befehl | --look sport: schnell, scharf, Speed Ramps.
+Action | befehl | --look action: Kinobalken, harter Kontrast, sehr schnell.
+Horror | befehl | --look horror: kalt, dunkel, Vignette, Schwarzblenden.
+Film Noir | befehl | --look noir: Schwarzweiß, harter Kontrast.
+Retro/Vintage | befehl | --look vintage: verblasst, Korn, Sepia.
+VHS | befehl | --look vhs: Farbsaum, Rauschen, Bildstörungen.
+Super 8 | befehl | --look super8: warm, viel Korn, Filmbrand.
+Found Footage | befehl | --look foundfootage: Wackeln erlaubt, Originalton, chronologisch.
+Mockumentary | befehl | --look mockumentary: Handkamera und Originalton. Der Witz entsteht beim Dreh.
+Experimental | befehl | --look experimentell: Falschfarben, Störungen, sehr schnell.
+Minimalist | befehl | --look minimal: wenige, lange Einstellungen.
+Handheld/Verité | befehl | --look handkamera: Wackeln erlaubt, Originalton.
+One-Take = oner, Plansequenz, single take, long take | befehl | --look onetake: eine einzige Einstellung, wenn eine lang genug ist.
 
 # Filmmaterial und Kameras (angenähert)
-Porträtfilm = color negative film, Farbnegativfilm | befehl | --stil portraetfilm: warm und weich wie Farbnegativfilm. Annäherung aus eigenen Kurven, Korn und Lichthof.
-Diafilm = slide film, reversal film, Umkehrfilm | befehl | --stil diafilm: kräftige Farben, tiefe Schatten. Annäherung, kein bestimmtes Material.
-Kinofilm Tageslicht | befehl | --stil kinofilm_tag: sanfter Kontrast, warme Lichter, kühle Schatten. Annäherung.
-Kinofilm Kunstlicht | befehl | --stil kinofilm_kunstlicht: kühl, rötlicher Lichthof um Lampen. Annäherung.
-Körniger Schwarzweißfilm = grainy black and white | befehl | --stil koernig_sw: grobes Korn, harter Kontrast. Annäherung.
-Digitalkamera um 2005 | befehl | --stil digicam: überschärft, bunt, ausgefressene Lichter. Annäherung, die Auflösung bleibt.
-Camcorder der 90er | befehl | --stil camcorder: weich, verlaufende Farben, Rauschen. Annäherung ohne Bandfehler und Datumseinblendung.
-16-mm-Film = 16mm film, Super 16 | befehl | --stil film16mm: Korn, Lichthof, Vignette. Annäherung ohne Bildstandsschwankung und Kratzer.
-Sofortbild = instant film, Polaroid-Look | befehl | --stil sofortbild: matte Schwärzen, cremige Lichter. Annäherung.
+Porträtfilm = color negative film, Farbnegativfilm | befehl | --look portraetfilm: warm und weich wie Farbnegativfilm. Annäherung aus eigenen Kurven, Korn und Lichthof.
+Diafilm = slide film, reversal film, Umkehrfilm | befehl | --look diafilm: kräftige Farben, tiefe Schatten. Annäherung, kein bestimmtes Material.
+Kinofilm Tageslicht | befehl | --look kinofilm_tag: sanfter Kontrast, warme Lichter, kühle Schatten. Annäherung.
+Kinofilm Kunstlicht | befehl | --look kinofilm_kunstlicht: kühl, rötlicher Lichthof um Lampen. Annäherung.
+Körniger Schwarzweißfilm = grainy black and white | befehl | --look koernig_sw: grobes Korn, harter Kontrast. Annäherung.
+Digitalkamera um 2005 | befehl | --look digicam: überschärft, bunt, ausgefressene Lichter. Annäherung, die Auflösung bleibt.
+Camcorder der 90er | befehl | --look camcorder: weich, verlaufende Farben, Rauschen. Annäherung ohne Bandfehler und Datumseinblendung.
+16-mm-Film = 16mm film, Super 16 | befehl | --look film16mm: Korn, Lichthof, Vignette. Annäherung ohne Bildstandsschwankung und Kratzer.
+Sofortbild = instant film, Polaroid-Look | befehl | --look sofortbild: matte Schwärzen, cremige Lichter. Annäherung.
 Lichthof (Halation) = halation, Lichthof | befehl | --filter lichthof: rötlicher Schein um helle Stellen.
 Grobes Korn | befehl | --filter grobkorn: Korn in Klumpen wie bei empfindlichem Film.
 Farbbluten = color bleed, chroma bleed | befehl | --filter farbverlaufen: Farben laufen seitlich aus wie auf Videoband.

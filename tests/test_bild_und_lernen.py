@@ -132,8 +132,8 @@ def test_filmlooks_aus_text_und_im_katalog():
         assert auftrag.regeln(text)["stil"] == stil, text
     assert auftrag.regeln("der alte Camcorder liegt auf dem Tisch")["stil"] is None
     k = katalog.suche("Filmmaterial")
-    assert {s for s in FILM} <= {e["text"].split("--stil ")[1].split(":")[0] for e in k if "--stil" in e["text"]}
-    assert all("Annäherung" in e["text"] for e in k if "--stil" in e["text"])
+    assert {s for s in FILM} <= {e["text"].split("--look ")[1].split(":")[0] for e in k if "--look" in e["text"]}
+    assert all("Annäherung" in e["text"] for e in k if "--look" in e["text"])
 
 
 # --- Ehrlicher lernen --------------------------------------------------------

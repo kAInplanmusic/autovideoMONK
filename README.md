@@ -1,6 +1,10 @@
 # autovideoMONK
 
-Ordner mit Videos, Fotos und Musik + ein Satz = fertiges Video, bis 4K. Läuft lokal, kostenlos, ohne API-Schlüssel und ohne Grafikkarte.
+Ordner mit Videos, Fotos und Musik + ein Satz = ein geschnittenes Video, bis 4K. Läuft auf deinem Rechner, kostenlos, ohne API-Schlüssel und ohne Grafikkarte.
+
+monk erkennt, was auf den Aufnahmen zu sehen ist, sucht passende Stellen aus, schneidet auf den Takt der Musik und mischt den Ton. Das ergibt einen guten Rohschnitt. Danach sagst du, was anders sein soll, bis es passt.
+
+**Du liest das zum ersten Mal?** Fang bei [Dein erstes Video](#dein-erstes-video) an. Alles Weitere steht im [Handbuch](HANDBUCH.md).
 
 ## Alle wichtigen Befehle
 
@@ -23,10 +27,10 @@ monk doktor                     # prüft, ob alles da ist
 monk                                                        # am einfachsten: monk fragt, du antwortest
 monk mach ORDNER "30 Sekunden, hochkant" --vorschau         # alles in einem Satz, erst als Vorschau
 monk varianten ORDNER "30 Sekunden, hochkant"               # drei Vorschauen zur Auswahl
-monk untertitel ORDNER                                        # alle Untertitel mit Nummer, zum Verbessern
+monk untertitel ORDNER                                      # alle Untertitel mit Nummer, zum Verbessern
 monk aendere ORDNER "Szene 3 raus, Titel Neubau" --vorschau # ändern, so oft du willst
 monk render ORDNER                                          # die letzte Fassung in voller Größe
-monk render ORDNER --version 2                              # eine bestimmte Fassung
+monk render ORDNER --fassung 2                              # eine bestimmte Fassung
 ```
 
 **Besondere Videos**
@@ -42,7 +46,7 @@ monk drehbuch ORDNER --vorschau                 # Video nach deinem Text
 ```bash
 monk zeig ORDNER                                # was ist im Material?
 monk suche ORDNER "Hände bei der Arbeit"        # eine Stelle finden
-monk looks ORDNER                               # alle Farbstimmungen an deinem Bild
+monk looks ORDNER                               # alle Looks an deinem Bild
 monk warum ORDNER 5                             # warum gerade diese Szene?
 monk erinnere "Werkstatt"                       # was habe ich früher gemacht?
 ```
@@ -71,15 +75,27 @@ monk aufraeumen ORDNER                          # Platz schaffen, fragt vorher
 monk archiv ORDNER /media/platte/projekt        # Projekt samt Videos wegsichern
 monk gedaechtnis --sichern /media/stick         # alles Gelernte mitnehmen
 monk sichten ~/Videos --automatisch an          # neues Material jeden Tag von selbst ansehen
+bash install.sh --weg                           # monk entfernen, Videos und Gelerntes bleiben
 ```
 
-Mehr zu einem Befehl: `monk mach --help`. Alle Befehle: `monk --help`. Beenden mit Strg+C, Fertiges bleibt gemerkt.
+Das sind die wichtigsten. Alle zeigt `monk --help`, mehr zu einem davon `monk mach --help`. Beenden mit Strg+C, Fertiges bleibt gemerkt.
 
-## Was es ist
+## Was dein Rechner braucht
 
-Wie monk arbeitet, was Profi-Programme können und was noch kommt: [WHITEPAPER.md](WHITEPAPER.md).
+| | |
+|---|---|
+| System | Linux Mint, Ubuntu oder Debian. Mac und Windows gehen nicht, vom Handy aus bedienst du monk im Browser |
+| Programme | FFmpeg ab 4.4, Python ab 3.10. Auf Mint 21 und Ubuntu 22.04 oder neuer passt beides |
+| Arbeitsspeicher | 8 GB sind gut. Gemessen braucht monk selbst bis zu 2,6 GB beim Ansehen, 0,9 GB für ein Video in Full HD und 2,2 GB für 4K |
+| Prozessor | jeder mit zwei Kernen oder mehr. Mehr Kerne, weniger warten. Eine Grafikkarte ist nicht nötig |
+| Platz | rund 1 GB für die Programme und 750 MB für das Bildmodell. Für Gesprochenes noch einmal rund 500 MB. Dazu Platz für deine Videos |
+| Internet | zum Einrichten und beim ersten Video. Danach geht alles ohne |
 
-Einfach `monk` eintippen. Es schaut sich dein Material an, stellt dir Fragen, zeigt eine Vorschau und verbessert sie mit dir, bis es passt:
+## Dein erstes Video
+
+1. **Einrichten,** siehe [oben](#alle-wichtigen-befehle). Am Ende sagt monk, ob alles da ist.
+2. **Ordner anlegen** und Videos und ein Lied hineinlegen. Unterordner sind erlaubt.
+3. **`monk` eintippen,** oder autovideoMONK im Startmenü öffnen. Den Ordner kannst du ins Fenster ziehen. monk schaut sich das Material an und fragt:
 
 ```
 Ordner Werkstatt: 34 Videos, 1 Musikdatei. Ich schaue sie mir schon mal an.
@@ -91,382 +107,54 @@ Wie lang soll es sein?
 (Enter = 30 Sekunden) du>
 ```
 
-Oder alles in einem Satz:
+4. **Vorschau ansehen.** Sie zeigt das ganze Video mit denselben Schnitten und demselben Ton, nur klein (640 Bildpunkte an der langen Seite). Oben links stehen Szenennummer und Zeit.
+5. **Sagen, was anders sein soll:** „Szene 4 raus“, „Szene 2 länger“, „andere Musik“, „im VHS-Look“. So oft du willst. Jede Änderung ist eine neue **Fassung**, `zurück` holt die vorige.
+6. **In voller Größe rechnen.** Das fertige Video liegt in `ORDNER/autovideomonk/fertig/`.
 
-```bash
-monk mach ~/meinvideo "60 Sekunden, am Anfang die Werkstatt, dann Hände bei der Arbeit, am Ende die fertige Maschine. Titel \"Neubau\""
-```
+Beim ersten Mal dauert es, weil monk jede Aufnahme einmal ansieht: rund 22 Sekunden je Minute Full HD, rund 50 Sekunden je Minute 4K, gemessen auf zwei Kernen. Danach ist alles gemerkt.
 
-Das Programm schaut sich jeden Clip an, versteht den Inhalt, findet Takt und Dynamik der Musik, wählt passende Stellen, schneidet auf den Schlag, mischt den Ton und prüft das Ergebnis.
+## Was es kann
 
-## Installieren (Linux Mint, Ubuntu, Debian)
-
-monk läuft **nur unter Linux**. Mac und Windows sind nicht vorgesehen. Vom Handy oder einem anderen Rechner aus bedienst du es über Tailscale im Browser, siehe `monk app`.
-
-```bash
-sudo apt install ffmpeg python3-venv git
-git clone https://github.com/kAInplanmusic/autovideoMONK.git
-cd autovideoMONK
-./install.sh
-```
-
-Beim ersten Video lädt es einmal das Bildmodell (rund 750 MB). Danach geht alles offline. `monk doktor` prüft die Installation, den freien Platz und ob der KI-Server antwortet.
-
-**Auf eine externe Platte:** genauso, nur vorher in den Ordner auf der Platte wechseln und `bash install.sh` nehmen. Das Bildmodell landet dann auch dort. Auf exFAT kommt nur die Python-Umgebung in den Benutzerordner. Platte umgezogen? `bash install.sh` noch einmal, die Sichtung bleibt erhalten.
-
-## Im Gespräch
-
-`monk` oder `monk start ORDNER`, oder autovideoMONK im Startmenü. Den Ordner kannst du ins Fenster ziehen.
-
-- Es fragt nur, was noch offen ist. Enter nimmt den Vorschlag, `egal` überlässt es monk, `los` beendet die Fragen.
-- Rede normal, auch diktiert: „dreißig Sekunden“, „eins“, „brauch ich nicht“, „ok, aber hochkant“.
-- **Nach der Vorschau** einfach sagen: `45 Sekunden lang`, `hochkant`, `in 4:5`, `andere Musik`, `ohne Musik`, `Titel Neubau`, `Titel größer`, `Titel unten`, `Titel weg`, `mit Logo unten rechts`, `in 4K`, `im Camcorder-Look`, `tausche Szene 3 und 5`, `Szene 5 an den Anfang`, `chronologisch`, `kein Obst mehr`, `ohne Stuttgart`, `am Ende mehr Marschkapelle`. `Warum Szene 5?` erklärt, was für die Stelle sprach, `zeig mir die Looks` zeigt alle Farbstimmungen an deinem Bild. Bei „kein Obst mehr“ findet monk die Szenen selbst und tauscht nur sie. „Szene 4 raus“ kürzt das Video, „Szene 4 austauschen“ nimmt ein anderes Bild in gleicher Länge. `Szene 4 länger`, `Szene 4 zwei Sekunden lang` rastet auf den Takt ein, der Rest rückt nach.
-- Danach sagt monk in einem Satz, was neu ist und was gleich blieb. Szenennummer und Zeit stehen oben links in der Vorschau.
-- `zurück` stellt die vorige Frage neu, bei der Vorschau holt es die vorige Fassung zurück.
-- `was ist ein Match Cut` schlägt nach, `stand` zeigt, was bisher feststeht, `ende` hört auf. Antworten werden laufend gesichert.
-- Findet es eine Szene nicht oder versteht es dich nicht, fragt es nach, statt zu raten.
-- Am Ende fragt es nach deiner Note. Daraus lernt es.
-
-Ohne Sprachmodell sind es feste Fragen mit Vorschlägen aus deinem Material. Mit FreeLLMAPI (siehe unten) wird ein freies Gespräch daraus. Fällt der Server aus, geht es mit den festen Fragen weiter. `--gefuehrt` erzwingt sie.
-
-## Dein Text führt Regie
-
-Leg einen Text in den Ordner: Sprechertext, Drehbuch oder Regieanweisungen, als `.txt`, `.md`, `.docx` oder `.pdf`.
-
-```bash
-monk drehbuch ORDNER --liste                # zeigt zu jedem Satz das Bild: da, unsicher oder fehlt. Geht auch ganz ohne Videos
-monk drehbuch ORDNER --vorschau             # baut das Video: zu jedem Satz das passende Bild
-```
-
-- Im Gespräch reicht: `Nimm filmtext.txt als Drehbuch, hochkant`.
-- **Deine Stimme:** Leg die Aufnahme als `sprecher.mp3` dazu. Dann sitzt jeder Schnitt auf dem gesprochenen Satz (braucht `bash install.sh --sprache`, sonst nur ungefähr). Ohne Aufnahme schätzt monk die Länge und schreibt den Text ins Bild.
-- **Was zu sehen sein soll,** schreibst du in eckigen Klammern dazu: `[Nadel in Nahaufnahme, Zeitlupe]`. Es gilt ab dort bis zur nächsten Klammer oder zum nächsten Absatz. `Regie: ruhig, warmer Look` ganz oben gilt fürs ganze Video.
-- **Namen** kennt monk nicht. Sag einmal, wie sie aussehen: `monk lexikon "Bello" "brauner Hund mit weißer Pfote"`.
-- Was fehlt, steht als Drehliste in `autovideomonk/drehliste.csv`. Dort wählt monk frei und sagt es.
-- Danach geht „Szene 3 austauschen“ wie immer. Die Länge gibt der Text vor.
-
-Bei Gefühlen und Gedanken sucht monk ein Sinnbild, bei „Zukunft“ etwa einen Sonnenaufgang. Mit `--ki` fragt es ein Sprachmodell nach Bildideen, dann verlässt der Text den Rechner.
-
-## Jemand spricht: Pausen, Ähms und Versprecher heraus
-
-```bash
-bash install.sh --sprache                   # einmal, lädt Whisper (rund 500 MB beim ersten Zuhören)
-monk rede ORDNER --text                     # zeigt jeden Satz mit Nummer und was wegfiele
-monk rede ORDNER --vorschau --untertitel    # schneidet lange Pausen, Ähms und doppelte Anläufe heraus
-monk mach ORDNER "Sprechvideo, hochkant, mit Untertiteln" --vorschau   # dasselbe als Satz
-monk aendere ORDNER "Satz 3 raus, Satz 5 wieder rein" --vorschau       # Look, Titel und Musik bleiben
-```
-
-Von mehreren Anläufen bleibt der letzte vollständige. Sätze wählst du mit `--raus 3,5-7`, `--nur 1,4-6`, `--rein 3`. Mit `--skript text.txt` sucht monk zu jeder Zeile den besten Anlauf und nennt, was nie gesagt wurde. `--naeher` geht bei jedem zweiten Stück etwas näher heran, das verdeckt die Sprünge. `--musik NAME` legt leise Musik darunter. Der Ton bleibt auf deinem Rechner.
-
-## Mehrere Kameras
-
-```bash
-monk kameras ORDNER --vorschau              # findet über den Ton, was zusammengehört
-monk kameras ORDNER --ton song.wav          # Playback: alle Takes auf den Song legen
-monk mach ORDNER "zwei Kameras, hochkant, Titel Live" --vorschau       # dasselbe als Satz
-monk aendere ORDNER "Szene 3 austauschen"   # an dieser Stelle die andere Kamera
-```
-
-Bei Musik wechselt monk auf den Takt, bei Gesprächen in Sprechpausen, mit `--sprecher` zur Kamera beim lautesten Mikrofon. Was vom Ton her nicht dazugehört, bleibt draußen und wird genannt. Kameras ohne Ton gehen nicht.
-
-**Verwackelt oder verrauscht?** Sag `Wackler raus`, `Szene 3 beruhigen` oder `Ton entrauschen`. Beruhigen schneidet einen schmalen Rand ab.
-
-## Vom Handy aus
-
-```bash
-monk app --ordner ~/Videos --tailscale      # Adresse und Zugangscode stehen im Terminal
-```
-
-Im Browser legst du Projekte an, lädst Videos, Fotos und Musik hoch, durchsuchst und siehst dein Material an, redest mit monk, vergleichst Fassungen, renderst und lädst herunter. Im Schnitt tippst du auf eine Szene: raus, länger, kürzer, Zeitlupe, anderes Bild. „Look aussuchen“ zeigt sie in allen Farbstimmungen. „Anderes Bild suchen“ zeigt Fundstellen, „Hier einsetzen“ übernimmt eine davon.
-
-- Sprechvideo: Tippe bei der ersten Frage auf „Sprechvideo: Pausen und Ähms raus“ (dafür einmal `bash install.sh --sprache`). Unter „Schnitt“ steht dann jeder Satz mit Haken. Haken weg, „Neu schneiden“, fertig.
-- Mehrere Kameras: Tippe auf „Mehrere Kameras zusammenschneiden“. Unter „Schnitt“ wählst du je Szene die Kamera.
-- Unter „Material“ löschst du Dateien, die vom Handy kamen, benennst das Projekt um oder löschst es ganz. Was du am Rechner in den Ordner gelegt hast, rührt die Seite nie an. Im „Schnitt“ löschst du einzelne Fassungen.
-- Ohne `--tailscale` ist die Seite nur auf dem Rechner selbst erreichbar. Mit https: `tailscale serve --bg 8420`.
-- Code zeigen: `monk app --code`. Beim Einschalten von selbst starten: `monk app --dienst`.
-- Handy verloren oder verliehen? „Alle Geräte abmelden“ auf der Seite mit den Projekten. Einen neuen Code gibt es mit `monk app --neuer-code`, das wirkt sofort.
-- Jeder Unterordner des Hauptordners ist ein Projekt. Die Seite sieht nur diesen Ordner.
-
-## Material finden
-
-```bash
-monk suche ORDNER "Auto aus Schwäbisch Gmünd"
-monk suche ORDNER "verwackelt vom Sonntag"
-monk bibliothek "rote Autos"                # in allen Projekten
-```
-
-monk liest Aufnahmezeit, Ort und Kamera aus den Dateien und misst Farben, Licht und Bewegung. Das geht auch im Auftrag: „nur vom Samstag“, „nur aus Stuttgart“, „am Ende die Frau vom Sonntag“, „mit Fotos“. Ist eine Zeit nur geschätzt, steht „unsicher“ dabei. Dieselbe Einstellung mehrmals gefilmt? monk nimmt die schärfste und zeigt nie zwei davon nebeneinander.
-
-Ortsnamen kommen aus einer mitgelieferten Liste (GeoNames, CC BY 4.0). Koordinaten verlassen den Rechner nicht.
-
-**Formate:** alles, was FFmpeg lesen kann, zum Beispiel H.264, HEVC, AV1, VP9, ProRes, DNxHD, MJPEG, MPEG-2, WMV in MOV, MP4, MKV, MXF, AVI. Fotos: JPG, PNG, HEIC und weitere. Nicht lesbar sind Kamera-Rohdaten, für die FFmpeg nichts hat (z. B. Blackmagic RAW). monk sagt dann, was los ist.
-
-## Benutzen
-
-1. Einen Ordner anlegen, Videos und einen Song hineinlegen. Unterordner sind erlaubt.
-2. `monk mach ORDNER "dein Wunsch"`. Alternativ den Wunsch in `auftrag.txt` in den Ordner schreiben.
-3. Das Video liegt in `ORDNER/autovideomonk/fertig/`. Deine Originale werden nie verändert.
-
-| Du willst | Befehl |
+| | Im Handbuch |
 |---|---|
-| Schnell probieren | `monk mach ORDNER "..." --vorschau` |
-| Szene einfügen | `monk aendere ORDNER "nach Szene 3 noch eine Szene mit der Drehbank"` |
-| Szene entfernen oder ersetzen | `monk aendere ORDNER "Szene 7 raus, statt Szene 3 die Drehbank"` |
-| Erklären lassen, warum eine Szene drin ist | `monk warum ORDNER 5` |
-| Alle Looks am eigenen Bild sehen | `monk looks ORDNER` |
-| Aus einem Look oder Bild eine Farbtabelle machen | `monk looks ORDNER --lut super8`, `--lut vorbild.jpg` |
-| Drei Varianten sehen und wählen | `monk varianten ORDNER "30 Sekunden, am Ende das fertige Teil"` |
-| Kapitel für längere Videos | „Kapitel: Anfahrt, Werkstatt, Fest, 3 Minuten“, danach „Kapitel 2 heißt Montage“, „Kapitel 2 länger“, „Kapitel 3 vor Kapitel 1“. Die Zeiten für YouTube liegen als Textdatei neben dem fertigen Video |
-| Tempo über das Video verteilen | „mit Spannungsbogen“, „Höhepunkt in der Mitte“, „Tempo in Wellen“, „ruhig ausklingen lassen“ |
-| Verrauschte oder kleine Aufnahmen | „Material verbessern“ |
-| Video für die eigene Seite | „für die Webseite“ oder `monk render ORDNER --ziel web` |
-| Szene länger oder kürzer | `monk aendere ORDNER "Szene 4 länger, Szene 6 eine Sekunde kürzer"` |
-| Genau diese Stelle einsetzen | `monk aendere ORDNER --setze 3 clip.mp4@12.5` |
-| Tempo ändern | `monk aendere ORDNER "Anfang ruhiger"` |
-| Letzten Stand in voller Größe | `monk render ORDNER` |
-| Sehen, was im Material steckt | `monk zeig ORDNER` |
-| Eine Stelle finden | `monk suche ORDNER "Funken beim Schweißen"` |
-| Platz schaffen | `monk aufraeumen ORDNER` |
-| Alte Fassungen löschen | `monk aufraeumen ORDNER --behalte 3` oder `--fassung 2 4` |
+| Im Gespräch schneiden und ändern | [Im Gespräch](HANDBUCH.md#im-gespräch) |
+| Ein Video nach deinem Text oder Drehbuch | [Dein Text führt Regie](HANDBUCH.md#dein-text-führt-regie) |
+| Sprechvideos von Pausen, Ähms und Versprechern befreien | [Jemand spricht](HANDBUCH.md#jemand-spricht-pausen-ähms-und-versprecher-heraus) |
+| Mehrere Kameras zusammenschneiden | [Mehrere Kameras](HANDBUCH.md#mehrere-kameras) |
+| Alles vom Handy aus | [Vom Handy aus](HANDBUCH.md#vom-handy-aus) |
+| Stellen finden nach Inhalt, Ort, Zeit und Farbe | [Material finden](HANDBUCH.md#material-finden) |
+| Looks, Übergänge, Zeitlupe, Titel, 4K | [Look, Übergänge, Effekte](HANDBUCH.md#look-übergänge-effekte) |
+| Personen und Tiere beim Namen finden | [Personen und Tiere](HANDBUCH.md#personen-und-tiere-beim-namen) |
+| Aus deinen Noten lernen | [Es lernt dich kennen](HANDBUCH.md#es-lernt-dich-kennen) |
+| Mit Hermes, Claude Code, Deep Code und anderen | [Mit einem Agenten](HANDBUCH.md#mit-einem-agenten) |
 
-Die Szenennummern stehen auf dem Kontaktbogen in `autovideomonk/boegen/`.
+## Was deinen Rechner verlässt
 
-`monk aufraeumen` zeigt erst, was wegkann, und löscht nach deinem Ja. Deine Originale, Erzeugtes (`KI_...`), Beschreibungen und Mitschriften bleiben immer. Mit `--alles` geht auch weg, was monk sich über dein Material gemerkt hat. Dann sieht es alles neu an, das dauert.
+Ohne KI-Server: **nichts.** Nur beim Einrichten und Aktualisieren lädt monk Programme und Modelle herunter.
 
-**Logo und Schrift:** Leg `logo.png` in den Projektordner und sag `mit Logo` oder `Logo unten links`. Eine eigene Schriftdatei nimmst du mit `--schrift meine.ttf`.
-
-**Was der Wunsch versteht:** Länge ("60 Sekunden", "1:30"), Format ("hochkant", "Reel", "16:9", "4:5", "21:9"), Bilder je Sekunde ("mit 60 fps"), Reihenfolge ("am Anfang", "dann", "am Ende"), Ausschlüsse ("keine Gesichter"), Tempo ("ruhig", "schnelle Schnitte"), Übergänge ("weiche Übergänge"), Ton ("mit Originalton"), "chronologisch", Titel und Abspann in Anführungszeichen. Deutsch, Englisch und gemischt ("start with the stencil, 30 seconds, hochkant"). Alles geht auch als fester Schalter: `monk mach --help`.
-
-**Fachwörter und eigene Namen:** monk kennt über 1200 Begriffe auf Deutsch und Englisch: Tätowieren, Werkstatt, Musik, Filmen, Gefühle und Alltag. Aus „Zukunft“ wird die Straße zum Horizont, aus „Matrize“ das Stencil. Namen bringst du ihm selbst bei, sie bleiben auf deinem Rechner:
-
-```bash
-monk lexikon stencil                                   # wonach monk dann sucht
-monk lexikon "Bello" "brauner Hund mit weißer Pfote"   # danach geht: "am Anfang Bello"
-monk lexikon --weg Bello                               # wieder vergessen
-```
-
-## Mit einem Agenten
-
-`install.sh` verlinkt den Skill für Hermes (`~/.hermes`), Claude Code (`~/.claude`) und alle, die `~/.agents/skills` lesen, zum Beispiel Codex, Cursor, Deep Code, Gemini CLI und OpenCode. Danach reicht im Terminal-Chat: „Mach aus ~/meinvideo ein Reel mit den besten Funkenszenen.“
-
-**Noch besser mit direktem Anschluss (MCP):** Der Agent bekommt monk als Werkzeugkasten und tippt keine Befehle mehr. Lange Arbeiten laufen weiter, auch wenn er zwischendurch neu startet.
-
-```bash
-hermes mcp add monk --command ~/.local/bin/monk --args mcp      # danach in Hermes: /reload mcp
-monk mcp --einrichten                                           # dasselbe für Claude Code, Deep Code und andere
-```
-
-## KI-Server anschließen (freiwillig)
-
-```bash
-monk ki --einrichten      # findet FreeLLMAPI auf diesem Rechner und fragt nach dem Schlüssel
-monk ki --test            # probiert jede Fähigkeit einmal aus
-monk ki --einrichten --anbieter nvidia      # NVIDIA NIM direkt, Schlüssel kostenlos auf build.nvidia.com
-monk ki --einrichten --anbieter deepseek    # DeepSeek direkt, kostet wenig Geld
-```
-
-Du kannst mehrere einrichten. monk fragt zuerst den KI-Server, dann NVIDIA, dann DeepSeek, und nimmt bei leerem Kontingent oder Ausfall die nächste Quelle. NVIDIA erlaubt den kostenlosen Zugang zum Ausprobieren, nicht für den Dauerbetrieb. NVIDIA und DeepSeek können Text und Bildverständnis. Stimme, Bild und Film gehen nur über den KI-Server.
-
-| Dann geht auch | Befehl | Was den Rechner verlässt |
-|---|---|---|
-| Freies Gespräch, freie Aufträge | `monk`, `monk mach` | Text, Dateinamen, Stichworte, Szenenliste, Noten, Merksätze |
-| Bildmodell beurteilt den Schnitt | `monk blick`, `--zweiter-blick` | Standbilder |
-| Clips genau beschreiben | `monk beschreibe` | Standbilder |
-| Mitschreiben auf dem Server statt hier | `monk mitschreiben --server` | Ton |
-| Sätze nach Wunsch aussuchen | `monk rede ORDNER --auswahl "das Wichtigste in 60 Sekunden"` | Text des Gesagten |
-| Sprecherstimme | `monk sprich ORDNER "Text"` | Text |
-| Bild oder kurzen Film erzeugen | `monk erzeuge ORDNER bild "..."` | Text, mit `--vorlage` ein Standbild |
-
-- Bilder und Ton gehen nur bei diesen Befehlen hinaus, nie von selbst. Tippst du sie selbst ein, legt monk los. Ein Agent wie Hermes braucht vorher deine Erlaubnis, je Projekt: `monk erlaube ORDNER` im Terminal oder am Handy unter „Material“. Zurücknehmen: `monk erlaube ORDNER --weg`. Was hinausging: `monk erinnere Hinausgegangen`. Ein Agent mit eigenem Terminal könnte das mit Absicht umgehen, es schützt vor Versehen.
-- FreeLLMAPI reicht sie an die eingestellten Anbieter weiter. `auto` nutzt auch Anbieter ohne Schlüssel, darunter Freiwilligenrechner.
-- **Bilder zwischen zwei Bildern:** `monk zwischen ORDNER clipA@ende clipB@0` rechnet lokal und kostenlos. Ein Filmmodell mit Start- und Endbild bietet FreeLLMAPI derzeit nicht.
-- Jeder andere OpenAI-kompatible Server geht auch, zum Beispiel Ollama. Fällt er aus, arbeitet monk mit eingebauten Regeln weiter.
-- Welche Modelle man wofür einschaltet: [skill/autovideomonk/references/ki-server.md](skill/autovideomonk/references/ki-server.md)
-
-## Mehr aus einer Szene machen
-
-Alles geht mit `monk aendere` oder im Gespräch. Was keine Szenennummer braucht, geht auch schon im ersten Satz. Die Nummern stehen in der Vorschau.
-
-| Du willst | Sag zum Beispiel |
-|---|---|
-| Name im Bild | „Szene 3 Name: Erika Beispiel, Tätowiererin“, zurück mit „Namen weg“ |
-| Vorher und nachher | „Szene 3 und 5 nebeneinander“, „am Ende links die leere Wand, rechts die fertige“ |
-| Kleines Bild in der Ecke | „Szene 2 Bild im Bild mit Szene 6“ |
-| Viele Bilder zugleich | „Szene 6 als Mosaik“, „mit 9 Bildern“ |
-| Greenscreen ersetzen | „ersetze den grünen Hintergrund durch das Meer“, oder `strand.jpg`, oder „schwarz“ |
-| Farben wie auf einem Foto | „Farben wie vorbild.jpg“, „Farben wie in Szene 4“ |
-| Geräusche auf den Schnitten | „mit Geräuschen auf den Schnitten“, „Klick auf jedem Schnitt“. Eigene Klänge: Unterordner „Geräusche“ |
-| Untertitel für Reels | „Untertitel Wort für Wort“ |
-| Ein Untertitel ist falsch | „Im Untertitel Fräse statt Fräße“ oder „Untertitel 3: So ist es richtig“. Am Handy: im Schnitt unter „Untertitel verbessern“ |
-| Lied mit echtem Schluss | „Musik passend kürzen“ |
-| Ruhige Bilder | „nur feste Einstellungen“, „keine Zooms“, „am Anfang ein Schwenk“ |
-
-Im Hochformat läuft der Ausschnitt von selbst mit, wenn jemand sonst aus dem Bild gehen würde.
-
-## Personen und Tiere beim Namen
-
-Leg je Name einen Ordner mit 8 bis 15 verschiedenen Bildern an, dann alle in einem Zug:
-
-```
-Beispiele/
-  Erika/   1.jpg 2.jpg ...
-  Bello/   1.jpg 2.jpg ...
-```
-
-```bash
-monk personen lerne Beispiele      # lernt alle
-monk personen zeige ORDNER         # wer ist in welchem Video
-monk personen vergiss Erika
-```
-
-**Keine Gesichter:** Sag „ohne Gesichter“ oder nach der Vorschau „keine Gesichter mehr“. Dafür einmal `monk personen laden`. monk tauscht die Szenen und sagt, ob es noch eins gefunden hat. Ganz kleine oder abgewandte kann es übersehen, sieh das Video also vor dem Veröffentlichen an.
-
-Danach geht „am Anfang Erika“, „am Ende Erika und Waldemar“ oder „ohne Bello“. Gemerkt werden nur Messwerte auf deinem Rechner, keine Bilder. Frag die Leute vorher. Von hinten, sehr klein oder verdeckt wird niemand erkannt. Zwei ähnliche Tiere kann monk verwechseln.
-
-## Look, Übergänge, Effekte
-
-Alles geht im Satz ("im VHS-Look", "mit Light Leaks", "die Maschine in Zeitlupe") oder als Schalter:
-
-```bash
-monk mach ORDNER "..." --stil cinematic --uebergang reissschwenk
-monk aendere ORDNER --effekt 5 zeitlupe --filter korn:0.3 --uebergang 8 lichteinfall
-monk mach ORDNER "..." --regie tarkowski        # Schnitt-Handschrift
-monk render ORDNER --ziel youtube               # social, klein, web, h265, av1, prores, archiv
-monk katalog                                    # alle Begriffe, z. B. "monk katalog Übergang" oder "monk katalog Zukunft"
-```
-
-**Film und Kamera:** `--stil portraetfilm`, `diafilm`, `kinofilm_tag`, `kinofilm_kunstlicht`, `koernig_sw`, `digicam`, `camcorder`, `film16mm`, `sofortbild`. Das sind Annäherungen aus eigenen Farbkurven, keine Nachbauten bestimmter Marken.
-
-**iPhone-Videos** gehen direkt: MOV mit HEVC oder ProRes, HDR, hochkant, schwankende Bildrate. HDR wird in normale Farben umgerechnet.
-
-- *Slo-Mo:* Bring das Original auf den Rechner (USB, AirDrop oder „Unbearbeitetes Original exportieren“). Per Messenger verschickte Fassungen sind schon fertig verlangsamt und haben nur noch 30 Bilder je Sekunde.
-- *Zeitraffer:* Ist ein normales Video ohne Ton. Eigene Clips macht monk mit „Szene 3 als Zeitraffer“ viermal so schnell.
-- *Fotos (auch HEIC):* mit „mit Fotos“ im Auftrag. Sie bekommen eine langsame Bewegung.
-
-**Korn** steckt nur in Looks, die davon leben (16 mm, Super 8, VHS, körniges Schwarzweiß, Kinofilm). `ohne Korn` nimmt es überall heraus. Es macht Dateien groß, weil jedes Bild ein neues Zufallsmuster hat, das sich nicht zusammenfassen lässt.
-
-**Was zählt beim fertigen Video?** Vorgabe ist beste Qualität. Am Ende des Gesprächs fragt monk, was dir diesmal wichtig ist, oder du sagst es vorher: „beste Qualität“, „ausgewogen“, „kleine Datei“, „zum Verschicken“, „muss schnell gehen“.
-
-| Wahl | Schalter | 15 s Full HD | mit starkem Korn |
-|---|---|---|---|
-| Beste Qualität | `--ziel qualitaet` | 33 MB | 403 MB |
-| Ausgewogen | `--ziel ausgewogen` | 16 MB | 39 MB |
-| Kleine Datei | `--ziel klein` | 5 MB | 6 MB |
-| Schnell fertig | `--ziel schnell` | 12 MB | 49 MB |
-
-Deine eigene Vorgabe setzt du mit `MONK_AUSGABE=ausgewogen` in `~/.config/autovideomonk/einstellungen.env`. Weitere Ziele: `youtube`, `social`, `web`, `h265`, `av1`, `prores`, `archiv`.
-
-**4K:** `--aufloesung 4k`, auch nach der Vorschau mit `monk render ORDNER --aufloesung 4k`. Lohnt nur mit 4K-Material. Gemessen ohne Grafikkarte auf zwei Kernen: 10 Sekunden 4K in 89 Sekunden. Ein Grafikchip beschleunigt nur die Vorschau, wenn er den Probelauf besteht.
-
-**Musik:** `--musik "A + B"` oder `--musik alle` für mehrere Songs, `--ohne-musik` für reinen Originalton.
-
-**Lautstärke:** „Musik leiser“, „Originalton lauter“, im Auftrag oder nach der Vorschau. Auch nur an einer Stelle: „Musik am Ende leiser“, „am Anfang ohne Musik“. Anfang und Ende sind je ein Fünftel des Videos, höchstens 10 Sekunden.
-
-**Zeitlupe:** Clips ab 95 Bildern je Sekunde ergeben echte, weiche Zeitlupe. `monk zeig` nennt sie. Clips, die das Handy schon verlangsamt gespeichert hat, laufen so, wie sie sind, ohne ihren gedehnten Ton. Bei Android und Sony steht das in der Datei, beim iPhone nicht.
-
-Der Katalog sagt zu jedem Begriff ehrlich: automatisch, auf Wunsch, Wissen für den Dreh, Zukunft, nicht umsetzbar oder Unsinn.
-
-## Es lernt dich kennen
-
-```bash
-monk bewerte ORDNER 4 "Tempo super, Übergänge nerven"
-monk vorbild ~/lieblingsvideo.mp4 "schneller Einstieg, tolle Farben" --art reel
-monk merke "Motiv in den ersten zwei Sekunden zeigen" --art reel
-monk gedaechtnis        # was sich bei welcher Videoart bewährt hat
-```
-
-- Für jede Videoart (Zweck, Format, Länge) führt monk eine Matrix aus Tempo, Einstieg, Übergang, Look und Spannungsbogen mit Noten.
-- Beim nächsten Video nimmt es das Bewährte und probiert **höchstens eine** Sache neu. Es sagt vorher, welche. `--sicher` schaltet Versuche ab.
-- Was du ausdrücklich verlangst, geht immer vor. Auch Änderungen mit `monk aendere` zählen als Hinweis.
-- Nach `monk varianten` lernt es aus deiner Wahl: Es zählt die Fassung, die du mit `monk render ORDNER --version NR` oder am Handy in voller Qualität rechnen lässt. Einmal ist ein erster Eindruck, nach zweimal gleich macht monk es bei Videos derselben Art (Zweck, Format, Länge) von selbst so.
-- Vorbilder sind Dateien auf deinem Rechner, die du nutzen darfst. Gespeichert werden nur Messwerte, nie das Video. Einen Downloader gibt es bewusst nicht.
-- Eine Note zählt nur für das, was du nennst, änderst oder ausdrücklich wünschst. „Bewährt“ heißt etwas erst nach drei Belegen.
-- `monk gedaechtnis` zeigt alles mit Nummer, `--loesche NR` entfernt einen Eintrag. Lesbar auch in `~/.config/autovideomonk/gedaechtnis.md`.
-
-Zusätzlich lernt `monk lerne ORDNER korrigiert.otio` aus einer Fassung, die du in DaVinci Resolve oder Kdenlive korrigiert hast (`autovideomonk/export/`). Titel und Namen liegen dort nach dem fertigen Video als durchsichtige Filme auf eigenen Spuren, Übergänge als weiche Blende mit einer Marke, welcher gemeint ist. `monk regel` zeigt den Vorschlag, `monk regel --ja` übernimmt ihn.
-
-**Wer gewinnt beim Tempo?** Zuerst das, was du im Auftrag sagst. Dann deine korrigierten Timelines, denn dort hast du selbst geschnitten. Erst danach die Noten. `monk regel --vergiss` schaltet die Timelines wieder ab.
-
-## Es vergisst nichts
-
-```bash
-monk erinnere                               # das Neueste
-monk erinnere "Drehbank Dezember"           # alle Videos, Wünsche und Noten dazu, aus allen Projekten
-monk erinnere --zurueckholen 12             # den alten Schnitt wieder als neueste Fassung
-monk gedaechtnis --sichern /media/stick     # alles Gelernte mitnehmen
-monk gedaechtnis --holen DATEI.zip          # und zurück
-```
-
-- Im Tagebuch steht jede Fassung mit ihrem Schnittplan, jeder Wunsch, jede Note und jeder Merksatz. Alles liegt nur auf deinem Rechner, in `~/.config/autovideomonk/tagebuch.sqlite`.
-- An jedem Tag, an dem etwas dazukommt, legt monk eine Sicherung daneben und behält die letzten 14. Geht die Platte kaputt, sind auch sie weg. Sichere deshalb ab und zu auf einen Stick oder verschlüsselt mit [restic](https://restic.net): `monk gedaechtnis --sichern restic:/media/platte/ablage`.
-- Deine Videos stecken nicht darin, nur Text und Schnittpläne. Die Videos sicherst du mit `monk archiv`. Schlüssel kommen nie in die Sicherung.
-
-## Es sieht neues Rohmaterial von selbst an
-
-```bash
-monk sichten HAUPTORDNER --automatisch an   # jeden Tag von 0 bis 2, 10 bis 12 und 16 bis 18 Uhr
-monk sichten HAUPTORDNER --automatisch an --vorschau --wunsch "30 Sekunden, hochkant"   # dazu eine erste Vorschau, wo es noch keine Fassung gibt
-monk sichten --stand                        # was wurde angesehen, was ging nicht
-monk sichten HAUPTORDNER                    # einmal sofort
-```
-
-Im Hauptordner ist jeder Ordner ein Projekt. monk sieht nach, ob Videos dazugekommen sind, und sieht sie fertig an: Szenen, Schärfe, Bewegung, was zu sehen ist. Öffnest du das Projekt später, geht es gleich los. Geschnitten wird nur, wenn du es mit `--vorschau` einschaltest, und deine Dateien bleiben, wie sie sind.
-
-- Andere Zeiten: `--zeiten "22-6"`. Ausschalten: `--automatisch aus`.
-- Arbeitest du selbst in einem Projekt, lässt monk es in Ruhe. Fängst du an, während es dort etwas ansieht, hört es sofort auf und macht später weiter.
-- Was gerade kopiert wird, kommt erst danach dran. Kaputte Dateien nennt es einmal und versucht es nicht dauernd neu.
-- Der Rechner muss an sein und du angemeldet. Am Ende der Zeit darf ein angefangenes Video noch bis zu einer halben Stunde fertig werden.
-
-## Es hält sich selbst aktuell
-
-```bash
-monk aktualisieren                          # neuen Stand holen, einrichten, ausprobieren
-monk aktualisieren --automatisch an         # ab jetzt jeden Tag von selbst
-```
-
-monk baut mit dem neuen Stand erst ein winziges Probevideo. Klappt das nicht, geht es zurück zum alten und sagt warum. Eigene Änderungen am Programm überschreibt es nie, und mitten in einer Arbeit wechselt es nicht. Wann es zuletzt geklappt hat, zeigt `monk doktor`. FFmpeg und Linux aktualisiert weiterhin dein System. Versprechen lässt sich nur das: Ein neuer Stand, der hier nicht läuft, bleibt nicht liegen.
-
-## Material sichern und prüfen
-
-| Du willst | Befehl |
-|---|---|
-| Speicherkarte geprüft kopieren | `monk sichern /media/karte ~/drehtag1` |
-| Projekt archivieren | `monk archiv ORDNER /media/platte/projekt` |
-| Wissen, welche Bilder noch fehlen | `monk shotlist ORDNER "am Anfang ..., am Ende ..."` |
-| Farben messen | `monk messbild ORDNER --szene 5` |
-
-## Wie es arbeitet
-
-| Schritt | Womit |
-|---|---|
-| Szenen, Schärfe, Wackeln, Bewegung | PyAV, OpenCV, PySceneDetect |
-| Bildinhalt, deutsche Suche | SigLIP 2 (Google) als ONNX |
-| Gesprochenes | Whisper small mit faster-whisper, auf dem Prozessor |
-| Schläge, Takteins, Dynamik | librosa |
-| Gesichter (nur wenn du Personen anlernst) | YuNet und SFace mit OpenCV |
-| Szenenwahl | Bewertung aus Inhalt, Schärfe, Bewegung passend zur Musik, Abwechslung |
-| Rendern | FFmpeg, jede Szene mit exakter Bildzahl, Ton getrennt gemischt |
-| Prüfung | Bildzahl, Tonlänge, Lautheit (−14 LUFS), Schwarzbilder, Schnitt auf Schlag |
-
-Bild und Ton werden nur über Bildnummern verbunden. Dadurch summiert sich kein Versatz auf, egal wie viele Schnitte.
+Einen KI-Server kannst du freiwillig anschließen. Dann gehen Texte hinaus, Bilder und Ton nur bei einzelnen Befehlen und bei Agenten nur mit deiner Erlaubnis. Welcher Befehl was verschickt und an wen, steht hier: [KI-Server](HANDBUCH.md#ki-server-anschließen-freiwillig).
 
 ## Grenzen
 
-- Es liefert einen guten Rohschnitt, keine Regiearbeit. Geschichte, Humor und Anschlüsse beurteilt weiterhin ein Mensch.
-- Dreivierteltakt erkennt monk nur, wenn das Lied sich klar so anhört, sonst gelten vier Schläge je Takt. Manchmal hört es das Tempo doppelt oder halb so schnell, die Schnitte bleiben aber auf einem Schlag.
-- Handschriften und Stile sind Annäherungen im Schnitt. Licht, Kamera und Schauspiel entstehen beim Dreh.
-- Das Gedächtnis braucht pro Videoart einige Bewertungen, bevor es besser wird als die Grundeinstellung.
-- Songteile wie „Refrain“ kennt es nicht beim Namen, es folgt der Lautstärke.
-- Reden schneidet es nach Pausen, Füllwörtern und doppelten Anläufen. Nach Sinn wählt nur ein Sprachmodell aus (`monk rede --auswahl`), und das kann danebenliegen.
-- Nach einem Text sucht es zu jedem Satz das Bild eines Wortes. Ironie, Andeutungen und Bezüge über mehrere Sätze versteht es nicht, dafür sind die eckigen Klammern da.
-- Whisper verhört sich bei Dialekt, Namen und lautem Hintergrund. Sieh dir vor dem Schneiden `monk rede ORDNER --text` an.
-- Der erste Durchlauf dauert. Auf zwei Rechenkernen gemessen: eine Minute 4K rund 50 s, eine Minute Full HD rund 22 s, davon jeweils etwa 20 s für das Bildmodell. Danach kommt alles aus dem Zwischenspeicher. monk zeigt Prozent und Restzeit. Kommt minutenlang gar nichts mehr, brich mit Strg+C ab und starte neu, Fertiges bleibt gemerkt.
-- Ab einer Stunde Material schaut monk in größeren Abständen hin (zwei Stunden: alle vier Sekunden), damit es nicht ewig dauert. `MONK_GRUENDLICH=1` schaut genauer und braucht viel länger.
-- Schnell geht es, weil monk erst grob schaut: Es springt von Vollbild zu Vollbild (Kameras speichern meist eines je Sekunde) und entpackt nur dort alles, wo sich über die Hälfte des Bildes ändert. Bei Dateien mit seltenen Vollbildern nimmt es den gründlichen, langsameren Weg. `MONK_GRUENDLICH=1` erzwingt ihn.
-- Greenscreen braucht einen glatten, gleichmäßig beleuchteten Stoff. Jemanden ohne grünen Hintergrund freistellen kann monk nicht.
+- monk liefert einen Rohschnitt, keine Regiearbeit. Geschichte, Humor und Anschlüsse beurteilt ein Mensch.
+- Es verhört sich bei Dialekt, Namen und lautem Hintergrund, und manchmal hört es das Tempo eines Lieds doppelt oder halb so schnell.
+- Jemanden ohne grünen Hintergrund freistellen kann es nicht.
+- Wie oft der erste Schnitt schon passt, ist noch nicht an vielen echten Videos gemessen.
 - Musikrechte klärst du selbst, bevor du etwas veröffentlichst.
 
-Was monk von einem großen Schnittprogramm kann und was nicht: [STATUS.md](STATUS.md). Fremde Bausteine und ihre Lizenzen: [LICENSES.md](LICENSES.md).
+Alle Grenzen: [Handbuch](HANDBUCH.md#grenzen).
 
-Messwerte: [tests/messung.md](tests/messung.md). Tests: `pip install -e ".[test]" && pytest`, nur die schnellen in einer Minute: `pytest --schnell`.
+## Mehr
+
+| | |
+|---|---|
+| Alles im Einzelnen | [HANDBUCH.md](HANDBUCH.md) |
+| Was sich geändert hat | [CHANGELOG.md](CHANGELOG.md). Deine Nummer zeigt `monk --version` |
+| Wie monk arbeitet, verglichen mit Profi-Programmen | [WHITEPAPER.md](WHITEPAPER.md) |
+| Was es kann und was nicht, als Liste | [STATUS.md](STATUS.md) |
+| Was noch kommt | [TODO.md](TODO.md) |
+| Messwerte | [tests/messung.md](tests/messung.md) |
+| Lizenzen fremder Bausteine | [LICENSES.md](LICENSES.md). monk selbst hat noch keine eigene Lizenz |
+| Am Programm mitarbeiten | [AGENTS.md](AGENTS.md) |
+
+**Etwas klappt nicht?** `monk doktor` prüft die Einrichtung. `monk saetze` zeigt, welche Sätze monk nicht verstanden hat.

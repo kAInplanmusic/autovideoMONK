@@ -57,6 +57,9 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Nicht mehr still geraten:** „der Rest egal“, „die Funken müssen rein“ und „alles was mit dem Motorrad zu tun hat“ sucht nur noch, was zu sehen sein soll. Bei „wie das letzte, aber kürzer“, „Outro mit Adresse“, „Musik setzt später ein“ oder „dreckiger Look“ sagt monk, dass das so nicht geht, und bei manchen auch, was stattdessen geht. Bisher suchte es Bilder dazu
 - **Zwei Hälften:** „erste Hälfte Aufbau, zweite Hälfte Party“ teilt das Video in zwei gleich lange Teile
 - „Mit einem Knall anfangen“ nimmt das stärkste Bild zuerst. „Hochzeitsvideo“ sucht die Hochzeit. „Kapitel sind nicht nötig“ legt kein Kapitel mit diesem Namen mehr an
+- **Kurze README, dazu ein [Handbuch](HANDBUCH.md):** Neu sind, was dein Rechner braucht, was „Vorschau“ und „Fassung“ heißen, wie monk Tiere erkennt und wer deine Anfragen bekommt, wenn du einen KI-Server anschließt
+- **`bash install.sh --weg`** entfernt monk wieder. Videos, Fassungen und Gelerntes bleiben
+- `--fassung 2` geht jetzt überall, wo eine Fassung gemeint ist, und `--look vhs` für den Look. `--version` und `--stil` gehen weiter
 - **Deep Code** findet den Skill von selbst, `monk mcp --einrichten` zeigt den Eintrag dafür
 - Im Tagebuch steht vom KI-Server nur noch der Name des Rechners, nie Zugangsdaten aus seiner Adresse
 - `monk aufraeumen --alles` räumt auch weg, wo monk Gesichter gefunden hat

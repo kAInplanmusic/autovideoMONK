@@ -283,7 +283,7 @@ class Projekt:
             pass
         andere = [nummer(x) for x in alle if x != p and _heil(x)]
         raise MonkFehler(f"Fassung {nummer(p)} ist beschädigt und lässt sich nicht öffnen. " + (
-            f"Nimm eine andere, zum Beispiel mit --version {andere[-1]}, oder lösch sie: monk aufraeumen ORDNER --fassung {nummer(p)}" if andere else
+            f"Nimm eine andere, zum Beispiel mit --fassung {andere[-1]}, oder lösch sie: monk aufraeumen ORDNER --fassung {nummer(p)}" if andere else
             f"Lösch sie, dann geht es neu los: monk aufraeumen ORDNER --fassung {nummer(p)}"))
 
     def naechste_nummer(self):

@@ -10,6 +10,8 @@
 - Nach einem grünen Lauf auf `main` bekommt der Stand eine Marke (`geprueft-...`), `testen.sh` nennt den Befehl. `monk aktualisieren` holt nur Stände mit Marke.
 - Neue oder andere Pakete: `pyproject.toml` ändern, dann `./pakete.sh`. Es schreibt `pakete.txt` und `pakete-sprache.txt`, daraus installiert `install.sh`.
 - `MONK_DEBUG=1` zeigt bei Fehlern alles und bei Sätzen, welche Regel gegriffen hat.
+- Die `README.md` bleibt kurz: was, womit, erstes Video, wichtigste Befehle. Einzelheiten kommen ins `HANDBUCH.md`. `tests/test_readme.py` prüft Länge, Befehle und Verweise.
+- Eine Sache, ein Wort: Fassung, Vorschau, Variante, Look.
 - Neues kommt in `CHANGELOG.md`, die Versionsnummer steht nur in `monk/__init__.py`.
 - Was als Nächstes dran ist: `TODO.md`, von oben nach unten, die einzige Liste mit offenen Punkten. Was fertig ist und die Regeln: `WEGPLAN.md`. Alte Prüfberichte: `archiv/`. Was es an Schnittfunktionen gibt und was fehlt: `STATUS.md`. Wie die Funktionen arbeiten und was als Nächstes lohnt: `WHITEPAPER.md`. Neue Bausteine mit Lizenz: `LICENSES.md`.
 

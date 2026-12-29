@@ -51,7 +51,7 @@ def gewaehlt(p, plan, genannt=True, war=None):
         return
     name = next(x["name"] for x in v["gruppe"] if x["nr"] == v["nr"])
     if not genannt and war == v["gruppe"][-1]["nr"] == v["nr"]:       # nur die neueste, weil niemand eine Nummer gesagt hat
-        print(f"Das war die Variante „{name}“, weil sie die neueste ist. Als deine Wahl merke ich mir das nicht. Eine bestimmte nehmen: monk render ORDNER --version NR")
+        print(f"Das war die Variante „{name}“, weil sie die neueste ist. Als deine Wahl merke ich mir das nicht. Eine bestimmte nehmen: monk render ORDNER --fassung NR")
         return
     with gd.offen() as g:
         gut = gd.auswahl(g, p.wurzel, plan)
@@ -151,7 +151,7 @@ def varianten(a):
     nr = _frage([x["plan"]["version"] for x in fertig]) if sys.stdin.isatty() else None
     if nr:
         return cli.render(cli.lies_befehl(["render", str(p.wurzel), "--version", str(nr)]))
-    print("Welche gefällt dir? In voller Qualität: monk render ORDNER --version NR. Weiter ändern: monk aendere ORDNER --version NR \"...\"")
+    print("Welche gefällt dir? In voller Qualität: monk render ORDNER --fassung NR. Weiter ändern: monk aendere ORDNER --fassung NR \"...\"")
     return 0
 
 

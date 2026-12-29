@@ -146,7 +146,7 @@ def test_ohne_nummer_wird_nicht_geraten(ordner, capsys):
     assert not cli.main(["varianten", str(ordner), "Reel, 6 Sekunden", "--anzahl", "2"])
     capsys.readouterr()
     assert not cli.main(["render", str(ordner)])
-    assert "--version" in capsys.readouterr().out and not belege(gd.lade())
+    assert "--fassung" in capsys.readouterr().out and not belege(gd.lade())
 
 
 def test_gelernte_variante_wird_nicht_doppelt_angeboten(ordner, capsys):

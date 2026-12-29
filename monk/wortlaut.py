@@ -167,4 +167,4 @@ def zeige(a):
 def melde_an(neu):
     x = neu("untertitel", zeige, "Alle Untertitel mit Nummer zeigen, zum Verbessern vor dem Rendern")
     x.add_argument("ordner")
-    x.add_argument("--version", type=int)
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")

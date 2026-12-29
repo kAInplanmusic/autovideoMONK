@@ -76,6 +76,8 @@ Alle Tests laufen mit künstlichem Material. Hier zeigt sich, was im Alltag wirk
 |---|---|
 | Eigene Lizenz, `SECURITY.md`, `CONTRIBUTING.md`, englische Kurzfassung (Prüfliste 17, 19, 22) | sobald das Repo öffentlich wird. Zurzeit ist es privat. Die Lizenz musst du wählen |
 | Prüfung auf GitHub bei jedem Hochladen (Prüfliste 18) | sobald andere mitarbeiten. Ein voller Lauf kostet rund 110 Minuten Guthaben, `./testen.sh` nichts |
+| Größeres Modell für die Spracherkennung wählbar | wenn Whisper small sich bei dir zu oft verhört. Das zeigt sich beim ersten echten Sprechvideo |
+| Beispielvideo und Bilder in der README | sobald ein Video da ist, das du zeigen willst |
 | Große Dateien wie `bau.py` aufteilen, Typangaben (Prüfliste 20) | nur dort, wo ohnehin umgebaut wird |
 | Mehr Tests mit kaputten Dateien (Prüfliste 15) | bei jedem Leser, der ohnehin angefasst wird. Eine Stichprobe mit 15 kaputten Textdateien am 28.12. ergab keinen Absturz |
 | FCPXML für neues Final Cut, Klappen lesen, Rollen und Slide, freie Zeitkurven, Hall entfernen, feste Wörter an einer Stelle | wenn du es wirklich brauchst |

@@ -4,10 +4,12 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 unset PYTHONPATH PYTHONHOME        # sonst mischen sich Pakete eines anderen Python ein, etwa von einem Agenten
 sprache=""
+weg=""
 for a in "$@"; do
   case "$a" in
     --sprache) sprache=ja ;;
-    *) echo "Unbekannt: $a. Möglich ist: bash install.sh --sprache" >&2; exit 1 ;;
+    --weg) weg=ja ;;
+    *) echo "Unbekannt: $a. Möglich ist: bash install.sh, dazu --sprache oder --weg" >&2; exit 1 ;;
   esac
 done
 rot() { printf '\033[31m%s\033[0m\n' "$*" >&2; }
@@ -15,6 +17,30 @@ rot() { printf '\033[31m%s\033[0m\n' "$*" >&2; }
 if [ "$(uname -s)" != Linux ]; then
   rot "monk läuft nur unter Linux. Mac und Windows sind nicht vorgesehen."
   exit 1
+fi
+
+# Alles wegnehmen, was dieses Skript und monk außerhalb deiner Projekte angelegt haben. Fremde Verknüpfungen bleiben.
+if [ -n "$weg" ]; then
+  dienste="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  for n in monk-app.service monk-sichten.timer monk-sichten.service monk-aktualisieren.timer monk-aktualisieren.service; do
+    [ -e "$dienste/$n" ] || continue
+    systemctl --user disable --now "$n" >/dev/null 2>&1 || true
+    rm -f "$dienste/$n"
+  done
+  systemctl --user daemon-reload >/dev/null 2>&1 || true
+  zweite="${XDG_DATA_HOME:-$HOME/.local/share}/autovideomonk/venv"
+  case "$(readlink "$HOME/.local/bin/monk" 2>/dev/null || true)" in
+    "$PWD/.venv/bin/monk"|"$zweite/bin/monk"|"${MONK_VENV:-$PWD/.venv}/bin/monk") rm -f "$HOME/.local/bin/monk" ;;
+  esac
+  for ziel in "$HOME/.agents" "$HOME/.hermes" "$HOME/.claude"; do
+    if [ "$(readlink "$ziel/skills/autovideomonk" 2>/dev/null || true)" = "$PWD/skill/autovideomonk" ]; then rm -f "$ziel/skills/autovideomonk"; fi
+  done
+  rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/autovideomonk.desktop"
+  rm -rf "$PWD/.venv" "$zweite" "$PWD/modell" "$HOME/.cache/autovideomonk"
+  echo "monk ist entfernt, samt Bildmodell und Spracherkennung. Deine Videos und die fertigen Fassungen sind noch da."
+  echo "Auch noch da ist, was monk gelernt hat, mit Tagebuch und Schlüsseln: $HOME/.config/autovideomonk"
+  echo "Den Ordner $PWD kannst du jetzt löschen."
+  exit 0
 fi
 
 fehlt=()
