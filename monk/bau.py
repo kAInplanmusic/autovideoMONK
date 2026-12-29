@@ -434,7 +434,7 @@ def nach_ton(a, art, rest):
 
 
 def mach(a):
-    from . import auftrag, material, musik, plan as pl, regel, zusammen
+    from . import auftrag, gedaechtnis, material, musik, plan as pl, regel, regisseur, vorbilder, zusammen
     from .projekt import Projekt, lies_text
     t0, p = time.time(), Projekt(a.ordner)
     if a.zweiter_blick:             # vor der langen Arbeit fragen, nicht danach
@@ -457,6 +457,8 @@ def mach(a):
         text = lies_text(datei).strip()
     if not text:
         raise MonkFehler("Es fehlt der Auftrag. Beispiel: monk mach meinordner \"60 Sekunden, am Anfang die Werkstatt, am Ende das fertige Teil\"")
+    if not a.art:
+        a.art, text = vorbilder.stil_im_text(text)
     augen = bildmodell_von(a)
     clips, probleme = material.einlesen(p, augen, melde)
     tags = material.etiketten(clips, augen)
@@ -534,7 +536,8 @@ def mach(a):
     notizen = _erfahrung(p, clips, m, au, a, text)
     still = {k for k in ("tempo_anfang", "tempo_ende", "titel_groesse", "titel_lage") if au[k] == auftrag.LEER[k]} | (set() if au["logo"] else {"logo_ecke"})
     print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], {}, False) and k not in still}, ensure_ascii=False))
-    plan = pl.baue(clips, m, au, augen, regel.lade(), slots=getattr(a, "slots", None), slots_fps=getattr(a, "slots_fps", None))
+    plan = pl.baue(clips, m, au, augen, regel.lade(), melde=melde, slots=getattr(a, "slots", None), slots_fps=getattr(a, "slots_fps", None),
+                    ablauf=regisseur.wer(p, a, text))
     plan["text"] = text
     plan["erfahrung"] = notizen
     plan["musik"]["datei"] = p.rel(f) if f else None
@@ -558,6 +561,10 @@ def mach(a):
     plan["hinweise"] += zusammen.trage_ein(p, plan, clips, augen)
     if p.bilder() and not any(c.info.get("foto") for c in clips):
         plan["hinweise"].append(f"{len(p.bilder())} Fotos im Ordner sind nicht dabei. Mit \"auch die Fotos\" werden sie zu ruhigen kurzen Clips.")
+    if satz := regisseur.satz(plan):
+        print(satz)
+    if satz := vorbilder.vergleich(gedaechtnis.lade(), plan):
+        print(satz)
     if a.nur_plan:
         _beigaben(p, au)
         print(f"Plan: {p.plan_speichern(plan)}")
@@ -734,6 +741,8 @@ def _neubau(a, p, plan, augen, war):
     ns.fest = set(gd.OPTIONEN)        # steht alles schon fest, das Gedächtnis mischt sich nicht mehr ein
     ns.hand = (plan.get("erfahrung") or {}).get("wahl", {"tempo": 1}).get("tempo") is None      # das Tempo kam aus korrigierten Timelines
     ns.gewuenscht = (plan.get("erfahrung") or {}).get("gewuenscht", [])      # fest heißt nicht gewünscht: nur Gewünschtes bekommt später die Note
+    ns.lupe = False
+    ns.regisseur = "eingebaut"       # die Szenen stehen schon fest, dafür muss keine KI noch einmal nachdenken
     ns.art = ((plan.get("erfahrung") or {}).get("kontext") or {}).get("art")
     if not a.musik_neu and not getattr(a, "kapitel_neu", False):         # von Hand geänderte Längen überleben ein neues Format
         ns.slots = [(s["von"], s["bis"], s.get("stufe", "mittel")) for s in plan["plaetze"]]
@@ -746,6 +755,8 @@ def _neubau(a, p, plan, augen, war):
             neu["variante"] = plan["variante"]
         fassung.uebernimm(plan, neu, clips, m, augen, regel.lade(), a.neu, war)
         gleich = fassung.gleich_geschnitten(plan, neu)
+        if "ablauf" in plan and not a.neu:
+            neu["ablauf"] = plan["ablauf"]
         neu["umbau"] = [x for x in plan.get("umbau") or [] if gleich or x.endswith("entfernt")]
     ns.uebernimm = uebernimm
     return mach(ns)
@@ -1093,7 +1104,7 @@ class _Aenderung:
 
     def szenen(self):
         """Einzelne Szenen tauschen, solange die Nummern noch gelten"""
-        from . import fassung, laenge, plan as pl
+        from . import fassung, laenge, plan as pl, regisseur
         e, au, plan, clips = self.e, self.au, self.plan, self.clips
         for x, y in e["platz"]:
             fassung.vertausche(plan, self.nr(x), self.nr(y), clips)
@@ -1111,6 +1122,9 @@ class _Aenderung:
             self._wieder_erlaubt(t)
             bisher = {s["suche"] for s in au["szenen"] if s["wo"] == wo}
             au["szenen"] = [s for s in au["szenen"] if s["wo"] != wo] + [{"wo": wo, "suche": t}]
+            if wo == "hoehepunkt":
+                pl.tausche(plan, [regisseur.gipfel(plan)], clips, self.m, self.augen, suche=t, regel=self.r)
+                continue
             ziele = []
             for n in range(1, self.anzahl + 1) if wo == "anfang" else range(self.anzahl, 0, -1):
                 if ziele and self.platz(n)["suche"] not in bisher:

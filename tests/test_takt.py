@@ -83,3 +83,41 @@ def test_alte_analyse_ohne_taktart_gilt_als_vier_und_wird_erneuert(tmp_path):
     f = next(tmp_path.glob("musik_*.json"))
     f.write_text(f.read_text().replace('"je_takt"', '"frueher"'))
     assert musik.analysiere(tmp_path / "x.wav", tmp_path)["je_takt"] == 3
+
+
+# --- Aufbau des Lieds --------------------------------------------------------------------------------
+def strophe_refrain(pfad, aufbau, bpm=120):
+    """aufbau: je Buchstabe vier Takte. s Strophe (leise), r Refrain (laut), k ein einmaliger lauter Krach"""
+    rng, s = np.random.default_rng(1), 60 / bpm
+    teile = []
+    for i, c in enumerate(aufbau):
+        n = int(16 * s * SR)
+        t, x = np.arange(n) / SR, np.zeros(n)
+        akkorde = {"s": [0, 5, 0, 7], "r": [9, 5, 2, 7], "k": [1 + i, 6, 3, 10]}[c]
+        for k, h in enumerate(akkorde):
+            w = (t >= k * 4 * s) & (t < (k + 1) * 4 * s)
+            for halb in (0, 4, 7):
+                x[w] += np.sin(2 * np.pi * 220 * 2 ** ((h + halb) / 12) * t[w]) * {"s": .1, "r": .25, "k": .2}[c]
+        if c == "k":
+            x += rng.normal(size=n) * .25
+        for b in range(16):
+            a = int(b * s * SR)
+            m = np.arange(int(.12 * SR)) / SR
+            x[a:a + len(m)] += np.sin(2 * np.pi * 60 * m) * np.exp(-m * 25) * (1.2 if b % 4 == 0 else .5) * (.4 if c == "s" else 1)
+            h = rng.normal(size=int(.04 * SR)) * np.exp(-np.arange(int(.04 * SR)) / SR * 90)
+            for wo in (a, a + int(s * SR / 2)):
+                x[wo:wo + len(h)] += h * (.12 if c == "s" else .3)
+        teile.append(x)
+    x = np.concatenate(teile)
+    (x / np.abs(x).max() * .8).astype(np.float32).tofile(pfad.with_suffix(".raw"))
+    ff("-f", "f32le", "-ar", SR, "-ac", 1, "-i", pfad.with_suffix(".raw"), pfad)
+    return pfad
+
+
+def test_refrain_schlaegt_einmaligen_krach(tmp_path):
+    """Beide sind gleich laut. Der Refrain kommt wieder, der Krach nicht."""
+    m = musik.analysiere(strophe_refrain(tmp_path / "l.wav", "sskssrssr"))
+    bei = lambda t: int(np.argmin(np.abs(np.array(m["takt_ab"]) - t)))
+    assert len(m["wieder"]) == len(m["neu"]) == len(m["takt_ab"])
+    assert m["wieder"][bei(40)] > m["wieder"][bei(16)] + .1 and m["neu"][bei(40)] > np.median(m["neu"])
+    assert abs(musik.hoehepunkt(m, 0, 60) - 40) < .3

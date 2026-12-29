@@ -415,19 +415,48 @@ def vermesse(video, melde=print):
     fmt = naechste(i["breite"], i["hoehe"])[0]
     return {"dauer": round(d, 1), "format": fmt, "schnitte": len(schnitte), "laenge_im_mittel": round(d / (len(schnitte) + 1), 2),
             "auf_dem_schlag": None if takt is None else round(takt, 2), "saettigung": round(satt, 2), "kontrast": round(kontrast), "waerme": round(warm),
-            "wahl": {"tempo": tempo, "einstieg": einstieg, "look": look}}
+            "wahl": {"tempo": tempo, "einstieg": einstieg, "look": look, "bogen": _bogenform(schnitte, d)}}
 
 
-def vorbild(g, video, grund="", art=None, schlecht=False, melde=print, v=None):
-    v = v or vermesse(video, melde)
+def _bogenform(schnitte, d):
+    """Wo ein Video schnell und wo es ruhig geschnitten ist, als eine der Formen von plan.bogen. Wenige Schnitte sagen nichts."""
+    import numpy as np
+
+    from .plan import bogen
+    if len(schnitte) < 16 or d < 15:
+        return "gleichmäßig"
+    x = np.linspace(0, 1, 40)
+    dichte = np.array([np.exp(-((np.array(schnitte) / d - s) / .09) ** 2).sum() for s in x]) / np.array([np.exp(-((np.linspace(0, 1, 200) - s) / .09) ** 2).mean() for s in x])
+    if dichte.std() < .25 * dichte.mean():
+        return "gleichmäßig"
+    vorn = x < .85           # der Schluss ist überall anders
+    passt = {f: float(np.corrcoef(dichte[vorn], [bogen(f, s) for s in x[vorn]])[0, 1]) for f in OPTIONEN["bogen"].values() if f}
+    beste = max(passt, key=passt.get)
+    return beste if passt[beste] > .75 else "gleichmäßig"
+
+
+def vorbild(g, video, grund="", art=None, schlecht=False, melde=print, v=None, fokus=None, marke=None):
+    """fokus: was laut Notiz zählt und was nicht, siehe vorbilder.fokus. marke: woran der Ordner erkennt, dass er es schon kennt."""
+    if fokus is None:
+        from . import vorbilder
+        fokus = vorbilder.fokus(grund)
+        grund = fokus["text"] if fokus["weg"] else grund
+        v = v or vorbilder.vermesse(video, fokus, melde)
     k = kontext({}, v["dauer"], v["format"], art, grund)
     noten, gewicht, _ = deute(grund)         # ein Vorbild zeigt, was gefällt: alles Gemessene zählt
     for dim in v["wahl"]:
         if dim not in noten:
             noten[dim], gewicht[dim] = 1.5 if schlecht else 4.6, .5 if gewicht else .8
-    noten, gewicht = ({x: y for x, y in t.items() if x in v["wahl"]} for t in (noten, gewicht))
+    if not schlecht:
+        for dim in fokus["gut"]:
+            noten[dim], gewicht[dim] = 5.0, 1.5
+        for dim in v["wahl"]:           # ohne ein Wort dazu ist unklar, ob es gefällt
+            if dim not in fokus["gut"] if fokus["gut"] else marke and not grund:
+                gewicht[dim] = min(gewicht[dim], .3)
+    noten, gewicht = ({x: y for x, y in t.items() if x in v["wahl"] and x not in fokus["weg"]} for t in (noten, gewicht))
     s = Path(video).stat()
-    _beleg(g, hashlib.sha1(f"vorbild|{Path(video).name}|{s.st_size}".encode()).hexdigest()[:12], "vorbild", k, v["wahl"], noten, gewicht, grund)
+    _beleg(g, hashlib.sha1(f"vorbild|{Path(video).name}|{s.st_size}".encode()).hexdigest()[:12], "vorbild", k, v["wahl"], noten, gewicht, grund,
+           mass={x: v[x] for x in ("laenge_im_mittel", "auf_dem_schlag")}, **({"marke": marke} if marke else {}))
     return v, k
 
 

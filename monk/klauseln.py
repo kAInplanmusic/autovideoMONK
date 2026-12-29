@@ -864,13 +864,13 @@ def stil_und_motiv(x):
             e["uebergang"] = (None, a["uebergang"])
         return True
     # --- "am Ende lieber die Flaschen"
-    fest = [x for x in a["szenen"] if x["wo"] in ("anfang", "ende")]
+    fest = [x for x in a["szenen"] if x["wo"] in ("anfang", "ende", "hoehepunkt")]
     if fest and a["schon"]:
         return "Ausblenden mache ich am Ende immer. Aus einem Bild kann ich nichts ausblenden.", f"am Ende {fest[-1]['suche']}", "Ende ruhiger"
     if fest and not a["unklar"]:
         for x in fest:
             e["szene_wo"].append((x["wo"], x["suche"]))
-            if x.get("effekt"):
+            if x.get("effekt") and x["wo"] != "hoehepunkt":
                 e["effekt"].append((1 if x["wo"] == "anfang" else -1, x["effekt"]))
         e["filter"] += [(1 if wo == "anfang" else -1, n, v) for wo, n, v in a["stellen"]]       # "am Ende die Maschine in schwarzweiß"
         return True

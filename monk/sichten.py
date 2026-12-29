@@ -18,7 +18,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import MonkFehler, aktuell, grund
+from . import MonkFehler, aktuell, grund, vorbilder
 from .projekt import EIGEN, SICHTET, VIDEO, Projekt, einstellungsdatei, schreibe_json, sperre
 
 NAME = "monk-sichten"
@@ -76,7 +76,7 @@ def projekte(haupt):
     haupt = Path(haupt).expanduser().resolve()
     if not haupt.is_dir():
         raise MonkFehler(f"Ordner nicht gefunden: {haupt}")
-    unter = sorted((o for o in haupt.iterdir() if o.is_dir() and o.name != EIGEN and not o.name.startswith(".")), key=lambda o: o.name.lower())
+    unter = sorted((o for o in haupt.iterdir() if o.is_dir() and o.name != EIGEN and o.name.lower() != vorbilder.NAME and not o.name.startswith(".")), key=lambda o: o.name.lower())
     selbst = (haupt / EIGEN).is_dir() or any(f.suffix.lower() in VIDEO and f.is_file() for f in haupt.iterdir())
     if selbst and not any((o / EIGEN).is_dir() for o in unter):
         return [haupt]
@@ -316,6 +316,13 @@ def rundgang(haupt, bis=0, ohne_modell=False, leise=False, wunsch=None):
                 arbeit.append((_groesse(d), o, p, d, klein, bauen))
         except (MonkFehler, OSError) as f:
             sag(f"{o.name}: {grund(f) if isinstance(f, OSError) else f}")
+    for v in (o for h in haupt for o in Path(h).expanduser().iterdir() if o.is_dir() and o.name.lower() == vorbilder.NAME):
+        try:
+            n, m, _ = vorbilder.lerne(v, sag)
+            if n or m:
+                print(f"{v.name}: {n} neue Vorbilder und {m} Links mit Notiz gelernt.", flush=True)
+        except (MonkFehler, OSError) as f:
+            sag(f"{v.name}: {grund(f) if isinstance(f, OSError) else f}")
     if not arbeit and not wartet:
         sag(f"Nichts Neues. {len(alle)} Projekt{'e' if len(alle) != 1 else ''} durchgesehen.")
     for _, o, p, d, klein, bauen in sorted(arbeit, key=lambda x: x[0]):          # Kleines zuerst, dann hält ein langer Film nicht alles auf

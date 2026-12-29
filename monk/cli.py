@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, erlaubnis, grund, kameras, ki, lexikon, mcp, personen, rede, sichten, tagebuch, varianten, wortlaut
+from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, erlaubnis, grund, kameras, ki, lexikon, mcp, personen, rede, regisseur, sichten, tagebuch, varianten, vorbilder, wortlaut
 from .bau import aendere, bildmodell_von, fertig_rechnen, keine_szene, mach, melde, zweiter_blick
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
@@ -48,10 +48,15 @@ def bewerte(a):
 def vorbild(a):
     from . import gedaechtnis as gd
     video = Path(a.video).expanduser()
+    if video.is_dir():
+        n, m, fehler = vorbilder.lerne(video, melde)
+        print("\n".join(["  Hinweis: " + x for x in fehler] + [f"Neu gelernt: {n} Videos, {m} Links mit Notiz." if n or m else "Nichts Neues in den Vorbildern."] + vorbilder.bericht(gd.lade())))
+        return 0
     gd.lade()                                  # kaputtes Gedächtnis vor dem langen Messen melden
-    v = gd.vermesse(video, melde)
+    f = vorbilder.fokus(" ".join(a.grund))
+    v = vorbilder.vermesse(video, f, melde)
     with gd.offen() as g:
-        v, k = gd.vorbild(g, video, " ".join(a.grund), a.art, a.schlecht, melde, v)
+        v, k = gd.vorbild(g, video, f["text"] if f["weg"] else " ".join(a.grund), a.art, a.schlecht, melde, v, f)
     print(f"Vermessen: {v['dauer']} s, {v['schnitte']} Schnitte, im Mittel {v['laenge_im_mittel']} s je Einstellung"
           + (f", {v['auf_dem_schlag']:.0%} der Schnitte auf dem Schlag" if v["auf_dem_schlag"] is not None else ""))
     print(f"Farben: Sättigung {v['saettigung']}, Kontrast {v['kontrast']}, Wärme {v['waerme']}")
@@ -543,6 +548,8 @@ def parser():
     x.add_argument("--vorschau", action="store_true", help="klein und schnell")
     x.add_argument("--ohne-nummern", action="store_true", help="keine Szenennummer und Zeit in der Vorschau")
     x.add_argument("--nur-plan", action="store_true")
+    x.add_argument("--regisseur", choices=("ki", "eingebaut", "aus"), help="wer den Ablauf plant. Ohne Angabe die KI, wenn eine eingerichtet ist, sonst monk selbst")
+    x.add_argument("--ablauf", metavar="DATEI", help="Ablauf aus einem Chat oder von einem Agenten, siehe monk ablauf")
     x.add_argument("--zweiter-blick", action="store_true", help="Bildmodell über MONK_LLM_URL prüft den Schnitt (Standbilder verlassen den Rechner)")
     ohne(x)
     x = neu("aendere", aendere, "Letzten Schnitt ändern")
@@ -575,6 +582,7 @@ def parser():
     x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")
     x.add_argument("--lut", metavar="LOOK|BILD", help="aus einem Look oder einem Vorbild eine Farbtabelle (.cube) machen")
     varianten.melde_an(neu, bildform, ohne)
+    regisseur.melde_an(neu, ohne)
     wortlaut.melde_an(neu)
     x = neu("warum", warum, "Erklären, warum monk eine Szene gewählt hat")
     x.add_argument("ordner")
@@ -629,9 +637,9 @@ def parser():
     x.add_argument("ordner")
     x.add_argument("urteil", nargs="+", help='z. B. 4 "Tempo super, Übergänge nerven"')
     x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")
-    x = neu("vorbild", vorbild, "Aus einem Video lernen, das dir gefällt (Datei auf deinem Rechner)")
+    x = neu("vorbild", vorbild, "Aus Videos lernen, die dir gefallen: eine Datei oder ein Ordner mit Stilrichtungen")
     x.add_argument("video")
-    x.add_argument("grund", nargs="*", help="was daran gut ist und warum")
+    x.add_argument("grund", nargs="*", help="was daran gut ist und was du nicht übernehmen willst")
     x.add_argument("--art", help="Videoart, für die es gelten soll")
     x.add_argument("--schlecht", action="store_true", help="als abschreckendes Beispiel merken")
     x = neu("merke", merke, "Merksatz fürs Gedächtnis")
