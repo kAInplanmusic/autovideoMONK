@@ -169,7 +169,7 @@ def _umbruch(text, breite):
 
 
 WORTFARBE = "&H28D7FF&"          # warmes Gelb, in der Reihenfolge Blau, Grün, Rot
-FUELL = r"(?:ä+h+m*|ö+h+m*|e+h+m+|h+m+|ä+hm+|mh+m*|u+h+m*|u+m+)"
+FUELL = r"(?:ä+h+m*|ö+h+m*|e+h+m+|h+m+|ä+hm+|mh+m*|u+h+m*|u+mm+)"          # „um“ fehlt mit Absicht: Auf Deutsch ist es ein Wort. Das englische macht sprache.py zu „uhm“
 
 
 def fuellwort(w):

@@ -154,7 +154,9 @@ def mitschreiben(a):
     from . import sprache
     if not a.server and not sprache.da():
         raise MonkFehler(sprache.FEHLT + (".\nOder der KI-Server hört mit, dann verlässt der Ton diesen Rechner: monk mitschreiben ORDNER --server" if router.da() else ""))
-    n = wissen.schreibe_mit(p, clips, lambda t: print(t, flush=True), a.sprache, a.neu, a.server)
+    if a.genau and not a.server:
+        os.environ["MONK_SPRACHMODELL"] = "genau"         # danach liegt es da und gilt von selbst
+    n = wissen.schreibe_mit(p, clips, lambda t: print(t, flush=True), a.sprache, a.neu or a.genau, a.server)
     wissen.lade(p, clips)
     for c in clips:
         for z in c.gesprochen:
@@ -234,6 +236,7 @@ def melde_an(neu, ohne):
     x.add_argument("--server", action="store_true", help="der KI-Server hört mit statt dieser Rechner (Ton verlässt den Rechner)")
     x.add_argument("--sprache", default="de")
     x.add_argument("--neu", action="store_true")
+    x.add_argument("--genau", action="store_true", help="alles noch einmal mit dem genauen Modell. Es wird einmal geladen (1,6 GB) und gilt danach immer")
     x = neu("sprich", sprich, "Text von einer Stimme sprechen lassen")
     x.add_argument("ordner")
     x.add_argument("text", nargs="+")

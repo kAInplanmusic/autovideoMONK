@@ -26,6 +26,8 @@ GEWAEHLT = 9.0          # ... und bei einem Bild, das KI, Agent oder Mensch ausd
 WEIT = ("a wide shot of a landscape or a whole place seen from far away", "people seen from a distance in a wide view")
 NAH = ("an extreme close-up of a detail", "a close-up of a face", "a close-up of hands")
 FREUDE = ("a person laughing or smiling happily", "people celebrating")
+VERSCHIEDENES = "Verschiedenes"
+TRAEGT = .55            # auf so viele Bilder eines Themas muss der Name passen. An echtem Material trafen richtige 60 bis 100 %, falsche 0 bis 52 %
 UNKLAR = {"Person", "dunkles Bild", "Bildschirmaufnahme", "leerer Raum", "Text und Schrift"}         # taugt nicht als Name eines Themas
 ZEICHEN_ZETTEL = 3900   # ... und bei „monk ablauf“ samt Anweisung in eine Antwort an Agenten, siehe mcp.ZEICHEN
 ZEICHEN = 5200          # so lang wird die Liste höchstens, damit sie auch in kleine Modelle und zu Agenten passt
@@ -134,11 +136,12 @@ def _worte(es, augen):
 
 
 def namen(es, nr, augen):
-    """Ein Name je Thema aus den Etiketten, jeder nur einmal. Gruppen, die dasselbe am besten beschreibt, sind ein Thema: nr wird angepasst."""
+    """Ein Name je Thema aus den Etiketten, jeder nur einmal. Passt er auf zu wenige Bilder, heißt es „Verschiedenes“. Gruppen, die dasselbe am besten beschreibt, sind ein Thema: nr wird angepasst."""
     w, aus = _worte(es, augen), {}
     if w is None:
         return {k: f"Teil {k + 1}" for k in np.unique(nr)}
     klar = np.array([x not in UNKLAR for x in ETIKETTEN])
+    rang = np.argsort(np.argsort(-np.where(klar, w, -9), axis=1), axis=1)
     erste = {}
     for k in np.unique(nr):
         nr[nr == k] = erste.setdefault(int(np.where(klar, w[nr == k].mean(0), -9).argmax()), k)
@@ -146,7 +149,7 @@ def namen(es, nr, augen):
     je = {k: w[nr == k].mean(0) for k in np.unique(nr)}
     for k in sorted(je, key=lambda k: -je[k].max()):
         i = next(i for i in np.argsort(-je[k]) if ETIKETTEN[i] not in aus.values() and ETIKETTEN[i] not in UNKLAR)
-        aus[k] = ETIKETTEN[i]
+        aus[k] = ETIKETTEN[i] if (rang[nr == k][:, i] < 3).mean() >= TRAEGT else VERSCHIEDENES
     return aus
 
 

@@ -151,7 +151,7 @@ Bei Gefühlen und Gedanken sucht monk ein Sinnbild, bei „Zukunft“ etwa einen
 ## Jemand spricht: Pausen, Ähms und Versprecher heraus
 
 ```bash
-bash install.sh --sprache                   # einmal, lädt Whisper (rund 500 MB beim ersten Zuhören)
+bash install.sh --sprache                   # einmal, lädt Whisper (rund 1,6 GB beim ersten Zuhören)
 monk rede ORDNER --text                     # zeigt jeden Satz mit Nummer und was wegfiele
 monk rede ORDNER --vorschau --untertitel    # schneidet lange Pausen, Ähms und doppelte Anläufe heraus
 monk mach ORDNER "Sprechvideo, hochkant, mit Untertiteln" --vorschau   # dasselbe als Satz
@@ -450,7 +450,7 @@ Bei Bildern von Kunden, Kindern oder aus deiner Wohnung:
 | Szenen, Schärfe, Wackeln, Bewegung | PyAV, OpenCV, PySceneDetect |
 | Bildinhalt, deutsche Suche | SigLIP 2 (Google) als ONNX |
 | Orte | Koordinaten aus der Datei, Ortsliste von GeoNames, liegt bei |
-| Gesprochenes | Whisper small mit faster-whisper, auf dem Prozessor |
+| Gesprochenes | Whisper turbo mit faster-whisper, auf dem Prozessor. Bei weniger als 6 GB Arbeitsspeicher das kleinere Whisper small |
 | Schläge, Takteins, Dynamik | librosa |
 | Mehrere Kameras | Vergleich der Tonspuren, eigene Rechnung mit NumPy |
 | Gesichter (nur wenn du Personen anlernst oder „keine Gesichter“ willst) | YuNet und SFace mit OpenCV |

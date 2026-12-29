@@ -7,6 +7,8 @@ import re
 import unicodedata
 from collections import namedtuple
 
+from .projekt import ohne_endung
+
 # --- Zahlen -------------------------------------------------------------------
 _EINER = ["", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"]
 _ZEHNER = {20: "zwanzig", 30: "dreißig", 40: "vierzig", 50: "fünfzig", 60: "sechzig", 70: "siebzig", 80: "achtzig", 90: "neunzig"}
@@ -1272,7 +1274,7 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
     e["rat"].update(aufbau["offen"])
     if not dazu["rest"]:
         return e
-    text = englisch.deutsch(dazu["rest"], aendern=True)
+    text = englisch.deutsch(ohne_endung(dazu["rest"]), aendern=True)
     halter = []         # Wörtliches in Anführungszeichen schützen, sonst zerlegt es ein Komma
 
     def halte(m):

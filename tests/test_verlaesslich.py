@@ -273,8 +273,55 @@ def test_falsches_modell_wird_nie_benutzt(netz, tmp_path):
 
 
 def test_jedes_modell_hat_eine_pruefsumme():
-    alle = {**sehen.SUMMEN, **sprache.DATEIEN}
-    assert set(sehen.DATEIEN.values()) == set(sehen.SUMMEN) and len(alle) == 7 and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in alle.values())
+    alle = [*sehen.SUMMEN.values(), *(s for m in sprache.MODELLE.values() for s in m["dateien"].values())]
+    assert set(sehen.DATEIEN.values()) == set(sehen.SUMMEN) and len(alle) == 12 and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in alle)
+    assert all(re.fullmatch(r"[0-9a-f]{40}", m["stand"]) for m in sprache.MODELLE.values())
+
+
+def test_welches_sprachmodell(tmp_path, monkeypatch):
+    """Ohne Angabe das genaue. Wer das kleine schon hat oder wenig Speicher, bekommt das kleine. Ausdrückliches geht vor."""
+    monkeypatch.setenv("MONK_MODELL", str(tmp_path / "bild"))
+    monkeypatch.delenv("MONK_SPRACHMODELL", raising=False)
+    monkeypatch.setattr(sprache, "_speicher", lambda: 16e9)
+
+    def lege(art):
+        o = tmp_path / sprache.MODELLE[art]["ordner"]
+        o.mkdir()
+        [(o / f).write_bytes(b"x") for f in sprache.MODELLE[art]["dateien"]]
+    assert sprache.welches() == ("genau", tmp_path / "whisper-turbo")
+    monkeypatch.setattr(sprache, "_speicher", lambda: 4e9)
+    assert sprache.welches()[0] == "klein"
+    monkeypatch.setattr(sprache, "_speicher", lambda: 16e9)
+    lege("klein")
+    assert sprache.welches()[0] == "klein"
+    monkeypatch.setenv("MONK_SPRACHMODELL", "genau")
+    assert sprache.welches()[0] == "genau"
+    monkeypatch.delenv("MONK_SPRACHMODELL")
+    lege("genau")
+    assert sprache.welches()[0] == "genau"
+    monkeypatch.setenv("MONK_SPRACHMODELL", str(tmp_path / "eigenes"))
+    assert sprache.welches() == (None, tmp_path / "eigenes")
+
+
+def test_der_hinweis_auf_aehms_gilt_fuer_die_ganze_aufnahme(tmp_path, monkeypatch):
+    """Als initial_prompt vergisst Whisper ihn nach 30 Sekunden, dann fehlen fast alle „Ähm“."""
+    import sys
+    from types import SimpleNamespace as N
+    gehoert = {}
+
+    class Modell:
+        def __init__(self, *a, **k):
+            pass
+
+        def transcribe(self, x, **k):
+            gehoert.update(k)
+            return [N(start=0, end=1, text=" Ähm, ja.", words=[N(start=0, end=.4, word=" Ähm,"), N(start=.5, end=.9, word=" ja.")], no_speech_prob=0, avg_logprob=0)], None
+    (tmp_path / "model.bin").write_bytes(b"x")
+    monkeypatch.setitem(sys.modules, "faster_whisper", N(WhisperModel=Modell))
+    monkeypatch.setattr(sprache, "da", lambda: True)
+    monkeypatch.setenv("MONK_SPRACHMODELL", str(tmp_path))
+    r = sprache.Ohr().hoere(np.zeros(16000, np.float32))
+    assert [w[2] for w in r[0]["worte"]] == ["Ähm,", "ja."] and "ähm" in gehoert["hotwords"].lower() and not gehoert.get("initial_prompt")
 
 
 _ = ap, aktuell
@@ -315,3 +362,25 @@ def test_entfernen_laesst_gelerntes_und_fremdes_liegen(tmp_path):
     dienste = (tmp_path / "dienste").read_text()
     assert "disable --now monk-app.service" in dienste and "fremd" not in dienste
     assert subprocess.run(["bash", str(prog / "install.sh"), "--weg"], env=umgebung, capture_output=True, timeout=60).returncode == 0         # noch einmal schadet nicht
+
+
+def test_um_ist_auf_deutsch_ein_wort(tmp_path, monkeypatch):
+    """„Ich bitte um Verständnis“ verlor sein „um“, weil es auf Englisch ein Füllwort ist"""
+    import sys
+    from types import SimpleNamespace as N
+
+    from monk.wissen import fuellwort
+    assert not fuellwort("um") and not fuellwort("um,") and all(map(fuellwort, ("Uhm,", "umm", "ähm", "Hm.", "äh,")))
+
+    class Modell:
+        def __init__(self, *a, **k):
+            pass
+
+        def transcribe(self, x, language=None, **k):
+            return [N(start=0, end=1, text=" Um, yes", words=[N(start=0, end=.4, word=" Um,"), N(start=.5, end=.9, word=" yes")], no_speech_prob=0, avg_logprob=0)], N(language=language or "en")
+    (tmp_path / "model.bin").write_bytes(b"x")
+    monkeypatch.setitem(sys.modules, "faster_whisper", N(WhisperModel=Modell))
+    monkeypatch.setattr(sprache, "da", lambda: True)
+    monkeypatch.setenv("MONK_SPRACHMODELL", str(tmp_path))
+    erstes = lambda s: sprache.Ohr().hoere(np.zeros(16000, np.float32), s)[0]["worte"][0][2]
+    assert (erstes("de"), erstes("en"), erstes("auto")) == ("Um,", "Uhm,", "Uhm,")

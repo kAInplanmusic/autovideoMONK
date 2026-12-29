@@ -30,7 +30,7 @@ monk liefert keinen fremden Programmcode mit. Die Installation holt die Pakete v
 | SigLIP 2 (Google) | Bildinhalt verstehen | Apache 2.0 |
 | YuNet (Gesichter finden, freiwillig) | Personen beim Namen | MIT |
 | SFace (Gesichter unterscheiden, freiwillig) | Personen beim Namen | Apache 2.0 |
-| Whisper small (OpenAI, umgerechnet von Systran, freiwillig) | Gesprochenes verstehen | MIT |
+| Whisper large-v3-turbo (OpenAI, umgerechnet von deepdml) und Whisper small (umgerechnet von Systran), freiwillig | Gesprochenes verstehen | MIT |
 | Ortsliste von GeoNames, liegt bei | Ortsnamen | CC BY 4.0, Nennung in `monk/ORTE_QUELLE.txt` |
 
 ## Dienste im Netz (freiwillig)

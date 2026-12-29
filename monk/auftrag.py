@@ -8,7 +8,7 @@ import os
 import re
 
 from . import beiwerk, englisch, bibliothek as bib, effekte as ef, formate as fo, kamera, kapitel, verstehen as vs
-from .projekt import einstellungsdatei
+from .projekt import einstellungsdatei, ohne_endung
 
 LEER = {
     "dauer_s": None,
@@ -967,7 +967,7 @@ def regeln(text, lieder=()):
     nicht_so = []
     text = re.sub(r"\b(?:outro|abspann)\s+mit\s+(?:(?:der|den|dem|meine[rnm]?|unsere[rnm]?)\s+)?(?:adresse|telefonnummer|nummer|web(?:seite|site)|homepage|kontakt\w*|öffnungszeiten)\b(?!\s*[:\"„“»])",
                   lambda m: nicht_so.append(m[0]) or ", ", dazu["rest"], flags=re.I)
-    text = englisch.deutsch(text)
+    text = englisch.deutsch(ohne_endung(text))
     gipfel, text = hoehepunkt(text)
                        # „nicht mit der Maschine anfangen“, „schwarzweiß außer der roten Tinte“: kann monk nicht, also sagen statt still weglassen
     text = re.sub(r"\bnicht\s+(?:am\s+(?:Anfang|Ende)\s+[^,;.!?]+|mit\s+[^,;.!?]+?\s+(?:anfangen|beginnen|starten|aufhören|enden))(?=\s*(?:$|[,;.!?]|\b(?:sondern|aber|und)\b))(?:\s*,?\s*sondern)?"

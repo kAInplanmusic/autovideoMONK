@@ -431,7 +431,8 @@ def doktor(a):
     s = gs.schriften()
     z("Schrift für Titel", bool(s), s[0] if s else "eingebauter Notbehelf. Besser: sudo apt install fonts-dejavu-core", muss=False)
     from . import sprache
-    z("Mitschreiben auf diesem Rechner", sprache.da(), "" if sprache.da() else "für Sprechvideos und Untertitel, freiwillig: bash install.sh --sprache", muss=False)
+    klein = "mit dem kleinen Modell. Weniger Hörfehler: monk mitschreiben ORDNER --genau" if sprache.welches()[0] == "klein" else ""
+    z("Mitschreiben auf diesem Rechner", sprache.da(), klein if sprache.da() else "für Sprechvideos und Untertitel, freiwillig: bash install.sh --sprache", muss=False)
     if ff:
         z("Beruhigen (vidstab)", filter_da("vidstabdetect"), "" if filter_da("vidstabdetect") else "„Wackler raus“ geht mit diesem FFmpeg nicht", muss=False)
     if n := aktuell.letzter():

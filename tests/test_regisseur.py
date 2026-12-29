@@ -314,3 +314,16 @@ def test_umweg_ueber_einen_chat(ordner, capsys):
 def test_antwort_ohne_liste_sagt_was_fehlt(ordner, capsys):
     assert cli.main(["mach", str(ordner), "16 Sekunden", "--nur-plan", "--ablauf", antwort(("A", ["B1"]))]) != 0
     assert "monk ablauf" in "".join(capsys.readouterr())
+
+
+# --- Namen der Themen --------------------------------------------------------------------------------
+def test_unpassender_name_wird_nicht_vergeben(monkeypatch):
+    """Im zweiten Haufen zeigt jedes Bild etwas anderes. Im Mittel liegt „Museum“ vorn, aber kein Bild zeigt eines."""
+    from monk.sehen import ETIKETTEN
+    w = np.zeros((10, len(ETIKETTEN)))
+    w[:5, ETIKETTEN.index("Kuh")] = .2
+    for i in range(5, 10):
+        w[i, ETIKETTEN.index("Museum")] = .1
+        w[i, [ETIKETTEN.index(x) for x in ("Auto", "Boot", "Küche", "Wald", "Feuer", "Zug", "Haus")][i - 5:i - 2]] = .12
+    monkeypatch.setattr(rg, "_worte", lambda es, augen: w)
+    assert rg.namen(None, np.array([0] * 5 + [1] * 5), None) == {0: "Kuh", 1: "Verschiedenes"}

@@ -536,7 +536,9 @@ def mach(a):
     notizen = _erfahrung(p, clips, m, au, a, text)
     still = {k for k in ("tempo_anfang", "tempo_ende", "titel_groesse", "titel_lage") if au[k] == auftrag.LEER[k]} | (set() if au["logo"] else {"logo_ecke"})
     print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], {}, False) and k not in still}, ensure_ascii=False))
-    plan = pl.baue(clips, m, au, augen, regel.lade(), melde=melde, slots=getattr(a, "slots", None), slots_fps=getattr(a, "slots_fps", None),
+    hinten = {str(au[k]).lower() for k in ("gruen", "blau") if au.get(k)}           # das Bild hinter dem Greenscreen ist keine eigene Szene
+    szenig = [c for c in clips if Path(c.name).name.lower() not in hinten] or clips
+    plan = pl.baue(szenig, m, au, augen, regel.lade(), melde=melde, slots=getattr(a, "slots", None), slots_fps=getattr(a, "slots_fps", None),
                     ablauf=regisseur.wer(p, a, text))
     plan["text"] = text
     plan["erfahrung"] = notizen

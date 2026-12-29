@@ -88,7 +88,7 @@ Das sind die wichtigsten. Alle zeigt `monk --help`, mehr zu einem davon `monk ma
 | Programme | FFmpeg ab 4.4, Python ab 3.10. Auf Mint 21 und Ubuntu 22.04 oder neuer passt beides |
 | Arbeitsspeicher | 8 GB sind gut. Gemessen braucht monk selbst bis zu 2,6 GB beim Ansehen, 0,9 GB für ein Video in Full HD und 2,2 GB für 4K |
 | Prozessor | jeder mit zwei Kernen oder mehr. Mehr Kerne, weniger warten. Eine Grafikkarte ist nicht nötig |
-| Platz | rund 1 GB für die Programme und 750 MB für das Bildmodell. Für Gesprochenes noch einmal rund 500 MB. Dazu Platz für deine Videos |
+| Platz | rund 1 GB für die Programme und 750 MB für das Bildmodell. Für Gesprochenes noch einmal rund 1,6 GB. Dazu Platz für deine Videos |
 | Internet | zum Einrichten und beim ersten Video. Danach geht alles ohne |
 
 ## Dein erstes Video

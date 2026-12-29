@@ -126,7 +126,7 @@ Einstellungen stehen in `~/.config/autovideomonk/einstellungen.env`, je Zeile `N
 | `MONK_GRUENDLICH` | `1` sichtet jedes Bild, langsamer |
 | `MONK_LLM_URL`, `MONK_LLM_KEY`, `MONK_LLM_MODEL` | KI-Server, richtet `monk ki --einrichten` ein |
 | `MONK_NVIDIA_KEY`, `MONK_NVIDIA_MODELL`, `MONK_DEEPSEEK_KEY`, `MONK_DEEPSEEK_MODELL` | weitere Quellen, richtet `monk ki --einrichten --anbieter NAME` ein. Das Modell sucht monk sonst selbst |
-| `MONK_SPRACHMODELL` | Ordner mit dem Whisper-Modell |
+| `MONK_SPRACHMODELL` | `genau`, `klein` oder ein Ordner mit einem eigenen Whisper-Modell |
 | `MONK_KI_BILD`, `MONK_KI_FILM`, `MONK_KI_HOEREN`, `MONK_KI_STIMME_MODELL` | festes Modell für Bild, Film, Mitschrift, Stimme |
 | `MONK_GEDAECHTNIS`, `MONK_REGEL`, `MONK_EINSTELLUNGEN` | andere Orte für diese Dateien |
 | `MONK_DEBUG` | `1` zeigt bei einem Fehler alles. Sonst steht es in `fehler.log` neben den Einstellungen |
