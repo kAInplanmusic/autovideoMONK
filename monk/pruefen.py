@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
 
-from . import gestaltung as g
+from . import MonkFehler, gestaltung as g
 from .effekte import UEBERGANG
 from .ff import ffmpeg, lauf, sonde
 from .rendern import lautheit, ziel_lautheit
@@ -91,7 +91,10 @@ def vergleich(projekt, alt, neu, hoechstens=6):
     for a, b in paare:
         halb = min((s["bis"] - s["von"]) / p["fps"] for s, p in ((a, alt), (b, neu))) / 2
         holen += [(v, s["von"] / p["fps"] + halb, *g.ZELLE[form]) for v, s, p in zip(videos, (a, b), (alt, neu))]
-    bilder = _bilder(holen)
+    try:
+        bilder = _bilder(holen)
+    except MonkFehler:          # Das alte Video ist beschädigt. Die Änderung selbst ist fertig und darf daran nicht scheitern.
+        return None
 
     def anders(x, y):
         d = np.abs(np.asarray(x, int) - np.asarray(y, int)).max(2) > 24

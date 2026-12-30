@@ -38,12 +38,12 @@ def test_ohne_szene_dazwischen_zaehlt_die_quelle(tmp_path):
     assert pruefen.vergleich(p, alt, _fassung(p, 2, ["red", "blue"], ["0.mp4", "2.mp4"])) is None
 
 
-@pytest.mark.parametrize("kaputt", ["fehlt", "leer"])
+@pytest.mark.parametrize("kaputt", ["fehlt", "leer", "beschädigt"])
 def test_ohne_altes_video_kein_bild(tmp_path, kaputt):
     p = Projekt(tmp_path)
     alt, neu = _fassung(p, 1, ["red", "green"]), _fassung(p, 2, ["red", "blue"])
     video = p.eigen / "fertig/x_v001_vorschau.mp4"
-    video.unlink() if kaputt == "fehlt" else video.write_bytes(b"")
+    video.unlink() if kaputt == "fehlt" else video.write_bytes(b"" if kaputt == "leer" else b"\x00" * 5000)
     assert pruefen.vergleich(p, alt, neu) is None
 
 
@@ -54,7 +54,8 @@ def test_nach_einer_aenderung(tmp_path, capsys):
     assert "Vorher und nachher" not in capsys.readouterr().out
     assert cli.main(["aendere", str(tmp_path), "schwarzweiß", "--vorschau", "--ohne-bildmodell"]) == 0
     bild = tmp_path / "autovideomonk/boegen/vergleich_v002.jpg"
-    assert bild.exists() and str(bild) in capsys.readouterr().out
+    zeilen = capsys.readouterr().out.splitlines()
+    assert bild.exists() and str(bild) in zeilen[-2] and zeilen[-1].startswith("Fassung 2: ")         # der Satz bleibt das Letzte
     from monk import aufraeumen
     aufraeumen.loesche_fassung(Projekt(tmp_path), 2)
     assert not bild.exists()

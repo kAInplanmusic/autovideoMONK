@@ -577,7 +577,7 @@ class Gespraech:
     def _uebernimm(self, text):
         """Freier Text -> Auftragsfelder. Bereits Gesagtes bleibt, Neues ergänzt oder ersetzt. False, wenn nichts zu erkennen war."""
         stil, text = vorbilder.stil_im_text(text)
-        self.art = stil or self.art
+        self.art = stil or getattr(self, "art", None)
         neu = at.regeln(text, self._lieder())
         vorher = json.dumps(self.au, sort_keys=True)
         klar = any(v != at.LEER[k] for k, v in neu.items() if k != "unklar")

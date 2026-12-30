@@ -418,7 +418,8 @@ def ablauf(a):
     from .cli import parser
     from .projekt import Projekt
     p, text = Projekt(a.ordner), " ".join(a.auftrag)
-    ns = parser().parse_args(["mach", a.ordner, "--nur-plan", *(["--ohne-bildmodell"] if a.ohne_bildmodell else []), *([text] if text else [])])
+    ns = parser().parse_args(["mach", a.ordner, "--nur-plan", *(["--ohne-bildmodell"] if a.ohne_bildmodell else [])])
+    ns.auftrag = [text] if text else []         # hinter einem Schalter nimmt argparse vor Python 3.13 keinen Text mehr an
 
     def zeigen(frage, karte):
         schreibe_json(p.pfad("ablauf", "liste.json"), karte)
