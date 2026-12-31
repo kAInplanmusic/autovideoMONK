@@ -81,6 +81,7 @@ Alle Tests laufen mit künstlichem Material. Hier zeigt sich, was im Alltag wirk
 | Mehr Tests mit kaputten Dateien (Prüfliste 15) | bei jedem Leser, der ohnehin angefasst wird. Stichproben am 28. und 29.12. mit zusammen 127 Fällen ergaben keinen Absturz |
 | FCPXML für neues Final Cut, Klappen lesen, Rollen und Slide, freie Zeitkurven, Hall entfernen, feste Wörter an einer Stelle | wenn du es wirklich brauchst |
 | Zwischenbilder mit Grafikkarte, Blickführung von Schnitt zu Schnitt, Ton schon vor dem Bild als Vorgabe (auf Wunsch geht es) | wenn du es an einem echten Video vermisst |
+| Pausen im Sprechertext, in denen nur die Musik spielt | wenn „Musik mehr einbinden“ (lauter) nicht reicht |
 | Vorbilder direkt vom Handy an monk teilen | wenn der Ordner dir zu umständlich ist |
 | Probeschnitt gegen AgentShot, „Bild steht“ | wenn Zeit ist |
 | Drei alte Zweige auf GitHub löschen: `testergebniss`, `claude/awesome-fermat-nv4o0t`, `arena/386d243f-autovideomonk` | jederzeit, sie stecken vollständig in `main`. Die zehn älteren sind schon weg |

@@ -18,6 +18,16 @@ from .verstehen import (LEER, NEUTRAL, NR, SCHRIFT_FEST, _ANDERS, _ANF, _AUF, _B
 REGELN = []
 
 
+_PENETRANT = (r"\b(?:zu\s+(?:sehr\s+)?)?(?:penetrant\w*|aufdringlich\w*|dominant\w*|nervig\w*|nervt|schrill\w*|scharf|schneidend\w*|harsch\w*|zu\s+(?:hart|präsent|hell|stark)"
+              r"|im\s+vordergrund|in\s+den\s+hintergrund|zurückhaltender|dezenter)")
+_SANFTER = r"\b(?:sanfter|weicher|wärmer|angenehmer|softer|weniger\s+(?:hart|scharf|schrill|präsent))\b"
+_MUS = r"(?:hintergrund)?musik"
+_MEHR_MUSIK = (rf"^\W*(?:bitte\s+|noch\s+|ich\s+(?:will|möchte|brauche?)\s+)*mehr\s+(?:von\s+(?:der|dem)\s+)?(?:{_MUS}|song|lied)(?:\s+(?:hören|bitte|rein|drin|einbinden|einbauen))*\W*$"
+               rf"|\b{_MUS}\s+(?:(?:bitte|noch|soll\w*|muss|darf|kann|könnte|viel|etwas|deutlich)\s+)*(?:mehr\s+(?:einbinden|einbauen|einsetzen|nutzen|hören|raum|platz|gewicht|in\s+den\s+vordergrund)"
+               rf"|(?:eine\s+)?(?:größere|wichtigere)\s+rolle|präsenter|dominanter|stärker\s+(?:einbinden|einbauen|einsetzen|hören)|mehr\s+zur\s+geltung)"
+               rf"|\b(?:hör\w*|höre)\s+(?:\w+\s+)?(?:die\s+)?{_MUS}\s+(?:(?:ist|viel)\s+)?(?:zu\s+wenig|kaum|fast\s+nicht|nicht\s+genug)|\b{_MUS}\s+(?:hört|geht)\s+(?:\w+\s+)?(?:kaum|unter)")
+
+
 def regel(f=None, nur=None):
     """nur="szene": der Teilsatz nennt eine Szenennummer, nur="video": er nennt keine"""
     if f is None:
@@ -136,6 +146,11 @@ def beruhigen_und_entrauschen(x):
         return "Rauschen gibt es im Ton und im Bild.", "Ton entrauschen", "Bild entrauschen"
     if re.search(r"\b(?:stimmen?|sprache)\s+(?:bitte\s+)?(?:etwas\s+|viel\s+)?(?:klarer|deutlicher|verständlicher)\b", k):
         e["felder"].update(stimme_klar=True, originalton=True)
+        return True
+    if not x.nrs and re.search(r"\b(?:stimmen?|sprecher\w*|sprache|voice)\b", k) and (w := re.search(_PENETRANT + "|" + _SANFTER, k)) and not re.search(r"\bnicht\s+(?!(?:ganz\s+)?so\b)", k):
+        e["felder"].update(stimme_sanft=True)
+        db = pegel(s)[0]
+        e["pegel"] = db or (("originalton_db", -4) if re.search(_PENETRANT, w[0]) else None)
         return True
     for feld in ("stabil", "ton_rein"):
         an, rest = auftrag.ruhe_und_ton(feld, s)
@@ -472,6 +487,9 @@ def stil_und_tempo_der_szene(x):
     """Gibt es nur fürs ganze Video"""
     k, frei, nrs = x.k, x.frei, x.nrs
     a = auftrag.regeln(frei)
+    if a["stil"] in ("traurig", "duester"):         # eine Stimmung besteht hier nur aus Farben
+        x.e["filter"] += [(n, *f) for n in nrs for f in ef.STIL[a["stil"]][2]["filter"]]
+        return True
     if a["stil"]:
         return "Einen Stil gebe ich nur dem ganzen Video.", f"im Stil {a['stil']}", f"{nenne(nrs)} austauschen"
     if re.search(
@@ -641,6 +659,16 @@ def lautstaerke(x):
         return True
     if re.search(r"\blautstärke\b", k):
         return False
+
+
+@regel(nur="video")
+def mehr_musik(x):
+    """'Musik mehr einbinden', 'die Musik soll eine größere Rolle spielen', 'man hört die Musik kaum'"""
+    if re.search(rf"\bmusikpausen?\b|\b(?:zwischendurch|zwischendrin|ab\s+und\s+zu)\b.*\b(?:nur|allein\w*|pur)\b.*\b{_MUS}|\b{_MUS}\b.*\ballein\w*\s+(?:wirken|spielen|laufen|stehen)", x.k):
+        return "Pausen, in denen nur die Musik spielt, kann ich nicht einbauen. Lauter machen geht.", "Musik lauter", "Musik am Ende lauter"
+    if re.search(_MEHR_MUSIK, x.k) and not re.search(r"\bnicht\s+mehr\b|\b(?:keine?|ohne)\s+musik", x.k):
+        x.e["pegel"] = "musik_db", 6
+        return True
 
 
 @regel

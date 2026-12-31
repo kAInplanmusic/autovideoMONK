@@ -417,7 +417,7 @@ def nach_ton(a, art, rest):
         b.musik, b.untertitel, b.ton_rein, b.stimme_klar = lied, au["untertitel"], au["ton_rein"], au["stimme_klar"]
         b.sprache = "auto" if re.search(r"(?i)\b(?:englisch\w*|english|talking|the|with|cut|remove)\b", " ".join(a.auftrag)) else "de"
     geht = ["titel", "abspann", "titel_groesse", "titel_lage", "stil", "filter", "balken", "farbangleich", "verbessern", "aufloesung", "ausgabe", "stabil", "logo", "logo_ecke", "schrift",
-            "originalton_db", *(["untertitel", "ton_rein", "stimme_klar"] if art == "kameras" else ["musik_db"])]
+            "originalton_db", *(["untertitel", "ton_rein", "stimme_klar"] if art == "kameras" else ["musik_db"]), "stimme_sanft"]
     b.dazu = {k: au[k] for k in geht if au[k] != auftrag.LEER[k]}
     if b.dazu.get("logo") == "?":
         from .projekt import Projekt
@@ -425,7 +425,8 @@ def nach_ton(a, art, rest):
     if getattr(a, "titel", None):
         b.dazu["titel"] = a.titel
     geht_nicht = [n for n, ja in (("die Länge", au["dauer_s"] or getattr(a, "dauer", None)), ("bestimmte Szenen", au["szenen"] or au["nur"] or au["ohne"]), ("die Kapitel", au["kapitel"]),
-                                  ("das Tempo", any(au[k] != 1 for k in ("tempo", "tempo_anfang", "tempo_ende"))), ("die Übergänge", au["uebergang"] != "schnitt")) if ja]
+                                  ("das Tempo", any(au[k] != 1 for k in ("tempo", "tempo_anfang", "tempo_ende"))), ("die Übergänge", au["uebergang"] != "schnitt"),
+                                  ("Effekte und Höhepunkt", au["wirkung"])) if ja]
     if geht_nicht:
         print(f"Hier gibt der Ton den Schnitt vor. Deshalb übergehe ich {' und '.join(geht_nicht)}.")
     for x in au["unklar"]:
@@ -434,7 +435,7 @@ def nach_ton(a, art, rest):
 
 
 def mach(a):
-    from . import auftrag, gedaechtnis, material, musik, plan as pl, regel, regisseur, vorbilder, zusammen
+    from . import auftrag, gedaechtnis, material, musik, plan as pl, regel, regisseur, vorbilder, wirkung, zusammen
     from .projekt import Projekt, lies_text
     t0, p = time.time(), Projekt(a.ordner)
     if a.zweiter_blick:             # vor der langen Arbeit fragen, nicht danach
@@ -560,7 +561,7 @@ def mach(a):
         from . import farbe
         au["vorbild"] = farbe.lies_vorbild(p, plan, clips, au["vorbild"])
         pl._farbangleich(plan, {c.name: c for c in clips})
-    plan["hinweise"] += zusammen.trage_ein(p, plan, clips, augen)
+    plan["hinweise"] += wirkung.setze(plan, clips) + zusammen.trage_ein(p, plan, clips, augen)
     if p.bilder() and not any(c.info.get("foto") for c in clips):
         plan["hinweise"].append(f"{len(p.bilder())} Fotos im Ordner sind nicht dabei. Mit \"auch die Fotos\" werden sie zu ruhigen kurzen Clips.")
     if satz := regisseur.satz(plan):
@@ -864,6 +865,7 @@ class _Aenderung:
     def felder_setzen(self):
         """Neue Werte in den Auftrag schreiben und entscheiden, ob das Video neu gebaut werden muss."""
         from . import bibliothek as bib
+        from . import wirkung
         from .auftrag import LEER, stelle_ein, stelle_schild
         a, e, au, plan, felder = self.a, self.e, self.au, self.plan, self.felder
         if e["saetze"] and au.get("bauart") != "rede":
@@ -872,6 +874,7 @@ class _Aenderung:
             self.platz(nr)["stabil"] = an
         if au.get("bauart"):
             self._eigener_schnitt()
+        self.mehr = felder.pop("wirkung", [])
         sekunden = plan["bilder"] / plan["fps"]
         if e["laenge"]:
             art, x = e["laenge"]
@@ -898,6 +901,8 @@ class _Aenderung:
                        or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"])
         felder.update(bib.auswahl_dazu(au, {k: v for k, v in e["felder"].items() if k in ("nur", "ohne", "fotos")}))
         auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "musik_passend", "bogen"))
+        if self.mehr != ["weg"]:            # sonst räumt wirkung() auf und muss dafür noch wissen, was da war
+            wirkung.dazu(au, self.mehr)
         self.bauen = (umgebaut or a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2
                       or felder.get("format") and felder["format"] != plan["format"] or felder.get("fps") and felder["fps"] != plan["fps"])
         if "originalton" in felder:
@@ -909,6 +914,9 @@ class _Aenderung:
                 au["geraeusche_db"] = max(-24, min(12, au["geraeusche_db"] + x))
             else:
                 self.fehlt.append("Geräusche auf den Schnitten gibt es noch keine. Sag zum Beispiel: mit Geräuschen auf den Schnitten.")
+        for k, gegen in (("stimme_sanft", "stimme_klar"), ("stimme_klar", "stimme_sanft")):         # beides zugleich hebt sich auf
+            if felder.get(k) and not au[k]:
+                au[gegen] = False
         for k, v in felder.items():
             if k in ("titel", "abspann"):
                 e[k] = v or ""
@@ -943,6 +951,11 @@ class _Aenderung:
                                  "In diesem Video gibt der Ton den Schnitt vor, Kapitel kann ich hier nicht anlegen.")
         fremd = (["laenge", "tempo", "anfang_tempo", "ende_tempo", "laengen", "platz"] + ([] if buch else ["szene_wo", "mehr_davon", "nicht_mehr"]) + ["einfuegen"]
                  + (["weg", "tausche"] if rede else ["raus", "schieben"]))
+        if buch and e["tempo"] and re.search(r"\blangweilig", " ".join(a.wunsch), re.I):          # das Tempo gibt der Text vor, Wirkung geht trotzdem
+            e["tempo"], felder["wirkung"] = None, list(dict.fromkeys([*felder.get("wirkung", []), "effekte", "schnitte", "wow"]))
+        if felder.get("wirkung") and not buch:
+            raise MonkFehler("Hier läuft der Ton durch, deshalb gehen Zeitlupe und ähnliche Effekte nicht. "
+                             "Es geht zum Beispiel: mit tiefen Schlägen auf den Schnitten, Blitz-Übergänge, wärmere Farben.")
         geht_nicht = [k for k in fremd if e[k]] + [
             k for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "dauer_s", "chronologisch", *(() if rede or buch else ("musik", "ohne_musik"))) if felder.get(k)]
         if buch and (geht_nicht or a.neu or felder.get("fps") and felder["fps"] != plan["fps"]):
@@ -973,6 +986,7 @@ class _Aenderung:
         from .projekt import schreibe_json
         a, e, au = self.a, self.e, self.au
         nur = {k for k, v in e.items() if k not in ("offen", "rat", "klar", "schon", "felder") and v not in (None, [], {}, False)}
+        nur |= {"wirkung"} if self.mehr else set()
         nur |= {k for k in self.felder if self.felder[k] != self.alt["auftrag"].get(k)}
         self.behalte()
         if a.wortlaut or not (nur and nur <= {"behalten", "aufloesung", "ausgabe"} and a.vorschau and not self.look and not a.neu or nur == {"behalten"}):
@@ -1189,6 +1203,15 @@ class _Aenderung:
             fassung.uebernimm(davor, plan, self.clips, self.m, self.augen, r, self.a.neu)
             plan["umbau"] = [x for x in plan.get("umbau") or [] if x.endswith("entfernt")]      # die Längen gibt jetzt das neue Tempo vor
 
+    def wirkung(self):
+        """„Mehr Effekte“, „es fehlt der Wow-Moment“: auf die Szenen legen, wie sie jetzt stehen. Bei einem Neubau macht das mach()."""
+        from . import wirkung
+        if self.mehr == ["weg"]:
+            if not wirkung.nimm_weg(self.plan, self.clips):
+                self.fehlt.append("Von mir gesetzte Effekte gibt es in diesem Video keine. Nenn mir die Szene, zum Beispiel: Szene 3 ohne Effekt.")
+        elif not self.bauen and (self.mehr or self.e["tempo"] or self.e["anfang_tempo"] or self.e["ende_tempo"] or self.a.neu):      # neues Tempo, neue Plätze
+            self.fehlt += wirkung.setze(self.plan, self.clips)
+
     def unveraendert(self):
         ohne = lambda x: {k: v for k, v in x.items() if k not in ("hinweise", "version", "erfahrung", "umbau")}
         return not self.bauen and ohne(self.plan) == ohne(self.alt)
@@ -1243,6 +1266,7 @@ def aendere(a):
     w.mehr_davon()
     w.reihenfolge()
     w.tempo()
+    w.wirkung()
     if w.unveraendert():
         print(" ".join(w.fehlt) or "Das ist schon so, ich ändere nichts.")
         return 0

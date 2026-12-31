@@ -4,7 +4,7 @@ import copy
 import numpy as np
 
 from . import MonkFehler, bibliothek as bib, kamera, kapitel, plan as pl
-from .effekte import FILTER, STIL, SZENENEFFEKT, UEBERGANG
+from .effekte import FILTER, STIL, SZENENEFFEKT, UEBERGANG, stilname
 from .formate import NAME as FORMAT, absage
 from .material import RAND
 from .musik import energie_bei
@@ -48,6 +48,8 @@ BLENDE = {
     "drehen": "Drehung",
 }
 EFFEKT = {"zeitlupe": "Zeitlupe", "zeitraffer": "Zeitraffer", "rampe": "Tempo-Rampe", "rueckwaerts": "rückwärts", "standbild": "Standbild", "haltebild": "angehaltenes Bild", "blitz": "Blitz"}
+
+GERAEUSCH_WO = {"jeder": "jedem Schnitt", "hoehepunkt": "dem Höhepunkt"}
 
 
 def farbe(n):
@@ -176,7 +178,7 @@ def uebernimm(alt, neu, clips, m, augen=None, regel=None, nur_feste=False, war=N
         if au["uebergang"] == alt["auftrag"].get("uebergang"):
             z["uebergang"] = erlaubt(s["uebergang"], z, fps) if j else "schnitt"
         z.pop("teil", None)
-        for k in ("filter", "fest", "name", "dazu", "hinten", "teil"):
+        for k in ("filter", "fest", "name", "dazu", "hinten", "teil", "wirkung"):
             if s.get(k) is not None and (k != "dazu" or alt.get("groesse") == neu.get("groesse")):
                 z[k] = s[k]
         da.add(j)
@@ -264,10 +266,13 @@ def _auftrag_aenderungen(alt, neu):
     if (a.get("ausgabe") or "standard") != (b.get("ausgabe") or "standard"):
         from .auftrag import AUSGABE
         t.append("fertiges Video: " + AUSGABE[b.get("ausgabe") or "standard"])
-    for k, n in (("musik_db", "Musik"), ("originalton_db", "Originalton")):
+    for k, n in (("musik_db", "Musik"), ("originalton_db", "Stimme" if b.get("sprecher") else "Originalton")):
         x = b.get(k, 0) - a.get(k, 0)
         if x:
             t.append(f"{n} {'lauter' if x > 0 else 'leiser'}")
+    for k, n in (("stimme_sanft", "sanfter"), ("stimme_klar", "klarer")):
+        if b.get(k) and not a.get(k):
+            t.append(f"Stimme {n}")
     if (a.get("teilpegel") or {}) != (b.get("teilpegel") or {}):
         from .auftrag import ton_text
         t += ton_text({"teilpegel": {k: v for k, v in b["teilpegel"].items() if v != (a.get("teilpegel") or {}).get(k)}}) or ["Lautstärke wieder überall gleich"]
@@ -285,7 +290,7 @@ def _auftrag_aenderungen(alt, neu):
     if (a.get("vorbild") or None) != (b.get("vorbild") or None):
         t.append(f"Farben wie {b['vorbild']['name']}" if b.get("vorbild") else "Farben ohne Vorbild")
     if (a.get("geraeusche") or None) != (b.get("geraeusche") or None):
-        t.append(f"Geräusche auf {'jedem Schnitt' if b['geraeusche'][1] == 'jeder' else 'den Schnitten'}" if b.get("geraeusche") else "ohne Geräusche auf den Schnitten")
+        t.append(f"Geräusche auf {GERAEUSCH_WO.get(b['geraeusche'][1], 'den Schnitten')}" if b.get("geraeusche") else "ohne Geräusche auf den Schnitten")
     elif x := (b.get("geraeusche_db") or 0) - (a.get("geraeusche_db") or 0):
         t.append(f"Geräusche {'lauter' if x > 0 else 'leiser'}")
     if (a.get("untertitel_art") or None) != (b.get("untertitel_art") or None) and b.get("untertitel"):
@@ -316,7 +321,7 @@ def _auftrag_aenderungen(alt, neu):
     if (a.get("titel_lage") or "oben") != (lage := b.get("titel_lage") or "oben"):
         t.append("Titel " + ("in der Mitte" if lage == "mitte" else lage))
     if a.get("stil") != b.get("stil"):
-        t.append(f"Stil {b['stil']}" if b.get("stil") else f"Stil {a['stil']} weg")
+        t.append(f"Stil {stilname(b['stil'])}" if b.get("stil") else f"Stil {stilname(a['stil'])} weg")
     if a.get("stil") == b.get("stil") or not b.get("stil"):
         fa, fb = dict(map(tuple, a.get("filter") or [])), dict(map(tuple, b.get("filter") or []))
         eigen = {x for x, _ in STIL[a["stil"]][2].get("filter", [])} if a.get("stil") and not b.get("stil") else set()
@@ -339,7 +344,7 @@ def komma(s):
 
 
 def _effektwort(e):
-    return EFFEKT[e] if e == "rueckwaerts" else f"in {EFFEKT[e]}" if e in ("zeitlupe", "zeitraffer") else f"mit {EFFEKT[e]}" if e else "ohne Effekt"
+    return EFFEKT[e] if e == "rueckwaerts" else f"in {EFFEKT[e]}" if e in ("zeitlupe", "zeitraffer") else "mit angehaltenem Bild" if e == "haltebild" else f"mit {EFFEKT[e]}" if e else "ohne Effekt"
 
 
 def satz(alt, neu):

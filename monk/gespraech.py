@@ -912,6 +912,7 @@ class Gespraech:
                         "wackeln_ok",
                         "ein_take",
                         "effekte",
+                        "wirkung",
                     )
                     and v != at.LEER[k]
                 }
@@ -1004,6 +1005,7 @@ class Gespraech:
             return self._uebernimm(t)
         for x in e["schon"]:
             self.sage(x)
+        from . import wirkung
         from .bau import filter_dazu, filter_weg
         if e["laenge"]:
             art, x = e["laenge"]
@@ -1028,6 +1030,7 @@ class Gespraech:
             a["fest"] = sorted({*a["fest"], "uebergang"})
         a["farbangleich"] = a["farbangleich"] or bool(e.get("angleichen"))
         f = dict(e["felder"])
+        wirkung.dazu(a, f.pop("wirkung", []))
         if f.get("kapitel") and all(k.get("dauer_s") for k in f["kapitel"]) and not f.get("dauer_s"):
             a["dauer_s"] = float(sum(k["dauer_s"] for k in f["kapitel"]))
         if f.get("musik") == "?andere":
@@ -1048,7 +1051,8 @@ class Gespraech:
 
     def zusammenfassung(self):
         a, z = self.au, ["So habe ich es verstanden:"]
-        from .fassung import BLENDE, FORMAT, farbe, zeit
+        from . import wirkung
+        from .fassung import BLENDE, FORMAT, GERAEUSCH_WO, farbe, zeit
 
         fmt = (
             FORMAT.get(a["format"], "Format nach Material")
@@ -1072,7 +1076,7 @@ class Gespraech:
         if a.get("vorbild"):
             z.append(f"  Farben wie: {a['vorbild'] if isinstance(a['vorbild'], str) else a['vorbild']['name']}")
         if a.get("geraeusche"):
-            z.append("  Geräusche auf " + ("jedem Schnitt" if a["geraeusche"][1] == "jeder" else "den Schnitten"))
+            z.append("  Geräusche auf " + GERAEUSCH_WO.get(a["geraeusche"][1], "den Schnitten"))
         if a.get("musik_passend"):
             z.append("  Der Song endet mit seinem echten Schluss")
         if a.get("kamera_nur") or a.get("kamera_ohne"):
@@ -1082,7 +1086,7 @@ class Gespraech:
         look = [
             x
             for x in (
-                (f"Stil {a['stil']}" if a["stil"] else ""),
+                (f"Stil {ef.stilname(a['stil'])}" if a["stil"] else ""),
                 (f"Regie {a['regie'].capitalize()}" if a["regie"] else ""),
                 "ruhig" if a["tempo"] < 0.9 else "schnell" if a["tempo"] > 1.15 else "",
                 BLENDE.get(a["uebergang"], a["uebergang"]) if a["uebergang"] != "schnitt" or "uebergang" in a["fest"] else "",
@@ -1100,6 +1104,8 @@ class Gespraech:
         if a["effekte"]:
             from .fassung import EFFEKT
             z.append("  Effekt: " + ", ".join(EFFEKT[x["name"]] for x in a["effekte"]))
+        if a.get("wirkung"):
+            z.append("  Dazu: " + ", ".join(wirkung.NAME[x] for x in dict.fromkeys(a["wirkung"])))
         if a["chronologisch"]:
             z.append("  In der Reihenfolge der Aufnahme")
         for k, n in (("titel", "Titel"), ("abspann", "Abspann")):

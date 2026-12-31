@@ -41,6 +41,23 @@ Führe ein Gespräch, wenn der Wunsch Lücken hat. Immer nur eine kurze Frage au
 6. **Fertig rendern:** `monk render ORDNER` erzeugt die letzte Fassung in voller Auflösung und bester Qualität. Vorher kurz fragen, was zählt: `--ziel qualitaet` (Vorgabe), `ausgewogen`, `klein` oder `schnell`.
 7. **Melden:** Pfad zum Video, was gut passt und welche Wünsche laut Hinweis nicht im Material gefunden wurden.
 
+## Rückmeldung umsetzen
+
+Kommt eine Rückmeldung mit mehreren Punkten, gib jeden Punkt im Wortlaut an `monk aendere ORDNER "..." --vorschau`, in einem Satz mit Kommas. Lies danach, was monk nicht verstanden hat.
+
+| Der Mensch sagt | Das versteht monk |
+|---|---|
+| zu brav, langweilig | „mehr Effekte, mehr individuelle Schnitte“ |
+| kein Wow-Moment | „es fehlt der Wow-Moment“, besser mit Bild: „der Höhepunkt ist das fertige Teil“. Frag, was das Beste im Video ist |
+| Stimme nervt | „Stimme zu penetrant“, „Stimme leiser“, „Stimme sanfter“ |
+| Musik kommt zu kurz | „Musik mehr einbinden“ |
+| zu viel des Guten | „weniger Effekte“ |
+
+- Lob ist keine Änderung. Eine Note trägst du nur ein, wenn der Mensch eine nennt.
+- **Zweites Video aus demselben Material:** neuer Auftrag mit `monk mach` im selben Ordner, etwa „trauriges, düsteres Video, 60 Sekunden, einsame Nächte in der Werkstatt“. Das erste bleibt erhalten.
+- **Neuer oder kürzerer Text:** als Datei in den Ordner legen, dann `monk drehbuch ORDNER --text DATEI --vorschau`.
+- **Aufs Handy schicken** kann monk nicht. Nur wenn der Mensch es ausdrücklich will, zum Beispiel mit Tailscale: `tailscale file cp VIDEO GERÄT:`.
+
 ## Regie: den Ablauf selbst planen
 
 monk plant den Ablauf von selbst. Du kannst es oft besser, denn du verstehst den Auftrag:

@@ -11,7 +11,7 @@ NAMEN = {
     "kinofilm_tag": "Tageslicht-Kinofilm", "kinofilm_kunstlicht": "Kunstlicht-Kinofilm", "film16mm": "16-mm-Film", "super8": "Super-8", "sofortbild": "Sofortbild",
     "vintage": "Vintage", "digicam": "Digicam", "camcorder": "Camcorder", "vhs": "VHS", "koernig_sw": "Körniges Schwarzweiß", "noir": "Film noir", "horror": "Horror",
     "hartes_sw": "Hartes Schwarzweiß", "weiches_sw": "Weiches Schwarzweiß", "rotfilter_sw": "Rotfilter-Schwarzweiß", "nur_rot": "Nur-Rot", "goldene_stunde": "Goldene Stunde",
-    "nacht": "Nacht", "neon": "Neon", "pastell": "Pastell", "technicolor": "Technicolor",
+    "traurig": "Traurig", "duester": "Düster", "nacht": "Nacht", "neon": "Neon", "pastell": "Pastell", "technicolor": "Technicolor",
 }
 _WUNSCH = r"\W*(?:(?:bitte|mal|kannst du|zeig\w*|mir|uns|welche|was für|die|alle|deine|verschiedene|gibt es|hast du|für|von|an|szene|\d+|looks?|farblooks|farbstimmungen|stile)\W*)+"
 

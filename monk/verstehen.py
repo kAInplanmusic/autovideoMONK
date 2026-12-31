@@ -1225,6 +1225,19 @@ _LOBSATZ = set(
 )
 
 
+_LOB_DING = set(
+    "der die den dem im am vom von qualität quali schnitt schnitte video film musik lied song bild bilder farben farbe übergänge tempo ergebnis ergebniss ganze geschnitten gemacht gelungen "
+    "grundsätzlich arbeit job idee look titel hast hat sind an sich beim".split()
+)
+_LOB_GUT = set("gut gute gutes super supergut toll tolle tolles schön klasse geil geiles mega top prima perfekt genial spitze gefällt gefallen passt stark".split())
+
+
+def _nur_lob(s):
+    """„der Schnitt ist gut“, „Qualität super“: Dazu gibt es nichts zu tun"""
+    w = _woerter(s)
+    return all(x in _LOBSATZ for x in w) or bool(_LOB_GUT & set(w)) and all(x in _LOBSATZ | _LOB_DING | _LOB_GUT for x in w)
+
+
 def _alle_paar(s, e, lieder, anzahl):
     """'Szene 2%2 raus' (jede zweite). Mit anzahl für alle Szenen bis zum Ende eingetragen, sonst nur gemerkt. Rückgabe wie bei _klausel."""
     import copy
@@ -1327,12 +1340,17 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
             not s
             or ist(s, "ja", "fertig")
             or all(w in FLOSKEL for w in _woerter(s))
-            or all(w in _LOBSATZ for w in _woerter(s))
+            or _nur_lob(s)
             or re.fullmatch(r"(?:nein|nee|nö|sonst (?:passt|gut|super|alles gut|ist alles gut|passt alles))", s, re.I)
         ):
             continue
         if re.fullmatch(NR, s, re.I) and i + 2 < len(stuecke) and stuecke[i + 1].strip().lower() == "und" and re.search(r"\b(?:raus|weg|austauschen)\b", stuecke[i + 2], re.I):
             s += " raus" if re.search(JEDE, stuecke[i + 2], re.I) and re.search(_RAUS, stuecke[i + 2], re.I) else " austauschen"         # "Szene 3 und Titel weg"
+        danach = zurueck(stuecke[i + 2]).strip() if i + 2 < len(stuecke) and stuecke[i + 1].strip().lower() in ("und", ",") else ""
+        if danach and all(w in _LOB_DING for w in _woerter(s)) and _nur_lob(danach) and _LOB_GUT & set(_woerter(danach)):
+            continue                    # „Qualität und Schnitt super“
+        if trenner == "und" and re.fullmatch(r"(?:etwas |bisschen |viel )?(?:sanfter|weicher|wärmer|angenehmer)", s, re.I) and re.search(r"\bstimme", e.get("_letzte", ("", ""))[1], re.I):
+            s = "Stimme " + s           # „Stimme leiser und sanfter“
         neu = copy.deepcopy(LEER)
         neu["weg"], neu["raus"] = list(e["weg"]), list(e["raus"])
         ok = deute(s, neu)
@@ -1361,6 +1379,8 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
                     e[f] = e[f] + v
                 elif isinstance(v, dict):
                     e[f] = {**e[f], **v}
+                elif f == "stil" and v == "traurig" and e[f] == "duester":
+                    continue                # „düster und traurig“: das Stärkere gilt
                 elif f == "pegel" and v and e[f]:
                     e[f] = e[f] + v
                 elif v is not None and v is not False:

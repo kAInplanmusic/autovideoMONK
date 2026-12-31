@@ -206,5 +206,11 @@
 {"satz": "Werkstattvideo, erst die Oberfräse, dann Holz leimen, am Ende der fertige Tisch, 45 Sekunden reichen", "sprache": "de", "art": "auftrag", "soll": {"dauer_s": 45, "anfang": ["Oberfräse"], "mitte": ["leimen"], "ende": ["Tisch"]}, "bereich": "allgemein"},
 {"satz": "Musikvideo, am Anfang der Synthesizer, dann Scratchen, am Ende die Discokugel, schnelle Schnitte", "sprache": "de", "art": "auftrag", "soll": {"tempo": "schneller", "anfang": ["Synthesizer"], "mitte": ["Scratchen"], "ende": ["Discokugel"]}, "bereich": "film"},
 {"satz": "Bandvideo, one minute, start with the sound check, dann Backstage, am Ende das Autogramm", "sprache": "mix", "art": "auftrag", "soll": {"dauer_s": 60, "anfang": ["sound"], "mitte": ["Backstage"], "ende": ["Autogramm"]}, "bereich": "film"},
-{"satz": "Messerbau in 60 Sekunden, zuerst das Schmiedefeuer, dann Klinge härten, zum Schluss die polierte Klinge", "sprache": "de", "art": "auftrag", "soll": {"dauer_s": 60, "anfang": ["Schmiedefeuer"], "mitte": ["härten"], "ende": ["Klinge"]}, "bereich": "allgemein"}
+{"satz": "Messerbau in 60 Sekunden, zuerst das Schmiedefeuer, dann Klinge härten, zum Schluss die polierte Klinge", "sprache": "de", "art": "auftrag", "soll": {"dauer_s": 60, "anfang": ["Schmiedefeuer"], "mitte": ["härten"], "ende": ["Klinge"]}, "bereich": "allgemein"},
+{"satz": "mehr Wow, mehr Effekte, mehr individuelle Schnitte", "sprache": "de", "art": "aenderung", "soll": {"wirkung": true}, "bereich": "allgemein"},
+{"satz": "es fehlt der Wow-Moment, Stimme zu penetrant, Musik mehr einbinden", "sprache": "de", "art": "aenderung", "soll": {"wirkung": true, "stimme_sanft": true, "originalton": "leiser", "musik": "lauter"}, "bereich": "film"},
+{"satz": "needs a wow moment and more effects", "sprache": "en", "art": "aenderung", "soll": {"wirkung": true}, "bereich": "social"},
+{"satz": "Schnitt super, aber zu viele Effekte", "sprache": "de", "art": "aenderung", "soll": {"wirkung": true}, "bereich": "social"},
+{"satz": "Schnitt ist super", "sprache": "de", "art": "aenderung", "soll": {"unveraendert": true}, "bereich": "allgemein"},
+{"satz": "trauriges, düsteres Video, 60 Sekunden, einsame Nächte in der Werkstatt", "sprache": "de", "art": "auftrag", "soll": {"dauer_s": 60, "look": "duester", "tempo": "langsamer", "mitte": ["Werkstatt"]}, "bereich": "film"}
 ]

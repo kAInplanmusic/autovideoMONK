@@ -35,6 +35,7 @@ LEER = {
     "tonschnitt": None,
     "farbangleich": False,
     "stimme_klar": False,
+    "stimme_sanft": False,
     "ton_rein": False,
     "stabil": False,
     "balken": None,
@@ -42,6 +43,7 @@ LEER = {
     "ein_take": False,
     "hook": False,
     "stille": False,
+    "wirkung": [],
     "regie": None,
     "musik_db": 0,
     "originalton_db": 0,
@@ -373,9 +375,26 @@ HARTE_SCHNITTE = r"\b(?:nur\s+|mit\s+)*harte[nr]?\s+(?:schnitte?n?|cuts?)\b(?=\s
 _KNALL = r"(?:knall|knaller|paukenschlag|kracher)\b"
 
 
+_TRAURIG = r"(?:traurig|melancholisch|wehmütig|schwermütig|sad|melancholic)"
+_DUESTER = r"(?:düster|duester|finster|bedrückend|beklemmend|gloomy|dark(?=\s*(?:,|and\b|video|film|clip|reel|mood)))"
+_GEMUET = rf"(?:(?:sehr|richtig|eher|etwas|ganz|leicht|ziemlich|very|really)\s+)?(?:{_TRAURIG}|{_DUESTER})(?:e[nrsm]?|er\w?)?"
+_GEMUETER = rf"(?:(?:ein(?:en|em|e)?|im|in|als|mit|a|eher)\s+)*{_GEMUET}(?:\s*(?:,|\bund\b|\band\b|\baber\b)?\s*(?:auch\s+)?{_GEMUET})*(?!\w|-(?!(?:look|stil|style|optik)\b))"
+
+
+def stimmung(t):
+    """„trauriges, düsteres Video“ -> ("duester", Rest). „trauriger Hund“ ist ein Bild und bleibt stehen."""
+    for m in re.finditer(_GEMUETER, t, re.I):
+        stil = "duester" if re.search(rf"{_DUESTER}|dark", m[0], re.I) else "traurig"
+        if d := re.match(r"\s*,?\s*(?:[- ]?(?:look|stil|style|optik)|stimmung|atmosphäre|mood|feeling|gefühl|grundstimmung|musikvideo|video|film|clip|reel|kurzfilm|edit|farben)\b", t[m.end():], re.I):
+            return stil, t[:m.start()] + " , " + t[m.end() + d.end():]
+        if ef.allein(t, m) and not re.search(r"\b(?:nicht|kein\w*|weniger|zu)\s*$", t[:m.start()], re.I):
+            return stil, t[:m.start()] + " , " + t[m.end():]
+    return None, t
+
+
 def _gestaltung(a, t):
     """Stil, Filter, Übergänge und Effekte aus dem Text holen. Gibt den Text ohne diese Wörter zurück."""
-    stil = None
+    stil, t = stimmung(t)
     if re.search(HARTE_SCHNITTE, t, re.I):
         a["uebergang"], t = "schnitt", re.sub(HARTE_SCHNITTE, " , ", t, flags=re.I)
         a["fest"].append("uebergang")
@@ -936,7 +955,7 @@ def ohne_anrede(text):
     return text.strip()
 
 
-_GIPFEL = r"(?:große[rn]?\s+)?(?:höhepunkt|climax|payoff)\w*"
+_GIPFEL = r"(?:große[rn]?\s+)?(?:(?:höhepunkt|climax|payoff)\w*|wow[\s-]?moment)"
 _HOEHEPUNKT = re.compile(
     rf"(?:^|(?<=[,;.!?\n]))\s*(?:und\s+)?(?:(?:der|den|am|zum|als|beim|the|mein|unser)\s+)?{_GIPFEL}\s*(?::|=|-)?\s*(?:(?:ist|is|soll|kommt|wird|zeig\w*|sieht\s+man|sehen\s+wir)\s+)?"
     r"(?!in\b|mitte\b|am\b|zeit)(?P<was>[^,;.!?\n]{3,}?)(?:\s+(?:sein|zeigen|kommen|zu\s+sehen|sehen))?\s*(?=$|[,;.!?\n]|\bund\s+(?:am|dann|danach|zum)\b)"
@@ -968,6 +987,8 @@ def regeln(text, lieder=()):
     text = re.sub(r"\b(?:outro|abspann)\s+mit\s+(?:(?:der|den|dem|meine[rnm]?|unsere[rnm]?)\s+)?(?:adresse|telefonnummer|nummer|web(?:seite|site)|homepage|kontakt\w*|öffnungszeiten)\b(?!\s*[:\"„“»])",
                   lambda m: nicht_so.append(m[0]) or ", ", dazu["rest"], flags=re.I)
     text = englisch.deutsch(ohne_endung(text))
+    # „Nächte in der Werkstatt, um meinen Traum zu leben“: Wozu, ist nicht zu sehen
+    text = re.sub(r"\s*,?\s+um\s+(?:[^\W\d]+\s+){1,5}zu\s+(?!sehen|zeigen)[^\W\d]+en\b(?=\s*(?:$|[,;.!?\n]))|\s*,?\s+um\s+zu\s+zeigen\b[^,;.!?\n]*", " ", text, flags=re.I)
     gipfel, text = hoehepunkt(text)
                        # „nicht mit der Maschine anfangen“, „schwarzweiß außer der roten Tinte“: kann monk nicht, also sagen statt still weglassen
     text = re.sub(r"\bnicht\s+(?:am\s+(?:Anfang|Ende)\s+[^,;.!?]+|mit\s+[^,;.!?]+?\s+(?:anfangen|beginnen|starten|aufhören|enden))(?=\s*(?:$|[,;.!?]|\b(?:sondern|aber|und)\b))(?:\s*,?\s*sondern)?"
@@ -1002,6 +1023,10 @@ def regeln(text, lieder=()):
     _szenenwuensche(a, t)
     a["szenen"] = dazu["wuensche"] + a["szenen"] + [{"wo": "hoehepunkt", "suche": x} for x in gipfel[:1]]
     leise = dazu["felder"].pop("geraeusche_db", 0)
+    if dazu["felder"].get("wirkung") == ["weg"]:
+        dazu["felder"]["wirkung"] = []
+    if "schnitte" in dazu["felder"].get("wirkung", []) and not a["bogen"]:
+        dazu["felder"].setdefault("bogen", "wellen")            # beim ersten Schnitt wechseln auch die Längen
     a["fest"] += ["bogen"] if "bogen" in dazu["felder"] else []       # auch „ohne Spannungsbogen“ ist ein Wunsch
     a.update(dazu["felder"], **({"geraeusche_db": leise} if leise and dazu["felder"].get("geraeusche") else {}))
     if a["untertitel_art"]:
@@ -1167,6 +1192,7 @@ HANDFEST = (
     "vorbild",
     "geraeusche",
     "geraeusche_db",
+    "wirkung",
     "untertitel_art",
     "musik_passend",
     "takes",

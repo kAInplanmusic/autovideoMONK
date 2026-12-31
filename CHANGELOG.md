@@ -4,6 +4,11 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Mehr Wow, mehr Effekte, individuellere Schnitte:** Genau so sagen. „Mehr Effekte“ setzt Zeitlupe, Tempowechsel, Standbild und Blitz an passende Szenen. „Mehr individuelle Schnitte“ wechselt die Übergänge ab. „Es fehlt der Wow-Moment“ gibt dem Video einen Höhepunkt: kurz Stille, dann ein tiefer Schlag. Noch einmal gesagt heißt noch mehr, „weniger Effekte“ nimmt es zurück
+- **Traurig und düster** sind jetzt Stimmungen: blasse, kühle Farben, ruhiger Schnitt. Bisher suchte monk danach in den Bildern
+- **„Meine Stimme ist zu penetrant“** macht sie leiser und weicher, „Stimme sanfter“ nur weicher. Bei einer eigenen Sprachaufnahme (`sprecher.mp3`) hatte „Stimme leiser“ bisher keine Wirkung
+- **„Musik mehr einbinden“** macht die Musik lauter. Lob wie „Schnitt super“ ändert nichts mehr
+- **Blitz am Bildanfang:** Mit diesem Effekt fehlte manchmal das Ende des Videos. Das ist behoben
 - **Vorher und nachher als Bild:** Nach jeder Änderung liegt `boegen/vergleich_vNNN.jpg` da und zeigt nebeneinander, welche Szenen jetzt anders aussehen
 - **Sprechvideo, an echten Aufnahmen geprüft:** monk schnitt manchmal ein Wort an oder heraus, etwa „um“ in „Ich bitte um Verständnis“, die zweite Hälfte von „aufgrund“ oder ein „Naja“ nach einer Pause. Das ist behoben
 - **Ähms in der ganzen Aufnahme:** Bisher fand monk sie nur in den ersten 30 Sekunden zuverlässig. Schon mitgeschriebene Aufnahmen frischt `monk mitschreiben ORDNER --neu` auf

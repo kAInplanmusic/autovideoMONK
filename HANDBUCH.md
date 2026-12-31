@@ -264,6 +264,19 @@ monk render ORDNER --ziel youtube               # social, klein, web, h265, av1,
 monk katalog                                    # alle Begriffe, z. B. "monk katalog Übergang" oder "monk katalog Zukunft"
 ```
 
+**Zu brav?** Sag es einfach, im Auftrag oder nach der Vorschau:
+
+| Satz | Was passiert |
+|---|---|
+| „mehr Effekte“ | Zeitlupe, Tempowechsel, Standbild oder Blitz an Szenen, zu denen es passt |
+| „mehr individuelle Schnitte“ | verschiedene Übergänge statt immer gleicher Schnitte, bei ruhigen Videos weiche |
+| „es fehlt der Wow-Moment“ | ein Höhepunkt mit kurzer Stille davor, tiefem Schlag und Zeitlupe oder Blitz. Besser noch: „der Höhepunkt ist das fertige Teil“ |
+| „weniger Effekte“ | nimmt alles davon zurück |
+
+Noch einmal gesagt heißt noch mehr, höchstens dreimal. Echte Zeitlupe braucht Aufnahmen mit mindestens doppelt so vielen Bildern je Sekunde wie das fertige Video. Was du selbst festgelegt hast, bleibt. Im Sprechvideo und bei mehreren Kameras geht es nicht, weil dort der Ton durchläuft.
+
+**Stimmung:** „traurig“ und „düster“ machen das Bild blass und kühl und den Schnitt ruhig.
+
 **Film und Kamera:** `--look portraetfilm`, `diafilm`, `kinofilm_tag`, `kinofilm_kunstlicht`, `koernig_sw`, `digicam`, `camcorder`, `film16mm`, `sofortbild`. Das sind Annäherungen aus eigenen Farbkurven, keine Nachbauten bestimmter Marken.
 
 **iPhone-Videos** gehen direkt: MOV mit HEVC oder ProRes, HDR, hochkant, schwankende Bildrate. HDR wird in normale Farben umgerechnet.
@@ -291,7 +304,7 @@ Deine eigene Vorgabe setzt du mit `MONK_AUSGABE=ausgewogen` in `~/.config/autovi
 
 **Musik:** `--musik "A + B"` oder `--musik alle` für mehrere Songs, `--ohne-musik` für reinen Originalton.
 
-**Lautstärke:** „Musik leiser“, „Originalton lauter“, im Auftrag oder nach der Vorschau. Auch nur an einer Stelle: „Musik am Ende leiser“, „am Anfang ohne Musik“. Anfang und Ende sind je ein Fünftel des Videos, höchstens 10 Sekunden.
+**Lautstärke:** „Musik leiser“, „Originalton lauter“, im Auftrag oder nach der Vorschau. Auch nur an einer Stelle: „Musik am Ende leiser“, „am Anfang ohne Musik“. Anfang und Ende sind je ein Fünftel des Videos, höchstens 10 Sekunden. „Meine Stimme ist zu penetrant“ macht sie leiser und weicher, „Stimme sanfter“ nur weicher. Pausen, in denen nur die Musik spielt, kann monk nicht einbauen.
 
 **Zeitlupe:** Clips ab 95 Bildern je Sekunde ergeben echte, weiche Zeitlupe. `monk zeig` nennt sie. Clips, die das Handy schon verlangsamt gespeichert hat, laufen so, wie sie sind, ohne ihren gedehnten Ton. Bei Android und Sony steht das in der Datei, beim iPhone nicht.
 

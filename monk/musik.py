@@ -16,10 +16,10 @@ from .projekt import fest, schreibe_json
 SR = 22050
 
 
-def lade(pfad, sr=SR, kanaele=1, ab=None, anzahl=None):
-    """Ton als Zahlen. Mit ab und anzahl nur dieser Ausschnitt: Eine Stunde Musik belegt sonst über ein Gigabyte."""
+def lade(pfad, sr=SR, kanaele=1, ab=None, anzahl=None, filter=""):
+    """Ton als Zahlen. Mit ab und anzahl nur dieser Ausschnitt: Eine Stunde Musik belegt sonst über ein Gigabyte. filter: weitere FFmpeg-Filter für diesen Ausschnitt."""
     if ab is not None:
-        roh = ffmpeg("-i", pfad, "-map", f"0:a:{tonspur(pfad)}", "-af", f"aformat=flt:{sr}:{'mono' if kanaele == 1 else 'stereo'},atrim=start_sample={ab}:end_sample={ab + max(1, anzahl)}",
+        roh = ffmpeg("-i", pfad, "-map", f"0:a:{tonspur(pfad)}", "-af", f"aformat=flt:{sr}:{'mono' if kanaele == 1 else 'stereo'},atrim=start_sample={ab}:end_sample={ab + max(1, anzahl)}{filter}",
                      "-ac", kanaele, "-ar", sr, "-f", "f32le", "-", roh=True)
         x = np.frombuffer(roh, np.float32)
         return x if kanaele == 1 else x.reshape(-1, kanaele)

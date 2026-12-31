@@ -512,7 +512,7 @@ def lege_an(buch, wunsch, tags, melde):
 
 def drehbuch(a):
     """Befehl monk drehbuch"""
-    from . import bau, material, musik, plan as pl, regel
+    from . import bau, material, musik, plan as pl, regel, wirkung
     from .bau import erfahrung_ohne_wahl, fertig_rechnen, melde, musik_unter_rede
     from .projekt import Projekt
     p = Projekt(a.ordner)
@@ -591,6 +591,7 @@ def drehbuch(a):
             s["effekt"] = dazu[i]["effekt"]
     if songs or wunsch_musik:
         musik_unter_rede(p, plan, wunsch_musik)
+    hinweise += wirkung.setze(plan, clips)
     if not stimme:
         hinweise.append("Ohne Sprachaufnahme ist die Zeit geschätzt" + (" und der Text steht im Bild" if au["untertitel"] else "") + "."
                         " Leg deine Aufnahme als sprecher.mp3 in den Ordner, dann schneide ich darauf.")

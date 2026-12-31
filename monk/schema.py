@@ -53,7 +53,7 @@ class _Immer(TypedDict):
     gruen: str | None               # was statt grüner Wände zu sehen ist: Suchtext, Datei oder Farbe
     blau: str | None                # dasselbe für blaue Wände
     vorbild: dict | None            # {"name", "kanal", "satt"}: gemessene Farben, siehe farbe.py
-    geraeusche: list[str] | None    # [Klang, "jeder" oder "manche"]: Geräusche auf den Schnitten, siehe klang.py
+    geraeusche: list[str] | None    # [Klang, "jeder", "manche" oder "hoehepunkt"]: Geräusche auf den Schnitten, siehe klang.py
     geraeusche_db: float
     untertitel_art: str | None      # "wort": das gerade gesprochene Wort ist farbig
     musik_passend: bool             # Lied so kürzen, dass es mit seinem echten Ende aufhört
@@ -86,10 +86,12 @@ class _Immer(TypedDict):
     ein_take: bool
     hook: bool                      # das stärkste Bild zuerst
     stille: bool                    # kurze Stille vor dem Höhepunkt
+    wirkung: list[str]              # "effekte", "schnitte", "wow", "wow_ende": mehr davon, siehe wirkung.py. Zweimal heißt doppelt so viel
     musik: str | None               # Dateiname, mehrere mit " + ", oder "alle"
     ohne_musik: bool
     originalton: bool
     stimme_klar: bool
+    stimme_sanft: bool              # Schärfe herausnehmen, gilt auch für die Sprecherdatei
     ton_rein: bool                  # Rauschen im Originalton mindern
     stabil: bool                    # alle Szenen beruhigen
     untertitel: bool
@@ -141,6 +143,7 @@ class Platz(TypedDict, total=False):
     nah: float                      # 1.1: zehn Prozent näher heran, verdeckt den Sprung zwischen zwei Sätzen
     stabil: bool                    # diese Szene beruhigen, False: ausdrücklich nicht
     korrektur: list[float]          # Farbangleich: Helligkeit, Rot, Grün, Blau
+    wirkung: list[str]              # "effekt", "uebergang", "gipfel", "moment": hat monk nach „mehr Effekte“ gesetzt, geht mit „weniger Effekte“ wieder weg
     fest: bool                      # von Hand gewählt oder festgehalten, monk tauscht sie nicht von selbst
 
 
