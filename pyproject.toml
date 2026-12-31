@@ -30,10 +30,12 @@ test = ["pytest>=8", "pytest-xdist>=3.5", "ruff>=0.6"]
 browser = ["playwright>=1.45,<2"]         # für tests/test_browser.py, dazu einmal: playwright install chromium
 [project.scripts]
 monk = "monk.cli:main"
+monk-wirkung = "wirkungslabor.cli:main"
 [tool.setuptools]
-packages = ["monk"]
+packages = ["monk", "wirkungslabor"]
 [tool.setuptools.package-data]
 monk = ["katalog.txt", "lexikon.txt", "woerter.txt", "app.html", "orte.tsv.xz", "ORTE_QUELLE.txt"]
+wirkungslabor = ["app.html"]
 [tool.setuptools.dynamic]
 version = {attr = "monk.__version__"}
 [tool.pytest.ini_options]

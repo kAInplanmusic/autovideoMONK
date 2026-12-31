@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2322">
+<title>Wirkungslabor</title>
+<style>
+:root {
+  --grund: #1b2322; --flaeche: #26302e; --hoch: #33403d; --linie: #465551;
+  --schrift: #eef0e6; --leise: #aebbb4; --stift: #f2c94c; --rot: #f08a72; --auf-stift: #221c05;
+  --text: "Avenir Next", "Seravek", "Ubuntu", "Roboto", "Noto Sans", sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root { --grund: #f6f6f0; --flaeche: #e9ebe2; --hoch: #dde1d6; --linie: #bcc4b8; --schrift: #1b2322; --leise: #4d5a55; --stift: #7d5f00; --rot: #a8341c; --auf-stift: #fff; color-scheme: light; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--grund); color: var(--schrift); font: 17px/1.45 var(--text); min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-weight: 600; line-height: 1.15; }
+h2 { font-size: 24px; }
+h3 { font-size: 20px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, .knopf { min-height: 48px; padding: 10px 16px; border: 0; border-radius: 6px; background: var(--hoch); color: var(--schrift); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+button:active { background: var(--linie); }
+button[disabled] { opacity: .45; cursor: default; }
+.haupt { background: var(--stift); color: var(--auf-stift); font-weight: 600; }
+input[type=text], input[type=number], select, textarea { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid var(--linie); border-radius: 6px; background: var(--grund); }
+textarea { resize: vertical; }
+:focus-visible { outline: 3px solid var(--stift); outline-offset: 2px; }
+.leise { color: var(--leise); font-size: 15px; }
+.fehler { color: var(--rot); }
+header { padding: max(8px, env(safe-area-inset-top)) 16px 8px; border-bottom: 1px solid var(--linie); display: flex; gap: 12px; align-items: center; }
+header h1 { font-size: 23px; flex: 1; }
+nav { display: flex; gap: 4px; padding: 8px 16px; border-bottom: 1px solid var(--linie); flex-wrap: wrap; }
+nav button { background: none; color: var(--leise); }
+nav button[aria-current] { color: var(--schrift); font-weight: 600; border-bottom: 3px solid var(--stift); border-radius: 0; }
+main { flex: 1; max-width: 960px; width: 100%; margin: 0 auto; padding: 18px 16px 40px; }
+.blatt > * + * { margin-top: 18px; }
+.karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--linie); vertical-align: top; }
+th { color: var(--leise); font-weight: 600; }
+.reihe { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.reihe > .fuellt { flex: 1; min-width: 200px; }
+video { width: 100%; max-height: 50vh; background: #000; border-radius: 6px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--grund); padding: 12px; border-radius: 6px; font-size: 14px; max-height: 400px; overflow: auto; }
+label { display: block; font-size: 15px; color: var(--leise); margin-bottom: 4px; }
+.feld { margin-bottom: 12px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wirkungslabor</h1>
+  <span id="stand" class="leise" aria-live="polite">lädt …</span>
+</header>
+<nav aria-label="Bereiche">
+  <button type="button" data-route="dashboard" aria-current="page">Dashboard</button>
+  <button type="button" data-route="experimente">Experimente</button>
+  <button type="button" data-route="sitzungen">Sitzungen</button>
+  <button type="button" data-route="einstellungen">Einstellungen</button>
+</nav>
+<main>
+  <section id="ansicht-dashboard" class="blatt">
+    <div class="karte">
+      <h2>Dashboard</h2>
+      <p class="leise">Deskriptiv, keine Gesamtnote. Erst Mittel je Sitzung, dann nach Variante.</p>
+      <p id="dashboard-zahlen" style="margin-top:8px">…</p>
+    </div>
+    <div class="karte">
+      <h3>Neues Experiment</h3>
+      <form id="form-exp">
+        <div class="feld"><label for="exp-titel">Titel</label><input id="exp-titel" type="text" required maxlength="200"></div>
+        <div class="feld"><label for="exp-hypothese">Hypothese</label><textarea id="exp-hypothese" rows="2" maxlength="2000"></textarea></div>
+        <div class="reihe">
+          <div class="fuellt"><label for="exp-design">Design</label><select id="exp-design"><option value="between">between (jede Sitzung eine Variante)</option><option value="within">within (jede Sitzung alle, Reihenfolge)</option></select></div>
+          <div class="fuellt"><label for="exp-seed">Seed</label><input id="exp-seed" type="number" value="42" step="1"></div>
+        </div>
+        <button class="haupt" type="submit">Experiment anlegen</button>
+        <p id="exp-fehler" class="fehler" role="alert" hidden></p>
+      </form>
+    </div>
+    <div class="karte">
+      <h3>Experimente</h3>
+      <ul id="liste-exp"></ul>
+    </div>
+  </section>
+  <section id="ansicht-experimente" class="blatt" hidden>
+    <div class="karte">
+      <h2>Experiment im Detail</h2>
+      <div class="feld"><label for="detail-id">Experiment-ID</label><input id="detail-id" type="text" placeholder="exp-001"></div>
+      <button type="button" id="detail-laden">Laden</button>
+      <p id="detail-fehler" class="fehler" role="alert" hidden></p>
+    </div>
+    <div id="detail" hidden>
+      <div class="karte">
+        <h3 id="detail-titel">—</h3>
+        <p id="detail-meta" class="leise"></p>
+        <h3 style="margin-top:12px">Varianten</h3>
+        <form id="form-var" class="reihe">
+          <div class="fuellt"><label for="var-id">ID</label><input id="var-id" type="text" required maxlength="64" placeholder="ruhig"></div>
+          <div class="fuellt"><label for="var-name">Name</label><input id="var-name" type="text" required maxlength="200" placeholder="Ruhig"></div>
+          <button type="submit">Hinzufügen</button>
+        </form>
+        <div id="varianten-tabelle"></div>
+      </div>
+      <div class="karte">
+        <h3>Auswertung (deskriptiv)</h3>
+        <div id="auswertung"></div>
+        <h3 style="margin-top:12px">Mittel je Konstrukt (SVG)</h3>
+        <div id="diagramm"></div>
+      </div>
+      <div class="karte">
+        <h3>Video (native Wiedergabe)</h3>
+        <div class="reihe">
+          <div class="fuellt"><label for="video-wahl">Video aus erlaubten Ordnern</label><select id="video-wahl"><option value="">— wählen —</option></select></div>
+        </div>
+        <video id="spieler" controls playsinline preload="metadata" hidden></video>
+        <p class="leise">Nur Dateien aus den Ordnern von <code>monk-wirkung app --videos …</code>. Kein Upload, kein CDN.</p>
+      </div>
+      <div class="karte">
+        <h3>Bericht (Markdown, ohne Gesamtnote)</h3>
+        <button type="button" id="bericht-laden">Bericht laden</button>
+        <pre id="bericht" hidden></pre>
+      </div>
+      <div class="karte">
+        <h3>Protokollvorlage</h3>
+        <button type="button" id="protokoll-laden">Vorlage laden</button>
+        <pre id="protokoll" hidden></pre>
+      </div>
+    </div>
+  </section>
+  <section id="ansicht-sitzungen" class="blatt" hidden>
+    <div class="karte">
+      <h2>Sitzungen</h2>
+      <div class="feld"><label for="sitz-exp">Experiment-ID</label><input id="sitz-exp" type="text" placeholder="exp-001"></div>
+      <form id="form-sitz">
+        <div class="reihe">
+          <div class="fuellt"><label for="sitz-id">Sitzungs-ID (pseudonym)</label><input id="sitz-id" type="text" required maxlength="64" placeholder="S001"></div>
+          <div class="fuellt"><label for="sitz-var">Variante (leer = assign)</label><input id="sitz-var" type="text" maxlength="64" placeholder="ruhig"></div>
+        </div>
+        <div id="messungen"></div>
+        <button type="button" id="messung-neu">+ Messung</button>
+        <button class="haupt" type="submit">Sitzung anlegen</button>
+        <p id="sitz-fehler" class="fehler" role="alert" hidden></p>
+      </form>
+    </div>
+    <div class="karte">
+      <h3>Liste</h3>
+      <button type="button" id="sitz-laden">Liste laden</button>
+      <div id="sitz-liste"></div>
+    </div>
+  </section>
+  <section id="ansicht-einstellungen" class="blatt" hidden>
+    <div class="karte">
+      <h2>Einstellungen</h2>
+      <p id="einstellungen-text" class="leise">…</p>
+      <p class="leise">Standardbindung ist 127.0.0.1. LAN nur ausdrücklich mit <code>--offen</code> und Zugangscode. Keine externen Abhängigkeiten, kein CDN, keine Telemetrie. Das Framework (<code>rahmen.py</code>) lädt nur für die App; CLI und Auswertung laufen auch ohne Web.</p>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const KONSTRUKTE = ["orientation","anticipation","attention","arousal","valence","dominance","comprehension","engagement","credibility","retention"];
+const QUELLEN = ["selbstauskunft","artefakt","verhalten","wahrnehmung","physiologie","beobachtung"];
+const zustand = {aktuelles: null, route: "dashboard"};
+
+/* API-Client: JSON, Zeitlimit, einheitlicher Fehlertext */
+async function api(weg, opt = {}) {
+  const steuerung = new AbortController();
+  const timer = setTimeout(() => steuerung.abort(), 15000);
+  try {
+    const r = await fetch(weg, {...opt, signal: steuerung.signal});
+    const t = await r.text();
+    let d; try { d = JSON.parse(t); } catch { d = {text: t}; }
+    if (!r.ok) throw new Error(d.fehler || d.text || ("HTTP " + r.status));
+    return d;
+  } finally { clearTimeout(timer); }
+}
+const apiJson = (weg, daten) => api(weg, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(daten)});
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function fehlerZeigen(el, e) { el.textContent = e.message; el.hidden = false; }
+
+/* Hash-Router: #/dashboard, #/experimente, #/sitzungen, #/einstellungen */
+const ansichten = {
+  dashboard: () => ladeDashboard(),
+  experimente: () => ladeVideos(),
+  sitzungen: () => {},
+  einstellungen: () => {},
+};
+function zeigeRoute(name) {
+  if (!ansichten[name]) name = "dashboard";
+  zustand.route = name;
+  $$("nav button").forEach(b => b.toggleAttribute("aria-current", b.dataset.route === name));
+  $$("main section").forEach(s => s.hidden = s.id !== "ansicht-" + name);
+  ansichten[name]();
+}
+function routeAusHash() {
+  const name = (location.hash || "#/dashboard").replace(/^#\//, "").split("?")[0];
+  zeigeRoute(name);
+}
+$$("nav button").forEach(b => b.addEventListener("click", () => { location.hash = "#/" + b.dataset.route; }));
+addEventListener("hashchange", routeAusHash);
+
+async function ladeDashboard() {
+  try {
+    const d = await api("/api/status");
+    $("#stand").textContent = d.experimente + " Experiment(e), " + d.sitzungen + " Sitzung(en)";
+    $("#dashboard-zahlen").textContent = d.experimente + " Experiment(e), " + d.sitzungen + " Sitzung(en), " + d.audit + " Audit-Einträge. Ablage: " + d.root;
+    $("#einstellungen-text").textContent = "Ablage: " + d.root + " · Videos: " + (d.videos.join(", ") || "keine") + " · Host: " + d.host + ":" + d.port;
+    const liste = await api("/api/experimente");
+    const ul = $("#liste-exp"); ul.innerHTML = "";
+    for (const e of liste) {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = e.id + " — " + e.titel + " [" + e.design + "]";
+      b.addEventListener("click", () => { $("#detail-id").value = e.id; location.hash = "#/experimente"; ladeDetail(e.id); });
+      li.appendChild(b); ul.appendChild(li);
+    }
+    if (!liste.length) ul.innerHTML = "<li class='leise'>Noch keine Experimente.</li>";
+  } catch (e) { $("#stand").textContent = "Fehler: " + e.message; }
+}
+$("#form-exp").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); $("#exp-fehler").hidden = true;
+  try {
+    const d = await apiJson("/api/experimente", {titel: $("#exp-titel").value, hypothese: $("#exp-hypothese").value, design: $("#exp-design").value, seed: parseInt($("#exp-seed").value, 10)});
+    $("#form-exp").reset(); $("#exp-seed").value = 42;
+    $("#detail-id").value = d.id; location.hash = "#/experimente";
+    await ladeDashboard(); await ladeDetail(d.id);
+  } catch (e) { fehlerZeigen($("#exp-fehler"), e); }
+});
+$("#detail-laden").addEventListener("click", () => ladeDetail($("#detail-id").value.trim()));
+async function ladeDetail(id) {
+  $("#detail-fehler").hidden = true;
+  if (!id) { fehlerZeigen($("#detail-fehler"), new Error("Experiment-ID fehlt.")); return; }
+  try {
+    const d = await api("/api/experimente/" + encodeURIComponent(id));
+    zustand.aktuelles = d;
+    $("#detail").hidden = false;
+    $("#detail-titel").textContent = d.titel;
+    $("#detail-meta").textContent = d.id + " · " + d.design + " · Seed " + d.seed + " · " + d.varianten.length + " Variante(n) · " + d.sitzungen.length + " Sitzung(en)";
+    const t = document.createElement("table");
+    t.innerHTML = "<thead><tr><th>ID</th><th>Name</th><th>Artefakt</th></tr></thead><tbody></tbody>";
+    const tb = t.querySelector("tbody");
+    for (const v of d.varianten) {
+      const tr = document.createElement("tr");
+      const a = v.artefakt || {};
+      tr.innerHTML = "<td></td><td></td><td></td>";
+      tr.children[0].textContent = v.id; tr.children[1].textContent = v.name;
+      tr.children[2].textContent = a.szenen ? (a.szenen + " Szenen, " + a.dauer_s + " s, Dichte " + a.schnittdichte) : "—";
+      tb.appendChild(tr);
+    }
+    $("#varianten-tabelle").innerHTML = ""; $("#varianten-tabelle").appendChild(t);
+    zeigeAuswertung(d.auswertung);
+    $("#bericht").hidden = true; $("#protokoll").hidden = true;
+  } catch (e) { fehlerZeigen($("#detail-fehler"), e); }
+}
+function zeigeAuswertung(aw) {
+  const el = $("#auswertung"); el.innerHTML = "";
+  const gruppen = aw.gruppen || {};
+  if (!Object.keys(gruppen).length) { el.innerHTML = "<p class='leise'>Noch keine Messungen mit Variante.</p>"; $("#diagramm").innerHTML = ""; return; }
+  const t = document.createElement("table");
+  t.innerHTML = "<thead><tr><th>Konstrukt</th><th>Variante</th><th>n</th><th>Mittel</th><th>Min</th><th>Max</th><th>Streuung</th></tr></thead><tbody></tbody>";
+  const tb = t.querySelector("tbody");
+  for (const vid of Object.keys(gruppen).sort()) for (const k of Object.keys(gruppen[vid]).sort()) {
+    const g = gruppen[vid][k]; const tr = document.createElement("tr");
+    tr.innerHTML = "<td></td><td></td><td></td><td></td><td></td><td></td><td></td>";
+    tr.children[0].textContent = k; tr.children[1].textContent = vid; tr.children[2].textContent = g.n;
+    tr.children[3].textContent = g.mittel; tr.children[4].textContent = g.min; tr.children[5].textContent = g.max; tr.children[6].textContent = g.streuung;
+    tb.appendChild(tr);
+  }
+  el.appendChild(t);
+  const varianten = Object.keys(gruppen).sort();
+  const konstrukte = [...new Set(varianten.flatMap(v => Object.keys(gruppen[v])))].sort();
+  const breite = 640, zeilenhoehe = 22, oben = 24;
+  const hoehe = oben + konstrukte.length * zeilenhoehe + 8;
+  let svg = '<svg viewBox="0 0 ' + breite + ' ' + hoehe + '" width="100%" role="img" aria-label="Mittel je Konstrukt">';
+  svg += '<text x="0" y="14" fill="currentColor" font-size="12">Mittel (deskriptiv, keine Gesamtnote)</text>';
+  konstrukte.forEach((k, i) => {
+    const y = oben + i * zeilenhoehe;
+    svg += '<text x="0" y="' + (y + 14) + '" fill="currentColor" font-size="12">' + esc(k) + '</text>';
+    varianten.forEach((v, j) => {
+      const g = gruppen[v][k]; if (!g) return;
+      const x = 150 + j * 120, w = Math.max(2, Math.min(100, Math.abs(g.mittel) * 20));
+      svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="14" fill="#f2c94c"></rect>';
+      svg += '<text x="' + (x + w + 4) + '" y="' + (y + 12) + '" fill="currentColor" font-size="11">' + esc(v) + " " + g.mittel + '</text>';
+    });
+  });
+  svg += "</svg>";
+  $("#diagramm").innerHTML = svg;
+}
+$("#form-var").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  if (!zustand.aktuelles) return;
+  try {
+    await apiJson("/api/experimente/" + encodeURIComponent(zustand.aktuelles.id) + "/varianten", {id: $("#var-id").value.trim(), name: $("#var-name").value.trim()});
+    $("#form-var").reset(); await ladeDetail(zustand.aktuelles.id);
+  } catch (e) { fehlerZeigen($("#detail-fehler"), e); }
+});
+$("#bericht-laden").addEventListener("click", async () => {
+  if (!zustand.aktuelles) return;
+  const d = await api("/api/experimente/" + encodeURIComponent(zustand.aktuelles.id) + "/bericht");
+  $("#bericht").textContent = d.markdown; $("#bericht").hidden = false;
+});
+$("#protokoll-laden").addEventListener("click", async () => {
+  if (!zustand.aktuelles) return;
+  const d = await api("/api/experimente/" + encodeURIComponent(zustand.aktuelles.id) + "/protokoll");
+  $("#protokoll").textContent = d.markdown; $("#protokoll").hidden = false;
+});
+async function ladeVideos() {
+  try {
+    const d = await api("/api/videos");
+    const sel = $("#video-wahl"); sel.innerHTML = '<option value="">— wählen —</option>';
+    for (const v of d.videos) { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); }
+  } catch { /* ohne Videos weiter */ }
+}
+$("#video-wahl").addEventListener("change", () => {
+  const v = $("#video-wahl").value, sp = $("#spieler");
+  if (!v) { sp.hidden = true; sp.removeAttribute("src"); return; }
+  sp.src = "/video?pfad=" + encodeURIComponent(v); sp.hidden = false;
+});
+function messungZeile() {
+  const div = document.createElement("div"); div.className = "reihe";
+  const k = document.createElement("select"); k.setAttribute("aria-label", "Konstrukt");
+  for (const x of KONSTRUKTE) { const o = document.createElement("option"); o.value = x; o.textContent = x; k.appendChild(o); }
+  const w = document.createElement("input"); w.type = "number"; w.step = "any"; w.placeholder = "Wert"; w.setAttribute("aria-label", "Wert");
+  const z = document.createElement("input"); z.type = "number"; z.step = "any"; z.min = "0"; z.placeholder = "zeit_s (leer)"; z.setAttribute("aria-label", "Zeit in Sekunden");
+  const q = document.createElement("select"); q.setAttribute("aria-label", "Quelle");
+  for (const x of QUELLEN) { const o = document.createElement("option"); o.value = x; o.textContent = x; q.appendChild(o); }
+  div.append(k, w, z, q); $("#messungen").appendChild(div);
+}
+$("#messung-neu").addEventListener("click", messungZeile);
+messungZeile();
+$("#form-sitz").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); $("#sitz-fehler").hidden = true;
+  try {
+    const messungen = [...$("#messungen").children].map(div => {
+      const [k, w, z, q] = div.children;
+      return {konstrukt: k.value, wert: parseFloat(w.value), zeit_s: z.value === "" ? null : parseFloat(z.value), quelle: q.value};
+    }).filter(m => !Number.isNaN(m.wert));
+    await apiJson("/api/experimente/" + encodeURIComponent($("#sitz-exp").value.trim()) + "/sitzungen",
+      {id: $("#sitz-id").value.trim(), variante: $("#sitz-var").value.trim() || null, messungen});
+    $("#form-sitz").reset(); $("#messungen").innerHTML = ""; messungZeile(); await ladeSitzungen();
+  } catch (e) { fehlerZeigen($("#sitz-fehler"), e); }
+});
+$("#sitz-laden").addEventListener("click", ladeSitzungen);
+async function ladeSitzungen() {
+  const exp = $("#sitz-exp").value.trim(); if (!exp) return;
+  const d = await api("/api/experimente/" + encodeURIComponent(exp));
+  const el = $("#sitz-liste"); el.innerHTML = "";
+  const t = document.createElement("table");
+  t.innerHTML = "<thead><tr><th>Sitzung</th><th>Variante</th><th>Messungen</th><th></th></tr></thead><tbody></tbody>";
+  const tb = t.querySelector("tbody");
+  for (const s of d.sitzungen) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td></td><td></td><td></td><td></td>";
+    tr.children[0].textContent = s.id; tr.children[1].textContent = s.variante_id || "—"; tr.children[2].textContent = s.messungen.length;
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "assign";
+    b.addEventListener("click", async () => { await apiJson("/api/experimente/" + encodeURIComponent(exp) + "/assign", {sitzung: s.id}); await ladeSitzungen(); });
+    tr.children[3].appendChild(b); tb.appendChild(tr);
+  }
+  el.appendChild(t);
+}
+routeAusHash();
+</script>
+</body>
+</html>
