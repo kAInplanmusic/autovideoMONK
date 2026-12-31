@@ -4,6 +4,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Faustregeln zu Schnitt und Wirkung** im Nachschlagewerk: `monk katalog Faustregeln`. Erfahrungswissen, nicht bewiesen, Zahlen als ungeprüft gekennzeichnet
 - **Mehr Wow, mehr Effekte, individuellere Schnitte:** Genau so sagen. „Mehr Effekte“ setzt Zeitlupe, Tempowechsel, Standbild und Blitz an passende Szenen. „Mehr individuelle Schnitte“ wechselt die Übergänge ab. „Es fehlt der Wow-Moment“ gibt dem Video einen Höhepunkt: kurz Stille, dann ein tiefer Schlag. Noch einmal gesagt heißt noch mehr, „weniger Effekte“ nimmt es zurück
 - **Traurig und düster** sind jetzt Stimmungen: blasse, kühle Farben, ruhiger Schnitt. Bisher suchte monk danach in den Bildern
 - **„Meine Stimme ist zu penetrant“** macht sie leiser und weicher, „Stimme sanfter“ nur weicher. Bei einer eigenen Sprachaufnahme (`sprecher.mp3`) hatte „Stimme leiser“ bisher keine Wirkung

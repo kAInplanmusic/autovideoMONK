@@ -78,7 +78,7 @@ Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material 
   - Fertig wenn: an echtem Material der Aufbau im Kontaktbogen und beim Ansehen erkennbar ist.
 
 - [ ] **5.2 Richtwerte je Videoart** (mittel): Die Videoart aus dem Satz bestimmt, wie lang eine Einstellung im Mittel steht.
-  - Startwerte in Sekunden: Reel, Short, TikTok, Story 1,5 bis 3. Trailer 1,5 bis 4. Vlog und YouTube 2,5 bis 5. Werbung 3 bis 8. Tutorial 5 bis 9. Hochzeit 4 bis 10.
+  - Die Zahlen stammen aus ungeprüften Quellen. Startwerte in Sekunden: Reel, Short, TikTok, Story 1,5 bis 3. Trailer 1,5 bis 4. Vlog und YouTube 2,5 bis 5. Werbung 3 bis 8. Tutorial 5 bis 9. Hochzeit 4 bis 10.
     Ohne Videoart bleibt alles wie heute (1,6 bis 4).
   - Wie: Faktor auf `ZIEL_S` in `plan.raster`, die Art kommt aus `gedaechtnis.kontext`. Vorrang: was der Mensch sagt, dann Merksätze und Gelerntes, dann der Richtwert.
   - Tests zuerst: je Art liegt das Mittel im Bereich. „Ruhiges Reel“ ist ruhiger als „Reel“. Eine gemerkte Vorliebe gewinnt. Ohne Art unverändert.

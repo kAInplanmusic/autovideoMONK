@@ -298,6 +298,35 @@ Polyvalent Editing | wissen | Bilder bewusst mehrdeutig lassen. Gut für Kunst, 
 Microdrama-Editing | wissen | Frage öffnen, Antwort hinauszögern, dann einlösen. Nie die Antwort schuldig bleiben.
 Split-Screen, Desktop Montage = split screen, Bildteilung, geteilter Bildschirm | zukunft | Zwei Bilder gleichzeitig. Geplant als eigene Szenenart.
 
+# Wirkung: Faustregeln (Erfahrung, nicht bewiesen)
+Wann schneiden = Schnittzeitpunkt, offene Frage je Einstellung | wissen | Jede Einstellung wirft eine Frage auf: Wo sind wir? Klappt es? Beantwortet und keine neue da: zu lang. Probe: die Frage in fünf Wörtern nennen.
+Höhepunkt braucht Aufbau und Platz = Nachhall, Reaktion halten | befehl | Nach Pointe oder Schreck nicht sofort weiter: Die Reaktion länger halten als die Handlung. Änderung: "es fehlt der Wow-Moment", Änderung: "Szene 5 länger".
+Tempo wirkt nur im Vergleich = Beschleunigung, Steigerung | wissen | Schnell wirkt erst, wenn man vorher Langsames gemerkt hat. Wer durchgehend schnell schneidet, hat für den Höhepunkt nichts mehr übrig.
+Längen verteilen statt Durchschnitt = Einstellungslänge, ASL, average shot length, Schnittrhythmus | wissen | Gleiche Schnittzahl wirkt ganz verschieden: Gleichschritt oder lange Halte mit schnellen Stellen. Sehen alle Längen gleich aus, fehlt die Spannung.
+Richtwerte Einstellungslänge | wissen | Ungeprüft, nur zum Anfangen, in Sekunden: Reel 1,5 bis 3, Vlog 2,5 bis 5, Werbung 3 bis 8, Erklärvideo 5 bis 9, ruhiges Drama 5 bis 12. Kein Maß für Güte.
+Anker beim Übergang = Orientierung beim Schnitt | wissen | Ort, Blickpunkt, Farbe und Ton nicht alle zugleich wechseln. Eines bleibt, außer der Bruch ist gewollt.
+Schweres auf ruhige Bilder = Informationsdichte | wissen | Neue Aussage, bewegte Schnittbilder und wandernde Untertitel streiten um den Blick. Je schwerer der Gedanke, desto weniger nebenbei.
+Ursache vor Wirkung = Vorher-Nachher, Spektakel | wissen | Die Ausgangslage so lange zeigen, dass man die Wirkung versteht. Gilt für Action wie für Vorher und Nachher.
+Ton führt oder klingt nach = Ton vor dem Bild, Sound führt | befehl | Ein Ton vor seinem Bild weckt Erwartung, ein Ton nach dem Schnitt verlängert das Gefühl. Auftrag: "mit J-Cut" oder Auftrag: "mit L-Cut".
+Effekt als Motiv = Leitmotiv, Masche | wissen | Ein wiederkehrender Zoom, Klang oder Übergang muss beim zweiten Mal mehr bedeuten. Sonst ist er eine Masche.
+Effekt-Probe = Dekoration, Effekt entfernen | befehl | Effekt wegnehmen: Bleibt die Aussage gleich, war er nur Schmuck. Zum Vergleichen: Änderung: "weniger Effekte".
+Erinnerung prüfen = Testzuschauer | wissen | "Sieht gut aus" sagt wenig. Am nächsten Tag fragen, was hängen blieb. Nur der Übergang und nicht die Aussage: Der Effekt hat gewonnen, das Video verloren.
+Ziel vor dem Schnitt = Erfolg messen, Watchtime, Viewtime | wissen | Vorher festlegen: Aufmerksamkeit, Verständnis, Erinnerung oder Vertrauen. Danach richten sich Länge und Tempo. Die Sehdauer misst nur die Aufmerksamkeit.
+Regel erst zeigen, dann brechen = Regelbruch | wissen | Stille, Achsensprung oder plötzliche Handkamera wirken am stärksten, wenn man vorher das Gegenteil gesehen hat.
+Sprechpausen haben Gewicht = Blicke und Reaktionen behalten | wissen | Automatisches Kürzen nimmt leicht Blicke und Reaktionen mit. Vor dem Export mit monk rede ORDNER --text prüfen, was fehlt.
+Schnitt lenkt den Blick = Blickführung | wissen | Blickachsen und Bewegungsrichtung bestimmen, wohin man schaut und wer zu wem gehört. Das wirkt stärker als jeder Übergang.
+Unsichtbar oder sichtbar, nie halb = Bruch oder Anschluss | wissen | Ein Anschlussschnitt soll unbemerkt bleiben, ein Bruch klar als Bruch. Dazwischen wirkt es wie ein Fehler.
+Stille braucht vorher Klang = Klangraum | wissen | Stille wirkt nur, wenn vorher Atmosphäre, Musik oder Sprache zu hören war. Sonst ist es ein Loch.
+Hochkant neu gestalten = vertikal komponieren, Reframing | befehl | Ein beschnittenes Querbild verliert seine Ordnung. Hochkant braucht Nähe, eigene Staffelung und Text neben den App-Knöpfen. Auftrag: "hochkant". Schon beim Dreh so planen.
+Textur ist keine Echtheit = Authentizität, Glaubwürdigkeit | wissen | Korn, Handkamera oder VHS überzeugen nur, wenn Verhalten, Ort und Ton passen. In Dokus sind erfundene Bilder nie ein Beleg und immer zu kennzeichnen.
+Ein Blickfang je Moment = Blickpunkt, Bildkomposition | wissen | Helligkeit, Schärfe, Bewegung, Größe, Farbe und Gesichter sollen nicht gegeneinander arbeiten.
+Bildgröße als Dramaturgie = Einstellungsgrößen | wissen | Totale: wo und wie groß. Nah: was getan wird. Ganz nah: was jemand fühlt. Detail: ein Hinweis, der sich später auszahlt.
+Mittel je Videoart = Genre | wissen | Drama: Reaktionen, J- und L-Schnitt. Action: klare Richtungen, Pause vor dem Schlag. Horror: Leere, Ton von außen, lange Halte. Reel: eine Idee. Anleitung: jeder Wechsel erklärt etwas.
+Montagearten = metrische Montage, tonale Montage | wissen | Nach Eisenstein: nach fester Länge, nach Bewegung, nach Stimmung, nach Nebentönen oder nach Gedanken (zwei Bilder ergeben einen Begriff).
+Pink Noise = 1/f-Rhythmus | wissen | These, ungeprüft: Längen, die sich an ihre Nachbarn anlehnen, wirken natürlicher als feste oder zufällige.
+Prüffragen vor dem Export = Qualitätskontrolle, Checkliste Export | wissen | Was soll man wissen, fühlen, tun? Ist das erste Bild sofort lesbar? Bringt jede Einstellung Neues? Wechselt das Tempo? Verdeckt nichts die Untertitel?
+Erst Inhalt, zuletzt Schmuck = Reihenfolge beim Schneiden | wissen | Erst Inhalt und Blickwinkel, dann Aufbau, Zeitpunkt, Ton und Bild. Effekte kommen zum Schluss.
+
 # Trends und eigene Haltung
 Dialogisches Schneiden | befehl | monk aendere in normaler Sprache, Schritt für Schritt.
 KI-Agenten in der Postproduktion | befehl | Hermes oder Claude Code steuern monk über den mitgelieferten Skill.
