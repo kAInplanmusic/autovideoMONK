@@ -1,6 +1,6 @@
 # Was noch zu tun ist
 
-Stand: 29. Dezember 2026. **Das ist die einzige Liste mit offenen Punkten.** Sie wird von oben nach unten abgearbeitet.
+Stand: 31. Dezember 2026. **Das ist die einzige Liste mit offenen Punkten.** Sie wird von oben nach unten abgearbeitet.
 
 Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12., `WEGPLAN.md` und `STATUS.md`. Die ausführlichen Berichte stehen unverändert in [archiv/PRUEFUNGEN_2026-12.md](archiv/PRUEFUNGEN_2026-12.md). „Prüfliste 8“ meint dort Punkt 8.
 
@@ -14,6 +14,7 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 | 2 | Sicher und verlässlich im Alltag | fertig |
 | 3 | Bequemer und schneller | fertig |
 | 4 | Bessere Schnitte | fertig |
+| 5 | Mehr Wirkung: Rhythmus, Richtwerte, Prüfung, Musikpausen, Schleife | 6 |
 | Nebenher | Mit echten Aufnahmen prüfen, das geht nur mit dir | 9 |
 
 ## Etappe 1: Reparieren (fertig 28.12.)
@@ -56,6 +57,48 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 - [x] **4.6 „Keine Gesichter mehr“** findet die Szenen selbst
 - [x] **4.7 Aufnahmen von DJI und Sony:** Begleitdateien, Zeitzone aus dem Aufnahmeort
 
+## Etappe 5: Mehr Wirkung (als Nächstes)
+
+Anlass: Rückmeldung nach dem ersten echten Video („mehr Wow, mehr individuelle Schnitte“, „Musik mehr einbinden“) und eine Sammlung zu Schnitt und Wirkung vom 31.12.
+
+**Absicherung für jeden Punkt:** erst die Tests (sie schlagen fehl), dann der Code. Neue Sätze kommen in `tests/saetze.json`, beide Satzmessungen bleiben bei 100 %.
+Neue Felder stehen in `schema.py` und `auftrag.LEER`. Ohne den neuen Wunsch bleibt jedes Video wie bisher. 5.0 bis 5.3 gehen zusammen in einen Prüflauf, 5.4 und 5.5 je einzeln.
+Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material angesehen.
+
+- [ ] **5.0 Nachschlagewerk stimmt nicht** (klein, gelesen): `katalog.txt` führt „Split-Screen“ und „Bild-in-Bild“ als Zukunft, `zusammen.py` kann beides.
+  - Test zuerst: Beide Begriffe sind „auf Wunsch“, und der genannte Beispielsatz wird verstanden.
+
+- [ ] **5.1 Rhythmus zum Höhepunkt** (groß, das meiste Wow): Davor wird immer kürzer geschnitten, ein Schlag Stille, dann bleibt der Höhepunkt länger stehen.
+  - Sätze: „mehr Wow“ (schon verstanden), „steigere zum Höhepunkt“, „immer schneller bis zum fertigen Teil“.
+  - Wie: In `plan.fuelle` den Anker nehmen (`musik.hoehepunkt`, ohne sicheren Takt der Energiesprung aus `_stille`). In den etwa 12 Sekunden davor steigt das Tempo bis aufs Doppelte
+    (`tempo_bei` für `raster`), nach dem Anker fallen die Schnitte für mindestens zwei Takte weg. `wirkung._hoehepunkt` nimmt genau die Szene am Anker.
+  - Beachten: Bei `aendere` muss „mehr Wow“ dafür den Schnitt neu rastern (heute ändert es nur Effekte). Gesperrte Szenen bleiben. Nicht bei Drehbuch, Sprechvideo, Kameras.
+  - Tests zuerst (`tests/test_rhythmus.py`, künstliche Musik): Die drei Szenen vor dem Höhepunkt sind im Mittel höchstens 0,7 mal so lang wie die ersten drei. Der Höhepunkt ist mindestens
+    1,5 mal so lang wie die drei davor. Sein Schnitt liegt genau auf dem Anker. Länge gleich, alle Schnitte auf Schlägen. Ohne „Wow“ ist das Raster unverändert. Unter 12 Sekunden kein Aufbau.
+  - Fertig wenn: an echtem Material der Aufbau im Kontaktbogen und beim Ansehen erkennbar ist.
+
+- [ ] **5.2 Richtwerte je Videoart** (mittel): Die Videoart aus dem Satz bestimmt, wie lang eine Einstellung im Mittel steht.
+  - Startwerte in Sekunden: Reel, Short, TikTok, Story 1,5 bis 3. Trailer 1,5 bis 4. Vlog und YouTube 2,5 bis 5. Werbung 3 bis 8. Tutorial 5 bis 9. Hochzeit 4 bis 10.
+    Ohne Videoart bleibt alles wie heute (1,6 bis 4).
+  - Wie: Faktor auf `ZIEL_S` in `plan.raster`, die Art kommt aus `gedaechtnis.kontext`. Vorrang: was der Mensch sagt, dann Merksätze und Gelerntes, dann der Richtwert.
+  - Tests zuerst: je Art liegt das Mittel im Bereich. „Ruhiges Reel“ ist ruhiger als „Reel“. Eine gemerkte Vorliebe gewinnt. Ohne Art unverändert.
+
+- [ ] **5.3 Strengere Prüfung vor dem fertigen Video** (mittel): `kritik.py` nennt zusätzlich, was messbar gegen die Wirkung spricht. Keine Note.
+  - Höhepunkt kürzer als die Szene davor. Erstes Bild deutlich dunkler, unschärfer oder ruhiger als der Rest. Zu jedem Hinweis ein Satz, mit dem man es ändert.
+  - Tests zuerst: je Fall ein Plan, der den Hinweis auslöst, und einer, der ihn nicht auslöst. Jeder vorgeschlagene Satz wird von `verstehen.aenderung` ohne Rest verstanden.
+
+- [ ] **5.4 Pausen im Sprechertext, nur Musik und Bild** (groß): heute sagt monk ehrlich, dass es das nicht kann.
+  - Sätze: „lass die Musik zwischen den Absätzen wirken“, „nach dem zweiten Absatz 3 Sekunden nur Musik“, „am Ende 5 Sekunden nur Musik“.
+  - Wie: nur bei `monk drehbuch`. Die Aufnahme an Absatzgrenzen teilen (Zeiten aus `zeiten_gehoert`, sonst die Sprechpausen), die Teile in `rendern.ton` versetzt legen,
+    in der Lücke die Musik nicht absenken, für die Lücke passende Bilder einsetzen. Untertitel und Timeline wandern mit. Die Absage in `klauseln.py` bleibt für andere Videos.
+  - Tests zuerst: In der Lücke ist keine Stimme und die Musik lauter. Länge gleich Aufnahme plus Pausen. Untertitel bleiben beim richtigen Satz. Die Aufnahme selbst wird nicht verändert.
+
+- [ ] **5.5 Nahtlose Schleife für Reels** (mittel): Das letzte Bild geht unbemerkt ins erste über.
+  - Sätze: „als Schleife“, „mit Loop“, „nahtlos wiederholbar“. Danach „Loop“ im Nachschlagewerk auf „auf Wunsch“.
+  - Wie: Die letzte Szene nimmt dieselbe Aufnahme wie die erste und endet genau dort, wo die erste beginnt. Gibt es davor kein Material, weiche Blende ins erste Bild und ein Hinweis.
+    Kein Ausblenden von Bild und Ton am Ende (`rendern.py`).
+  - Tests zuerst: Letztes und erstes Bild sind fast gleich, das Ende wird nicht dunkler. Der Ausweichweg meldet sich. Ohne Wunsch bleibt das Ausblenden.
+
 ## Nebenher: mit echten Aufnahmen prüfen
 
 Alle Tests laufen mit künstlichem Material. Hier zeigt sich, was im Alltag wirklich hakt. **Was dabei auffällt, geht vor allem anderen.** Aufnahmen und Namen bleiben auf deinem Rechner (Prüfliste 13).
@@ -81,7 +124,12 @@ Alle Tests laufen mit künstlichem Material. Hier zeigt sich, was im Alltag wirk
 | Mehr Tests mit kaputten Dateien (Prüfliste 15) | bei jedem Leser, der ohnehin angefasst wird. Stichproben am 28. und 29.12. mit zusammen 127 Fällen ergaben keinen Absturz |
 | FCPXML für neues Final Cut, Klappen lesen, Rollen und Slide, freie Zeitkurven, Hall entfernen, feste Wörter an einer Stelle | wenn du es wirklich brauchst |
 | Zwischenbilder mit Grafikkarte, Blickführung von Schnitt zu Schnitt, Ton schon vor dem Bild als Vorgabe (auf Wunsch geht es) | wenn du es an einem echten Video vermisst |
-| Pausen im Sprechertext, in denen nur die Musik spielt | wenn „Musik mehr einbinden“ (lauter) nicht reicht |
+| Karten, Diagramme, eingeblendete Bedienelemente | für Erklärvideos, wenn du eines machst |
+| Fotos mit räumlicher Tiefe (2,5D) | wenn ein Video fast nur aus Fotos besteht |
+| Mehrere Takes als scheinbar eine Einstellung | nach 5.1, wenn die Übergänge dafür nicht reichen |
+| Warnung bei Achsensprung oder falscher Blickrichtung | wenn sich das am echten Material zuverlässig erkennen lässt |
+| HDR-Ausgabe, Raumklang | wenn Zielgerät und Material es brauchen |
+| Einstellungslängen, die sich an die Nachbarn anlehnen („Pink Noise“) | nach 5.1 und 5.2, wenn der Rhythmus noch mechanisch wirkt |
 | Vorbilder direkt vom Handy an monk teilen | wenn der Ordner dir zu umständlich ist |
 | Probeschnitt gegen AgentShot, „Bild steht“ | wenn Zeit ist |
 | Drei alte Zweige auf GitHub löschen: `testergebniss`, `claude/awesome-fermat-nv4o0t`, `arena/386d243f-autovideomonk` | jederzeit, sie stecken vollständig in `main`. Die zehn älteren sind schon weg |
@@ -101,3 +149,7 @@ Alle Tests laufen mit künstlichem Material. Hier zeigt sich, was im Alltag wirk
 | 21: Es gibt nur einen Commit | Es sind 130, die Prüfung hatte nur eine verkürzte Kopie. Marken kommen mit 2.3 |
 
 **Bewusst nicht:** KI-Hochrechnen, Freistellen ohne Greenscreen und Objekte entfernen (Grafikkarte nötig), Cloud-Pflicht, Premiere oder Resolve fernsteuern, Schnitt mit einer Note bewerten, Gesichter erzeugen oder tauschen, YouTube-Download.
+
+Am 31.12. dazugekommen: Masken, Rotoscoping, Objektverfolgung, Text hinter Personen, Morphing, Bildschirme ersetzen, Kulissen erweitern (Grafikkarte). LED-Wand, Echtzeit-3D und Effekte
+in der Kamera (gehört zum Dreh). Zuschauerbindung oder Verkäufe messen (die Zahlen der Plattformen fehlen). Die Gefühlswirkung eines Schnitts berechnen (nicht verlässlich).
+Erfundene Bilder als Beleg in Dokumentationen (irreführend).
