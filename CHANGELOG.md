@@ -4,6 +4,7 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Wirkungslabor (optional):** `monk-wirkung` hält Experimente, Varianten, pseudonyme Sitzungen und Messungen fest und rechnet deskriptiv aus — erst je Sitzung, dann nach Variante, ohne Gesamtnote. Dazu ein kleines Webframework nur mit Standardbibliothek (`wirkungslabor/rahmen.py`) und lokale Frontend-App (`monk-wirkung app`): Dashboard, Experimente, Sitzungen, Video, Markdown-Bericht, Protokollvorlage. `monk` bleibt unverändert; das Web lädt nur für `app`
 - **Faustregeln zu Schnitt und Wirkung** im Nachschlagewerk: `monk katalog Faustregeln`. Erfahrungswissen, nicht bewiesen, Zahlen als ungeprüft gekennzeichnet
 - **Wirkungspsychologie** im Nachschlagewerk: `monk katalog Psychologie`, verbreitete Irrtümer unter `monk katalog Unsinn`
 - **Mehr Wow, mehr Effekte, individuellere Schnitte:** Genau so sagen. „Mehr Effekte“ setzt Zeitlupe, Tempowechsel, Standbild und Blitz an passende Szenen. „Mehr individuelle Schnitte“ wechselt die Übergänge ab. „Es fehlt der Wow-Moment“ gibt dem Video einen Höhepunkt: kurz Stille, dann ein tiefer Schlag. Noch einmal gesagt heißt noch mehr, „weniger Effekte“ nimmt es zurück

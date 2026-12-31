@@ -29,8 +29,10 @@ Sie erhebt keine Validitäts- oder Kausalansprüche.
 - Protokollvorlage (Vorabregistrierung).
 - CLI `monk-wirkung` mit `init`, `experiment new/list`, `variant add/list`,
   `session add/list`, `assign`, `report`, `status`, `protokoll new`, `app`.
-- Lokale App-Alpha (`monk-wirkung app`): Dashboard, Experimente, Varianten,
-  Sitzungen, Auswertung mit inline SVG, native Video-Wiedergabe.
+- Lokale App auf eigenem Mini-Framework (`wirkungslabor/rahmen.py`, nur
+  Standardbibliothek, optional — lädt nur für `monk-wirkung app`):
+  Dashboard, Experimente, Varianten, Sitzungen, Auswertung mit inline SVG,
+  native Video-Wiedergabe, Hash-Router-Frontend ohne Build und ohne CDN.
   Standardbindung `127.0.0.1`; LAN nur ausdrücklich mit `--offen` und Code.
   Videos nur aus Ordnern, die mit `--videos …` erlaubt wurden.
 

@@ -86,3 +86,61 @@ def test_cli_root_vor_und_nach_befehl(tmp_path):
     assert cli_main(["experiment", "new", "--root", str(lab), "--titel", "T", "--seed", "1"]) == 0
     assert (lab / "experimente" / "exp-001.json").is_file()
     assert cli_main(["--root", str(lab), "status"]) == 0
+
+
+from wirkungslabor.app import baue_app
+from wirkungslabor.rahmen import CodeZugang, Nein, Rahmen, Request, bereich, seite_und_regel
+
+
+def _req(method="GET", path="/", body=b"", headers=None, query=None):
+    h = {"host": "127.0.0.1:8430"}
+    if headers:
+        h.update(headers)
+    return Request(method=method, path=path, query=query or {}, headers={k.lower(): v for k, v in h.items()}, body=body, client="127.0.0.1")
+
+
+def test_rahmen_router_und_fehler():
+    app = Rahmen()
+
+    @app.get("/api/experimente/{id}")
+    def detail(req):
+        return {"id": req.params["id"]}
+
+    r = app.handle(_req(path="/api/experimente/exp-001"))
+    assert r.status == 200 and r.koerper() == b'{"id": "exp-001"}'
+    assert app.handle(_req(path="/gibt-es-nicht")).status == 404
+    assert app.handle(_req(method="POST", path="/api/experimente/exp-001", body=b"{}",
+                            headers={"content-type": "application/json"})).status == 405
+    fremd = _req(path="/api/experimente/exp-001", headers={"host": "boese.example"})
+    assert app.handle(fremd).status == 400
+
+
+def test_rahmen_bereich_und_csp():
+    assert bereich(None, 100) is None
+    assert bereich("bytes=10-19", 100) == (10, 19)
+    assert bereich("bytes=-5", 100) == (95, 99)
+    with pytest.raises(Nein):
+        bereich("bytes=200-201", 100)
+    html, regel = seite_und_regel("<style>x{}</style><script>1</script>")
+    assert html.startswith(b"<style>")
+    assert "sha256-" in regel and "form-action 'self'" in regel
+
+
+def test_rahmen_codezugang():
+    zugang = CodeZugang("123456")
+    token = zugang.anmelden("123 456", "127.0.0.1")
+    assert zugang.gilt(token)
+    assert not zugang.gilt(token + "x")
+    with pytest.raises(Nein):
+        zugang.anmelden("000000", "127.0.0.1")
+
+
+def test_app_ohne_netz(tmp_path):
+    app = baue_app(tmp_path / "lab")
+    r = app.handle(_req(method="POST", path="/api/experimente", body=json.dumps({"titel": "T"}).encode(),
+                         headers={"content-type": "application/json"}))
+    assert r.status == 201
+    assert app.handle(_req(path="/api/experimente/exp-001")).status == 200
+    start = app.handle(_req(path="/"))
+    assert start.status == 200 and b"Wirkungslabor" in start.koerper()
+    assert "content-security-policy" in {k.lower() for k in start.headers}

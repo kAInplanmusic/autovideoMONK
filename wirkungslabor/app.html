@@ -51,21 +51,22 @@ video { width: 100%; max-height: 50vh; background: #000; border-radius: 6px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--grund); padding: 12px; border-radius: 6px; font-size: 14px; max-height: 400px; overflow: auto; }
 label { display: block; font-size: 15px; color: var(--leise); margin-bottom: 4px; }
 .feld { margin-bottom: 12px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <header>
   <h1>Wirkungslabor</h1>
-  <span id="stand" class="leise">lädt …</span>
+  <span id="stand" class="leise" aria-live="polite">lädt …</span>
 </header>
 <nav aria-label="Bereiche">
-  <button type="button" data-bereich="dashboard" aria-current="page">Dashboard</button>
-  <button type="button" data-bereich="experimente">Experimente</button>
-  <button type="button" data-bereich="sitzungen">Sitzungen</button>
-  <button type="button" data-bereich="einstellungen">Einstellungen</button>
+  <button type="button" data-route="dashboard" aria-current="page">Dashboard</button>
+  <button type="button" data-route="experimente">Experimente</button>
+  <button type="button" data-route="sitzungen">Sitzungen</button>
+  <button type="button" data-route="einstellungen">Einstellungen</button>
 </nav>
 <main>
-  <section id="bereich-dashboard" class="blatt">
+  <section id="ansicht-dashboard" class="blatt">
     <div class="karte">
       <h2>Dashboard</h2>
       <p class="leise">Deskriptiv, keine Gesamtnote. Erst Mittel je Sitzung, dann nach Variante.</p>
@@ -81,7 +82,7 @@ label { display: block; font-size: 15px; color: var(--leise); margin-bottom: 4px
           <div class="fuellt"><label for="exp-seed">Seed</label><input id="exp-seed" type="number" value="42" step="1"></div>
         </div>
         <button class="haupt" type="submit">Experiment anlegen</button>
-        <p id="exp-fehler" class="fehler" hidden></p>
+        <p id="exp-fehler" class="fehler" role="alert" hidden></p>
       </form>
     </div>
     <div class="karte">
@@ -89,12 +90,12 @@ label { display: block; font-size: 15px; color: var(--leise); margin-bottom: 4px
       <ul id="liste-exp"></ul>
     </div>
   </section>
-  <section id="bereich-experimente" class="blatt" hidden>
+  <section id="ansicht-experimente" class="blatt" hidden>
     <div class="karte">
       <h2>Experiment im Detail</h2>
       <div class="feld"><label for="detail-id">Experiment-ID</label><input id="detail-id" type="text" placeholder="exp-001"></div>
       <button type="button" id="detail-laden">Laden</button>
-      <p id="detail-fehler" class="fehler" hidden></p>
+      <p id="detail-fehler" class="fehler" role="alert" hidden></p>
     </div>
     <div id="detail" hidden>
       <div class="karte">
@@ -134,7 +135,7 @@ label { display: block; font-size: 15px; color: var(--leise); margin-bottom: 4px
       </div>
     </div>
   </section>
-  <section id="bereich-sitzungen" class="blatt" hidden>
+  <section id="ansicht-sitzungen" class="blatt" hidden>
     <div class="karte">
       <h2>Sitzungen</h2>
       <div class="feld"><label for="sitz-exp">Experiment-ID</label><input id="sitz-exp" type="text" placeholder="exp-001"></div>
@@ -146,7 +147,7 @@ label { display: block; font-size: 15px; color: var(--leise); margin-bottom: 4px
         <div id="messungen"></div>
         <button type="button" id="messung-neu">+ Messung</button>
         <button class="haupt" type="submit">Sitzung anlegen</button>
-        <p id="sitz-fehler" class="fehler" hidden></p>
+        <p id="sitz-fehler" class="fehler" role="alert" hidden></p>
       </form>
     </div>
     <div class="karte">
@@ -155,34 +156,58 @@ label { display: block; font-size: 15px; color: var(--leise); margin-bottom: 4px
       <div id="sitz-liste"></div>
     </div>
   </section>
-  <section id="bereich-einstellungen" class="blatt" hidden>
+  <section id="ansicht-einstellungen" class="blatt" hidden>
     <div class="karte">
       <h2>Einstellungen</h2>
       <p id="einstellungen-text" class="leise">…</p>
-      <p class="leise">Standardbindung ist 127.0.0.1. LAN nur ausdrücklich mit <code>--offen</code> und Zugangscode. Keine externen Abhängigkeiten, kein CDN, keine Telemetrie.</p>
+      <p class="leise">Standardbindung ist 127.0.0.1. LAN nur ausdrücklich mit <code>--offen</code> und Zugangscode. Keine externen Abhängigkeiten, kein CDN, keine Telemetrie. Das Framework (<code>rahmen.py</code>) lädt nur für die App; CLI und Auswertung laufen auch ohne Web.</p>
     </div>
   </section>
 </main>
 <script>
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-let aktuelles = null;
 const KONSTRUKTE = ["orientation","anticipation","attention","arousal","valence","dominance","comprehension","engagement","credibility","retention"];
 const QUELLEN = ["selbstauskunft","artefakt","verhalten","wahrnehmung","physiologie","beobachtung"];
-async function api(weg, opt) {
-  const r = await fetch(weg, opt);
-  const t = await r.text();
-  let d; try { d = JSON.parse(t); } catch { d = {text: t}; }
-  if (!r.ok) throw new Error(d.fehler || d.text || ("HTTP " + r.status));
-  return d;
+const zustand = {aktuelles: null, route: "dashboard"};
+
+/* API-Client: JSON, Zeitlimit, einheitlicher Fehlertext */
+async function api(weg, opt = {}) {
+  const steuerung = new AbortController();
+  const timer = setTimeout(() => steuerung.abort(), 15000);
+  try {
+    const r = await fetch(weg, {...opt, signal: steuerung.signal});
+    const t = await r.text();
+    let d; try { d = JSON.parse(t); } catch { d = {text: t}; }
+    if (!r.ok) throw new Error(d.fehler || d.text || ("HTTP " + r.status));
+    return d;
+  } finally { clearTimeout(timer); }
 }
-function zeigeBereich(name) {
-  $$("nav button").forEach(b => b.toggleAttribute("aria-current", b.dataset.bereich === name));
-  $$("main section").forEach(s => s.hidden = s.id !== "bereich-" + name);
-  if (name === "dashboard") ladeDashboard();
-  if (name === "experimente") ladeVideos();
+const apiJson = (weg, daten) => api(weg, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(daten)});
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function fehlerZeigen(el, e) { el.textContent = e.message; el.hidden = false; }
+
+/* Hash-Router: #/dashboard, #/experimente, #/sitzungen, #/einstellungen */
+const ansichten = {
+  dashboard: () => ladeDashboard(),
+  experimente: () => ladeVideos(),
+  sitzungen: () => {},
+  einstellungen: () => {},
+};
+function zeigeRoute(name) {
+  if (!ansichten[name]) name = "dashboard";
+  zustand.route = name;
+  $$("nav button").forEach(b => b.toggleAttribute("aria-current", b.dataset.route === name));
+  $$("main section").forEach(s => s.hidden = s.id !== "ansicht-" + name);
+  ansichten[name]();
 }
-$$("nav button").forEach(b => b.addEventListener("click", () => zeigeBereich(b.dataset.bereich)));
+function routeAusHash() {
+  const name = (location.hash || "#/dashboard").replace(/^#\//, "").split("?")[0];
+  zeigeRoute(name);
+}
+$$("nav button").forEach(b => b.addEventListener("click", () => { location.hash = "#/" + b.dataset.route; }));
+addEventListener("hashchange", routeAusHash);
+
 async function ladeDashboard() {
   try {
     const d = await api("/api/status");
@@ -190,32 +215,33 @@ async function ladeDashboard() {
     $("#dashboard-zahlen").textContent = d.experimente + " Experiment(e), " + d.sitzungen + " Sitzung(en), " + d.audit + " Audit-Einträge. Ablage: " + d.root;
     $("#einstellungen-text").textContent = "Ablage: " + d.root + " · Videos: " + (d.videos.join(", ") || "keine") + " · Host: " + d.host + ":" + d.port;
     const liste = await api("/api/experimente");
-    $("#liste-exp").innerHTML = "";
+    const ul = $("#liste-exp"); ul.innerHTML = "";
     for (const e of liste) {
       const li = document.createElement("li");
       const b = document.createElement("button");
       b.type = "button"; b.textContent = e.id + " — " + e.titel + " [" + e.design + "]";
-      b.addEventListener("click", () => { $("#detail-id").value = e.id; zeigeBereich("experimente"); ladeDetail(e.id); });
-      li.appendChild(b); $("#liste-exp").appendChild(li);
+      b.addEventListener("click", () => { $("#detail-id").value = e.id; location.hash = "#/experimente"; ladeDetail(e.id); });
+      li.appendChild(b); ul.appendChild(li);
     }
-    if (!liste.length) $("#liste-exp").innerHTML = "<li class='leise'>Noch keine Experimente.</li>";
+    if (!liste.length) ul.innerHTML = "<li class='leise'>Noch keine Experimente.</li>";
   } catch (e) { $("#stand").textContent = "Fehler: " + e.message; }
 }
 $("#form-exp").addEventListener("submit", async (ev) => {
   ev.preventDefault(); $("#exp-fehler").hidden = true;
   try {
-    const d = await api("/api/experimente", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({titel: $("#exp-titel").value, hypothese: $("#exp-hypothese").value, design: $("#exp-design").value, seed: parseInt($("#exp-seed").value, 10)})});
-    $("#form-exp").reset(); $("#exp-seed").value = 42; await ladeDashboard();
-    $("#detail-id").value = d.id; zeigeBereich("experimente"); await ladeDetail(d.id);
-  } catch (e) { $("#exp-fehler").textContent = e.message; $("#exp-fehler").hidden = false; }
+    const d = await apiJson("/api/experimente", {titel: $("#exp-titel").value, hypothese: $("#exp-hypothese").value, design: $("#exp-design").value, seed: parseInt($("#exp-seed").value, 10)});
+    $("#form-exp").reset(); $("#exp-seed").value = 42;
+    $("#detail-id").value = d.id; location.hash = "#/experimente";
+    await ladeDashboard(); await ladeDetail(d.id);
+  } catch (e) { fehlerZeigen($("#exp-fehler"), e); }
 });
 $("#detail-laden").addEventListener("click", () => ladeDetail($("#detail-id").value.trim()));
 async function ladeDetail(id) {
   $("#detail-fehler").hidden = true;
-  if (!id) { $("#detail-fehler").textContent = "Experiment-ID fehlt."; $("#detail-fehler").hidden = false; return; }
+  if (!id) { fehlerZeigen($("#detail-fehler"), new Error("Experiment-ID fehlt.")); return; }
   try {
     const d = await api("/api/experimente/" + encodeURIComponent(id));
-    aktuelles = d;
+    zustand.aktuelles = d;
     $("#detail").hidden = false;
     $("#detail-titel").textContent = d.titel;
     $("#detail-meta").textContent = d.id + " · " + d.design + " · Seed " + d.seed + " · " + d.varianten.length + " Variante(n) · " + d.sitzungen.length + " Sitzung(en)";
@@ -233,7 +259,7 @@ async function ladeDetail(id) {
     $("#varianten-tabelle").innerHTML = ""; $("#varianten-tabelle").appendChild(t);
     zeigeAuswertung(d.auswertung);
     $("#bericht").hidden = true; $("#protokoll").hidden = true;
-  } catch (e) { $("#detail-fehler").textContent = e.message; $("#detail-fehler").hidden = false; }
+  } catch (e) { fehlerZeigen($("#detail-fehler"), e); }
 }
 function zeigeAuswertung(aw) {
   const el = $("#auswertung"); el.innerHTML = "";
@@ -250,7 +276,6 @@ function zeigeAuswertung(aw) {
     tb.appendChild(tr);
   }
   el.appendChild(t);
-  // SVG-Balken: Mittel je Konstrukt je Variante
   const varianten = Object.keys(gruppen).sort();
   const konstrukte = [...new Set(varianten.flatMap(v => Object.keys(gruppen[v])))].sort();
   const breite = 640, zeilenhoehe = 22, oben = 24;
@@ -259,12 +284,12 @@ function zeigeAuswertung(aw) {
   svg += '<text x="0" y="14" fill="currentColor" font-size="12">Mittel (deskriptiv, keine Gesamtnote)</text>';
   konstrukte.forEach((k, i) => {
     const y = oben + i * zeilenhoehe;
-    svg += '<text x="0" y="' + (y + 14) + '" fill="currentColor" font-size="12">' + k + '</text>';
+    svg += '<text x="0" y="' + (y + 14) + '" fill="currentColor" font-size="12">' + esc(k) + '</text>';
     varianten.forEach((v, j) => {
       const g = gruppen[v][k]; if (!g) return;
       const x = 150 + j * 120, w = Math.max(2, Math.min(100, Math.abs(g.mittel) * 20));
       svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="14" fill="#f2c94c"></rect>';
-      svg += '<text x="' + (x + w + 4) + '" y="' + (y + 12) + '" fill="currentColor" font-size="11">' + v + " " + g.mittel + '</text>';
+      svg += '<text x="' + (x + w + 4) + '" y="' + (y + 12) + '" fill="currentColor" font-size="11">' + esc(v) + " " + g.mittel + '</text>';
     });
   });
   svg += "</svg>";
@@ -272,20 +297,20 @@ function zeigeAuswertung(aw) {
 }
 $("#form-var").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  if (!aktuelles) return;
+  if (!zustand.aktuelles) return;
   try {
-    await api("/api/experimente/" + encodeURIComponent(aktuelles.id) + "/varianten", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: $("#var-id").value.trim(), name: $("#var-name").value.trim()})});
-    $("#form-var").reset(); await ladeDetail(aktuelles.id);
-  } catch (e) { $("#detail-fehler").textContent = e.message; $("#detail-fehler").hidden = false; }
+    await apiJson("/api/experimente/" + encodeURIComponent(zustand.aktuelles.id) + "/varianten", {id: $("#var-id").value.trim(), name: $("#var-name").value.trim()});
+    $("#form-var").reset(); await ladeDetail(zustand.aktuelles.id);
+  } catch (e) { fehlerZeigen($("#detail-fehler"), e); }
 });
 $("#bericht-laden").addEventListener("click", async () => {
-  if (!aktuelles) return;
-  const d = await api("/api/experimente/" + encodeURIComponent(aktuelles.id) + "/bericht");
+  if (!zustand.aktuelles) return;
+  const d = await api("/api/experimente/" + encodeURIComponent(zustand.aktuelles.id) + "/bericht");
   $("#bericht").textContent = d.markdown; $("#bericht").hidden = false;
 });
 $("#protokoll-laden").addEventListener("click", async () => {
-  if (!aktuelles) return;
-  const d = await api("/api/experimente/" + encodeURIComponent(aktuelles.id) + "/protokoll");
+  if (!zustand.aktuelles) return;
+  const d = await api("/api/experimente/" + encodeURIComponent(zustand.aktuelles.id) + "/protokoll");
   $("#protokoll").textContent = d.markdown; $("#protokoll").hidden = false;
 });
 async function ladeVideos() {
@@ -302,10 +327,12 @@ $("#video-wahl").addEventListener("change", () => {
 });
 function messungZeile() {
   const div = document.createElement("div"); div.className = "reihe";
-  const k = document.createElement("select"); k.innerHTML = KONSTRUKTE.map(x => '<option value="' + x + '">' + x + '</option>').join("");
+  const k = document.createElement("select"); k.setAttribute("aria-label", "Konstrukt");
+  for (const x of KONSTRUKTE) { const o = document.createElement("option"); o.value = x; o.textContent = x; k.appendChild(o); }
   const w = document.createElement("input"); w.type = "number"; w.step = "any"; w.placeholder = "Wert"; w.setAttribute("aria-label", "Wert");
   const z = document.createElement("input"); z.type = "number"; z.step = "any"; z.min = "0"; z.placeholder = "zeit_s (leer)"; z.setAttribute("aria-label", "Zeit in Sekunden");
-  const q = document.createElement("select"); q.innerHTML = QUELLEN.map(x => '<option value="' + x + '">' + x + '</option>').join("");
+  const q = document.createElement("select"); q.setAttribute("aria-label", "Quelle");
+  for (const x of QUELLEN) { const o = document.createElement("option"); o.value = x; o.textContent = x; q.appendChild(o); }
   div.append(k, w, z, q); $("#messungen").appendChild(div);
 }
 $("#messung-neu").addEventListener("click", messungZeile);
@@ -317,9 +344,10 @@ $("#form-sitz").addEventListener("submit", async (ev) => {
       const [k, w, z, q] = div.children;
       return {konstrukt: k.value, wert: parseFloat(w.value), zeit_s: z.value === "" ? null : parseFloat(z.value), quelle: q.value};
     }).filter(m => !Number.isNaN(m.wert));
-    await api("/api/experimente/" + encodeURIComponent($("#sitz-exp").value.trim()) + "/sitzungen", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: $("#sitz-id").value.trim(), variante: $("#sitz-var").value.trim() || null, messungen})});
+    await apiJson("/api/experimente/" + encodeURIComponent($("#sitz-exp").value.trim()) + "/sitzungen",
+      {id: $("#sitz-id").value.trim(), variante: $("#sitz-var").value.trim() || null, messungen});
     $("#form-sitz").reset(); $("#messungen").innerHTML = ""; messungZeile(); await ladeSitzungen();
-  } catch (e) { $("#sitz-fehler").textContent = e.message; $("#sitz-fehler").hidden = false; }
+  } catch (e) { fehlerZeigen($("#sitz-fehler"), e); }
 });
 $("#sitz-laden").addEventListener("click", ladeSitzungen);
 async function ladeSitzungen() {
@@ -334,12 +362,12 @@ async function ladeSitzungen() {
     tr.innerHTML = "<td></td><td></td><td></td><td></td>";
     tr.children[0].textContent = s.id; tr.children[1].textContent = s.variante_id || "—"; tr.children[2].textContent = s.messungen.length;
     const b = document.createElement("button"); b.type = "button"; b.textContent = "assign";
-    b.addEventListener("click", async () => { await api("/api/experimente/" + encodeURIComponent(exp) + "/assign", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({sitzung: s.id})}); await ladeSitzungen(); });
+    b.addEventListener("click", async () => { await apiJson("/api/experimente/" + encodeURIComponent(exp) + "/assign", {sitzung: s.id}); await ladeSitzungen(); });
     tr.children[3].appendChild(b); tb.appendChild(tr);
   }
   el.appendChild(t);
 }
-ladeDashboard();
+routeAusHash();
 </script>
 </body>
 </html>

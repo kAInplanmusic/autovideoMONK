@@ -81,17 +81,34 @@ Blickführung, Stress und schlechterem Verstehen führen. Ein ruhigeres Tempo ka
 moderate Erregung, bessere Blickkonzentration und Retention zeigen. Erst die
 Triangulation erlaubt eine Interpretation; sie ersetzt keine validierte Studie.
 
-## App-Alpha
+## Framework + Frontend (optional)
 
 ```bash
 monk-wirkung app --port 8430
 ```
 
-Kleine lokale App: Dashboard, Experimente, Varianten, Sitzungen, Auswertung,
-Einstellungen. Statisches HTML/CSS/JavaScript, native Video-Wiedergabe,
-inline SVG, keine externen Abhängigkeiten. Standardbindung `127.0.0.1`.
-LAN nur ausdrücklich mit `--offen` und Zugangscode. Videos nur aus Ordnern,
-die mit `--videos …` erlaubt sind.
+Kleines Webframework (`wirkungslabor/rahmen.py`), nur Standardbibliothek:
+Router mit `{Platzhaltern}`, reine Dispatch-Funktion `handle()` (ohne Netzwerk
+testbar), JSON-Helfer, Host-Allowlist, Same-Origin-Guard, Zugangscode per
+HMAC-Keks, Video-Range-Streaming und CSP-Hashes für das Ein-Datei-Frontend.
+Es lädt nur für `monk-wirkung app`; CLI, Modelle und Auswertung laufen ohne Web.
+
+Frontend (`wirkungslabor/app.html`): eine Datei, kein Build, kein CDN.
+Hash-Router (`#/dashboard`, `#/experimente`, `#/sitzungen`, `#/einstellungen`),
+API-Client mit Zeitlimit, native Video-Wiedergabe, inline SVG. Dashboard,
+Experimente, Varianten, Sitzungen, Auswertung, Einstellungen.
+Standardbindung `127.0.0.1`. LAN nur ausdrücklich mit `--offen` und Zugangscode.
+Videos nur aus Ordnern, die mit `--videos …` erlaubt sind.
+
+```python
+from wirkungslabor.rahmen import Rahmen, Request
+
+app = Rahmen()
+
+@app.get("/api/experimente/{id}")
+def detail(req: Request):
+    return {"id": req.params["id"]}
+```
 
 ```bash
 monk-wirkung app --host 0.0.0.0 --offen --code 123456 --videos /pfad/zu/videos

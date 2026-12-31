@@ -9,6 +9,9 @@ zählen nicht als unabhängige Probanden.
 Alle Aussagen sind deskriptiv, solange sie nicht ausdrücklich als validiert oder
 kausal gekennzeichnet sind. In der Alpha gibt es keine inferenzstatistischen
 Modelle, keine Eye-Tracking- oder Physiologie-Adapter und keine Normdaten.
+
+Das Mini-Webframework (rahmen.py) ist optional und lädt nur für
+``monk-wirkung app``; Modelle, Ablage und Auswertung brauchen kein Web.
 """
 __version__ = "0.1.0"
 
