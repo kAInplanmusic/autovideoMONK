@@ -327,6 +327,53 @@ Pink Noise = 1/f-Rhythmus | wissen | These, ungeprüft: Längen, die sich an ihr
 Prüffragen vor dem Export = Qualitätskontrolle, Checkliste Export | wissen | Was soll man wissen, fühlen, tun? Ist das erste Bild sofort lesbar? Bringt jede Einstellung Neues? Wechselt das Tempo? Verdeckt nichts die Untertitel?
 Erst Inhalt, zuletzt Schmuck = Reihenfolge beim Schneiden | wissen | Erst Inhalt und Blickwinkel, dann Aufbau, Zeitpunkt, Ton und Bild. Effekte kommen zum Schluss.
 
+# Wirkung: Psychologie (Quellen nicht nachgeprüft)
+Vorhersage und Bruch = Vorhersagefehler, mentales Modell | wissen | Modell: Zuschauer raten ständig voraus. Schnitt wirkt, wenn er das bestätigt, verzögert oder an der richtigen Stelle bricht. Ein Bruch ohne Sinn wirkt wie ein Fehler.
+Situationsmodell = situation model | wissen | Modell: Gemerkt wird nicht das Einzelbild, sondern wer was will, wo, wann, warum und mit welcher Folge. Fehlt das, entsteht eine Lücke.
+Ereignisgrenzen = event segmentation, Ereignissegmentierung | wissen | Befund: Ein neuer Abschnitt wird erlebt, wenn Ort, Zeit oder Ziel wechseln. Harte Schnitte an Sinngrenzen, Frage und Antwort im selben Abschnitt lassen.
+Fünf Kontinuitätsachsen | wissen | Modell: Zeit, Raum, Figuren, Ursache, Ziel. Je mehr zugleich springen, desto anstrengender. Stimme, Bewegung oder Ding als Halt behalten.
+Schnittblindheit = edit blindness | wissen | Befund: Schnitte in der Bewegung werden oft übersehen, weil man auf die Handlung achtet.
+Anschlussfehler werden oft übersehen = change blindness, Veränderungsblindheit | wissen | Befund: Kleidung oder Tassen fallen selten auf, ein Gesicht auf der falschen Seite schon. Im Zweifel die bessere Szene nehmen.
+Filmerfahrung zählt | wissen | Befund: Ungewöhnliche Schnittfolgen muss man gelernt haben. Ohne roten Faden verstehen Ungeübte sie schlechter.
+Blickgleichlauf = attentional synchrony, Salienz | wissen | Befund: Gesichter, Hände, Bewegung und Blicke ziehen alle gleichzeitig an. Pro Moment ein Hauptblickpunkt, Nebensachen ruhig halten.
+Blickpunkt über den Schnitt = eye trace, Blickfolge | wissen | Handwerk: Das Wichtige im nächsten Bild dort zeigen, wo gerade hingeschaut wird, oder entlang der Bewegung.
+Blick in die Kamera | wissen | Modell: Er macht aus Zuschauen ein Angesprochensein. Das schafft Nähe oder Komik und bricht die Beobachterrolle.
+Leerer Raum weckt Erwartung = negative space | wissen | Übertragung: Eine auffällig leere Bildseite wird beobachtet, als käme dort etwas.
+Hell und Dunkel vor Farbe = Farbpsychologie | wissen | Modell: Helligkeit, Bewegung und Gesichter lenken verlässlicher als Farbbedeutungen. Farben sind gelernt. Haut muss natürlich aussehen.
+Kamerahöhe | wissen | Handwerk, kulturabhängig: Von unten wirkt oft mächtig, von oben schwach oder übersichtlich. Der Zusammenhang kann das umdrehen.
+Handkamera und Ruhe | wissen | Übertragung: Ruhe erleichtert das Verstehen des Raums. Handkamera wirkt unmittelbar, zu viel Wackeln stört.
+Anfang und Ende prägen = primacy, recency, Peak-End-Regel | wissen | Gut belegt für das Gedächtnis, für Filme nur übertragen: Anfang, Höhepunkt und Schluss bleiben. Kernaussage dorthin, nicht auslaufen lassen.
+Das Andere bleibt hängen = Isolationseffekt, Von-Restorff-Effekt | wissen | Übertragung: Ein ruhiger Moment in schneller Folge wirkt stärker als zehn laute.
+Gewöhnung = Habituation, Kontrasteffekt | wissen | Dauernd laut, schnell oder traurig stumpft ab. Wirkung entsteht aus dem Wechsel: leise vor laut, sicher vor bedroht.
+Wiederholung mit Abwandlung = Regel des dritten Mals, mere exposure | wissen | Handwerk: Zweimal setzt das Muster, beim dritten Mal wirkt die Abweichung. Gleiches ohne Neues ermüdet.
+Auslassungen = Ellipse, Zeitsprung | wissen | Modell: Weglassen geht, wenn man die Mitte erraten kann. Sonst verwirrt es.
+Gefühlte Zeit | wissen | Befund, uneinheitlich: Mehr Schnitte machen eine Strecke nicht verlässlich kürzer.
+Musik färbt Gesichter | wissen | Befund: Traurige oder fröhliche Musik verschiebt, was man in dasselbe Gesicht hineinliest.
+Nähe ist noch keine Sympathie = POV, Identifikation | wissen | Modell: Eine Figur erkennen, mit ihr wissen und für sie sein sind drei Schritte. Ziel, Hindernis und Verletzlichkeit binden.
+Erregung wirkt weiter = Erregungstransfer | wissen | Modell, umstritten: Spannung färbt die nächste Szene. Ein Lachen danach wirkt stärker, eine ruhige Erklärung kann aufgeladen wirken.
+Reaktion des Zuhörers = reaction shot | wissen | Handwerk: Länger auf der zuhörenden Person bleiben. Man liest Zweifel oder Verletzung selbst heraus.
+Suspense, Überraschung, Neugier = Hitchcocks Bombe | wissen | Modell: Spannung zeigt die mögliche Folge und lässt warten. Überraschung kommt unangekündigt. Neugier zeigt die Folge und hält die Ursache zurück.
+Informationslücke = curiosity gap nach Loewenstein | wissen | Modell: Neugier braucht genug Wissen, um die Lücke zu merken. Die Antwort muss später wirklich kommen.
+Vorbereiten und einlösen = plant and payoff | wissen | Übertragung: Die Auflösung wirkt nur, wenn man das frühere Detail wahrgenommen hat.
+Komik durch harmlosen Bruch = Timing der Pointe | wissen | Modell: Etwas läuft anders als erwartet und bleibt harmlos. Zu früh geschnitten fehlt der Aufbau, zu spät ist die Pointe schon geraten.
+Bild und Geräusch zugleich = Synchronität, Impact | wissen | Befund: Gleichzeitiges wird als ein Ereignis erlebt. Schläge genau setzen, Lippen und Sprache synchron halten.
+Ein Gedanke je Abschnitt = cognitive load, Arbeitsgedächtnis | wissen | Zu viel Neues überfordert. Komplizierte Abläufe in angekündigte Schritte teilen, danach eine kurze Pause.
+Nicht alles gleichzeitig = split attention | wissen | Übertragung: Untertitel, Schlagzeile, Produkt und Gesicht verdrängen sich. Nacheinander zeigen. Text braucht Zeit, Kontrast und Ruhe.
+Schmuck lenkt ab = seductive details, Kohärenz | wissen | Übertragung: Nette, aber unwichtige Einschübe kosten die Erinnerung an die Kernaussage. Pfeile und Hervorhebungen nur auf Wichtiges.
+Ziel, Hindernis, Einsatz | wissen | Modell: Jemand will etwas, etwas steht im Weg, Scheitern hat Folgen. Steigern heißt: mehr steht auf dem Spiel, nicht lauter.
+Große und kleine Fragen | wissen | Handwerk: Eine große Frage trägt das Video, kleine tragen die Szenen.
+Folge nach dem Höhepunkt = Auflösung | wissen | Modell: Nicht auf dem Reiz abbrechen. Zeigen, was der Ausgang bedeutet.
+Glaubwürdigkeit und Manipulation = Reaktanz, sozialer Beweis, Verarbeitungsfluss | wissen | Glattes wirkt glaubwürdiger, ersetzt aber keinen Beleg. Aufdringliches Lenken erzeugt Widerstand. Nur echte Stimmen, Zahlen und Bilder.
+Ein Ziel je Szene = Entscheidungsfolge, Wirkungsziel | wissen | Wähle ein Ziel (Spannung, Gefühl, Lernen, Social, Werbung) und höchstens drei Mittel. Frag: Was erwartet man, bestätige ich, verzögere oder breche ich?
+Aufmerksamkeit dauert nur acht Sekunden | unsinn | Keine belastbare Regel. Aufmerksamkeit folgt Bedeutung, Bewegung und offenen Fragen.
+Alle drei Sekunden ein Schnitt | unsinn | Es gibt kein festes Zeitmaß. Mehr Schnitte heißt auch nicht mehr Sehdauer oder Verständnis.
+Farben haben feste Gefühle | unsinn | Rot heißt je nach Kultur und Zusammenhang Gefahr, Liebe, Glück oder gar nichts.
+Spiegelneuronen beweisen Mitgefühl | unsinn | Anteilnahme ist wählerisch und hängt am Zusammenhang. Als Schnittgesetz nicht belegt.
+Lidschlag als Takt des Schnitts | unsinn | Eine schöne Beobachtung von Walter Murch, aber nicht der Grund, warum Schnitte unsichtbar bleiben.
+Unterschwellige Einzelbilder | unsinn | Kurze Reize steuern im Film kein Verhalten zuverlässig.
+Katharsis lässt Wut abfließen | unsinn | Psychologisch schlecht belegt. Miterleben reinigt nicht von selbst.
+Fehler beweisen Echtheit | unsinn | Korn, Unschärfe und Versprecher lassen sich nachahmen und bedeuten je nach Format Verschiedenes.
+
 # Trends und eigene Haltung
 Dialogisches Schneiden | befehl | monk aendere in normaler Sprache, Schritt für Schritt.
 KI-Agenten in der Postproduktion | befehl | Hermes oder Claude Code steuern monk über den mitgelieferten Skill.

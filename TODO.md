@@ -14,7 +14,7 @@ Zusammengeführt aus der Prüfliste vom 27.12., dem Rest der Prüfung vom 24.12.
 | 2 | Sicher und verlässlich im Alltag | fertig |
 | 3 | Bequemer und schneller | fertig |
 | 4 | Bessere Schnitte | fertig |
-| 5 | Mehr Wirkung: Rhythmus, Richtwerte, Prüfung, Musikpausen, Schleife | 6 |
+| 5 | Mehr Wirkung: Rhythmus, Richtwerte, Prüfung, Musikpausen, Schleife, Wirkungsziel | 7 |
 | Nebenher | Mit echten Aufnahmen prüfen, das geht nur mit dir | 9 |
 
 ## Etappe 1: Reparieren (fertig 28.12.)
@@ -85,6 +85,7 @@ Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material 
 
 - [ ] **5.3 Strengere Prüfung vor dem fertigen Video** (mittel): `kritik.py` nennt zusätzlich, was messbar gegen die Wirkung spricht. Keine Note.
   - Höhepunkt kürzer als die Szene davor. Erstes Bild deutlich dunkler, unschärfer oder ruhiger als der Rest. Zu jedem Hinweis ein Satz, mit dem man es ändert.
+  - Außerdem: Untertitel, die kürzer stehen als man zum Lesen braucht, und Titel, die gleichzeitig mit Untertiteln im Bild sind.
   - Tests zuerst: je Fall ein Plan, der den Hinweis auslöst, und einer, der ihn nicht auslöst. Jeder vorgeschlagene Satz wird von `verstehen.aenderung` ohne Rest verstanden.
 
 - [ ] **5.4 Pausen im Sprechertext, nur Musik und Bild** (groß): heute sagt monk ehrlich, dass es das nicht kann.
@@ -98,6 +99,11 @@ Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material 
   - Wie: Die letzte Szene nimmt dieselbe Aufnahme wie die erste und endet genau dort, wo die erste beginnt. Gibt es davor kein Material, weiche Blende ins erste Bild und ein Hinweis.
     Kein Ausblenden von Bild und Ton am Ende (`rendern.py`).
   - Tests zuerst: Letztes und erstes Bild sind fast gleich, das Ende wird nicht dunkler. Der Ausweichweg meldet sich. Ohne Wunsch bleibt das Ausblenden.
+
+- [ ] **5.6 Wirkungsziel sagen** (mittel, nach 5.1 bis 5.3): „spannend“, „gefühlvoll“, „zum Lernen“, „für Social“ oder „Werbung“ stellt wenige vorhandene Mittel passend ein.
+  - Wie: eine kleine Tabelle Ziel → Einstellungen (Tempo, Aufbau, Stille, J- und L-Schnitt, Einstieg, Untertitel), höchstens drei je Ziel. Was der Mensch selbst sagt, geht vor.
+    monk sagt im Bericht, was es deshalb getan hat. „Spannend“ verrät den Höhepunkt nicht vorher. Die Grundlage steht im Nachschlagewerk unter „Psychologie“.
+  - Tests zuerst: je Ziel die erwarteten Einstellungen. Eigene Angaben gewinnen. Ohne Ziel unverändert. „Spannende Berge“ bleibt ein Bildwunsch.
 
 ## Nebenher: mit echten Aufnahmen prüfen
 
