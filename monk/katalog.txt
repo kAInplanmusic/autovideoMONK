@@ -83,12 +83,12 @@ Marker | wissen | Setzt man im Schnittprogramm. Die Begründung je Szene steht i
 Stringout = assembly cut, assembly edit, Rohmontage | befehl | monk mach ORDNER "chronologisch, ruhig" reiht das Material der Reihe nach auf.
 Rough Cut = Rohschnitt, first cut, erste Fassung | auto | Das ist die erste Fassung.
 Fine Cut = Feinschnitt | befehl | monk aendere, so oft nötig. Jede Fassung bleibt erhalten.
-Lock Cut = picture lock, locked cut, Bildabnahme | befehl | Version merken und mit monk render --version N ausgeben.
+Lock Cut = picture lock, locked cut, Bildabnahme | befehl | Fassung merken und mit monk render ORDNER --fassung N ausgeben.
 J/L-Cut = versetzter Schnitt | befehl | "mit J-Cut" oder "mit L-Cut" im Auftrag. Braucht Originalton.
 
 # 7 Farbe
 Color Correction = Farbkorrektur, colour correction | befehl | --angleichen gleicht Helligkeit und Farbstich der Szenen an.
-Color Grading = Farbgebung, colour grading, Grading, color grade | befehl | Fertiger Look mit --stil, eigene LUT mit --lut oder einzelne Filter.
+Color Grading = Farbgebung, colour grading, Grading, color grade | befehl | Fertiger Look mit --look, eigene LUT mit --lut oder einzelne Filter.
 Primary Correction = Primärkorrektur, primaries | befehl | Wirkt auf das ganze Bild: --angleichen, Belichtung, Kontrast, Farbbalance.
 Secondary Correction = Sekundärkorrektur, secondaries, qualifier, power window | zukunft | Gezielt nur Haut oder Himmel ändern. Bis dahin in DaVinci Resolve, Übergabe per OTIO.
 LUT = look-up table, lookup table, Farbtabelle | befehl | --lut look.cube, Datei im Projektordner.
@@ -171,42 +171,42 @@ Sound-Bridge Cut = Tonbrücke, sound bridge | befehl | "mit Tonbrücke": Origina
 Frame Hold = Haltebild, hold frame | befehl | --effekt NR haltebild: läuft an und friert dann ein.
 
 # Stilrichtungen
-Cinematic | befehl | --stil cinematic: Kinofarben, mehr Kontrast, Balken 2,39:1, ruhiger.
-Documentary | befehl | --stil doku: Originalton, ruhig, Farben angeglichen.
-Corporate | befehl | --stil firma: hell, sauber, weiche Blenden.
-Commercial | befehl | --stil werbung: kräftig, scharf, zügig.
-Music Video | befehl | --stil musikvideo: Kontrast und Tempo.
-Vlog | befehl | --stil vlog: hell, Originalton.
-Travel | befehl | --stil reise: warm, bunt, Reißschwenks.
-Lifestyle | befehl | --stil lifestyle: warm, leichtes Glühen.
-Fashion | befehl | --stil mode: entsättigt, hart, Blitze.
-Product | befehl | --stil produkt: scharf, langsam, weich geblendet.
-Event | befehl | --stil event: farbig und zügig.
-Wedding | befehl | --stil hochzeit: warm, weich, sehr ruhig.
-Sports | befehl | --stil sport: schnell, scharf, Speed Ramps.
-Action | befehl | --stil action: Kinobalken, harter Kontrast, sehr schnell.
-Horror | befehl | --stil horror: kalt, dunkel, Vignette, Schwarzblenden.
-Film Noir | befehl | --stil noir: Schwarzweiß, harter Kontrast.
-Retro/Vintage | befehl | --stil vintage: verblasst, Korn, Sepia.
-VHS | befehl | --stil vhs: Farbsaum, Rauschen, Bildstörungen.
-Super 8 | befehl | --stil super8: warm, viel Korn, Filmbrand.
-Found Footage | befehl | --stil foundfootage: Wackeln erlaubt, Originalton, chronologisch.
-Mockumentary | befehl | --stil mockumentary: Handkamera und Originalton. Der Witz entsteht beim Dreh.
-Experimental | befehl | --stil experimentell: Falschfarben, Störungen, sehr schnell.
-Minimalist | befehl | --stil minimal: wenige, lange Einstellungen.
-Handheld/Verité | befehl | --stil handkamera: Wackeln erlaubt, Originalton.
-One-Take = oner, Plansequenz, single take, long take | befehl | --stil onetake: eine einzige Einstellung, wenn eine lang genug ist.
+Cinematic | befehl | --look cinematic: Kinofarben, mehr Kontrast, Balken 2,39:1, ruhiger.
+Documentary | befehl | --look doku: Originalton, ruhig, Farben angeglichen.
+Corporate | befehl | --look firma: hell, sauber, weiche Blenden.
+Commercial | befehl | --look werbung: kräftig, scharf, zügig.
+Music Video | befehl | --look musikvideo: Kontrast und Tempo.
+Vlog | befehl | --look vlog: hell, Originalton.
+Travel | befehl | --look reise: warm, bunt, Reißschwenks.
+Lifestyle | befehl | --look lifestyle: warm, leichtes Glühen.
+Fashion | befehl | --look mode: entsättigt, hart, Blitze.
+Product | befehl | --look produkt: scharf, langsam, weich geblendet.
+Event | befehl | --look event: farbig und zügig.
+Wedding | befehl | --look hochzeit: warm, weich, sehr ruhig.
+Sports | befehl | --look sport: schnell, scharf, Speed Ramps.
+Action | befehl | --look action: Kinobalken, harter Kontrast, sehr schnell.
+Horror | befehl | --look horror: kalt, dunkel, Vignette, Schwarzblenden.
+Film Noir | befehl | --look noir: Schwarzweiß, harter Kontrast.
+Retro/Vintage | befehl | --look vintage: verblasst, Korn, Sepia.
+VHS | befehl | --look vhs: Farbsaum, Rauschen, Bildstörungen.
+Super 8 | befehl | --look super8: warm, viel Korn, Filmbrand.
+Found Footage | befehl | --look foundfootage: Wackeln erlaubt, Originalton, chronologisch.
+Mockumentary | befehl | --look mockumentary: Handkamera und Originalton. Der Witz entsteht beim Dreh.
+Experimental | befehl | --look experimentell: Falschfarben, Störungen, sehr schnell.
+Minimalist | befehl | --look minimal: wenige, lange Einstellungen.
+Handheld/Verité | befehl | --look handkamera: Wackeln erlaubt, Originalton.
+One-Take = oner, Plansequenz, single take, long take | befehl | --look onetake: eine einzige Einstellung, wenn eine lang genug ist.
 
 # Filmmaterial und Kameras (angenähert)
-Porträtfilm = color negative film, Farbnegativfilm | befehl | --stil portraetfilm: warm und weich wie Farbnegativfilm. Annäherung aus eigenen Kurven, Korn und Lichthof.
-Diafilm = slide film, reversal film, Umkehrfilm | befehl | --stil diafilm: kräftige Farben, tiefe Schatten. Annäherung, kein bestimmtes Material.
-Kinofilm Tageslicht | befehl | --stil kinofilm_tag: sanfter Kontrast, warme Lichter, kühle Schatten. Annäherung.
-Kinofilm Kunstlicht | befehl | --stil kinofilm_kunstlicht: kühl, rötlicher Lichthof um Lampen. Annäherung.
-Körniger Schwarzweißfilm = grainy black and white | befehl | --stil koernig_sw: grobes Korn, harter Kontrast. Annäherung.
-Digitalkamera um 2005 | befehl | --stil digicam: überschärft, bunt, ausgefressene Lichter. Annäherung, die Auflösung bleibt.
-Camcorder der 90er | befehl | --stil camcorder: weich, verlaufende Farben, Rauschen. Annäherung ohne Bandfehler und Datumseinblendung.
-16-mm-Film = 16mm film, Super 16 | befehl | --stil film16mm: Korn, Lichthof, Vignette. Annäherung ohne Bildstandsschwankung und Kratzer.
-Sofortbild = instant film, Polaroid-Look | befehl | --stil sofortbild: matte Schwärzen, cremige Lichter. Annäherung.
+Porträtfilm = color negative film, Farbnegativfilm | befehl | --look portraetfilm: warm und weich wie Farbnegativfilm. Annäherung aus eigenen Kurven, Korn und Lichthof.
+Diafilm = slide film, reversal film, Umkehrfilm | befehl | --look diafilm: kräftige Farben, tiefe Schatten. Annäherung, kein bestimmtes Material.
+Kinofilm Tageslicht | befehl | --look kinofilm_tag: sanfter Kontrast, warme Lichter, kühle Schatten. Annäherung.
+Kinofilm Kunstlicht | befehl | --look kinofilm_kunstlicht: kühl, rötlicher Lichthof um Lampen. Annäherung.
+Körniger Schwarzweißfilm = grainy black and white | befehl | --look koernig_sw: grobes Korn, harter Kontrast. Annäherung.
+Digitalkamera um 2005 | befehl | --look digicam: überschärft, bunt, ausgefressene Lichter. Annäherung, die Auflösung bleibt.
+Camcorder der 90er | befehl | --look camcorder: weich, verlaufende Farben, Rauschen. Annäherung ohne Bandfehler und Datumseinblendung.
+16-mm-Film = 16mm film, Super 16 | befehl | --look film16mm: Korn, Lichthof, Vignette. Annäherung ohne Bildstandsschwankung und Kratzer.
+Sofortbild = instant film, Polaroid-Look | befehl | --look sofortbild: matte Schwärzen, cremige Lichter. Annäherung.
 Lichthof (Halation) = halation, Lichthof | befehl | --filter lichthof: rötlicher Schein um helle Stellen.
 Grobes Korn | befehl | --filter grobkorn: Korn in Klumpen wie bei empfindlichem Film.
 Farbbluten = color bleed, chroma bleed | befehl | --filter farbverlaufen: Farben laufen seitlich aus wie auf Videoband.
@@ -297,6 +297,82 @@ Distance Montage (Pelechian) | wissen | Ähnliche Bilder weit auseinander wieder
 Polyvalent Editing | wissen | Bilder bewusst mehrdeutig lassen. Gut für Kunst, schlecht für Anleitungen.
 Microdrama-Editing | wissen | Frage öffnen, Antwort hinauszögern, dann einlösen. Nie die Antwort schuldig bleiben.
 Split-Screen, Desktop Montage = split screen, Bildteilung, geteilter Bildschirm | zukunft | Zwei Bilder gleichzeitig. Geplant als eigene Szenenart.
+
+# Wirkung: Faustregeln (Erfahrung, nicht bewiesen)
+Wann schneiden = Schnittzeitpunkt, offene Frage je Einstellung | wissen | Jede Einstellung wirft eine Frage auf: Wo sind wir? Klappt es? Beantwortet und keine neue da: zu lang. Probe: die Frage in fünf Wörtern nennen.
+Höhepunkt braucht Aufbau und Platz = Nachhall, Reaktion halten | befehl | Nach Pointe oder Schreck nicht sofort weiter: Die Reaktion länger halten als die Handlung. Änderung: "es fehlt der Wow-Moment", Änderung: "Szene 5 länger".
+Tempo wirkt nur im Vergleich = Beschleunigung, Steigerung | wissen | Schnell wirkt erst, wenn man vorher Langsames gemerkt hat. Wer durchgehend schnell schneidet, hat für den Höhepunkt nichts mehr übrig.
+Längen verteilen statt Durchschnitt = Einstellungslänge, ASL, average shot length, Schnittrhythmus | wissen | Gleiche Schnittzahl wirkt ganz verschieden: Gleichschritt oder lange Halte mit schnellen Stellen. Sehen alle Längen gleich aus, fehlt die Spannung.
+Richtwerte Einstellungslänge | wissen | Ungeprüft, nur zum Anfangen, in Sekunden: Reel 1,5 bis 3, Vlog 2,5 bis 5, Werbung 3 bis 8, Erklärvideo 5 bis 9, ruhiges Drama 5 bis 12. Kein Maß für Güte.
+Anker beim Übergang = Orientierung beim Schnitt | wissen | Ort, Blickpunkt, Farbe und Ton nicht alle zugleich wechseln. Eines bleibt, außer der Bruch ist gewollt.
+Schweres auf ruhige Bilder = Informationsdichte | wissen | Neue Aussage, bewegte Schnittbilder und wandernde Untertitel streiten um den Blick. Je schwerer der Gedanke, desto weniger nebenbei.
+Ursache vor Wirkung = Vorher-Nachher, Spektakel | wissen | Die Ausgangslage so lange zeigen, dass man die Wirkung versteht. Gilt für Action wie für Vorher und Nachher.
+Ton führt oder klingt nach = Ton vor dem Bild, Sound führt | befehl | Ein Ton vor seinem Bild weckt Erwartung, ein Ton nach dem Schnitt verlängert das Gefühl. Auftrag: "mit J-Cut" oder Auftrag: "mit L-Cut".
+Effekt als Motiv = Leitmotiv, Masche | wissen | Ein wiederkehrender Zoom, Klang oder Übergang muss beim zweiten Mal mehr bedeuten. Sonst ist er eine Masche.
+Effekt-Probe = Dekoration, Effekt entfernen | befehl | Effekt wegnehmen: Bleibt die Aussage gleich, war er nur Schmuck. Zum Vergleichen: Änderung: "weniger Effekte".
+Erinnerung prüfen = Testzuschauer | wissen | "Sieht gut aus" sagt wenig. Am nächsten Tag fragen, was hängen blieb. Nur der Übergang und nicht die Aussage: Der Effekt hat gewonnen, das Video verloren.
+Ziel vor dem Schnitt = Erfolg messen, Watchtime, Viewtime | wissen | Vorher festlegen: Aufmerksamkeit, Verständnis, Erinnerung oder Vertrauen. Danach richten sich Länge und Tempo. Die Sehdauer misst nur die Aufmerksamkeit.
+Regel erst zeigen, dann brechen = Regelbruch | wissen | Stille, Achsensprung oder plötzliche Handkamera wirken am stärksten, wenn man vorher das Gegenteil gesehen hat.
+Sprechpausen haben Gewicht = Blicke und Reaktionen behalten | wissen | Automatisches Kürzen nimmt leicht Blicke und Reaktionen mit. Vor dem Export mit monk rede ORDNER --text prüfen, was fehlt.
+Schnitt lenkt den Blick = Blickführung | wissen | Blickachsen und Bewegungsrichtung bestimmen, wohin man schaut und wer zu wem gehört. Das wirkt stärker als jeder Übergang.
+Unsichtbar oder sichtbar, nie halb = Bruch oder Anschluss | wissen | Ein Anschlussschnitt soll unbemerkt bleiben, ein Bruch klar als Bruch. Dazwischen wirkt es wie ein Fehler.
+Stille braucht vorher Klang = Klangraum | wissen | Stille wirkt nur, wenn vorher Atmosphäre, Musik oder Sprache zu hören war. Sonst ist es ein Loch.
+Hochkant neu gestalten = vertikal komponieren, Reframing | befehl | Ein beschnittenes Querbild verliert seine Ordnung. Hochkant braucht Nähe, eigene Staffelung und Text neben den App-Knöpfen. Auftrag: "hochkant". Schon beim Dreh so planen.
+Textur ist keine Echtheit = Authentizität, Glaubwürdigkeit | wissen | Korn, Handkamera oder VHS überzeugen nur, wenn Verhalten, Ort und Ton passen. In Dokus sind erfundene Bilder nie ein Beleg und immer zu kennzeichnen.
+Ein Blickfang je Moment = Blickpunkt, Bildkomposition | wissen | Helligkeit, Schärfe, Bewegung, Größe, Farbe und Gesichter sollen nicht gegeneinander arbeiten.
+Bildgröße als Dramaturgie = Einstellungsgrößen | wissen | Totale: wo und wie groß. Nah: was getan wird. Ganz nah: was jemand fühlt. Detail: ein Hinweis, der sich später auszahlt.
+Mittel je Videoart = Genre | wissen | Drama: Reaktionen, J- und L-Schnitt. Action: klare Richtungen, Pause vor dem Schlag. Horror: Leere, Ton von außen, lange Halte. Reel: eine Idee. Anleitung: jeder Wechsel erklärt etwas.
+Montagearten = metrische Montage, tonale Montage | wissen | Nach Eisenstein: nach fester Länge, nach Bewegung, nach Stimmung, nach Nebentönen oder nach Gedanken (zwei Bilder ergeben einen Begriff).
+Pink Noise = 1/f-Rhythmus | wissen | These, ungeprüft: Längen, die sich an ihre Nachbarn anlehnen, wirken natürlicher als feste oder zufällige.
+Prüffragen vor dem Export = Qualitätskontrolle, Checkliste Export | wissen | Was soll man wissen, fühlen, tun? Ist das erste Bild sofort lesbar? Bringt jede Einstellung Neues? Wechselt das Tempo? Verdeckt nichts die Untertitel?
+Erst Inhalt, zuletzt Schmuck = Reihenfolge beim Schneiden | wissen | Erst Inhalt und Blickwinkel, dann Aufbau, Zeitpunkt, Ton und Bild. Effekte kommen zum Schluss.
+
+# Wirkung: Psychologie (Quellen nicht nachgeprüft)
+Vorhersage und Bruch = Vorhersagefehler, mentales Modell | wissen | Modell: Zuschauer raten ständig voraus. Schnitt wirkt, wenn er das bestätigt, verzögert oder an der richtigen Stelle bricht. Ein Bruch ohne Sinn wirkt wie ein Fehler.
+Situationsmodell = situation model | wissen | Modell: Gemerkt wird nicht das Einzelbild, sondern wer was will, wo, wann, warum und mit welcher Folge. Fehlt das, entsteht eine Lücke.
+Ereignisgrenzen = event segmentation, Ereignissegmentierung | wissen | Befund: Ein neuer Abschnitt wird erlebt, wenn Ort, Zeit oder Ziel wechseln. Harte Schnitte an Sinngrenzen, Frage und Antwort im selben Abschnitt lassen.
+Fünf Kontinuitätsachsen | wissen | Modell: Zeit, Raum, Figuren, Ursache, Ziel. Je mehr zugleich springen, desto anstrengender. Stimme, Bewegung oder Ding als Halt behalten.
+Schnittblindheit = edit blindness | wissen | Befund: Schnitte in der Bewegung werden oft übersehen, weil man auf die Handlung achtet.
+Anschlussfehler werden oft übersehen = change blindness, Veränderungsblindheit | wissen | Befund: Kleidung oder Tassen fallen selten auf, ein Gesicht auf der falschen Seite schon. Im Zweifel die bessere Szene nehmen.
+Filmerfahrung zählt | wissen | Befund: Ungewöhnliche Schnittfolgen muss man gelernt haben. Ohne roten Faden verstehen Ungeübte sie schlechter.
+Blickgleichlauf = attentional synchrony, Salienz | wissen | Befund: Gesichter, Hände, Bewegung und Blicke ziehen alle gleichzeitig an. Pro Moment ein Hauptblickpunkt, Nebensachen ruhig halten.
+Blickpunkt über den Schnitt = eye trace, Blickfolge | wissen | Handwerk: Das Wichtige im nächsten Bild dort zeigen, wo gerade hingeschaut wird, oder entlang der Bewegung.
+Blick in die Kamera | wissen | Modell: Er macht aus Zuschauen ein Angesprochensein. Das schafft Nähe oder Komik und bricht die Beobachterrolle.
+Leerer Raum weckt Erwartung = negative space | wissen | Übertragung: Eine auffällig leere Bildseite wird beobachtet, als käme dort etwas.
+Hell und Dunkel vor Farbe = Farbpsychologie | wissen | Modell: Helligkeit, Bewegung und Gesichter lenken verlässlicher als Farbbedeutungen. Farben sind gelernt. Haut muss natürlich aussehen.
+Kamerahöhe | wissen | Handwerk, kulturabhängig: Von unten wirkt oft mächtig, von oben schwach oder übersichtlich. Der Zusammenhang kann das umdrehen.
+Handkamera und Ruhe | wissen | Übertragung: Ruhe erleichtert das Verstehen des Raums. Handkamera wirkt unmittelbar, zu viel Wackeln stört.
+Anfang und Ende prägen = primacy, recency, Peak-End-Regel | wissen | Gut belegt für das Gedächtnis, für Filme nur übertragen: Anfang, Höhepunkt und Schluss bleiben. Kernaussage dorthin, nicht auslaufen lassen.
+Das Andere bleibt hängen = Isolationseffekt, Von-Restorff-Effekt | wissen | Übertragung: Ein ruhiger Moment in schneller Folge wirkt stärker als zehn laute.
+Gewöhnung = Habituation, Kontrasteffekt | wissen | Dauernd laut, schnell oder traurig stumpft ab. Wirkung entsteht aus dem Wechsel: leise vor laut, sicher vor bedroht.
+Wiederholung mit Abwandlung = Regel des dritten Mals, mere exposure | wissen | Handwerk: Zweimal setzt das Muster, beim dritten Mal wirkt die Abweichung. Gleiches ohne Neues ermüdet.
+Auslassungen = Ellipse, Zeitsprung | wissen | Modell: Weglassen geht, wenn man die Mitte erraten kann. Sonst verwirrt es.
+Gefühlte Zeit | wissen | Befund, uneinheitlich: Mehr Schnitte machen eine Strecke nicht verlässlich kürzer.
+Musik färbt Gesichter | wissen | Befund: Traurige oder fröhliche Musik verschiebt, was man in dasselbe Gesicht hineinliest.
+Nähe ist noch keine Sympathie = POV, Identifikation | wissen | Modell: Eine Figur erkennen, mit ihr wissen und für sie sein sind drei Schritte. Ziel, Hindernis und Verletzlichkeit binden.
+Erregung wirkt weiter = Erregungstransfer | wissen | Modell, umstritten: Spannung färbt die nächste Szene. Ein Lachen danach wirkt stärker, eine ruhige Erklärung kann aufgeladen wirken.
+Reaktion des Zuhörers = reaction shot | wissen | Handwerk: Länger auf der zuhörenden Person bleiben. Man liest Zweifel oder Verletzung selbst heraus.
+Suspense, Überraschung, Neugier = Hitchcocks Bombe | wissen | Modell: Spannung zeigt die mögliche Folge und lässt warten. Überraschung kommt unangekündigt. Neugier zeigt die Folge und hält die Ursache zurück.
+Informationslücke = curiosity gap nach Loewenstein | wissen | Modell: Neugier braucht genug Wissen, um die Lücke zu merken. Die Antwort muss später wirklich kommen.
+Vorbereiten und einlösen = plant and payoff | wissen | Übertragung: Die Auflösung wirkt nur, wenn man das frühere Detail wahrgenommen hat.
+Komik durch harmlosen Bruch = Timing der Pointe | wissen | Modell: Etwas läuft anders als erwartet und bleibt harmlos. Zu früh geschnitten fehlt der Aufbau, zu spät ist die Pointe schon geraten.
+Bild und Geräusch zugleich = Synchronität, Impact | wissen | Befund: Gleichzeitiges wird als ein Ereignis erlebt. Schläge genau setzen, Lippen und Sprache synchron halten.
+Ein Gedanke je Abschnitt = cognitive load, Arbeitsgedächtnis | wissen | Zu viel Neues überfordert. Komplizierte Abläufe in angekündigte Schritte teilen, danach eine kurze Pause.
+Nicht alles gleichzeitig = split attention | wissen | Übertragung: Untertitel, Schlagzeile, Produkt und Gesicht verdrängen sich. Nacheinander zeigen. Text braucht Zeit, Kontrast und Ruhe.
+Schmuck lenkt ab = seductive details, Kohärenz | wissen | Übertragung: Nette, aber unwichtige Einschübe kosten die Erinnerung an die Kernaussage. Pfeile und Hervorhebungen nur auf Wichtiges.
+Ziel, Hindernis, Einsatz | wissen | Modell: Jemand will etwas, etwas steht im Weg, Scheitern hat Folgen. Steigern heißt: mehr steht auf dem Spiel, nicht lauter.
+Große und kleine Fragen | wissen | Handwerk: Eine große Frage trägt das Video, kleine tragen die Szenen.
+Folge nach dem Höhepunkt = Auflösung | wissen | Modell: Nicht auf dem Reiz abbrechen. Zeigen, was der Ausgang bedeutet.
+Glaubwürdigkeit und Manipulation = Reaktanz, sozialer Beweis, Verarbeitungsfluss | wissen | Glattes wirkt glaubwürdiger, ersetzt aber keinen Beleg. Aufdringliches Lenken erzeugt Widerstand. Nur echte Stimmen, Zahlen und Bilder.
+Ein Ziel je Szene = Entscheidungsfolge, Wirkungsziel | wissen | Wähle ein Ziel (Spannung, Gefühl, Lernen, Social, Werbung) und höchstens drei Mittel. Frag: Was erwartet man, bestätige ich, verzögere oder breche ich?
+Aufmerksamkeit dauert nur acht Sekunden | unsinn | Keine belastbare Regel. Aufmerksamkeit folgt Bedeutung, Bewegung und offenen Fragen.
+Alle drei Sekunden ein Schnitt | unsinn | Es gibt kein festes Zeitmaß. Mehr Schnitte heißt auch nicht mehr Sehdauer oder Verständnis.
+Farben haben feste Gefühle | unsinn | Rot heißt je nach Kultur und Zusammenhang Gefahr, Liebe, Glück oder gar nichts.
+Spiegelneuronen beweisen Mitgefühl | unsinn | Anteilnahme ist wählerisch und hängt am Zusammenhang. Als Schnittgesetz nicht belegt.
+Lidschlag als Takt des Schnitts | unsinn | Eine schöne Beobachtung von Walter Murch, aber nicht der Grund, warum Schnitte unsichtbar bleiben.
+Unterschwellige Einzelbilder | unsinn | Kurze Reize steuern im Film kein Verhalten zuverlässig.
+Katharsis lässt Wut abfließen | unsinn | Psychologisch schlecht belegt. Miterleben reinigt nicht von selbst.
+Fehler beweisen Echtheit | unsinn | Korn, Unschärfe und Versprecher lassen sich nachahmen und bedeuten je nach Format Verschiedenes.
 
 # Trends und eigene Haltung
 Dialogisches Schneiden | befehl | monk aendere in normaler Sprache, Schritt für Schritt.

@@ -14,7 +14,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import MonkFehler, __version__
+from . import MonkFehler, __version__, erlaubnis
 from .projekt import einstellungsdatei
 
 FASSUNGEN = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -27,7 +27,6 @@ starte dieselbe Arbeit nicht noch einmal. Vor einem neuen Video lohnt erinnere: 
 
 _O = {"type": "string", "description": "Projektordner mit den Videos"}
 _V = {"type": "boolean", "description": "true (Vorgabe): schnelle kleine Vorschau. false: volle Qualität"}
-_JA = {"type": "boolean", "description": "Nur true, wenn der Mensch dem in diesem Gespräch ausdrücklich zugestimmt hat"}
 _T = lambda t: {"type": "string", "description": t}
 _AN = lambda t: {"type": "boolean", "description": t}
 _vor = lambda a: [] if a.get("vorschau") is False else ["--vorschau"]
@@ -47,8 +46,12 @@ WERKZEUGE = {
     "zeig": ("Was liegt im Ordner? Clips, Längen, was zu sehen ist, Musik", {"ordner": _O}, ["ordner"], lambda a: ["zeig", "--", a["ordner"]]),
     "suche": ("Stelle im Material suchen, nach Inhalt, Zeit, Ort, Farbe oder Gesagtem", {"ordner": _O, "text": _T("z. B. rote Autos vom Samstag")}, ["ordner", "text"],
               lambda a: ["suche", "--", a["ordner"], a["text"]]),
-    "mach": ("Video aus einem Satz bauen, geschnitten auf den Takt der Musik", {"ordner": _O, "auftrag": _T("der Wunsch in den Worten des Menschen"), "vorschau": _V}, ["ordner", "auftrag"],
-             lambda a: ["mach", *_vor(a), "--", a["ordner"], a["auftrag"]]),
+    "mach": ("Video aus einem Satz bauen, geschnitten auf den Takt der Musik", {"ordner": _O, "auftrag": _T("der Wunsch in den Worten des Menschen"),
+              "ablauf": _T("dein Plan als JSON, wie ablauf es verlangt. Leer: monk plant selbst"), "vorschau": _V}, ["ordner", "auftrag"],
+             lambda a: ["mach", *_schalter(a, ablauf="--ablauf"), *_vor(a), "--", a["ordner"], a["auftrag"]]),
+    "ablauf": ("Du führst Regie: Liste aller Einstellungen mit Nummern, Themen und Bildgröße. Antworte mit dem verlangten JSON im Feld ablauf von mach, bei gleichem Auftrag. "
+               "Lohnt sich, wenn das Video eine Geschichte erzählen soll", {"ordner": _O, "auftrag": _T("derselbe Wunsch wie danach bei mach")}, ["ordner", "auftrag"],
+               lambda a: ["ablauf", "--", a["ordner"], a["auftrag"]]),
     "rede": ("Sprechvideo schneiden: Pausen, Ähms und doppelte Anläufe weg. Mit nur_text zuerst die nummerierten Sätze ansehen",
              {"ordner": _O, "nur_text": _AN("nur zeigen, was gesagt wurde"), "raus": _T("Satznummern weglassen, z. B. 3,5-7"), "nur": _T("nur diese Satznummern"),
               "rein": _T("diese Sätze doch behalten"),
@@ -71,22 +74,27 @@ WERKZEUGE = {
                 {"ordner": _O, "ton": _T("Datei, deren Ton zählt"), "laenge": {"type": "number", "description": "Sekunden je Kamera"}, "sprecher": _AN("immer die Kamera beim lautesten Mikrofon"),
                  "format": _T("16:9, 9:16, 1:1, 4:5"), "vorschau": _V}, ["ordner"],
                 lambda a: ["kameras", *_schalter(a, ton="--ton", laenge="--laenge", sprecher="--sprecher", format="--format"), *_vor(a), "--", a["ordner"]]),
-    "aendere": ("Letzte Fassung ändern, in normaler Sprache", {
-        "ordner": _O, "wunsch": _T("z. B. Szene 3 austauschen, Musik leiser, Wackler raus. Im Sprechvideo auch: Satz 3 raus, Satz 4 wieder rein"), "vorschau": _V}, ["ordner", "wunsch"],
-                lambda a: ["aendere", *_vor(a), "--", a["ordner"], a["wunsch"]]),
-    "fertig": ("Letzte Fassung in voller Qualität rechnen", {"ordner": _O, "version": {"type": "integer", "description": "sonst die neueste"}}, ["ordner"],
+    "aendere": ("Letzte Fassung ändern, oder mit version eine bestimmte, zum Beispiel die gewählte Variante. In normaler Sprache", {
+        "ordner": _O, "wunsch": _T("z. B. Szene 3 austauschen, Musik leiser, Wackler raus. Im Sprechvideo auch: Satz 3 raus, Satz 4 wieder rein"),
+        "version": {"type": "integer", "description": "Nummer der Fassung, sonst die neueste"}, "vorschau": _V}, ["ordner", "wunsch"],
+                lambda a: ["aendere", *_schalter(a, version="--version"), *_vor(a), "--", a["ordner"], a["wunsch"]]),
+    "fertig": ("Letzte Fassung in voller Qualität rechnen", {
+        "ordner": _O, "version": {"type": "integer", "description": "sonst die neueste. Nach varianten immer die Nummer, die der Mensch gewählt hat: Daraus lernt monk"}}, ["ordner"],
                lambda a: ["render", *_schalter(a, version="--version"), "--", a["ordner"]]),
     "warum": ("Warum hat monk diese Szenen gewählt?", {"ordner": _O, "szene": {"type": "integer"}}, ["ordner"], lambda a: ["warum", "--", a["ordner"], *([str(a["szene"])] if a.get("szene") else [])]),
+    "untertitel": ("Alle Untertitel mit Nummer. Verbessern mit aendere: im Untertitel Fräse statt Fräße, oder Untertitel 3: So ist es richtig", {"ordner": _O}, ["ordner"],
+                   lambda a: ["untertitel", "--", a["ordner"]]),
     "looks": ("Alle Farbstimmungen an einem Bild des Projekts, als Bilddatei", {"ordner": _O}, ["ordner"], lambda a: ["looks", "--", a["ordner"]]),
-    "varianten": ("Mehrere Vorschauen zum selben Auftrag bauen und nachmessen, wenn der Mensch unentschlossen ist. Danach alle zeigen und ihn wählen lassen",
+    "varianten": ("Mehrere Vorschauen zum selben Auftrag bauen und nachmessen, wenn der Mensch unentschlossen ist. "
+                  "Danach alle zeigen, ihn wählen lassen, nie selbst wählen, und die Nummer an fertig oder aendere geben",
                   {"ordner": _O, "auftrag": _T("wie bei mach"), "anzahl": {"type": "integer", "minimum": 2, "maximum": 4}}, ["ordner", "auftrag"],
                   lambda a: ["varianten", *_schalter(a, anzahl="--anzahl"), "--", a["ordner"], a["auftrag"]]),
     "personen": ("Personen und Tiere beim Namen: zeigt, wer bekannt ist, oder lernt aus einem Ordner mit einem Unterordner je Name. Nur, wenn der Mensch es will",
                  {"beispiele": _T("Ordner mit Beispielbildern zum Lernen"), "projekt": _T("Projektordner: wer ist in welchem Video")}, [],
                  lambda a: ["personen", *(["lerne", "--", a["beispiele"]] if a.get("beispiele") else ["zeige", "--", a["projekt"]] if a.get("projekt") else [])]),
     "mitschreiben": ("Gesprochenes in Text umwandeln, auf diesem Rechner", {"ordner": _O}, ["ordner"], lambda a: ["mitschreiben", "--", a["ordner"]]),
-    "beschreibe": ("Clips von einem Bildmodell im Netz beschreiben lassen, für bessere Suche. Dabei verlassen Standbilder den Rechner", {"ordner": _O, "mensch_hat_zugestimmt": _JA},
-                   ["ordner", "mensch_hat_zugestimmt"], lambda a: ["beschreibe", "--", a["ordner"]]),
+    "beschreibe": ("Clips von einem Bildmodell im Netz beschreiben lassen, für bessere Suche. Dabei verlassen Standbilder den Rechner. "
+                   "Geht nur, wenn der Mensch es für dieses Projekt selbst erlaubt hat", {"ordner": _O}, ["ordner"], lambda a: ["beschreibe", "--", a["ordner"]]),
     "bewerte": ("Note des Menschen fürs letzte Video, damit das nächste besser wird. Nie selbst Noten erfinden",
                 {"ordner": _O, "note": {"type": "integer", "minimum": 1, "maximum": 5}, "grund": _T("was gut oder schlecht war")}, ["ordner", "note"],
                 lambda a: ["bewerte", "--", a["ordner"], str(a["note"]), *([a["grund"]] if a.get("grund") else [])]),
@@ -227,10 +235,10 @@ def rufe(name, a, warten=WARTE):
         raise MonkFehler(f"Das Werkzeug {name} gibt es nicht. Vorhanden: {', '.join([*WERKZEUGE, *EIGENE])}")
     _, felder, pflicht, befehl = WERKZEUGE[name]
     _pruefe(name, felder, pflicht, a)
-    if "mensch_hat_zugestimmt" in felder and a["mensch_hat_zugestimmt"] is not True:
-        raise MonkFehler("Dabei verlassen Bilder den Rechner. Frag zuerst den Menschen.")
     if "ordner" in felder:
         a = {**a, "ordner": _ordner(a["ordner"])}
+    if name == "beschreibe":
+        erlaubnis.brauche(a["ordner"], "Standbilder", mensch=False)
     nr, p = starte(befehl(a))
     return stand(nr, warten, p)
 
@@ -298,7 +306,7 @@ Danach in Hermes: /reload mcp
 In Claude Code:
   claude mcp add monk -- {monk} mcp
 
-Andere Agenten nehmen diesen Eintrag:
+Deep Code und andere Agenten nehmen diesen Eintrag. Bei Deep Code kommt er in ~/.deepcode/settings.json, was dort schon steht, bleibt. Danach zeigt /mcp, ob es klappt:
   {json.dumps({'mcpServers': {'monk': {'command': monk, 'args': ['mcp']}}}, ensure_ascii=False)}
 
 Liegen deine Projekte alle in einem Ordner, trag ihn in {einstellungsdatei()} ein, dann genügt der Name:

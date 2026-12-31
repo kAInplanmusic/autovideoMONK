@@ -1,6 +1,6 @@
 # Wegplan autovideoMONK
 
-Stand: 27. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Methodik von außen“. Fehler und Lücken aus der Prüfung vom 24. Dezember stehen in `TODO.md`.
+Stand: 28. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Methodik von außen“. **Hier steht, was fertig ist und nach welchen Regeln gebaut wird. Alles Offene steht in [TODO.md](TODO.md).**
 
 **Ziel:** Videos und Musik in einen Ordner, mit monk reden, fertiges Video. Lokal, ohne Grafikkarte, ohne Schlüssel.
 
@@ -41,7 +41,6 @@ Stand: 27. Dezember 2026. Grundlage ist der Prüfbericht „autovideoMONK Method
 - [x] Titel: umbrechen, passende Größe, Lage, Abstand zu den Knöpfen von Reels und TikTok
 - [x] Kontaktbogen hochkant lesbar
 - [x] Feste Werte fürs Bild an einer Stelle
-- [ ] Feste Wörter an einer Stelle
 - [x] Film-Looks: angenäherte Filmmaterialien und Kameracharakter, ohne fremde Dateien
 - [x] Ehrlicher lernen: eine Note lobt nicht vier Dinge, „bewährt“ erst ab drei Belegen, Versuch nur ab und zu
 - [x] Gedächtnis sicher bei gleichzeitigen Läufen, einzelne Noten löschbar
@@ -64,12 +63,11 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 - [x] Sprache lokal erkennen (freiwilliges Zusatzpaket), Aussagen finden, Versprecher und Pausen kürzen
 - [x] Kapitel und Aufbau für längere Videos
 - [x] Bauchbinden (Name im Bild)
-- [x] Untertitel (über den KI-Server), Text vor dem Rendern verbessern: offen
+- [x] Untertitel (über den KI-Server)
 - [x] Musik unter Sprache automatisch leiser
 - [x] Export mit Zeitlupe, Originalton und weichen Blenden
-- [ ] Export mit Titeln und den übrigen Übergängen
 - [x] Varianten zum Vergleichen (`monk varianten`)
-- [ ] Aus der Wahl einer Variante lernen
+- [x] Aus der Wahl einer Variante lernen: Tempo, Übergang und Spannungsbogen. Der starke Einstieg nicht
 
 ## Kleine Schritte dazwischen (aus den Ideen der Helfer, Nutzen hoch, Aufwand klein)
 
@@ -77,10 +75,8 @@ Frage: Was fehlt gegenüber Kaufprogrammen und anderen Projekten, wenn man rück
 - [x] „Musik leiser“, „Originalton lauter“
 - [x] „Warum diese Szene?“
 - [x] Unverstandene Sätze lokal sammeln (`monk saetze`). Daraus Tests machen, sobald welche da sind
-- [ ] Volle Größe behält die Nummer der Vorschau
 - [x] Wählen, was beim fertigen Video zählt: Qualität, ausgewogen, klein, schnell
 - [x] Eckdaten der Clips zwischenspeichern (spart Zeit bei hunderten Clips)
-- [ ] Vom Handy schon verlangsamt gespeicherte Clips erkennen
 
 ## Etappe 4b: Whitepaper (26.12.)
 
@@ -95,16 +91,12 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 - [x] MCP für Hermes, lange Arbeiten als Auftrag
 - [x] NVIDIA NIM und DeepSeek als weitere Quellen
 - [x] Neues Rohmaterial zu festen Zeiten von selbst ansehen
-- [ ] NVIDIA und DeepSeek einmal mit echtem Schlüssel ausprobieren
-- [ ] Sprechvideo und Kameras mit echten Aufnahmen ausprobieren, nicht nur mit künstlichen
 - [x] `rede` und `kameras` auf der Handyseite, dazu „Satz 3 raus“ als Änderung
 - [x] Greenscreen
 - [x] Musik mitten im Song kürzen
 - [x] Kamerabewegung, Schnittprüfung, Wort-Zusammenschnitt
 - [x] Mitwandernder Ausschnitt, zwei Bilder zugleich, Namen, Untertitel Wort für Wort, Farben nach Vorbild, Geräusche
 - [x] Personen und Tiere beim Namen
-- [ ] Personen und Tiere mit den echten Beispielbildern anlernen und nachmessen
-- [ ] Greenscreen mit echten Aufnahmen ausprobieren, bisher nur mit künstlichen
 
 ## Etappe 4c: Zweite Wunschliste (fertig 27.12.)
 
@@ -118,12 +110,9 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 - Weggelassen: Kürzen ohne neu zu rechnen. Das geht nur an wenigen Stellen des Videos genau, der Schnitt läge neben dem Takt. Fertige Szenen verwendet monk ohnehin wieder
 - Weggelassen: fertige Vorspänne. Titel, Logo, Abspann und starker Einstieg sind schon da
 
-## Etappe 5: Messen und verfeinern
+## Wie es weitergeht
 
-- [ ] Suche am eigenen Material messen, dann Grenze „finde ich nicht sicher“ anpassen
-- [ ] Übergänge zwischen Szenen bewerten (Bewegung, Farbe)
-- [ ] Taktanfang genauer erkennen, Dreivierteltakt
-- [ ] Probeschnitt gegen AgentShot mit demselben Material
+Die offenen Punkte aller Etappen stehen seit dem 28. Dezember geordnet in [TODO.md](TODO.md).
 
 ## Ideenspeicher
 
@@ -131,25 +120,25 @@ Frage: Was aus dem Whitepaper geht ohne Grafikkarte, mit freien KI-Zugängen und
 |---|---|---|
 | Erst grob, dann fein sichten | Patrick | fertig, 24.12. |
 | Vorschau zeigt, was monk selbst entschieden hat | Forschung, cutmatic | fertig, 24.12. |
-| Vorher/Nachher je Änderung | AgentShot | als Satz fertig, Bild offen |
+| Vorher/Nachher je Änderung | AgentShot | als Satz fertig, Bild in `TODO.md` |
 | Szenennummer in der Vorschau | Werkzeugvergleich | fertig, 24.12. |
-| Zweimal dieselbe Kritik wird ein Regelvorschlag | tastecut | als Befehl fertig, im Gespräch offen |
-| „Keine Gesichter mehr“ findet die Szenen selbst | Helfer | offen, mittel |
-| Kleine Kopien für schnellere Vorschau bei 4K | Helfer | offen, mittel (Handyseite hat sie zum Ansehen) |
-| Zeitzone aus dem Aufnahmeort, Begleitdateien von DJI und Sony lesen, Grafikchip in `monk doktor` | Helfer | offen, klein |
-| Zwei Varianten statt einer Note | Forschung | fertig, 27.12., Lernen aus der Wahl offen |
-| Freigabe in Stufen, „Bild steht“ | cutmatic, Profi-Schnitt | Etappe 4 |
-| Beat This für den Taktanfang | Forschung | Etappe 5, Nutzen klein |
-| Grafikchip nutzen (VAAPI, NVENC) | eigene Messung | eingebaut für die Vorschau, auf echtem Chip ungetestet |
+| Zweimal dieselbe Kritik wird ein Regelvorschlag | tastecut | als Befehl fertig, im Gespräch fragt monk danach |
+| „Keine Gesichter mehr“ findet die Szenen selbst | Helfer | `TODO.md` 4.6 |
+| Kleine Kopien für schnellere Vorschau bei 4K | Helfer | `TODO.md` 3.2 (Handyseite hat sie zum Ansehen) |
+| Zeitzone aus dem Aufnahmeort, Begleitdateien von DJI und Sony lesen, Grafikchip in `monk doktor` | Helfer | `TODO.md` 4.7 und „Nebenher“ |
+| Zwei Varianten statt einer Note | Forschung | fertig, 27.12., auch das Lernen aus der Wahl |
+| Freigabe in Stufen, „Bild steht“ | cutmatic, Profi-Schnitt | `TODO.md`, wenn Zeit ist |
+| Beat This für den Taktanfang | Forschung | `TODO.md` 4.2 |
+| Grafikchip nutzen (VAAPI, NVENC) | eigene Messung | eingebaut für die Vorschau, auf echtem Chip ungetestet, `TODO.md` |
 | „Raus“ kürzt wirklich; Szene länger, kürzer, genaue Stelle; Längen überleben ein neues Format | Handyseite | fertig, 24.12. |
 | Materialsuche in der Handyseite, gefundene Stelle gegen eine Szene tauschen | Handyseite | fertig, 24.12. |
 | Änderungen schneller zeigen: nur neu rechnen, was sich geändert hat | eigene Messung | fertig, 24.12. |
 | Fotos vom Handy hochladen, „chronologisch“ nach der Vorschau | Prüfer | fertig, 24.12. |
 | „Kein Obst mehr“ nach der Vorschau findet die Szenen selbst | Prüfer | fertig, 24.12. |
 | „Ohne Stuttgart“ als Ortsfilter, Abspielfassungen aufräumen | Prüfer | fertig, 24.12. |
-| Speicher bei mehrstündigen Clips | Prüfer | offen, klein bis mittel |
+| Speicher bei mehrstündigen Clips | Prüfer | `TODO.md` 2.1 |
 | Szene verschieben („Szene 5 an den Anfang“) | Durchsprechen | fertig, 24.12. |
 | Sprache lokal mitschreiben (faster-whisper), ohne KI-Server | Recherche | fertig, 26.12. |
-| Ordner über Nacht beobachten und morgens Vorschau liefern | Kaufprogramme | Ansehen fertig (`monk sichten`), Vorschau offen |
-| Film mit Start- und Endbild über Hugging Face (LTX) | Recherche | ungetestet |
+| Ordner über Nacht beobachten und morgens Vorschau liefern | Kaufprogramme | Ansehen fertig (`monk sichten`), Vorschau: `TODO.md` 3.5 |
+| Film mit Start- und Endbild über Hugging Face (LTX) | Recherche | ungetestet, `TODO.md` |
 | Cloud-Pflicht, YouTube-Download | | bewusst nicht |

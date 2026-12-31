@@ -135,6 +135,7 @@ details .treffer { margin-top: 12px; }
 .saetze b { flex: none; min-width: 1.3em; text-align: right; font: 600 18px/1 var(--schmal); font-variant-numeric: tabular-nums; }
 .saetze input:not(:checked) ~ * { color: var(--leise); }
 .saetze .geaendert { box-shadow: inset 4px 0 var(--stift); padding-left: 10px; }
+.saetze textarea { flex: 1; margin-block: 6px; line-height: 1.3; }
 .saetze button { flex: none; background: none; color: var(--leise); font-variant-numeric: tabular-nums; padding-inline: 10px; }
 .kameras { display: flex; flex-wrap: wrap; gap: 8px; }
 .kameras button { flex: 1 1 40%; overflow-wrap: anywhere; }
@@ -197,6 +198,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
       <h2><label for="projektname">Neues Projekt</label></h2>
       <div class="reihe"><input class="fuellt" type="text" id="projektname" maxlength="80" placeholder="Zum Beispiel: Lautsprecherbau" autocomplete="off" required><button class="haupt">Anlegen</button></div>
     </form>
+    <button type="button" class="breit still" id="alleabmelden">Alle Geräte abmelden</button>
   </section>
 
   <section id="s-material" class="blatt stapel" hidden aria-label="Material">
@@ -217,6 +219,11 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
     <div id="fotos" hidden><h2 id="fotoszahl"></h2><p class="leise">Sag im Gespräch „mit Fotos“, dann kommen sie ins Video.</p><ul class="dateien"></ul></div>
     <div id="musik" hidden><h2>Musik</h2><ul class="dateien"></ul></div>
     <button class="breit" id="weiter" hidden>Weiter zum Gespräch</button>
+    <div id="netz" class="stapel" hidden>
+      <h2>Bilder und Ton an die KI</h2>
+      <p class="leise" id="netzstand"></p>
+      <button type="button" class="breit still" id="netzknopf"></button>
+    </div>
     <form id="umbenennen" class="stapel">
       <h2><label for="neuername">Name des Projekts</label></h2>
       <div class="reihe"><input class="fuellt" type="text" id="neuername" maxlength="80" autocomplete="off" required><button>Umbenennen</button></div>
@@ -235,6 +242,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
   </section>
 
   <section id="s-schnitt" hidden aria-label="Schnitt">
+    <div class="stapel" data-kaputt hidden></div>
     <div id="keinschnitt" class="blatt stapel" hidden><h2>Noch kein Schnitt</h2><p>Sag monk im Gespräch, was es werden soll. Danach siehst du hier die Vorschau.</p><button class="haupt" data-geh="gespraech">Zum Gespräch</button></div>
     <div id="schnitt" hidden>
       <div class="buehne"><video id="film" controls playsinline preload="metadata"></video></div>
@@ -264,6 +272,10 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
           <div class="umschalter" role="group" aria-label="Wofür gilt das?"><button type="button" id="fuerszene" aria-pressed="true">Nur diese Szene</button><button type="button" id="fueralles" aria-pressed="false">Ganzes Video</button></div>
           <button class="haupt breit">Ändern</button>
         </form>
+        <details id="untertitel" hidden><summary>Untertitel verbessern</summary>
+          <form class="stapel"><p class="leise">Tippe in den Text und schreib ihn richtig. Ein leeres Feld lässt den Untertitel weg.</p>
+            <ul class="saetze" aria-label="Untertitel"></ul>
+            <button class="haupt breit" id="untertitelneu">Übernehmen</button></form></details>
         <details id="looks"><summary>Look aussuchen</summary><p class="leise">So sieht die gewählte Szene in jedem Look aus. Antippen färbt das ganze Video.</p><ul class="treffer" id="lookliste"></ul></details>
         <div class="fassungswahl"><button id="aelter" aria-label="Ältere Fassung">‹</button><h2 id="fassungsname" aria-live="polite"></h2><button id="neuer" aria-label="Neuere Fassung">›</button></div>
         <p id="fassungssatz"></p>
@@ -275,6 +287,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
   </section>
 
   <section id="s-rendern" class="blatt stapel" hidden aria-label="Rendern">
+    <div class="stapel" data-kaputt hidden></div>
     <div id="keinrendern" class="stapel" hidden><h2>Noch nichts zu rendern</h2><p>Erst braucht es eine Vorschau, die dir gefällt.</p><button class="haupt" data-geh="gespraech">Zum Gespräch</button></div>
     <form id="rendern" class="stapel">
       <fieldset class="wahl"><legend>Welches Format?</legend>
@@ -385,7 +398,9 @@ $("anmelden").onsubmit = async e => {
   try { await hole("/api/anmelden", { code: $("code").value }); $("code").value = ""; $("anmelden").hidden = true; weg(); }
   catch (f) { $("codefehler").textContent = f.message; $("code").select(); }
 };
-$("abmelden").onclick = async () => { try { await hole("/api/abmelden", {}); } catch { } zeigeAnmeldung(); };
+async function abmelden(d) { try { await hole("/api/abmelden", d); } catch (f) { if (f.status !== 401) return sagFehler(f); } zeigeAnmeldung(); }
+$("abmelden").onclick = () => abmelden({});
+$("alleabmelden").onclick = () => { if (confirm("Alle Geräte abmelden, auch dieses? Jedes braucht danach wieder den Code.")) abmelden({ alle: true }); };
 $("zurueck").onclick = () => { location.hash = ""; };
 const geh = b => { location.hash = `#/${encodeURIComponent(name)}/${b}`; };
 for (const x of document.querySelectorAll("[data-geh]")) x.onclick = () => geh(x.dataset.geh);
@@ -423,7 +438,14 @@ async function weg() {
   $("inhalt").scrollTop = b === "gespraech" && n ? $("inhalt").scrollHeight : 0;
   meldung();
 }
-function zeigeBereich() { ({ material: zeigeMaterial, gespraech: zeigeAntworten, schnitt: zeigeSchnitt, rendern: zeigeRendern })[bereich](); }
+function zeigeKaputte() {
+  for (const x of document.querySelectorAll("[data-kaputt]")) {
+    x.hidden = !stand.kaputt.length;
+    x.replaceChildren(...stand.kaputt.map(nr => el("div", { className: "blatt stapel" }, el("p", { textContent: `Fassung ${nr} ist beschädigt und lässt sich nicht öffnen.` + (stand.fassungen.length ? " Die anderen gehen weiter." : " Lösch sie, dann geht es neu los.") }),
+      el("button", { type: "button", className: "still", textContent: `Fassung ${nr} löschen`, onclick: async () => { if (await loesche({ fassung: nr }, `Fassung ${nr} löschen? Das lässt sich nicht zurückholen.`)) neuLaden(); } }))));
+  }
+}
+function zeigeBereich() { zeigeKaputte(); ({ material: zeigeMaterial, gespraech: zeigeAntworten, schnitt: zeigeSchnitt, rendern: zeigeRendern })[bereich](); }
 async function neuLaden() { const n = name; try { const s = await hole("/api/projekt" + p()); if (n === name) { stand = s; zeigeBereich(); } } catch (f) { sagFehler(f); } }
 
 // --- Projekte
@@ -450,6 +472,9 @@ function zeigeMaterial() {
   $("fotoszahl").textContent = `${stand.fotos.length} ${stand.fotos.length === 1 ? "Foto" : "Fotos"}`;
   if (document.activeElement !== $("neuername")) $("neuername").value = name;
   $("weiter").hidden = !stand.videos.length;
+  $("netz").hidden = !stand.netz.da && !stand.netz.erlaubt;
+  $("netzstand").textContent = stand.netz.erlaubt ? "Erlaubt: Agenten wie Hermes dürfen Standbilder und Ton aus diesem Projekt an deine KI-Quellen schicken." : "Nicht erlaubt: Agenten wie Hermes können keine Standbilder und keinen Ton aus diesem Projekt verschicken.";
+  $("netzknopf").textContent = stand.netz.erlaubt ? "Nicht mehr erlauben" : "Für dieses Projekt erlauben";
   $("materialsuche").hidden = !stand.videos.length;
   if ($("suche").parentElement !== $("materialsuche")) sucheNach($("materialsuche"), null);
 }
@@ -462,6 +487,11 @@ async function loesche(d, warnung) {        // fragt nach, und noch einmal, wenn
   }
 }
 async function loescheDatei(datei) { if (await loesche({ datei }, `„${datei}“ vom Rechner löschen? Auf dem Handy bleibt die Datei.`)) neuLaden(); }
+$("netzknopf").onclick = async () => {
+  const an = !stand.netz.erlaubt;
+  if (an && !confirm("Dürfen Standbilder und Ton aus diesem Projekt den Rechner verlassen?")) return;
+  try { await hole("/api/erlaube", { p: name, an }); neuLaden(); } catch (f) { sagFehler(f); }
+};
 $("projektweg").onclick = async () => {
   if (await loesche({ projekt: true }, `Das Projekt „${name}“ mit allen Uploads, Fassungen und fertigen Videos vom Rechner löschen? Das lässt sich nicht zurückholen.`)) location.hash = "";
 };
@@ -715,13 +745,13 @@ async function zeigeSchnitt() {
   const i = l.findIndex(x => x.nr === fassung);
   $("aelter").disabled = i <= 0; $("neuer").disabled = i >= l.length - 1;
   $("fassungsname").textContent = `Fassung ${fassung}`;
-  $("fassungssatz").textContent = F(fassung).von ? `Fassung ${F(fassung).von} in voller Größe.` : plan.satz || "Die erste Fassung.";
+  $("fassungssatz").textContent = F(fassung).von ? `Fassung ${F(fassung).von} in voller Größe.` : F(fassung).variante ? `Variante ${F(fassung).variante}.` : plan.satz || "Die erste Fassung.";
   $("vergleichen").hidden = !plan.vorher || !F(plan.vorher); $("vergleichen").setAttribute("aria-expanded", !!vergleich);
   $("vergleichen").textContent = vergleich ? "Vergleich beenden" : `Mit Fassung ${plan.vorher} vergleichen`;
   $("fassungweg").textContent = `Fassung ${fassung} löschen`;
   $("vergleich").hidden = !vergleich;
   if (vergleich) for (const [k, nr] of [["vgl-a", plan.vorher], ["vgl-b", fassung]]) { $(k).textContent = `Fassung ${nr}`; $(k).setAttribute("aria-pressed", vergleich === nr); $(k).onclick = () => { vergleich = nr; lade(F(nr), $("film").currentTime, !$("film").paused); zeigeSchnitt(); }; }
-  zeigeSaetze(); zeigeSzene();
+  zeigeSaetze(); zeigeUntertitel(); zeigeSzene();
 }
 function lade(f, t, weiter) {
   const v = $("film"), fertig = f.fertig.find(x => x.direkt), url = f.vorschau || fertig && fertig.url;
@@ -815,6 +845,24 @@ function zeigeSaetze() {
 $("saetze").onsubmit = async e => {
   e.preventDefault(); const [weg, rein] = satzAenderung();
   if (weg.length + rein.length) await tu({ was: "aendern", text: [weg.length && `Satz ${satzReihe(weg)} raus`, rein.length && `Satz ${satzReihe(rein)} wieder rein`].filter(Boolean).join(", ") });
+};
+// Untertitel berichtigen: geschickt wird nur, was anders ist
+let untertitelVon = null;
+const untertitelNeu = () => [...$("untertitel").querySelectorAll("textarea")].filter(x => x.value.trim() !== x.defaultValue.trim());
+function zeigeUntertitel() {
+  $("untertitel").hidden = !plan.untertitel.length;
+  const von = JSON.stringify([name, fassung, plan.untertitel]);
+  if (von === untertitelVon) return;
+  untertitelVon = von;
+  const melde = () => { const n = untertitelNeu(); $("untertitelneu").disabled = !n.length; for (const x of $("untertitel").querySelectorAll("textarea")) x.closest("li").classList.toggle("geaendert", n.includes(x)); };
+  $("untertitel").querySelector("ul").replaceChildren(...plan.untertitel.map(u => el("li", {},
+    el("button", { type: "button", textContent: zeit(u.bei), "aria-label": `Zu Untertitel ${u.nr} springen, ${zeit(u.bei)}`, onclick: () => { $("film").currentTime = u.bei; $("film").play().catch(() => { }); } }),
+    el("textarea", { rows: 2, maxLength: 300, defaultValue: u.text, "aria-label": `Untertitel ${u.nr}`, oninput: melde }))));
+  $("untertitelneu").disabled = true;
+}
+$("untertitel").querySelector("form").onsubmit = async e => {
+  e.preventDefault(); const texte = untertitelNeu().map(x => ({ nr: plan.untertitel[[...$("untertitel").querySelectorAll("textarea")].indexOf(x)].nr, text: x.value }));
+  if (texte.length) await tu({ was: "untertitel", texte });
 };
 // Looks an der gewählten Szene, gerechnet erst beim Aufklappen
 let lookVon = null;

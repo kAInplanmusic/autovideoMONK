@@ -1,4 +1,5 @@
 """Lange Läufe: monk sagt immer, woran es arbeitet, hängt nie still und lässt sich fortsetzen."""
+import hashlib
 import re
 import sys
 import time
@@ -104,6 +105,7 @@ def test_abbruch_im_bildmodell_behaelt_die_bilder(tmp_path):
 def lader(tmp_path, monkeypatch):
     monkeypatch.setenv("MONK_MODELL", str(tmp_path / "modell"))
     monkeypatch.delenv("MONK_OHNE_BILDMODELL", raising=False)
+    monkeypatch.setattr(sehen, "SUMMEN", dict.fromkeys(sehen.SUMMEN, hashlib.sha256(b"x" * 1000).hexdigest()))         # passend zu FERTIG
     return lambda text: monkeypatch.setattr(sehen, "LADER", "import sys, time, pathlib\nort = pathlib.Path(sys.argv[3])\n" + text)
 
 
@@ -120,15 +122,15 @@ def test_haengender_download_wird_beendet(lader, monkeypatch):
 
 def test_download_zeigt_stand_und_setzt_fort(lader, monkeypatch):
     monkeypatch.setattr(sehen, "GROESSE", 40e6)
-    lader("for i in range(10):\n    open(ort / 'teil', 'ab').write(b'x' * 3000000); time.sleep(.7)\n" + FERTIG)
+    lader("for i in range(10):\n    open(ort / 'teil', 'ab').write(b'x' * 3000000); time.sleep(.7)\nsys.exit('weg')")
     zeilen = []
-    sehen.Augen.laden(zeilen.append)
-    assert sehen.Augen.vorhanden() and any(re.search(r"Bildmodell: \d+ von 750 MB, noch etwa", z) for z in zeilen)
-    (sehen.Augen.ordner() / sehen.DATEIEN["bild"]).unlink()
+    with pytest.raises(MonkFehler, match="im Internet"):
+        sehen.Augen.laden(zeilen.append)
+    assert not sehen.Augen.vorhanden() and any(re.search(r"Bildmodell: \d+ von 750 MB, noch etwa", z) for z in zeilen)
     lader(FERTIG)
     zeilen.clear()
     sehen.Augen.laden(zeilen.append)
-    assert "weiter" in zeilen[0] and "30 von 750 MB" in zeilen[0]
+    assert "weiter" in zeilen[0] and "30 von 750 MB" in zeilen[0] and sehen.Augen.vorhanden() and not (sehen.Augen.ordner() / "laden").exists()
 
 
 def test_download_ohne_internet_und_ohne_platz(lader, monkeypatch):

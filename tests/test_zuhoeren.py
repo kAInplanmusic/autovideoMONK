@@ -76,7 +76,8 @@ def test_aendern_nach_der_vorschau(ordner):
                              ("15 Sekunden, hochkant, 4K.*Titel: Neubau", "ende")])
     p = [Projekt(ordner).plan_laden(i) for i in range(1, 7)]
     assert bilder_von(p[0])[1] != bilder_von(p[1])[1] and bilder_von(p[0])[2:] == bilder_von(p[1])[2:]
-    assert p[2]["bilder"] == 15 * p[2]["fps"] and set(bilder_von(p[2])) <= set(bilder_von(p[1]))           # nichts Neues dazugemischt
+    # nichts Neues dazugemischt. Steht eine Szene jetzt länger, beginnt sie am Ende des Clips höchstens einen Augenblick früher
+    assert p[2]["bilder"] == 15 * p[2]["fps"] and all(any(q == r and 0 <= u - t < .3 for r, u in bilder_von(p[1])) for q, t in bilder_von(p[2]))
     assert bilder_von(p[2])[0] == bilder_von(p[1])[0] and bilder_von(p[2])[-1] == bilder_von(p[1])[-1] and bilder_von(p[1])[1] in bilder_von(p[2])
     assert p[3]["format"] == "9:16" and p[3]["groesse"] == [1080, 1920] and bilder_von(p[3]) == bilder_von(p[2]) == bilder_von(p[5])
     assert p[4]["auftrag"]["titel"] is None and p[5]["auftrag"]["titel"] == "Neubau" and p[5]["auftrag"]["aufloesung"] == 2160 and p[5]["gesperrt"]

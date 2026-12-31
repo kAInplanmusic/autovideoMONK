@@ -15,8 +15,10 @@ from .projekt import EIGEN, Projekt, gehoert_monk, lies_json, nummer, sperre
 STUNDE, TAG = 3600, 86400
 H = "[0-9a-f]"
 SZENEN = [("cache/szenen", rf"{H}{{24}}\.mkv"), ("cache/bau", r"[\w.]+\.(?:txt|wav|f32|cube|ass|png)"), ("cache/spiel", rf"{H}{{24}}(?:(?:_\d+\.\d+)?\.(?:mp4|m4a|jpg))?")]
-SICHTUNG = [("cache/sicht", rf"{H}{{20}}_(?:[\d.]+|kamera|wer)\.npz"), ("cache", rf"musik_{H}{{16}}\.json|laengen\.json|eckdaten\.json")]
-RESTE = [("cache", r"\w+\.json\.tmp"), ("plaene", r"plan_v\d+\.json\.tmp"), ("musik", rf"tmp_folge_{H}+\.flac|folge_{H}+\.(?:f32|json\.tmp)")]
+SICHTUNG = [("cache/sicht", rf"{H}{{20}}_(?:[\d.]+|kamera|wer|gesicht)\.npz"), ("cache", rf"musik_{H}{{16}}\.json|laengen\.json|eckdaten\.json"),
+            ("cache/kopien", rf"{H}{{20}}\.(?:mp4|versuch)")]
+ZWISCHEN = rf"\.json(?:\.{H}{{8}})?\.tmp"            # projekt.schreibe_json, bis 0.4.0 ohne Zufallszahl
+RESTE = [("cache", rf"\w+{ZWISCHEN}"), ("plaene", rf"plan_v\d+{ZWISCHEN}"), ("musik", rf"tmp_folge_{H}+\.flac|folge_{H}+(?:\.f32|{ZWISCHEN})")]
 WISSEN = ("beschreibung.json", "gesprochen.json")       # kostet Anfragen an den KI-Server oder langes Zuhören
 
 
@@ -46,8 +48,8 @@ def _alle(p, liste):
 
 def _reste(p):
     """Die Handyseite rechnet und empfängt ohne Sperre. Was gerade erst angefasst wurde, kann noch in Arbeit sein."""
-    aus = _alle(p, RESTE) + [f for f in _finde(p, "cache/spiel", r"tmp_[\w.]+") if _alter(f) > STUNDE]
-    uploads = _finde(p, "hochladen", rf"{H}{{24}}\.(?:teil|json|json\.tmp)")
+    aus = _alle(p, RESTE) + [f for f in _finde(p, "cache/spiel", r"tmp_[\w.]+") + _finde(p, "", rf"\w+{ZWISCHEN}") if _alter(f) > STUNDE]
+    uploads = _finde(p, "hochladen", rf"{H}{{24}}(?:\.teil|\.json|{ZWISCHEN})")
     frisch = {f.name[:24] for f in uploads if _alter(f) <= 14 * TAG}         # so lange lässt sich ein Upload fortsetzen
     return aus + [f for f in uploads if f.name[:24] not in frisch]
 
@@ -94,7 +96,7 @@ def _fassung(p, nr):
     """(Videos, Kontaktbogen und so weiter, Pläne) einer Fassung"""
     v = f"v{nr:03}"
     videos = _finde(p, "fertig", rf"(?s:.*)_{v}(?:_(?!v\d)[a-z0-9]+)?(?:\.(?:mp4|mov|mkv|webm|srt|vtt|jpg)|_kapitel\.txt)")
-    mehr = _alle(p, [("boegen", rf"schnitt_{v}\.jpg|messbild_{v}_[\d.]+s\.png"), ("berichte", rf"bericht_{v}\.json"), ("export", rf"schnitt_{v}\.(?:otio|xml|edl)")])
+    mehr = _alle(p, [("boegen", rf"(?:schnitt|vergleich)_{v}\.jpg|messbild_{v}_[\d.]+s\.png"), ("berichte", rf"bericht_{v}\.json"), ("export", rf"schnitt_{v}\.(?:otio|xml|edl)")])
     return videos, mehr, [f for f in _finde(p, "plaene", r"plan_v\d+\.json") if nummer(f) == nr]
 
 
@@ -144,6 +146,16 @@ def _groesse(f):
 
 def _platz(n):
     return f"{n / 1e9:.1f} GB".replace(".", ",") if n >= 1e9 else f"{n / 1e6:.0f} MB" if n >= 1e6 else "unter 1 MB"
+
+
+def _titelfilme(p, weg):
+    """Durchsichtige Titel für Schnittprogramme, die in keiner übrigen Timeline mehr vorkommen. weg: Dateien, die gerade mit gelöscht werden"""
+    titel = _finde(p, "export/titel", rf"\w+_{H}{{10}}\.mov")
+    try:
+        text = "".join(f.read_text(encoding="utf-8", errors="replace") for f in (p.eigen / "export").iterdir() if f.suffix in (".otio", ".xml") and f not in weg) if titel else ""
+    except OSError:
+        return []
+    return [f for f in titel if f.name not in text]
 
 
 def _loesche(p, dateien):
@@ -209,6 +221,7 @@ def aufraeumen(a):
     teuer = [("Was ich mir über dein Material gemerkt habe", _alle(p, SICHTUNG) + _fotos(p))]
     posten = [] if nur_fassungen else [("Zwischenstände vom Rechnen", _alle(p, SZENEN)), ("Reste von Abgebrochenem", _reste(p)), *(teuer if a.alles else [])]
     posten.append(("Gemischte Musik, die keine Fassung mehr braucht", _mischungen(p, {n: x for n, x in plaene.items() if n not in fassungen})))
+    posten.append(("Titel für Schnittprogramme, die keine Timeline mehr braucht", _titelfilme(p, {f for _, mehr, _ in fassungen.values() for f in mehr})))
     summe = lambda dateien: sum(map(_groesse, dateien))
     zeilen = [f"  {was}: {_platz(summe(d))}" for was, d in posten if d]
     voll = False
@@ -225,11 +238,13 @@ def aufraeumen(a):
             "cache/spiel",
             "cache/sicht",
             "cache/fotos",
+            "cache/kopien",
             "fertig",
             "plaene",
             "boegen",
             "berichte",
             "export",
+            "export/titel",
             "musik",
             "hochladen",
         )

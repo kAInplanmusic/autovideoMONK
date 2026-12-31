@@ -207,7 +207,9 @@ def erfahrung_ohne_wahl(plan, art):
 
 def zweiter_blick(p, clips, plan, augen, vorschau):
     """Bildmodell schaut den Schnitt an, beanstandete Szenen werden einmal ersetzt."""
-    from . import plan as pl, regel, urteil
+    from . import erlaubnis, plan as pl, regel, urteil
+    erlaubnis.brauche(p.wurzel, "Standbilder")
+    erlaubnis.geht_hinaus(p.wurzel, f"Bilderbogen mit {len(plan['plaetze'])} Szenen")
     u = urteil.frage(plan, p.eigen / "boegen" / f"schnitt_v{plan['version']:03}.jpg")
     print(f"\nUrteil des Bildmodells: {u['gesamt'] or 'ohne Kommentar'}")
     for s in u["schlecht"]:
@@ -287,7 +289,21 @@ def ausgabe(plan, ziel):
     return z
 
 
-def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
+def _behaelt_nummer(p, nr, plan, vorher, ziel):
+    """Kommt das Video in voller Größe zur Fassung nr dazu? Nicht, wenn dabei etwas überschrieben würde: ein fertiges Video oder eine von Hand bearbeitete Timeline."""
+    voll = [f for f in p.fertige(nr) if "_vorschau" not in f.name]
+    endung = f"_v{nr:03}{'' if ziel == 'standard' else '_' + ziel}"
+    if any(f.stem.endswith(endung) for f in voll) or voll and plan.get("groesse") != vorher:
+        return False
+    bericht = p.eigen / "berichte" / f"bericht_v{nr:03}.json"             # wird nach der Timeline geschrieben
+    if not bericht.exists():
+        return False
+    return not any(f.stat().st_mtime > bericht.stat().st_mtime + 1 for f in (p.eigen / "export").glob(f"schnitt_v{nr:03}.*"))
+
+
+def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True, behalte=None):
+    """behalte: Nummer der Fassung, die unverändert in voller Größe gerechnet wird"""
+    vorher = plan.get("groesse")
     unter = isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("untertitel")        # von Hand geänderte Pläne prüft erst rendere
     if unter and not plan["auftrag"].get("drehbuch") and not any(c.gesprochen for c in clips):
         plan["hinweise"] = [*plan.get("hinweise", []), f"Untertitel brauchen den Text dazu. Einmal ausführen: monk mitschreiben \"{p.wurzel}\""]
@@ -308,13 +324,15 @@ def fertig_rechnen(p, clips, plan, vorschau, ziel=None, nummern=True):
     m = musikdaten(p, plan)
     _beigaben(p, plan["auftrag"])
     ziel = ausgabe(plan, ziel)
-    plan["version"] = p.naechste_nummer()
+    if behalte and (vorschau or not _behaelt_nummer(p, behalte, plan, vorher, ziel)):
+        behalte = None
+    plan["version"] = behalte or p.naechste_nummer()
     video = rendern.rendere(p, clips, plan, vorschau, melde, ziel, nummern)
-    pfad = p.plan_speichern(plan)           # erst jetzt: Nach einem Fehler oder Abbruch bleibt keine Fassung ohne Video zurück
+    pfad = p.plan_speichern(plan, behalte)          # erst jetzt: Nach einem Fehler oder Abbruch bleibt keine Fassung ohne Video zurück
     melde("Prüfe das Ergebnis ...")
     b = pruefen.pruefe_video(p, plan, video, m)
-    b["hinweise"] += kritik.hinweise(plan, clips)
-    exporte = timeline.exportiere(p, plan, clips)
+    b["hinweise"] += kritik.hinweise(plan, clips, video if vorschau else None)          # die Bewegung nur an der kleinen Vorschau, das geht schnell
+    exporte = timeline.exportiere(p, plan, clips, titel=not vorschau)
     for x in b["punkte"]:
         print(f"  {'ok    ' if x['ok'] else 'FEHLER'} {x['was']}: {x['wert']}")
     for h in plan.setdefault("hinweise", []) + b["hinweise"]:
@@ -399,7 +417,7 @@ def nach_ton(a, art, rest):
         b.musik, b.untertitel, b.ton_rein, b.stimme_klar = lied, au["untertitel"], au["ton_rein"], au["stimme_klar"]
         b.sprache = "auto" if re.search(r"(?i)\b(?:englisch\w*|english|talking|the|with|cut|remove)\b", " ".join(a.auftrag)) else "de"
     geht = ["titel", "abspann", "titel_groesse", "titel_lage", "stil", "filter", "balken", "farbangleich", "verbessern", "aufloesung", "ausgabe", "stabil", "logo", "logo_ecke", "schrift",
-            "originalton_db", *(["untertitel", "ton_rein", "stimme_klar"] if art == "kameras" else ["musik_db"])]
+            "originalton_db", *(["untertitel", "ton_rein", "stimme_klar"] if art == "kameras" else ["musik_db"]), "stimme_sanft"]
     b.dazu = {k: au[k] for k in geht if au[k] != auftrag.LEER[k]}
     if b.dazu.get("logo") == "?":
         from .projekt import Projekt
@@ -407,7 +425,8 @@ def nach_ton(a, art, rest):
     if getattr(a, "titel", None):
         b.dazu["titel"] = a.titel
     geht_nicht = [n for n, ja in (("die Länge", au["dauer_s"] or getattr(a, "dauer", None)), ("bestimmte Szenen", au["szenen"] or au["nur"] or au["ohne"]), ("die Kapitel", au["kapitel"]),
-                                  ("das Tempo", any(au[k] != 1 for k in ("tempo", "tempo_anfang", "tempo_ende"))), ("die Übergänge", au["uebergang"] != "schnitt")) if ja]
+                                  ("das Tempo", any(au[k] != 1 for k in ("tempo", "tempo_anfang", "tempo_ende"))), ("die Übergänge", au["uebergang"] != "schnitt"),
+                                  ("Effekte und Höhepunkt", au["wirkung"])) if ja]
     if geht_nicht:
         print(f"Hier gibt der Ton den Schnitt vor. Deshalb übergehe ich {' und '.join(geht_nicht)}.")
     for x in au["unklar"]:
@@ -416,9 +435,12 @@ def nach_ton(a, art, rest):
 
 
 def mach(a):
-    from . import auftrag, material, musik, plan as pl, regel, zusammen
+    from . import auftrag, gedaechtnis, material, musik, plan as pl, regel, regisseur, vorbilder, wirkung, zusammen
     from .projekt import Projekt, lies_text
     t0, p = time.time(), Projekt(a.ordner)
+    if a.zweiter_blick:             # vor der langen Arbeit fragen, nicht danach
+        from . import erlaubnis
+        erlaubnis.brauche(p.wurzel, "Standbilder")
     text = " ".join(a.auftrag).strip()
     if not getattr(a, "fertiger_auftrag", None):
         art, *was = eigener_weg(p, text) or [None]
@@ -436,6 +458,8 @@ def mach(a):
         text = lies_text(datei).strip()
     if not text:
         raise MonkFehler("Es fehlt der Auftrag. Beispiel: monk mach meinordner \"60 Sekunden, am Anfang die Werkstatt, am Ende das fertige Teil\"")
+    if not a.art:
+        a.art, text = vorbilder.stil_im_text(text)
     augen = bildmodell_von(a)
     clips, probleme = material.einlesen(p, augen, melde)
     tags = material.etiketten(clips, augen)
@@ -513,7 +537,10 @@ def mach(a):
     notizen = _erfahrung(p, clips, m, au, a, text)
     still = {k for k in ("tempo_anfang", "tempo_ende", "titel_groesse", "titel_lage") if au[k] == auftrag.LEER[k]} | (set() if au["logo"] else {"logo_ecke"})
     print(f"Verstanden ({wer}): " + json.dumps({k: v for k, v in au.items() if v not in (None, [], {}, False) and k not in still}, ensure_ascii=False))
-    plan = pl.baue(clips, m, au, augen, regel.lade(), slots=getattr(a, "slots", None), slots_fps=getattr(a, "slots_fps", None))
+    hinten = {str(au[k]).lower() for k in ("gruen", "blau") if au.get(k)}           # das Bild hinter dem Greenscreen ist keine eigene Szene
+    szenig = [c for c in clips if Path(c.name).name.lower() not in hinten] or clips
+    plan = pl.baue(szenig, m, au, augen, regel.lade(), melde=melde, slots=getattr(a, "slots", None), slots_fps=getattr(a, "slots_fps", None),
+                    ablauf=regisseur.wer(p, a, text))
     plan["text"] = text
     plan["erfahrung"] = notizen
     plan["musik"]["datei"] = p.rel(f) if f else None
@@ -534,9 +561,13 @@ def mach(a):
         from . import farbe
         au["vorbild"] = farbe.lies_vorbild(p, plan, clips, au["vorbild"])
         pl._farbangleich(plan, {c.name: c for c in clips})
-    plan["hinweise"] += zusammen.trage_ein(p, plan, clips, augen)
+    plan["hinweise"] += wirkung.setze(plan, clips) + zusammen.trage_ein(p, plan, clips, augen)
     if p.bilder() and not any(c.info.get("foto") for c in clips):
         plan["hinweise"].append(f"{len(p.bilder())} Fotos im Ordner sind nicht dabei. Mit \"auch die Fotos\" werden sie zu ruhigen kurzen Clips.")
+    if satz := regisseur.satz(plan):
+        print(satz)
+    if satz := vorbilder.vergleich(gedaechtnis.lade(), plan):
+        print(satz)
     if a.nur_plan:
         _beigaben(p, au)
         print(f"Plan: {p.plan_speichern(plan)}")
@@ -572,11 +603,12 @@ def _erfahrung(p, clips, m, au, a, text):
             ("einstieg", au["tempo_anfang"] != 1 or au["ein_take"]),
             ("uebergang", au["uebergang"] != "schnitt" or a.uebergang or (not getattr(a, "fertiger_auftrag", None) and "schnitt" in text.lower())),
             ("look", au["filter"] or au["stil"] or au.get("lut") or a.filter),
+            ("bogen", au["bogen"] or au["ein_take"]),
         )
         if ja
     }
     if au["stil"] or au["regie"]:
-        gesetzt |= {"tempo", "uebergang"}
+        gesetzt |= {"tempo", "uebergang", "bogen"}
     gesetzt |= set(au.get("fest") or []) | set(getattr(a, "fest", ()))        # ausdrücklich verlangt, auch wenn es der Standard ist
     hand = "tempo" not in gesetzt and regel.gilt(regel.lade())         # korrigierte Timelines gehen beim Tempo vor Noten
     wahl, gruende, versuch = gd.empfehle(g, k, gesetzt | ({"tempo"} if hand else set()), a.sicher) if not a.ohne_erfahrung else (dict(gd.STANDARD), [], None)
@@ -588,6 +620,8 @@ def _erfahrung(p, clips, m, au, a, text):
         au["uebergang"] = wahl["uebergang"]
     if "look" not in gesetzt:
         au["filter"] = [list(f) for f in gd.OPTIONEN["look"][wahl["look"]]]
+    if "bogen" not in gesetzt:
+        au["bogen"] = gd.OPTIONEN["bogen"][wahl["bogen"]]
     print(f"Videoart: {gd.k_text(k)}")
     if hand:
         print("  Schnitttempo: aus deinen korrigierten Timelines, das geht vor Noten. Abschalten: monk regel --vergiss")
@@ -606,7 +640,8 @@ def _wahl_von(au):
     """Was wirklich im Video steckt, in den Stufen des Gedächtnisses. Unbekanntes bleibt None und wird nicht bewertet."""
     from . import gedaechtnis as gd
     return {"tempo": gd.stufe("tempo", au["tempo"]), "einstieg": gd.stufe("einstieg", au.get("tempo_anfang", 1)),
-            "uebergang": au["uebergang"] if au["uebergang"] in gd.OPTIONEN["uebergang"] else None, "look": gd.look_von(au.get("filter", []))}
+            "uebergang": au["uebergang"] if au["uebergang"] in gd.OPTIONEN["uebergang"] else None, "look": gd.look_von(au.get("filter", [])),
+            "bogen": au.get("bogen") or gd.STANDARD["bogen"]}
 
 
 def nummern(texte):
@@ -700,15 +735,17 @@ def _neue_musik(p, plan, wunsch):
 
 def _neubau(a, p, plan, augen, war):
     """Länge, Format oder Musik verschieben alles. Also neu bauen und danach die bisherigen Szenen wieder einsetzen."""
-    from . import fassung, regel
+    from . import fassung, gedaechtnis as gd, regel
     from .cli import parser        # dieselben Vorgaben wie auf der Befehlszeile
     au, alt_ab = plan["auftrag"], plan["auftrag"].get("musik_ab")
     ns = parser().parse_args(["mach", a.ordner] + (["--vorschau"] if a.vorschau else []))
     ns.augen, ns.ohne_bildmodell, ns.sicher = augen, a.ohne_bildmodell, True
     ns.fertiger_auftrag = (json.loads(json.dumps(au)), plan.get("text") or "Änderung")
-    ns.fest = {"tempo", "einstieg", "uebergang", "look"}        # steht alles schon fest, das Gedächtnis mischt sich nicht mehr ein
+    ns.fest = set(gd.OPTIONEN)        # steht alles schon fest, das Gedächtnis mischt sich nicht mehr ein
     ns.hand = (plan.get("erfahrung") or {}).get("wahl", {"tempo": 1}).get("tempo") is None      # das Tempo kam aus korrigierten Timelines
     ns.gewuenscht = (plan.get("erfahrung") or {}).get("gewuenscht", [])      # fest heißt nicht gewünscht: nur Gewünschtes bekommt später die Note
+    ns.lupe = False
+    ns.regisseur = "eingebaut"       # die Szenen stehen schon fest, dafür muss keine KI noch einmal nachdenken
     ns.art = ((plan.get("erfahrung") or {}).get("kontext") or {}).get("art")
     if not a.musik_neu and not getattr(a, "kapitel_neu", False):         # von Hand geänderte Längen überleben ein neues Format
         ns.slots = [(s["von"], s["bis"], s.get("stufe", "mittel")) for s in plan["plaetze"]]
@@ -717,8 +754,12 @@ def _neubau(a, p, plan, augen, war):
 
     def uebernimm(neu, clips, m, augen):
         neu["auftrag"]["musik_ab"] = alt_ab
+        if "variante" in plan:
+            neu["variante"] = plan["variante"]
         fassung.uebernimm(plan, neu, clips, m, augen, regel.lade(), a.neu, war)
         gleich = fassung.gleich_geschnitten(plan, neu)
+        if "ablauf" in plan and not a.neu:
+            neu["ablauf"] = plan["ablauf"]
         neu["umbau"] = [x for x in plan.get("umbau") or [] if gleich or x.endswith("entfernt")]
     ns.uebernimm = uebernimm
     return mach(ns)
@@ -768,8 +809,8 @@ class _Aenderung:
                 raise MonkFehler("--laenge erwartet Szene und Sekunden, zum Beispiel: --laenge 3 2.5 oder --laenge 3 +1")
         self.setzen = [(int(n) if n.isdigit() else keine_szene(n, plan), x) for n, x in getattr(a, "setze", None) or []]
         e["tausche"] += [(int(n), t) for n, t in a.tausche or []]
-        for n in [*e["weg"], *e["raus"], *(n for n, *_ in [*e["laengen"], *self.setzen]), *(n for x in e["schieben"] for n in (x[0], x[2]) if n), *e["behalten"],
-                  *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in e["beiwerk"] if n),
+        for n in [*e["weg"], *e["raus"], *(n for n, *_ in [*e["laengen"], *self.setzen]), *(n for x in e["schieben"] for n in (x[0], x[2]) if n), *(n for _, n, *_ in e["einfuegen"] if n),
+                  *e["behalten"], *(n for n, _ in e["tausche"]), *(n for x in e["platz"] for n in x), *(n for n, *_ in e["beiwerk"] if n),
                   *(n for n, *_ in [*e["filter"], *e["filter_weg"], *e["effekt"], *e["stabil"]] if n is not None)]:
             self.nr(n)
 
@@ -815,7 +856,7 @@ class _Aenderung:
             print(f"Das habe ich nicht verstanden und nicht geändert: „{vs.lesbar(s)}“." if not grund else grund, f"Meinst du „{x}“ oder „{y}“?")
         for x in dict.fromkeys(e["schon"]):
             print(x)
-        if vs.verstanden({**e, "felder": self.felder, "schon": []}) or a.neu or self.look or getattr(a, "sprecher", None) or self.setzen:
+        if vs.verstanden({**e, "felder": self.felder, "schon": []}) or a.neu or self.look or getattr(a, "sprecher", None) or self.setzen or a.wortlaut:
             return True
         if e["schon"]:
             return False
@@ -824,6 +865,7 @@ class _Aenderung:
     def felder_setzen(self):
         """Neue Werte in den Auftrag schreiben und entscheiden, ob das Video neu gebaut werden muss."""
         from . import bibliothek as bib
+        from . import wirkung
         from .auftrag import LEER, stelle_ein, stelle_schild
         a, e, au, plan, felder = self.a, self.e, self.au, self.plan, self.felder
         if e["saetze"] and au.get("bauart") != "rede":
@@ -832,6 +874,7 @@ class _Aenderung:
             self.platz(nr)["stabil"] = an
         if au.get("bauart"):
             self._eigener_schnitt()
+        self.mehr = felder.pop("wirkung", [])
         sekunden = plan["bilder"] / plan["fps"]
         if e["laenge"]:
             art, x = e["laenge"]
@@ -858,6 +901,8 @@ class _Aenderung:
                        or felder.get("ohne_musik", au["ohne_musik"]) != au["ohne_musik"])
         felder.update(bib.auswahl_dazu(au, {k: v for k, v in e["felder"].items() if k in ("nur", "ohne", "fotos")}))
         auswahl = any(k in felder and bool(felder[k] or au.get(k)) and felder[k] != au.get(k) for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "musik_passend", "bogen"))
+        if self.mehr != ["weg"]:            # sonst räumt wirkung() auf und muss dafür noch wissen, was da war
+            wirkung.dazu(au, self.mehr)
         self.bauen = (umgebaut or a.musik_neu or auswahl or felder.get("dauer_s") and abs(felder["dauer_s"] - sekunden) >= .2
                       or felder.get("format") and felder["format"] != plan["format"] or felder.get("fps") and felder["fps"] != plan["fps"])
         if "originalton" in felder:
@@ -869,6 +914,9 @@ class _Aenderung:
                 au["geraeusche_db"] = max(-24, min(12, au["geraeusche_db"] + x))
             else:
                 self.fehlt.append("Geräusche auf den Schnitten gibt es noch keine. Sag zum Beispiel: mit Geräuschen auf den Schnitten.")
+        for k, gegen in (("stimme_sanft", "stimme_klar"), ("stimme_klar", "stimme_sanft")):         # beides zugleich hebt sich auf
+            if felder.get(k) and not au[k]:
+                au[gegen] = False
         for k, v in felder.items():
             if k in ("titel", "abspann"):
                 e[k] = v or ""
@@ -901,8 +949,13 @@ class _Aenderung:
             if kapitel.umgebaut(self.au["kapitel"], felder["kapitel"]):
                 raise MonkFehler("Die Kapitel kommen hier aus deinem Text. Schreib dort Überschriften mit # davor, zum Beispiel: # Werkstatt. Dann noch einmal: monk drehbuch ORDNER" if buch else
                                  "In diesem Video gibt der Ton den Schnitt vor, Kapitel kann ich hier nicht anlegen.")
-        fremd = (["laenge", "tempo", "anfang_tempo", "ende_tempo", "laengen", "platz"] + ([] if buch else ["szene_wo", "mehr_davon", "nicht_mehr"])
+        fremd = (["laenge", "tempo", "anfang_tempo", "ende_tempo", "laengen", "platz"] + ([] if buch else ["szene_wo", "mehr_davon", "nicht_mehr"]) + ["einfuegen"]
                  + (["weg", "tausche"] if rede else ["raus", "schieben"]))
+        if buch and e["tempo"] and re.search(r"\blangweilig", " ".join(a.wunsch), re.I):          # das Tempo gibt der Text vor, Wirkung geht trotzdem
+            e["tempo"], felder["wirkung"] = None, list(dict.fromkeys([*felder.get("wirkung", []), "effekte", "schnitte", "wow"]))
+        if felder.get("wirkung") and not buch:
+            raise MonkFehler("Hier läuft der Ton durch, deshalb gehen Zeitlupe und ähnliche Effekte nicht. "
+                             "Es geht zum Beispiel: mit tiefen Schlägen auf den Schnitten, Blitz-Übergänge, wärmere Farben.")
         geht_nicht = [k for k in fremd if e[k]] + [
             k for k in ("nur", "ohne", "fotos", "kamera_nur", "kamera_ohne", "dauer_s", "chronologisch", *(() if rede or buch else ("musik", "ohne_musik"))) if felder.get(k)]
         if buch and (geht_nicht or a.neu or felder.get("fps") and felder["fps"] != plan["fps"]):
@@ -933,9 +986,10 @@ class _Aenderung:
         from .projekt import schreibe_json
         a, e, au = self.a, self.e, self.au
         nur = {k for k, v in e.items() if k not in ("offen", "rat", "klar", "schon", "felder") and v not in (None, [], {}, False)}
+        nur |= {"wirkung"} if self.mehr else set()
         nur |= {k for k in self.felder if self.felder[k] != self.alt["auftrag"].get(k)}
         self.behalte()
-        if not (nur and nur <= {"behalten", "aufloesung", "ausgabe"} and a.vorschau and not self.look and not a.neu or nur == {"behalten"}):
+        if a.wortlaut or not (nur and nur <= {"behalten", "aufloesung", "ausgabe"} and a.vorschau and not self.look and not a.neu or nur == {"behalten"}):
             return False
         schreibe_json(self.p.eigen / "plaene" / f"plan_v{self.plan['version']:03}.json", self.plan)
         if e["behalten"]:
@@ -1018,7 +1072,7 @@ class _Aenderung:
 
     def ausschluss(self):
         """„Kein Obst mehr“: die Szenen selbst finden, nur sie tauschen und das Motiv auch später meiden"""
-        from . import bibliothek as bib, fassung, plan as pl
+        from . import bibliothek as bib, fassung, personen, plan as pl
         au, plan = self.au, self.plan
         for t in self.e["nicht_mehr"]:
             gemeint = lambda s: bool(s) and t.lower() in s.lower()
@@ -1026,7 +1080,9 @@ class _Aenderung:
             if self.augen is not None:          # auch was für dieses Motiv ausgesucht wurde: Vom Drachenclip bliebe sonst der leere Himmel übrig
                 alle = sorted({*alle, *(s["nr"] for s in plan["plaetze"] if gemeint(s["suche"]))})
             if not alle:
-                self.fehlt.append(f"„{t}“ sehe ich in keiner Szene sicher." + (" Ohne Bildmodell kenne ich nur Dateinamen." if self.augen is None else "")
+                sieht = personen.meint_gesichter(t) and personen.gesichter_da(self.clips) is not None
+                warum = "" if sieht else f" {personen.FEHLT}." if personen.meint_gesichter(t) else " Ohne Bildmodell kenne ich nur Dateinamen." if self.augen is None else ""
+                self.fehlt.append(f"„{t}“ sehe ich in keiner Szene sicher.{warum}"
                                   + " Nenn mir die Nummer, zum Beispiel: Szene 3 austauschen.")
                 continue
             f, rest = bib.deute(t, da=lambda x: any(c.merkmale and bib.liegt_in(c.merkmale["wo"], x) for c in self.clips))
@@ -1064,7 +1120,7 @@ class _Aenderung:
 
     def szenen(self):
         """Einzelne Szenen tauschen, solange die Nummern noch gelten"""
-        from . import fassung, laenge, plan as pl
+        from . import fassung, laenge, plan as pl, regisseur
         e, au, plan, clips = self.e, self.au, self.plan, self.clips
         for x, y in e["platz"]:
             fassung.vertausche(plan, self.nr(x), self.nr(y), clips)
@@ -1082,6 +1138,9 @@ class _Aenderung:
             self._wieder_erlaubt(t)
             bisher = {s["suche"] for s in au["szenen"] if s["wo"] == wo}
             au["szenen"] = [s for s in au["szenen"] if s["wo"] != wo] + [{"wo": wo, "suche": t}]
+            if wo == "hoehepunkt":
+                pl.tausche(plan, [regisseur.gipfel(plan)], clips, self.m, self.augen, suche=t, regel=self.r)
+                continue
             ziele = []
             for n in range(1, self.anzahl + 1) if wo == "anfang" else range(self.anzahl, 0, -1):
                 if ziele and self.platz(n)["suche"] not in bisher:
@@ -1099,13 +1158,27 @@ class _Aenderung:
         if self.felder.get("chronologisch"):         # dieselben Bilder, nur nach Aufnahmezeit geordnet
             rang = {self.clips[i].name: r for r, i in enumerate(bib.reihenfolge(self.clips))}
             zeitlich = [s["nr"] for s in sorted(plan["plaetze"], key=lambda s: (rang.get(s["quelle"], 0), s["ab_s"]))]
+        nr_ = self.nr
+        anker = [(wohin, self.platz(n) if n else {}, was, s) for wohin, n, was, s in e["einfuegen"]]
+        if any(nr_(n) in {nr_(x) for x in e["raus"]} for _, n, *_ in e["einfuegen"] if n):
+            raise MonkFehler("Einfügen und Entfernen passen hier nicht zusammen. Sag es bitte nacheinander.")
+        for k, (_, s, *_) in enumerate(anker):
+            s["anker"] = [*s.get("anker", []), k]       # die Nummern ändern sich gleich, die Marke wandert mit
         if e["raus"] or e["laengen"] or e["schieben"] or zeitlich:
-            nr_ = self.nr
             doppelt = {nr_(n) for n in e["raus"]} & {nr_(n) for n in [*e["weg"], *(n for n, _ in e["tausche"])]}
             laenge.aendere(plan, self.clips, self.m, [nr_(n) for n in e["raus"] if nr_(n) not in doppelt], [(nr_(n), *x) for n, *x in e["laengen"]],
                            [(nr_(n), wohin, z and nr_(z)) for n, wohin, z in e["schieben"]], folge=zeitlich)
             if self.bauen and not e["laenge"] and not e["felder"].get("dauer_s"):
                 self.au["dauer_s"] = plan["bilder"] / plan["fps"]
+        for k, (wohin, _, was, s) in enumerate(anker):
+            n = 0 if wohin == "anfang" else len(plan["plaetze"]) if wohin == "ende" else next(s["nr"] for s in plan["plaetze"] if k in s.get("anker", [])) - (wohin == "vor")
+            self._wieder_erlaubt(was or "")
+            if warum := laenge.fuege_ein(plan, self.clips, self.m, self.augen, n, was, s, self.r):
+                self.fehlt.append(warum)
+            elif self.bauen and not e["laenge"] and not e["felder"].get("dauer_s"):
+                self.au["dauer_s"] = plan["bilder"] / plan["fps"]
+        for s in plan["plaetze"]:
+            s.pop("anker", None)
         if e["saetze"]:
             from . import rede
             rede.umschneiden(self.p, plan, self.clips, e["saetze"], melde)
@@ -1130,6 +1203,15 @@ class _Aenderung:
             fassung.uebernimm(davor, plan, self.clips, self.m, self.augen, r, self.a.neu)
             plan["umbau"] = [x for x in plan.get("umbau") or [] if x.endswith("entfernt")]      # die Längen gibt jetzt das neue Tempo vor
 
+    def wirkung(self):
+        """„Mehr Effekte“, „es fehlt der Wow-Moment“: auf die Szenen legen, wie sie jetzt stehen. Bei einem Neubau macht das mach()."""
+        from . import wirkung
+        if self.mehr == ["weg"]:
+            if not wirkung.nimm_weg(self.plan, self.clips):
+                self.fehlt.append("Von mir gesetzte Effekte gibt es in diesem Video keine. Nenn mir die Szene, zum Beispiel: Szene 3 ohne Effekt.")
+        elif not self.bauen and (self.mehr or self.e["tempo"] or self.e["anfang_tempo"] or self.e["ende_tempo"] or self.a.neu):      # neues Tempo, neue Plätze
+            self.fehlt += wirkung.setze(self.plan, self.clips)
+
     def unveraendert(self):
         ohne = lambda x: {k: v for k, v in x.items() if k not in ("hinweise", "version", "erfahrung", "umbau")}
         return not self.bauen and ohne(self.plan) == ohne(self.alt)
@@ -1152,13 +1234,16 @@ class _Aenderung:
 
 def aendere(a):
     import copy
-    from . import fassung, warum
-    fragen, rest = warum.trenne(" ".join(a.wunsch))
+    from . import fassung, warum, wissen, wortlaut
+    texte, wunsch = wortlaut.trenne(" ".join(a.wunsch))
+    a.wortlaut, gesagt = [*(getattr(a, "wortlaut", None) or []), *texte], " ".join(a.wunsch)
+    a.wunsch = [wunsch] if wunsch else []
+    fragen, rest = warum.trenne(wunsch)
     if fragen:          # "Warum Szene 5?" ändert nichts, steht aber oft vor einem Wunsch
         from .projekt import Projekt
         print("\n".join(warum.antworte(Projekt(a.ordner).plan_laden(a.version), fragen)))
         a.wunsch = [rest] if rest else []
-        if not rest:
+        if not rest and not a.wortlaut:
             return 0
     w = _Aenderung(a)
     w.gestaltung_lesen()
@@ -1170,6 +1255,8 @@ def aendere(a):
     if w.nur_merken():
         return 0
     w.material()
+    if a.wortlaut:
+        w.fehlt += wortlaut.verbessere(w.plan, wissen.untertitel(w.plan, w.clips), a.wortlaut)
     if w.look:
         w.aussehen()
     w.titel_und_ton()
@@ -1179,6 +1266,7 @@ def aendere(a):
     w.mehr_davon()
     w.reihenfolge()
     w.tempo()
+    w.wirkung()
     if w.unveraendert():
         print(" ".join(w.fehlt) or "Das ist schon so, ich ändere nichts.")
         return 0
@@ -1189,8 +1277,11 @@ def aendere(a):
         w.plan = w.p.plan_laden()
     else:
         rueck = fertig_rechnen(w.p, w.clips, w.plan, a.vorschau)
+    from . import pruefen
+    if bild := pruefen.vergleich(w.p, w.alt, w.plan):
+        print(f"Vorher und nachher: {bild}")
     satz = fassung.satz(w.alt, w.plan)
     print(satz)
     from . import tagebuch
-    tagebuch.halte_fest("aenderung", w.p.wurzel, w.plan["version"], " ".join(filter(None, [f"„{' '.join(a.wunsch)}“." if a.wunsch else "", satz])))
+    tagebuch.halte_fest("aenderung", w.p.wurzel, w.plan["version"], " ".join(filter(None, [f"„{gesagt}“." if gesagt else "", satz])))
     return rueck

@@ -85,7 +85,8 @@ def test_suche_ist_geschuetzt(web, farben):
 
 
 def _plan(o):
-    schreibe_json(Projekt(o).pfad("plaene", "plan_v001.json"), {"version": 1, "plaetze": [{"nr": 1}, {"nr": 2}]})
+    schreibe_json(Projekt(o).pfad("plaene", "plan_v001.json"), {"version": 1, "fps": 25, "bilder": 100, "format": "16:9", "auftrag": {}, "musik": {},
+                  "plaetze": [{"nr": n, "von": n * 50 - 50, "bis": n * 50, "quelle": "a.mp4", "ab_s": 0} for n in (1, 2)]})
 
 
 def test_einsetzen_prueft_alles_und_reicht_weiter(drin, farben, monkeypatch):

@@ -1,9 +1,43 @@
 """Gilt für alle Tests."""
 import os
+import subprocess
 import threading
+from pathlib import Path
 
 import pytest
 from hilfen import FARBEN, Browser, ff, klick
+
+
+def pytest_addoption(parser):
+    parser.addoption("--schnell", action="store_true", help="nur Tests ohne FFmpeg, für zwischendurch. Vor main zählt nur der volle Lauf")
+
+
+def pytest_configure(config):
+    """Mit --schnell wird ein Test übersprungen, sobald er FFmpeg oder ein zweites monk starten will. So muss niemand eine Liste pflegen."""
+    if not config.getoption("--schnell"):
+        return
+    echt = subprocess.Popen
+
+    class Popen(echt):
+        def __init__(self, args, *a, **k):
+            erstes = Path(os.fspath(args if isinstance(args, (str, os.PathLike)) else args[0])).name
+            if "PYTEST_CURRENT_TEST" in os.environ and (erstes in ("ffmpeg", "ffprobe") or erstes.startswith("python")):
+                config.brauchte_ffmpeg = True
+                pytest.skip("braucht FFmpeg")
+            super().__init__(args, *a, **k)
+    subprocess.Popen = Popen
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    """Mit --schnell: Wollte die Handyseite in ihrem eigenen Faden FFmpeg starten, kommt das Überspringen hier nicht an, nur ein Fehler."""
+    item.config.brauchte_ffmpeg = False
+    try:
+        return (yield)
+    except Exception:
+        if item.config.brauchte_ffmpeg:
+            pytest.skip("braucht FFmpeg")
+        raise
 
 
 @pytest.hookimpl(wrapper=True, tryfirst=True)

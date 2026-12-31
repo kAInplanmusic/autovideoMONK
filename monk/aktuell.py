@@ -1,6 +1,7 @@
 """monk hält sich selbst aktuell: neuen Stand von GitHub holen, einrichten, ausprobieren, und bei einem Fehler zurück auf den alten.
 
-Genommen wird nur main, und nur, was sich sauber anfügen lässt. Eigene Änderungen am Programm werden nie überschrieben.
+Genommen wird der neueste Stand auf main, der die volle Prüfung bestanden hat. Den erkennt monk an der Marke „geprueft-...“.
+Gibt es noch gar keine Marke, gilt main selbst. Es geht nur vorwärts, und nur, was sich sauber anfügen lässt. Eigene Änderungen am Programm werden nie überschrieben.
 """
 import argparse
 import contextlib
@@ -20,6 +21,7 @@ from . import MonkFehler, __version__
 from .projekt import EIGEN, einstellungsdatei, schreibe_json
 
 NAME = "monk-aktualisieren"
+MARKE = "geprueft-"             # geprueft-2026-12-28-1, die höchste zählt. Gesetzt wird sie nach ./testen.sh, siehe dort
 ORT = Path(__file__).resolve().parents[1]
 
 
@@ -53,14 +55,18 @@ def _notiere(ok, text, kaputt=None):
 
 
 def neues():
-    """(alter Stand, neuer Stand, [Überschriften]). Gleiche Stände: nichts zu tun."""
+    """(alter Stand, neuer Stand, [Überschriften], Zahl der noch ungeprüften Neuerungen). Gleiche Stände: nichts zu tun."""
     if not (ORT / ".git").exists():
         raise MonkFehler(f"monk liegt in {ORT} ohne git und kann sich dort nicht selbst erneuern. Einmal neu holen mit: git clone")
-    _git("fetch", "--quiet", "origin", "main")
-    alt, neu = _git("rev-parse", "HEAD"), _git("rev-parse", "FETCH_HEAD")
-    if alt == neu or not _git("merge-base", "--is-ancestor", neu, alt, muss=False).returncode:
-        return alt, alt, []
-    return alt, neu, _git("log", "--no-merges", "--format=%s", f"{alt}..{neu}").splitlines()
+    _git("fetch", "--quiet", "--prune", "--no-tags", "origin", "+refs/heads/main:refs/monk/main", f"+refs/tags/{MARKE}*:refs/monk/{MARKE}*")
+    alt, ganz = _git("rev-parse", "HEAD"), _git("rev-parse", "refs/monk/main")
+    marken = _git("for-each-ref", f"--merged={ganz}", "--sort=-version:refname", "--format=%(refname)", f"refs/monk/{MARKE}*").splitlines()
+    neu = _git("rev-parse", marken[0] + "^{commit}") if marken else ganz
+    drin = not _git("merge-base", "--is-ancestor", neu, alt, muss=False).returncode
+    zahl = lambda a, b: len(_git("log", "--no-merges", "--format=%h", f"{a}..{b}").splitlines())
+    if alt == neu or drin:
+        return alt, alt, [], zahl(alt, ganz)
+    return alt, neu, _git("log", "--no-merges", "--format=%s", f"{alt}..{neu}").splitlines(), zahl(neu, ganz)
 
 
 def _nur_rechte_anders():
@@ -147,9 +153,10 @@ def aktualisieren(a):
 
 
 def _aktualisiere(nur_pruefen, von_selbst=False):
-    alt, neu, was = neues()
+    alt, neu, was, offen = neues()
     if alt == neu:
-        print(f"monk {__version__} ist auf dem neuesten Stand.")
+        print(f"monk {__version__} ist auf dem neuesten {'geprüften ' if offen else ''}Stand."
+              + (f" Auf GitHub {'liegt 1 Neuerung' if offen == 1 else f'liegen {offen} Neuerungen'}, die Prüfung dafür ist noch nicht durch." if offen else ""))
         _notiere(True, "auf dem neuesten Stand")
         return 0
     print(f"Es gibt {len(was)} Neuerungen:" if len(was) != 1 else "Es gibt eine Neuerung:")

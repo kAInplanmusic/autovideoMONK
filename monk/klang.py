@@ -7,6 +7,7 @@ SR = 48000
 ARTEN = {"wusch": "Wusch, ein kurzes Vorbeirauschen", "klick": "Klick, wie ein Fotoapparat", "tief": "tiefer Schlag"}
 WORT = (r"(?:geräuschen?|klängen?|sound\s?effe[ck]te?n?s?|sfx|sounds?|whoosh(?:e[sn]?|\w*)?|wusch\w*|swoosh\w*|zisch\w*|klick\w*|clicks?|kamera\s?klick\w*|shutter\w*"
         r"|(?:tiefe[nrs]?\s+)?schläge?n?|(?:bass|deep)\s?(?:schläge?n?|hits?|drops?)|hits?|impacts?|boom\w*)")
+GIPFEL = "hoehepunkt"   # nur auf dem Höhepunkt, siehe wirkung.py
 ABSTAND_S = 1.4         # auf manchen Schnitten: so weit liegen zwei Geräusche mindestens auseinander
 
 
@@ -53,6 +54,8 @@ def erzeuge(name, saat=0):
 def stellen(plan, dichte):
     """Bilder, auf denen ein Geräusch sitzt. „manche“: nicht dichter als ABSTAND_S, zuerst dort, wo die Musik umschlägt oder ein Übergang liegt"""
     pl, fps = plan["plaetze"], plan["fps"]
+    if dichte == GIPFEL:
+        return [s["von"] for s in pl[1:] if s.get("rolle") == "hoehepunkt"][:1]
     alle = [(s["von"], 2 * (s.get("uebergang", "schnitt") != "schnitt") + (s.get("stufe") != v.get("stufe"))) for v, s in zip(pl, pl[1:])]
     if dichte == "jeder":
         return [a for a, _ in alle]

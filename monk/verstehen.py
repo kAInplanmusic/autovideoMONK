@@ -7,6 +7,8 @@ import re
 import unicodedata
 from collections import namedtuple
 
+from .projekt import ohne_endung
+
 # --- Zahlen -------------------------------------------------------------------
 _EINER = ["", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"]
 _ZEHNER = {20: "zwanzig", 30: "dreißig", 40: "vierzig", 50: "fünfzig", 60: "sechzig", 70: "siebzig", 80: "achtzig", 90: "neunzig"}
@@ -904,6 +906,7 @@ LEER = {
     "raus": [],
     "laengen": [],
     "schieben": [],
+    "einfuegen": [],
     "tausche": [],
     "platz": [],
     "behalten": [],
@@ -1193,7 +1196,7 @@ def _motiv(s):
 
 
 _BINDE = set(
-    "statt anstatt anstelle und mit in bei zwischen vor nach ab bis gegen durch für an von die der das den dem tausche tausch vertausche vertausch wechsle "
+    "statt anstatt anstelle und mit in bei zwischen between after before vor nach ab bis gegen durch für an von die der das den dem tausche tausch vertausche vertausch wechsle "
     "lösche entferne ersetze austauschen aus auch nur aber bitte mach lass".split()
 )
 
@@ -1220,6 +1223,19 @@ _LOBSATZ = set(
     "ich finds finde find das es ist is sonst schon alles mir gefällt voll echt richtig ganz sehr so war gut super toll schön klasse geil mega top passt "
     "soweit eigentlich insgesamt wirklich prima ok okay fast".split()
 )
+
+
+_LOB_DING = set(
+    "der die den dem im am vom von qualität quali schnitt schnitte video film musik lied song bild bilder farben farbe übergänge tempo ergebnis ergebniss ganze geschnitten gemacht gelungen "
+    "grundsätzlich arbeit job idee look titel hast hat sind an sich beim".split()
+)
+_LOB_GUT = set("gut gute gutes super supergut toll tolle tolles schön klasse geil geiles mega top prima perfekt genial spitze gefällt gefallen passt stark".split())
+
+
+def _nur_lob(s):
+    """„der Schnitt ist gut“, „Qualität super“: Dazu gibt es nichts zu tun"""
+    w = _woerter(s)
+    return all(x in _LOBSATZ for x in w) or bool(_LOB_GUT & set(w)) and all(x in _LOBSATZ | _LOB_DING | _LOB_GUT for x in w)
 
 
 def _alle_paar(s, e, lieder, anzahl):
@@ -1271,7 +1287,7 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
     e["rat"].update(aufbau["offen"])
     if not dazu["rest"]:
         return e
-    text = englisch.deutsch(dazu["rest"], aendern=True)
+    text = englisch.deutsch(ohne_endung(dazu["rest"]), aendern=True)
     halter = []         # Wörtliches in Anführungszeichen schützen, sonst zerlegt es ein Komma
 
     def halte(m):
@@ -1324,15 +1340,24 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
             not s
             or ist(s, "ja", "fertig")
             or all(w in FLOSKEL for w in _woerter(s))
-            or all(w in _LOBSATZ for w in _woerter(s))
+            or _nur_lob(s)
             or re.fullmatch(r"(?:nein|nee|nö|sonst (?:passt|gut|super|alles gut|ist alles gut|passt alles))", s, re.I)
         ):
             continue
         if re.fullmatch(NR, s, re.I) and i + 2 < len(stuecke) and stuecke[i + 1].strip().lower() == "und" and re.search(r"\b(?:raus|weg|austauschen)\b", stuecke[i + 2], re.I):
             s += " raus" if re.search(JEDE, stuecke[i + 2], re.I) and re.search(_RAUS, stuecke[i + 2], re.I) else " austauschen"         # "Szene 3 und Titel weg"
+        danach = zurueck(stuecke[i + 2]).strip() if i + 2 < len(stuecke) and stuecke[i + 1].strip().lower() in ("und", ",") else ""
+        if danach and all(w in _LOB_DING for w in _woerter(s)) and _nur_lob(danach) and _LOB_GUT & set(_woerter(danach)):
+            continue                    # „Qualität und Schnitt super“
+        if trenner == "und" and re.fullmatch(r"(?:etwas |bisschen |viel )?(?:sanfter|weicher|wärmer|angenehmer)", s, re.I) and re.search(r"\bstimme", e.get("_letzte", ("", ""))[1], re.I):
+            s = "Stimme " + s           # „Stimme leiser und sanfter“
         neu = copy.deepcopy(LEER)
         neu["weg"], neu["raus"] = list(e["weg"]), list(e["raus"])
         ok = deute(s, neu)
+        if ok is True and neu["laenge"] and neu["laenge"][0] == "auf" and "_letzte" in e and e["einfuegen"] and len(e["einfuegen"]) > len(e["_letzte"][0]["einfuegen"]) \
+                and re.fullmatch(r"\W*(?:(?:etwa|so|für|for)\s+)?[\w.,]+\s*(?:s|sek|sekunden?|seconds?)(?:\s+(?:lang|long))?\W*", s, re.I):
+            e["einfuegen"][-1] = (*e["einfuegen"][-1][:3], neu["laenge"][1])            # "noch eine Szene mit Funken, 2 Sekunden lang" meint die neue Szene, nicht das Video
+            neu["laenge"] = None
         if ok is not True and trenner == "und" and e["klar"] and (letzte := e.pop("_letzte", None)):
             satz = letzte[1] + " und " + s
             neu = copy.deepcopy(LEER)
@@ -1354,6 +1379,8 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
                     e[f] = e[f] + v
                 elif isinstance(v, dict):
                     e[f] = {**e[f], **v}
+                elif f == "stil" and v == "traurig" and e[f] == "duester":
+                    continue                # „düster und traurig“: das Stärkere gilt
                 elif f == "pegel" and v and e[f]:
                     e[f] = e[f] + v
                 elif v is not None and v is not False:

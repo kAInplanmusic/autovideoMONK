@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
 
-from . import gestaltung as g
+from . import MonkFehler, gestaltung as g
 from .effekte import UEBERGANG
 from .ff import ffmpeg, lauf, sonde
 from .rendern import lautheit, ziel_lautheit
@@ -38,9 +38,9 @@ def _kurz(d, text, schrift, breite):
     return text + "…"
 
 
-def bogen(bilder, ziel, form="quer"):
+def bogen(bilder, ziel, form="quer", spalten=None):
     """bilder: Liste (Bild, Nummer, Zeile daneben, Zeile darunter). Nummer und Zeit groß, damit es auch am Handy lesbar ist."""
-    (b, h), spalten = g.ZELLE[form], g.SPALTEN[form]
+    (b, h), spalten = g.ZELLE[form], spalten or g.SPALTEN[form]
     hoch = g.BOGEN_NUMMER + g.BOGEN_TEXT + 24
     z = (len(bilder) + spalten - 1) // spalten
     aus = Image.new("RGB", (spalten * (b + 10) + 10, z * (h + hoch) + 10), g.BOGEN_GRUND)
@@ -71,6 +71,40 @@ def material_bogen(projekt, clips, augen=None, je_clip=3):
         teil = bilder[s:s + je]
         ziele.append(bogen([(x, "", f"ab {t:.0f} s", c.name) for x, (c, t) in zip(_bilder([(c.pfad, t, *g.ZELLE[form]) for c, t in teil]), teil)], ziel, form))
     return ziele
+
+
+def _paare(alt, neu):
+    """[(alte Szene, neue Szene)]: gleich viele nach der Nummer, sonst nach derselben Stelle im Material"""
+    a, b = alt["plaetze"], neu["plaetze"]
+    if len(a) == len(b):
+        return list(zip(a, b))
+    da = {(s["quelle"], round(s["ab_s"], 1)): s for s in a}
+    return [(da[k], s) for s in b if (k := (s["quelle"], round(s["ab_s"], 1))) in da]
+
+
+def vergleich(projekt, alt, neu, hoechstens=6):
+    """Vorher und nachher nebeneinander, nur Szenen, die sichtbar anders sind. None, wenn es nichts zu zeigen gibt."""
+    videos = [min(projekt.fertige(p["version"]), key=lambda f: f.stat().st_size, default=None) for p in (alt, neu)]         # die Vorschau ist schneller gelesen
+    if alt["version"] == neu["version"] or not all(v and v.stat().st_size for v in videos):
+        return None
+    form, paare, holen = bogenform(*neu["groesse"]), _paare(alt, neu), []
+    for a, b in paare:
+        halb = min((s["bis"] - s["von"]) / p["fps"] for s, p in ((a, alt), (b, neu))) / 2
+        holen += [(v, s["von"] / p["fps"] + halb, *g.ZELLE[form]) for v, s, p in zip(videos, (a, b), (alt, neu))]
+    try:
+        bilder = _bilder(holen)
+    except MonkFehler:          # Das alte Video ist beschädigt. Die Änderung selbst ist fertig und darf daran nicht scheitern.
+        return None
+
+    def anders(x, y):
+        d = np.abs(np.asarray(x, int) - np.asarray(y, int)).max(2) > 24
+        d[:d.shape[0] // 8, :d.shape[1] // 3] = False           # die Uhr der Vorschau
+        return float(d.mean())
+    gezeigt = sorted(sorted((i for i in range(len(paare)) if anders(*bilder[2 * i:2 * i + 2]) > .005), key=lambda i: -anders(*bilder[2 * i:2 * i + 2]))[:hoechstens])
+    if not gezeigt:
+        return None
+    zeilen = [(bilder[2 * i + k], str(paare[i][k]["nr"]), wort, paare[i][k]["quelle"]) for i in gezeigt for k, wort in enumerate(("vorher", "nachher"))]
+    return bogen(zeilen, projekt.pfad("boegen", f"vergleich_v{neu['version']:03}.jpg"), form, 2 if g.SPALTEN[form] < 4 else 4)
 
 
 def pruefe_video(projekt, plan, video, m):

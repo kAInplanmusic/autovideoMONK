@@ -4,6 +4,27 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 
 ## Noch ohne Nummer
 
+- **Faustregeln zu Schnitt und Wirkung** im Nachschlagewerk: `monk katalog Faustregeln`. Erfahrungswissen, nicht bewiesen, Zahlen als ungeprüft gekennzeichnet
+- **Wirkungspsychologie** im Nachschlagewerk: `monk katalog Psychologie`, verbreitete Irrtümer unter `monk katalog Unsinn`
+- **Mehr Wow, mehr Effekte, individuellere Schnitte:** Genau so sagen. „Mehr Effekte“ setzt Zeitlupe, Tempowechsel, Standbild und Blitz an passende Szenen. „Mehr individuelle Schnitte“ wechselt die Übergänge ab. „Es fehlt der Wow-Moment“ gibt dem Video einen Höhepunkt: kurz Stille, dann ein tiefer Schlag. Noch einmal gesagt heißt noch mehr, „weniger Effekte“ nimmt es zurück
+- **Traurig und düster** sind jetzt Stimmungen: blasse, kühle Farben, ruhiger Schnitt. Bisher suchte monk danach in den Bildern
+- **„Meine Stimme ist zu penetrant“** macht sie leiser und weicher, „Stimme sanfter“ nur weicher. Bei einer eigenen Sprachaufnahme (`sprecher.mp3`) hatte „Stimme leiser“ bisher keine Wirkung
+- **„Musik mehr einbinden“** macht die Musik lauter. Lob wie „Schnitt super“ ändert nichts mehr
+- **Blitz am Bildanfang:** Mit diesem Effekt fehlte manchmal das Ende des Videos. Das ist behoben
+- **Vorher und nachher als Bild:** Nach jeder Änderung liegt `boegen/vergleich_vNNN.jpg` da und zeigt nebeneinander, welche Szenen jetzt anders aussehen
+- **Sprechvideo, an echten Aufnahmen geprüft:** monk schnitt manchmal ein Wort an oder heraus, etwa „um“ in „Ich bitte um Verständnis“, die zweite Hälfte von „aufgrund“ oder ein „Naja“ nach einer Pause. Das ist behoben
+- **Ähms in der ganzen Aufnahme:** Bisher fand monk sie nur in den ersten 30 Sekunden zuverlässig. Schon mitgeschriebene Aufnahmen frischt `monk mitschreiben ORDNER --neu` auf
+- **Genauere Spracherkennung:** Neue Installationen laden ein größeres Modell, das weniger als halb so viele Wörter falsch versteht. Wer schon eines hat, holt es mit `monk mitschreiben ORDNER --genau`
+- **Dateinamen mit Endung:** „Am Anfang drehbank.mp4“ geht jetzt. Bisher zerlegte der Punkt den Satz
+- **Greenscreen:** Das Video für den Hintergrund taucht nicht mehr zusätzlich als eigene Szene auf
+- Passt zu einer Gruppe von Bildern kein Name sicher, heißt sie im Ablauf „Verschiedenes“ statt falsch
+- **Ein Regisseur plant das Video als Ganzes:** Er erkennt Themen im Material, hält Zusammengehöriges beieinander, wechselt zwischen weit und nah, beginnt mit einem Überblick und endet ruhig. Zwei fast gleiche Bilder kommen nicht hintereinander. Geht ohne KI, mit KI-Server oder DeepSeek, und auch über jeden beliebigen Chat: `monk ablauf ORDNER "Auftrag"`
+- **Höhepunkt:** „Der Höhepunkt ist das fertige Teil“. Er kommt dort, wo die Musik loslegt, und wird vorher nicht verraten. Ist er mit vielen Bildern je Sekunde gefilmt, läuft er in Zeitlupe
+- **Refrain statt lauter Stelle:** monk erkennt, welche Teile eines Lieds wiederkommen, und legt den Höhepunkt eher dorthin als auf einen einzelnen Krach
+- **Bewegung auf dem Schlag:** Gibt es in einer Szene einen klaren Moment, etwa einen Hammerschlag, liegt er jetzt auf einem Schlag der Musik
+- **Weniger Wackler am Schnitt:** Der Ruck beim Ein- und Ausschalten der Kamera wird gemieden. Zeitraffer flimmert nicht mehr
+- **Ordner mit Vorbildern:** `monk vorbild ~/Vorbilder`. Jeder Unterordner ist eine Stilrichtung, eine Notiz daneben sagt, was zählt: „Tempo super, Farben nicht übernehmen“. Danach: „30 Sekunden im Stil Werkstatt“
+
 - **Kapitel für längere Videos:** „Kapitel: Anfahrt, Werkstatt, Fest, 3 Minuten“ oder „Kapitel 1: Werkstatt, 40 Sekunden, ruhig, Kapitel 2: Fest“. Jedes Kapitel zeigt seine eigenen Bilder, beginnt auf dem Takt und blendet seinen Namen ein (abschalten mit „ohne Kapiteltitel“). Länge, Tempo und Farbe gehen je Kapitel
 - **Kapitel ändern:** „Kapitel 2 heißt Montage“, „Kapitel 2 raus“, „Kapitel 2 länger“, „Kapitel 3 vor Kapitel 1“, „neues Kapitel Abschied“
 - **Kapitelmarken** stehen in der Videodatei und in der Timeline. Neben dem fertigen Video liegt eine Textdatei mit den Zeiten für die Beschreibung bei YouTube
@@ -12,9 +33,58 @@ Neues steht oben. Die Nummer zeigt `monk --version`.
 - **Sprechvideo mit einem Satz:** „Mach ein Sprechvideo daraus, hochkant, mit Untertiteln“ oder „Pausen und Ähms raus“ geht jetzt überall: am Handy, im Gespräch und mit `monk mach`
 - **Einzelne Sätze ändern:** „Satz 3 raus“, „Satz 4 wieder rein“, „nur Satz 1 bis 5“. Look, Titel und Musik bleiben. Auf der Handyseite steht unter „Schnitt“ jeder Satz mit Haken
 - **Mehrere Kameras mit einem Satz:** „Mit zwei Kameras gefilmt, Titel Live“. Auf der Handyseite tippst du je Szene an, welche Kamera zu sehen ist
+- **monk lernt aus deiner Wahl:** Nach `monk varianten` zählt die Fassung, die du in voller Qualität rechnen lässt, auch wenn du sie vorher noch änderst. Wählst du bei Videos derselben Art zweimal gleich, macht monk es danach von selbst so. Falsch gemerkt: `monk gedaechtnis --loesche NR`
+- Auch der **Spannungsbogen** wird gelernt, aus Noten („Spannung super“), Änderungen und Varianten. „Ohne Spannungsbogen“ gilt immer
+- Gleicht eine Variante deinem Geschmack, kommt dafür eine andere dazu
+- Agenten können eine bestimmte Fassung ändern, nicht nur die neueste
 - Die Handyseite zeigt unter einer Szene nur noch Knöpfe, die in diesem Video auch gehen
 - Ein Titel wie „Alles raus“ in Anführungszeichen löscht den Titel nicht mehr
 - `bash install.sh` repariert eine halb eingerichtete Python-Umgebung selbst. Bisher brach es ab mit „Cannot uninstall autovideomonk None“
+- **Alle wichtigen Befehle** stehen jetzt ganz oben in der README
+- **Abmelden am Handy wirkt jetzt richtig:** Die alte Anmeldung gilt danach nicht mehr. Neu ist „Alle Geräte abmelden“. Wer 30 Tage nicht da war, gibt den Code neu ein, wer regelmäßig kommt, bleibt angemeldet
+- `monk app --neuer-code` wirkt sofort, auch wenn die Oberfläche gerade läuft. Bisher erst nach ihrem nächsten Start
+- **KI-Server nur noch verschlüsselt ins Internet:** Adressen mit `http://` gehen nur für den eigenen Rechner, das Heimnetz und Tailscale. Liegt deiner im Internet, trag die Adresse mit `https://` ein
+- **Beschädigte Fassung:** monk sagt, welche es ist, und die anderen gehen weiter. Am Handy lässt sie sich dort gleich löschen
+- Schreiben zwei Läufe zugleich in dieselbe Datei, geht nichts mehr verloren. Eine beschädigte Projektliste wird aufgehoben und nicht mehr überschrieben
+- Ein abgebrochener Zwischenclip bleibt nicht mehr als kaputtes Video zwischen deinen Aufnahmen liegen
+- Ein hängendes PDF hält monk nicht mehr auf, eine aufgeblähte oder kaputte Word-Datei wird abgelehnt
+- Bricht ein Upload im letzten Augenblick ab, bleibt keine leere Datei zurück
+- **Bilder und Ton verlassen den Rechner nur mit deiner Erlaubnis:** Ein Agent wie Hermes kann nicht mehr einfach behaupten, du hättest Ja gesagt. Du erlaubst es je Projekt selbst, am Handy unter „Material“ oder mit `monk erlaube ORDNER`. Tippst du den Befehl selbst ins Terminal, gilt das wie bisher. Was hinausging, zeigt `monk erinnere Hinausgegangen`
+- **`monk aktualisieren` holt nur noch geprüfte Stände.** Liegt etwas Neueres auf GitHub, dessen Prüfung noch läuft, sagt monk das und wartet
+- **Die Installation nimmt genau die geprüften Pakete,** jede Datei mit Prüfsumme. Ein fehlerhaftes neues Paket trifft dich nicht mehr
+- Bildmodell und Spracherkennung werden beim Laden geprüft. Passt etwas nicht, benutzt monk es nicht
+- **Varianten am Handy und im Gespräch:** „Zeig mir drei Varianten“ oder der Knopf „Drei Varianten zum Aussuchen“. monk zeigt alle, du tippst eine an, und es geht mit ihr weiter
+- **Die volle Größe behält die Nummer der Vorschau.** Aus Fassung 3 wird Fassung 3 in voller Größe, nicht Fassung 4
+- Kritisierst du zweimal dasselbe, fragt monk im Gespräch, ob daraus eine Regel werden soll. Bisher ging das nur im Terminal
+- **Untertitel verbessern, bevor das Video in voller Größe gerechnet wird:** am Handy im Schnitt, im Satz „im Untertitel Fräse statt Fräße“ oder mit `monk untertitel ORDNER`. Das gilt weiter, wenn du danach anders schneiden lässt
+- **Morgens liegt eine Vorschau bereit,** wenn du es einschaltest: `monk sichten HAUPTORDNER --automatisch an --vorschau`. Nur in Projekten, in denen es noch keine Fassung gibt
+- **Vorschau bei 4K viel schneller:** Beim Ansehen von selbst (`monk sichten`) macht monk kleine Kopien. Eine Szene rechnet damit rund zehnmal so schnell, Bild für Bild gleich. Das fertige Video nimmt immer das Original
+- **Lange Aufnahmen brauchen viel weniger Arbeitsspeicher,** beim Erkennen von Kamerabewegung, beim Mitschreiben und bei langer Musik
+- Sind die Messwerte einer gelernten Person beschädigt, sagt monk, wen es neu lernen muss
+- **Schon verlangsamte Handyclips:** Hat ein Android-Handy oder eine Sony-Kamera die Zeitlupe schon in die Datei gerechnet, erkennt monk das. Der Clip wird nicht noch einmal verlangsamt, und sein gedehnter Ton bleibt weg
+- **DJI und Sony:** monk liest Uhrzeit, Ort und Kamera aus den Begleitdateien (`.SRT` und `M01.XML`), wenn sie neben dem Video liegen
+- **Uhrzeit am Aufnahmeort:** Kennt monk den Ort, rechnet es mit der Zeit dort statt mit der Zeit deines Rechners. In Ländern mit mehreren Zeitzonen, wie den USA, geht das noch nicht
+- **„Keine Gesichter mehr“** findet die Szenen jetzt selbst, auch bei kleinen Gesichtern. Einmal nötig: `monk personen laden`. monk sagt danach, ob es noch eins gefunden hat. Ganz kleine oder abgewandte kann es übersehen
+- Was du ausdrücklich nicht sehen willst („kein Obst“, „keine Zooms“), kommt nur noch, wenn sonst nichts mehr frei ist
+- **Schnitte genauer auf dem Taktanfang:** monk achtet jetzt auch darauf, wo die Harmonie wechselt. Bei Techno liegen die Schnitte nicht mehr zwischen den Schlägen
+- **Walzer und andere Lieder im Dreivierteltakt** erkennt monk, wenn sie sich klar so anhören, und schneidet nach ganzen Takten. Im Zweifel gelten vier Schläge
+- **Übergänge zwischen Szenen:** Bei sonst gleich guten Stellen meidet monk den Sprung von ganz dunkel nach ganz hell. Nach der Vorschau sagt es, wo die Kamera erst in die eine und dann in die andere Richtung schwenkt und wo dasselbe Motiv plötzlich andere Farben hat, und was du dagegen sagen kannst
+- **Szene einfügen:** „Nach Szene 3 noch eine Szene mit der Drehbank“, „zwischen Szene 2 und 3 Funken einfügen, 2 Sekunden lang“ oder „am Ende noch eine Szene mit dem Schild“. Die anderen Szenen bleiben, das Video wird länger
+- **Titel, Namen und Abspann kommen in Premiere, Resolve und Kdenlive mit,** als durchsichtige Filme auf einer eigenen Spur. Das gilt für das fertige Video, bei der Vorschau stehen dort Marken
+- **Jeder Übergang steht in der Timeline an seiner Stelle,** als weiche Blende. Eine Marke sagt, welcher dort hingehört
+- Das Bildmodell lässt sich wieder an der Stelle weiterladen, an der es hängen blieb
+- **Über 90 neue Fachwörter** aus Werkstatt, Musikvideo und Tattoo-Motiven, auf Deutsch und Englisch: von Oberfräse, Schwalbenschwanz und Frequenzweiche bis Soundcheck, Discokugel und Totenkopf
+- **Mehr Sätze verstanden:** „das Brot kommt am Ende aus dem Ofen“, „am Anfang die alte Küche, am Ende die neue“, „die Nadel nicht in Nahaufnahme“, „erst der Start“, „auf keinen Fall Blut zeigen“, „der Sänger am Anfang ganz nah“, „Messerbau: Schmiedefeuer, Schleifen, fertiges Messer“. Ein Grund wie „sie kippt sonst um“ wird nicht mehr als Bild gesucht
+- **Nicht mehr still geraten:** „der Rest egal“, „die Funken müssen rein“ und „alles was mit dem Motorrad zu tun hat“ sucht nur noch, was zu sehen sein soll. Bei „wie das letzte, aber kürzer“, „Outro mit Adresse“, „Musik setzt später ein“ oder „dreckiger Look“ sagt monk, dass das so nicht geht, und bei manchen auch, was stattdessen geht. Bisher suchte es Bilder dazu
+- **Zwei Hälften:** „erste Hälfte Aufbau, zweite Hälfte Party“ teilt das Video in zwei gleich lange Teile
+- „Mit einem Knall anfangen“ nimmt das stärkste Bild zuerst. „Hochzeitsvideo“ sucht die Hochzeit. „Kapitel sind nicht nötig“ legt kein Kapitel mit diesem Namen mehr an
+- **Kurze README, dazu ein [Handbuch](HANDBUCH.md):** Neu sind, was dein Rechner braucht, was „Vorschau“ und „Fassung“ heißen, wie monk Tiere erkennt und wer deine Anfragen bekommt, wenn du einen KI-Server anschließt
+- **`bash install.sh --weg`** entfernt monk wieder. Videos, Fassungen und Gelerntes bleiben
+- `--fassung 2` geht jetzt überall, wo eine Fassung gemeint ist, und `--look vhs` für den Look. `--version` und `--stil` gehen weiter
+- **Deep Code** findet den Skill von selbst, `monk mcp --einrichten` zeigt den Eintrag dafür
+- Im Tagebuch steht vom KI-Server nur noch der Name des Rechners, nie Zugangsdaten aus seiner Adresse
+- `monk aufraeumen --alles` räumt auch weg, wo monk Gesichter gefunden hat
+- Ein halb geschriebener Titelfilm für Schnittprogramme wird nicht mehr benutzt
 
 ## 0.4.0 (27. Dezember 2026)
 

@@ -277,7 +277,7 @@ def test_gespraech_ueber_http(drin, ordner):
     assert tu(was="rendern", ziel="klein", vierk=False, fassung=3)[0] == 200
     bis(lambda: f.wartet == "verbessern")
     s = drin.json("GET", "/api/projekt?p=Farben")[1]["fassungen"][-1]
-    assert s["von"] == 3 and s["fertig"][0]["ziel"] == "Klein" and "_v003_vorschau" in s["vorschau"]
+    assert s["nr"] == 3 and s["fertig"][0]["ziel"] == "Klein" and "_v003_vorschau" in s["vorschau"]
     assert tu(was="note", note=4, text="Tempo super", fassung=s["nr"])[0] == 200
     bis(lambda: f.wartet == "verbessern")
     assert "Gemerkt" in json.dumps(f.verlauf[-6:])

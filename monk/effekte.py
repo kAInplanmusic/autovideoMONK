@@ -218,6 +218,10 @@ STIL = {
     "sport": (["sports", "sport"], False, dict(filter=[("kontrast", .4), ("schaerfe", .3)], tempo=1.45, effekt="rampe")),
     "action": (["action"], False, dict(filter=[("kino", .5), ("kontrast", .5)], balken=2.39, tempo=1.6)),
     "horror": (["horror"], True, dict(filter=[("entsaettigt", .55), ("kuehl", .4), ("dunkler", .35), ("vignette", .75), ("korn", .4)], tempo=.65, uebergang="schwarz")),
+    "traurig": (["traurige stimmung", "melancholische stimmung"], False,
+                dict(filter=[("entsaettigt", .45), ("kuehl", .3), ("vignette", .25)], tempo=.6, uebergang="weich")),
+    "duester": (["düstere stimmung", "bedrückende stimmung"], False,
+                dict(filter=[("entsaettigt", .5), ("kuehl", .4), ("dunkler", .1), ("vignette", .4)], tempo=.65, uebergang="schwarz")),
     "noir": (["film noir", "noir"], True, dict(filter=[("schwarzweiss", 1), ("kontrast", .8), ("vignette", .6), ("korn", .35)], tempo=.6, uebergang="schwarz")),
     "vintage": (["retro/vintage", "vintage", "retro"], True, dict(filter=[("sepia", .3), ("verblasst", .6), ("korn", .35), ("vignette", .4)], tempo=.8, uebergang="weich")),
     "vhs": (["vhs"], True, dict(filter=[("unschaerfe", .05), ("farbsaum", .45), ("entsaettigt", .2), ("korn", .5)], uebergang="stoerung")),
@@ -590,7 +594,8 @@ def zeitfilter(effekt, d, fps, quell_fps):
         misch = quell_fps < fps * 1.96
         return ("trim=start=-0.3," if misch else "") + f"setpts={zeitlupe(quell_fps, fps)}*PTS" + (f",minterpolate=fps={fps}:mi_mode=blend" if misch else ""), ""
     if effekt == "zeitraffer":
-        return "setpts=PTS/4", ""
+        n = min(16, round(4 * quell_fps / fps))          # die übersprungenen Bilder mitteln: Einfach weglassen flimmert
+        return (f"tmix=frames={n}," if n > 1 else "") + "setpts=PTS/4", ""
     if effekt == "rampe":
         t1 = .9 * d
         return f"setpts='if(lt(T,{t1:.5f}),T/1.8,{t1 / 1.8:.5f}+(T-{t1:.5f})/0.5)/TB'", ""
@@ -613,6 +618,10 @@ def wende_regie_an(a, name):
         if a.get(k, LEER.get(k)) == LEER.get(k):
             a[k] = [list(x) for x in v] if k == "filter" else v
     return a
+
+
+def stilname(n):
+    return {"duester": "düster"}.get(n, n)
 
 
 def wende_stil_an(a, name):

@@ -10,7 +10,7 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 
 | ID | Funktion | Stand | Wo | Was fehlt | Lizenzrisiko |
 |---|---|---|---|---|---|
-| S01 | Einfügen, Überschreiben, Ersetzen | teils | `bau.py`, `laenge.py` | Szene zusätzlich an beliebiger Stelle einfügen | kein |
+| S01 | Einfügen, Überschreiben, Ersetzen | ja | `bau.py`, `laenge.py` | | kein |
 | S02 | Trimmen | ja | `laenge.py` | | kein |
 | S03 | Rollen, Slip, Slide | teils | `bau.py` (`--setze`) | Rollen und Slide als eigener Befehl | kein |
 | S04 | Magnetische Timeline | ja | `laenge.py` | Es gibt nur eine Bildspur | kein |
@@ -36,12 +36,14 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | V07 | Doppelte Takes | teils | `rede.py` | nimmt den letzten vollständigen, bewertet Bild und Stimme nicht | kein |
 | V08 | Kameras gleichsetzen | ja | `kameras.py` | Timecode wird nicht gelesen, Kameras ohne Ton gehen nicht | kein |
 | V09 | Kamerawechsel nach Sprecher | teils | `kameras.py` (`--sprecher`) | nach dem lautesten Mikrofon, keine Stimmerkennung | pyannote-Modell CC BY 4.0 |
-| V10 | Schnitt auf Musik | ja | `musik.py`, `plan.py` | Songteile beim Namen | kein |
+| V10 | Schnitt auf Musik | ja | `musik.py`, `plan.py`, `moment.py` | Songteile beim Namen | kein |
 | V11 | Klappen lesen | nein | | ganz | kein |
-| V12 | Höhepunkte finden | teils | `rede.py` (`--auswahl`), `plan.py` | Text und Bild gemeinsam bewerten | kein |
+| V12 | Höhepunkte finden | teils | `rede.py` (`--auswahl`), `regisseur.py`, `plan.py` | Text und Bild gemeinsam bewerten | kein |
 | V13 | Personen und Tiere beim Namen | ja | `personen.py` | Tiere nach dem ganzen Bild, ähnliche werden verwechselt | YuNet MIT, SFace Apache 2.0 |
 | V14 | Kamerabewegung | ja | `kamera.py` | Schwenk und seitliche Fahrt sehen gleich aus | kein |
 | V15 | Schnitt gegenprüfen | teils | `kritik.py` | nur Messbares, kein Urteil über die Geschichte | kein |
+| V16 | Ablauf nach Themen planen | ja | `regisseur.py` | versteht nicht, was die Bilder erzählen | kein |
+| V17 | Aus Vorbildern lernen | teils | `vorbilder.py`, `gedaechtnis.py` | Schrift, Kamerafahrten und Bildinhalt | kein |
 
 ## Bild
 
@@ -71,7 +73,7 @@ Die Lizenzen stehen in [LICENSES.md](LICENSES.md). „Kein“ heißt: nichts Neu
 | T05 | Spuren trennen | nein | | auf dem Prozessor sehr langsam | kein |
 | T06 | Untertitel | ja | `wissen.py` | auch Wort für Wort | kein |
 | T07 | Titel und Namen | ja | `titel.py`, `gestaltung.py` | frei bewegte Grafik | kein |
-| T08 | An andere Programme geben | teils | `timeline.py` | FCPXML für neues Final Cut. OTIO, XML und EDL gehen | kein |
+| T08 | An andere Programme geben | teils | `timeline.py` | FCPXML für neues Final Cut. OTIO, XML und EDL gehen, Titel als Filme, Übergänge als weiche Blende mit Marke | kein |
 | T09 | Endausgabe | ja | `rendern.py` | | kein |
 | T10 | Stapelverarbeitung | teils | `sichten.py`, `mcp.py`, `bau.py` | Ansehen läuft für alle Projekte von selbst, Schneiden nicht. Fertiges bleibt aber nach einem Abbruch erhalten | kein |
 

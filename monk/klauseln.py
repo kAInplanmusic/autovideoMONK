@@ -18,6 +18,16 @@ from .verstehen import (LEER, NEUTRAL, NR, SCHRIFT_FEST, _ANDERS, _ANF, _AUF, _B
 REGELN = []
 
 
+_PENETRANT = (r"\b(?:zu\s+(?:sehr\s+)?)?(?:penetrant\w*|aufdringlich\w*|dominant\w*|nervig\w*|nervt|schrill\w*|scharf|schneidend\w*|harsch\w*|zu\s+(?:hart|präsent|hell|stark)"
+              r"|im\s+vordergrund|in\s+den\s+hintergrund|zurückhaltender|dezenter)")
+_SANFTER = r"\b(?:sanfter|weicher|wärmer|angenehmer|softer|weniger\s+(?:hart|scharf|schrill|präsent))\b"
+_MUS = r"(?:hintergrund)?musik"
+_MEHR_MUSIK = (rf"^\W*(?:bitte\s+|noch\s+|ich\s+(?:will|möchte|brauche?)\s+)*mehr\s+(?:von\s+(?:der|dem)\s+)?(?:{_MUS}|song|lied)(?:\s+(?:hören|bitte|rein|drin|einbinden|einbauen))*\W*$"
+               rf"|\b{_MUS}\s+(?:(?:bitte|noch|soll\w*|muss|darf|kann|könnte|viel|etwas|deutlich)\s+)*(?:mehr\s+(?:einbinden|einbauen|einsetzen|nutzen|hören|raum|platz|gewicht|in\s+den\s+vordergrund)"
+               rf"|(?:eine\s+)?(?:größere|wichtigere)\s+rolle|präsenter|dominanter|stärker\s+(?:einbinden|einbauen|einsetzen|hören)|mehr\s+zur\s+geltung)"
+               rf"|\b(?:hör\w*|höre)\s+(?:\w+\s+)?(?:die\s+)?{_MUS}\s+(?:(?:ist|viel)\s+)?(?:zu\s+wenig|kaum|fast\s+nicht|nicht\s+genug)|\b{_MUS}\s+(?:hört|geht)\s+(?:\w+\s+)?(?:kaum|unter)")
+
+
 def regel(f=None, nur=None):
     """nur="szene": der Teilsatz nennt eine Szenennummer, nur="video": er nennt keine"""
     if f is None:
@@ -136,6 +146,11 @@ def beruhigen_und_entrauschen(x):
         return "Rauschen gibt es im Ton und im Bild.", "Ton entrauschen", "Bild entrauschen"
     if re.search(r"\b(?:stimmen?|sprache)\s+(?:bitte\s+)?(?:etwas\s+|viel\s+)?(?:klarer|deutlicher|verständlicher)\b", k):
         e["felder"].update(stimme_klar=True, originalton=True)
+        return True
+    if not x.nrs and re.search(r"\b(?:stimmen?|sprecher\w*|sprache|voice)\b", k) and (w := re.search(_PENETRANT + "|" + _SANFTER, k)) and not re.search(r"\bnicht\s+(?!(?:ganz\s+)?so\b)", k):
+        e["felder"].update(stimme_sanft=True)
+        db = pegel(s)[0]
+        e["pegel"] = db or (("originalton_db", -4) if re.search(_PENETRANT, w[0]) else None)
         return True
     for feld in ("stabil", "ton_rein"):
         an, rest = auftrag.ruhe_und_ton(feld, s)
@@ -322,6 +337,44 @@ def etwas_aus_dem_bild(x):
             return r
 
 
+_DAZU = (r"einfüg\w*|einzufügen|einbau\w*|einsetz\w*|(?:füge?|bau\w*|setze?|pack\w*|schieb\w*|nimm)\b.*\b(?:ein|dazu|rein|hinzu|dazwischen)|hinzufüg\w*|dazwischen|zusätzlich\w*|extra|dazu|insert|add"
+         r"|noch\s+(?:mal\s+|ein\w*\s+(?:weiter\w*\s+)?|was\s+|etwas\s+)?")
+_DAZU_WEG = (r"\b(?:einfügen|einzufügen|einbauen|einsetzen|hinzufügen|hinzu|dazwischen|zusätzlich\w*|extra|dazu|insert|add|füge?|baue?|setze?|packe?|schiebe?|nimm|noch|mal|ein|rein|bitte|"
+             r"weitere\w*|eine?[nr]?|was|etwas|szene|einstellung|aufnahme|clip|bild|shot|kommt|kommen|soll|sollte|zeig\w*|ich|möchte|will|hätte|gern\w*|und|jetzt|dann|da|a|an|the|of)\b")
+
+
+@regel
+def szene_einfuegen(x):
+    """'nach Szene 3 noch eine Szene mit der Drehbank', 'zwischen Szene 3 und 4 zwei Sekunden Funken einfügen', 'am Ende noch eine Szene mit dem Schild'"""
+    if x.nein_szene or not re.search(rf"\b(?:{_DAZU})", x.k):
+        return None
+    if x.nrs:
+        m = re.search(rf"\b(vor|nach|hinter|zwischen|before|after|between)\s+(?:der\s+|die\s+)?{NR}", x.s, re.I)
+        zwei = m and m[1].lower() in ("zwischen", "between")
+        if not m or len(x.nrs) != (2 if zwei else 1) or zwei and abs(x.nrs[0] - x.nrs[1]) != 1:
+            return None
+        ort, rest = ("nach", min(x.nrs)) if zwei else ("vor" if m[1].lower() in ("vor", "before") else "nach", x.nrs[0]), x.s[:m.start()] + " " + x.s[m.end():]
+    elif x.stelle and re.search(r"\bnoch\s+eine?\b|zusätzlich|einfüg|\bfüge?\b.*\bein\b|\binsert\b", x.k):
+        ort, rest = ("anfang" if x.stelle == 1 else "ende", None), re.sub(rf"\b(?:ganz\s+)?(?:am|zum|at(?:\s+the)?|gleich\s+am)\s+(?={_ANF}|{_END}|end\b)|{_ANF}|{_END}|\bend\b", " ", x.s, flags=re.I)
+    elif m := re.fullmatch(r"\W*(?:bitte\s+)?noch\s+(?:mal\s+)?eine?n?\s+(?:weitere\w*\s+)?(?:szene|aufnahme|einstellung|clip)\s+(?:mit|von)\s+(.+?)\W*", x.s, re.I):
+        return "Wohin damit?", f"am Ende noch eine Szene mit {m[1]}", f"mehr {_motiv(m[1]) or m[1]}"
+    else:
+        return None
+    sek = None
+    if m := re.search(r"\b(\d+(?:[.,]\d+)?|eine|zwei|drei|vier|fünf|two|three|four|five)\s*(?:s|sek|sekunden?|seconds?)\b(?:\s+lang)?", rest, re.I):
+        wort = {"eine": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "two": 2, "three": 3, "four": 4, "five": 5}
+        sek, rest = float(wort.get(m[1].lower()) or m[1].replace(",", ".")), rest[:m.start()] + " " + rest[m.end():]
+    was = re.sub(r"^\W*(?:mit|von|vom|with|der|die|das|den|dem|einem|einer)\b\W*", "", " ".join(re.sub(_DAZU_WEG, " ", rest, flags=re.I).split()), flags=re.I)
+    was = re.sub(r"^\W*(?:der|die|das|den|dem|einem|einer)\b\W*|\W+$", "", was, flags=re.I)
+    if was:
+        kein = rf"\b(?:{_KEIN_MOTIV}|{_NUR_GEFUEHL}|schneller|langsamer|ruhiger|heller|dunkler|wärmer|kälter|länger|kürzer|lauter|leiser)\b|\d"
+        bunt = re.fullmatch(r"(?:etwas\s+)?(?:hell|dunkel)?(?:weiß|schwarz|rot|gelb|blau|grün|orange|rosa|lila|grau|braun)(?:es)?", was, re.I)         # „noch eine Szene mit gelb“
+        if not bunt and re.search(kein, was, re.I) or len(was.split()) > 6 or not (was := _motiv(was)):
+            return None
+    x.e["einfuegen"].append((*ort, was or None, sek))
+    return True
+
+
 @regel(nur="szene")
 def szene_verschieben(x):
     """'Szene 3 an den Anfang', 'Szene 3 vor Szene 1'"""
@@ -434,6 +487,9 @@ def stil_und_tempo_der_szene(x):
     """Gibt es nur fürs ganze Video"""
     k, frei, nrs = x.k, x.frei, x.nrs
     a = auftrag.regeln(frei)
+    if a["stil"] in ("traurig", "duester"):         # eine Stimmung besteht hier nur aus Farben
+        x.e["filter"] += [(n, *f) for n in nrs for f in ef.STIL[a["stil"]][2]["filter"]]
+        return True
     if a["stil"]:
         return "Einen Stil gebe ich nur dem ganzen Video.", f"im Stil {a['stil']}", f"{nenne(nrs)} austauschen"
     if re.search(
@@ -603,6 +659,16 @@ def lautstaerke(x):
         return True
     if re.search(r"\blautstärke\b", k):
         return False
+
+
+@regel(nur="video")
+def mehr_musik(x):
+    """'Musik mehr einbinden', 'die Musik soll eine größere Rolle spielen', 'man hört die Musik kaum'"""
+    if re.search(rf"\bmusikpausen?\b|\b(?:zwischendurch|zwischendrin|ab\s+und\s+zu)\b.*\b(?:nur|allein\w*|pur)\b.*\b{_MUS}|\b{_MUS}\b.*\ballein\w*\s+(?:wirken|spielen|laufen|stehen)", x.k):
+        return "Pausen, in denen nur die Musik spielt, kann ich nicht einbauen. Lauter machen geht.", "Musik lauter", "Musik am Ende lauter"
+    if re.search(_MEHR_MUSIK, x.k) and not re.search(r"\bnicht\s+mehr\b|\b(?:keine?|ohne)\s+musik", x.k):
+        x.e["pegel"] = "musik_db", 6
+        return True
 
 
 @regel
@@ -826,13 +892,13 @@ def stil_und_motiv(x):
             e["uebergang"] = (None, a["uebergang"])
         return True
     # --- "am Ende lieber die Flaschen"
-    fest = [x for x in a["szenen"] if x["wo"] in ("anfang", "ende")]
+    fest = [x for x in a["szenen"] if x["wo"] in ("anfang", "ende", "hoehepunkt")]
     if fest and a["schon"]:
         return "Ausblenden mache ich am Ende immer. Aus einem Bild kann ich nichts ausblenden.", f"am Ende {fest[-1]['suche']}", "Ende ruhiger"
     if fest and not a["unklar"]:
         for x in fest:
             e["szene_wo"].append((x["wo"], x["suche"]))
-            if x.get("effekt"):
+            if x.get("effekt") and x["wo"] != "hoehepunkt":
                 e["effekt"].append((1 if x["wo"] == "anfang" else -1, x["effekt"]))
         e["filter"] += [(1 if wo == "anfang" else -1, n, v) for wo, n, v in a["stellen"]]       # "am Ende die Maschine in schwarzweiß"
         return True

@@ -3,14 +3,16 @@
 Beides entsteht nur auf ausdrücklichen Wunsch und bleibt danach im Projekt: Beschreibungen über den KI-Server, Mitschriften auf diesem Rechner. Die Suche und der Schnitt nutzen es ohne Netz.
 """
 import io
+import os
 import re
+import shutil
 
 import numpy as np
 
-from . import MonkFehler, router
+from . import MonkFehler, erlaubnis, router, wortlaut
 from .ff import ffmpeg
 from .material import _schluessel, kennungen
-from .projekt import lies_json, schreibe_json
+from .projekt import fest, lies_json, schreibe_json
 
 JE_ANFRAGE = 6          # Clips je Anfrage: spart Kontingent, die Bilder bleiben groß genug
 STUECK_S = 600          # Ton wird in Stücken von zehn Minuten verschickt
@@ -85,6 +87,8 @@ def beschreibe(projekt, clips, melde=print, neu=False):
     d = _lies(projekt, "beschreibung.json")
     offen = [c for c in clips if neu or eintrag(projekt, d, c.pfad) is None]
     fertig = unbrauchbar = 0
+    if offen:
+        erlaubnis.geht_hinaus(projekt.wurzel, f"Standbilder aus {len(offen)} {'Clip' if len(offen) == 1 else 'Clips'}")
     for i in range(0, len(offen), JE_ANFRAGE):
         gruppe = offen[i:i + JE_ANFRAGE]
         melde(f"beschreibe Clip {i + 1} bis {i + len(gruppe)} von {len(offen)}")
@@ -127,6 +131,8 @@ def schreibe_mit(projekt, clips, melde=print, sprache="de", neu=False, server=Fa
             d[_schluessel(c.pfad)] = {"datei": c.name, "stellen": sp.schreibe_mit(c, ohr, sprache, melde)}
             schreibe_json(_datei(projekt, "gesprochen.json"), d)
         return sum(bool((eintrag(projekt, d, c.pfad) or {}).get("stellen")) for c in clips)
+    if offen:
+        erlaubnis.geht_hinaus(projekt.wurzel, f"Ton aus {len(offen)} {'Clip' if len(offen) == 1 else 'Clips'}")
     for i, c in enumerate(offen, 1):
         melde(f"höre {c.name} an ({i} von {len(offen)})")
         stellen, ab = [], 0.0
@@ -163,7 +169,7 @@ def _umbruch(text, breite):
 
 
 WORTFARBE = "&H28D7FF&"          # warmes Gelb, in der Reihenfolge Blau, Grün, Rot
-FUELL = r"(?:ä+h+m*|ö+h+m*|e+h+m+|h+m+|ä+hm+|mh+m*|u+h+m*|u+m+)"
+FUELL = r"(?:ä+h+m*|ö+h+m*|e+h+m+|h+m+|ä+hm+|mh+m*|u+h+m*|u+mm+)"          # „um“ fehlt mit Absicht: Auf Deutsch ist es ein Wort. Das englische macht sprache.py zu „uhm“
 
 
 def fuellwort(w):
@@ -188,13 +194,14 @@ def _karten(worte, versatz, ende, breite, je=3.5):
         t = " ".join(x[2] for x in k)
         zeile = Zeile((round(max(0, k[0][0] + versatz), 3), round(min(folgt, max(k[-1][1] + .25, k[0][0] + min(1.2, .06 * len(t) + .3)) + versatz), 3), "\n".join(_umbruch(t, breite))))
         zeile.worte = [round(x[0] + versatz, 3) for x in k]
+        zeile.woerter = k
         aus.append(zeile)
     return aus
 
 
 class Zeile(tuple):
-    """(von, bis, Text), dazu in worte der Beginn jedes Wortes"""
-    worte = ()
+    """(von, bis, Text), dazu in worte der Beginn jedes Wortes, in woerter [von, bis, Wort] mit der Zeit in der Aufnahme quelle"""
+    worte, woerter, quelle = (), (), ""
 
 
 def untertitel(plan, clips):
@@ -202,11 +209,12 @@ def untertitel(plan, clips):
     fps, idx, aus = plan["fps"], {c.name: c for c in clips}, []
     b, h = plan["groesse"]
     breite = 24 if h > b else min(40, int(30 * b / h))         # Zeichen je Zeile
+    anders = (plan.get("auftrag") or {}).get("wortlaut")         # von Hand berichtigt
     if buch := (plan.get("auftrag") or {}).get("drehbuch"):
         for von, bis, text in buch:
             w = text.split()
             t = np.cumsum([0] + [len(x) + 1 for x in w]) / max(1, sum(len(x) + 1 for x in w)) * (bis - von) + von         # lange Wörter dauern länger
-            aus += _karten([[t[i], t[i + 1], x] for i, x in enumerate(w)], 0, plan["bilder"] / fps, breite)
+            aus += _karten(wortlaut.wende_an([[t[i], t[i + 1], x] for i, x in enumerate(w)], "", anders), 0, plan["bilder"] / fps, breite)
         return aus
     for s in plan["plaetze"]:
         c = idx.get(s["quelle"])
@@ -214,8 +222,12 @@ def untertitel(plan, clips):
             continue
         a, d = s["von"] / fps, (s["bis"] - s["von"]) / fps
         for z in getattr(c, "gesprochen", ()):
-            if z.get("worte"):
-                aus += _karten([w for w in z["worte"] if s["ab_s"] <= (w[0] + w[1]) / 2 < s["ab_s"] + d], a - s["ab_s"], a + d, breite)
+            if z.get("worte") or wortlaut.betrifft(z, c.name, anders):
+                worte = wortlaut.wende_an(z.get("worte") or wortlaut.worte_von(z), c.name, anders)
+                neu = _karten([w for w in worte if s["ab_s"] <= (w[0] + w[1]) / 2 < s["ab_s"] + d], a - s["ab_s"], a + d, breite)
+                for x in neu:
+                    x.quelle = c.name
+                aus += neu
                 continue
             v, b = max(z["von"], s["ab_s"]), min(z["bis"], s["ab_s"] + d)
             if b - v < .35:
@@ -225,11 +237,13 @@ def untertitel(plan, clips):
             i, j = round((v - z["von"]) / lang * n), round((b - z["von"]) / lang * n)
             zeilen = _umbruch(" ".join(worte[i:max(j, i + 1)]), breite)
             karten = ["\n".join(zeilen[k:k + 2]) for k in range(0, len(zeilen), 2)]
-            gesamt, t = sum(map(len, karten)) or 1, a + v - s["ab_s"]
+            gesamt, t, alle = sum(map(len, karten)) or 1, a + v - s["ab_s"], wortlaut.worte_von(z)[i:]
             for k in karten:
                 e = t + (b - v) * len(k) / gesamt
                 if k.strip():
-                    aus.append((round(t, 3), round(e, 3), k))
+                    aus.append(Zeile((round(t, 3), round(e, 3), k)))
+                    aus[-1].quelle, aus[-1].woerter = c.name, alle[:len(k.split())]
+                    alle = alle[len(k.split()):]
                 t = e
     return aus
 
@@ -326,16 +340,24 @@ def zwischen(projekt, a, b, sekunden, melde=print):
     nah = zw.aehnlich(x, y)
     if nah < .35:
         melde("Die beiden Bilder haben wenig gemeinsam, das wird eher ein Verlaufen als eine Bewegung.")
-    ziel = _frei(projekt.wurzel, "Zwischen", ".mp4")
+    tmp = projekt.pfad("cache", "szenen", f"tmp_{os.getpid()}_zwischen.mp4")          # nicht zwischen den Aufnahmen: monk hielte den halben Clip für Material
     p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{br}x{ho}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "14",
-                          "-g", "30", "-pix_fmt", "yuv420p", str(ziel)], stdin=subprocess.PIPE)
+                          "-g", "30", "-pix_fmt", "yuv420p", str(tmp)], stdin=subprocess.PIPE)
     try:
         for f in zw.bilder(x, y, max(2, round(sekunden * 30))):
             p.stdin.write(np.ascontiguousarray(f).tobytes())
         p.stdin.close()
     except BrokenPipeError:         # FFmpeg ist weg, etwa weil der Datenträger voll ist
         pass
+    except BaseException:
+        p.kill()
+        p.communicate()
+        tmp.unlink(missing_ok=True)
+        raise
     if p.wait():
-        ziel.unlink(missing_ok=True)
+        tmp.unlink(missing_ok=True)
         raise MonkFehler("Der Zwischenclip ließ sich nicht schreiben.")
+    fest(tmp)
+    ziel = _frei(projekt.wurzel, "Zwischen", ".mp4")
+    shutil.move(tmp, ziel)
     return ziel, nah

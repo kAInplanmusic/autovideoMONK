@@ -4,7 +4,7 @@ import re
 import sys
 import urllib.parse
 
-from . import MonkFehler, router, wissen
+from . import MonkFehler, erlaubnis, router, wissen
 
 
 def _projekt(ordner, bildmodell=False):
@@ -79,6 +79,7 @@ def _einrichten(a):
         u = input("Adresse des KI-Servers (z. B. http://localhost:3001/v1): ").strip().rstrip("/")
     if not re.match(r"https?://[^\s/]+", u):
         raise MonkFehler("Das ist keine Adresse. Beispiel: http://localhost:3001/v1")
+    router.nur_sicher(u)            # bevor jemand seinen Schlüssel eintippt
     bisher, tippen = os.environ.get("MONK_LLM_URL", "").strip(), sys.stdin.isatty()
     k = router.schluessel() if not bisher or _ziel(bisher) == _ziel(u) else ""         # ein Schlüssel geht nur an den Server, für den er eingetragen wurde
     if k:
@@ -134,6 +135,7 @@ def _einrichten_direkt(k):
 
 
 def beschreibe(a):
+    erlaubnis.brauche(a.ordner, "Standbilder")
     p, clips = _projekt(a.ordner)
     n = wissen.beschreibe(p, clips, lambda t: print(t, flush=True), a.neu)
     wissen.lade(p, clips)
@@ -146,11 +148,15 @@ def beschreibe(a):
 
 
 def mitschreiben(a):
+    if a.server:
+        erlaubnis.brauche(a.ordner, "Tonaufnahmen")
     p, clips = _projekt(a.ordner)
     from . import sprache
     if not a.server and not sprache.da():
         raise MonkFehler(sprache.FEHLT + (".\nOder der KI-Server hört mit, dann verlässt der Ton diesen Rechner: monk mitschreiben ORDNER --server" if router.da() else ""))
-    n = wissen.schreibe_mit(p, clips, lambda t: print(t, flush=True), a.sprache, a.neu, a.server)
+    if a.genau and not a.server:
+        os.environ["MONK_SPRACHMODELL"] = "genau"         # danach liegt es da und gilt von selbst
+    n = wissen.schreibe_mit(p, clips, lambda t: print(t, flush=True), a.sprache, a.neu or a.genau, a.server)
     wissen.lade(p, clips)
     for c in clips:
         for z in c.gesprochen:
@@ -190,12 +196,16 @@ def erzeuge(a):
         b, wer = router.film(text, a.sekunden, a.hochkant, a.startbild)
         z = wissen.lege_ab(p, b, "Film", ".mp4", text, wer)
     else:
+        if a.vorlage:
+            erlaubnis.brauche(a.ordner, "Standbilder")
         p, clips = _projekt(a.ordner) if a.vorlage else (Projekt(a.ordner), [])
         vorlagen = []
         for v in a.vorlage or []:
             c, t = _stelle(clips, v)
             vorlagen.append(ffmpeg("-v", "error", "-ss", t, "-i", c.pfad, "-map", "0:v:0", "-frames:v", 1, "-vf", "scale=512:512:force_original_aspect_ratio=decrease:force_divisible_by=2",
                                    "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", 3, "-", roh=True))
+        if vorlagen:
+            erlaubnis.geht_hinaus(p.wurzel, "Standbilder aus " + ", ".join(a.vorlage))
         b, wer = router.bild(text, vorlagen)
         bild = wissen.lege_ab(p, b, "Bild", wissen.endung_von(b), text, wer)
         z = wissen.als_clip(p, bild, a.sekunden or 4, a.hochkant)
@@ -226,6 +236,7 @@ def melde_an(neu, ohne):
     x.add_argument("--server", action="store_true", help="der KI-Server hört mit statt dieser Rechner (Ton verlässt den Rechner)")
     x.add_argument("--sprache", default="de")
     x.add_argument("--neu", action="store_true")
+    x.add_argument("--genau", action="store_true", help="alles noch einmal mit dem genauen Modell. Es wird einmal geladen (1,6 GB) und gilt danach immer")
     x = neu("sprich", sprich, "Text von einer Stimme sprechen lassen")
     x.add_argument("ordner")
     x.add_argument("text", nargs="+")

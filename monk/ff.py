@@ -5,6 +5,7 @@ import functools
 import glob
 import json
 import os
+import select
 import shutil
 import subprocess
 import tempfile
@@ -73,6 +74,48 @@ def ffmpeg(*args, ein=None, roh=False):
     if r.returncode:
         raise MonkFehler("ffmpeg-Fehler:\n" + r.stderr.decode("utf-8", "replace")[-900:])
     return r.stdout if roh else r.stderr.decode("utf-8", "replace")
+
+
+def ffmpeg_stuecke(groesse, *args):
+    """Was ffmpeg ausgibt, Stück für Stück zu je groesse Bytes, das letzte kann kürzer sein. So liegt nie eine ganze Aufnahme im Speicher."""
+    if not shutil.which("ffmpeg"):
+        raise MonkFehler("ffmpeg fehlt. Installieren mit: sudo apt install ffmpeg")
+    with tempfile.TemporaryFile() as fehler:
+        p = subprocess.Popen(["ffmpeg", "-hide_banner", "-nostdin", "-y", "-v", "error", *map(str, args)], stdout=subprocess.PIPE, stderr=fehler)
+        wacht, puffer = _Aufsicht(p), bytearray()
+        try:
+            while True:
+                wacht.seit = time.monotonic()           # nur das Warten auf ffmpeg zählt, nicht die Rechenzeit des Empfängers
+                while not select.select([p.stdout], [], [], min(2, GEDULD))[0]:
+                    if wacht.haengt():
+                        raise Haengt("Eine Datei antwortet nicht. Liegt sie auf einem Netzlaufwerk oder einem defekten Stick?")
+                t = os.read(p.stdout.fileno(), 1 << 20)
+                if not t:
+                    break
+                puffer += t
+                ganz = len(puffer) // groesse * groesse
+                for i in range(0, ganz, groesse):
+                    yield bytes(puffer[i:i + groesse])
+                del puffer[:ganz]
+            if p.wait():
+                fehler.seek(0)
+                raise MonkFehler("ffmpeg-Fehler:\n" + fehler.read().decode("utf-8", "replace")[-900:])
+            if puffer:
+                yield bytes(puffer)
+        finally:
+            if p.poll() is None:
+                p.kill()
+            p.stdout.close()
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                p.wait(5)
+
+
+def ffmpeg_zahlen(*args):
+    """Ton als Reihe von Kommazahlen (f32le). Liegt nur einmal im Speicher, nicht doppelt wie beim Einsammeln am Stück."""
+    b = bytearray()
+    for t in ffmpeg_stuecke(1 << 20, *args):
+        b += t
+    return np.frombuffer(b, np.float32, len(b) // 4)
 
 
 def ffmpeg_mit_stand(stand, *args, ein=None):

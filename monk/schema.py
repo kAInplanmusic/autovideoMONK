@@ -16,7 +16,7 @@ class Merkmal(TypedDict):
 
 class Wunsch(TypedDict, total=False):
     """Ein Bildwunsch im Auftrag"""
-    wo: str             # anfang, mitte, ende, ueberall, zeit
+    wo: str             # anfang, mitte, ende, ueberall, hoehepunkt, zeit
     zeit: list[float]   # nur bei wo = zeit: [von, bis] in Sekunden, siehe drehbuch.py
     suche: str          # "Drehbank"
     effekt: str
@@ -53,7 +53,7 @@ class _Immer(TypedDict):
     gruen: str | None               # was statt grüner Wände zu sehen ist: Suchtext, Datei oder Farbe
     blau: str | None                # dasselbe für blaue Wände
     vorbild: dict | None            # {"name", "kanal", "satt"}: gemessene Farben, siehe farbe.py
-    geraeusche: list[str] | None    # [Klang, "jeder" oder "manche"]: Geräusche auf den Schnitten, siehe klang.py
+    geraeusche: list[str] | None    # [Klang, "jeder", "manche" oder "hoehepunkt"]: Geräusche auf den Schnitten, siehe klang.py
     geraeusche_db: float
     untertitel_art: str | None      # "wort": das gerade gesprochene Wort ist farbig
     musik_passend: bool             # Lied so kürzen, dass es mit seinem echten Ende aufhört
@@ -86,10 +86,12 @@ class _Immer(TypedDict):
     ein_take: bool
     hook: bool                      # das stärkste Bild zuerst
     stille: bool                    # kurze Stille vor dem Höhepunkt
+    wirkung: list[str]              # "effekte", "schnitte", "wow", "wow_ende": mehr davon, siehe wirkung.py. Zweimal heißt doppelt so viel
     musik: str | None               # Dateiname, mehrere mit " + ", oder "alle"
     ohne_musik: bool
     originalton: bool
     stimme_klar: bool
+    stimme_sanft: bool              # Schärfe herausnehmen, gilt auch für die Sprecherdatei
     ton_rein: bool                  # Rauschen im Originalton mindern
     stabil: bool                    # alle Szenen beruhigen
     untertitel: bool
@@ -109,6 +111,7 @@ class Auftrag(_Immer, total=False):
     bauart: str                     # "rede" (rede.py), "kameras" (kameras.py) oder "drehbuch" (drehbuch.py): Ton oder Text bestimmt den Schnitt, monk baut ihn nicht nach Musik um
     wort: str                       # Zusammenschnitt nach einem gesprochenen Wort, siehe rede.fundstellen
     drehbuch: list[list]            # [von_s, bis_s, Satz]: was wann gesprochen wird
+    wortlaut: list[dict]            # berichtigte Untertitel, der Reihe nach, siehe wortlaut.py
 
 
 class Platz(TypedDict, total=False):
@@ -121,6 +124,8 @@ class Platz(TypedDict, total=False):
     quelle: str                     # Datei, vom Projektordner aus
     ab_s: float                     # Beginn in der Datei
     suche: str | None               # der Wunsch dahinter
+    teil: str                       # Name des Teils, zu dem die Szene im Ablauf gehört, siehe regisseur.py
+    rolle: str                      # Aufgabe im Ablauf, siehe regisseur.ROLLE
     grund: str                      # warum diese Stelle, für Menschen
     warum: dict | None              # {"fuer": [Stichwort], "gegen": [Stichwort], "dahinter": {"quelle", "ab_s", "knapp"}}, in Worten: warum.py
     uebergang: str                  # Übergang in diese Szene hinein
@@ -138,11 +143,12 @@ class Platz(TypedDict, total=False):
     nah: float                      # 1.1: zehn Prozent näher heran, verdeckt den Sprung zwischen zwei Sätzen
     stabil: bool                    # diese Szene beruhigen, False: ausdrücklich nicht
     korrektur: list[float]          # Farbangleich: Helligkeit, Rot, Grün, Blau
+    wirkung: list[str]              # "effekt", "uebergang", "gipfel", "moment": hat monk nach „mehr Effekte“ gesetzt, geht mit „weniger Effekte“ wieder weg
     fest: bool                      # von Hand gewählt oder festgehalten, monk tauscht sie nicht von selbst
 
 
 class Plan(TypedDict, total=False):
-    """plan_v001.json. Eine neue Fassung ist eine neue Datei, alte werden nie geändert (Ausnahme: „fest“ und die Ausgabe)."""
+    """plan_v001.json. Eine neue Fassung ist eine neue Datei, alte werden nie geändert (Ausnahme: „fest“, „variante“, die Ausgabe und die Größe, wenn das Video in voller Größe dazukommt)."""
     schema: str                     # "autovideomonk/1"
     version: int
     text: str                       # der Satz des Nutzers
@@ -153,6 +159,7 @@ class Plan(TypedDict, total=False):
     bilder: int                     # Länge in Bildern
     musik: dict                     # datei, folge (mehrere Songs), ab_s, bpm, takt_sicher, passend (endet mit dem echten Schluss)
     plaetze: list[Platz]
+    ablauf: dict                    # {"wer", "idee"}: wer den Ablauf geplant hat und mit welchem Gedanken, siehe regisseur.py
     stille: list[int] | None        # [von, bis] in Bildern: kurz ohne Musik vor dem Höhepunkt
     gesperrt: list[dict]            # {"quelle", "ab_s", "dauer_s"}: schon abgelehnte Stellen
     umbau: list[str]                # was sich an Reihenfolge und Längen geändert hat, für den Bericht
@@ -160,6 +167,7 @@ class Plan(TypedDict, total=False):
     kameras: dict                   # nur bei mehreren Kameras: {Clip: [Beginn auf der Hauptzeit, Gangunterschied, Dauer]}, siehe kameras.beginn
     rede: dict                      # nur im Sprechvideo: saetze [{nr, quelle, von_s, bis_s, text, raus: Grund}], pause, fueller, naeher, sprache, siehe rede.umschneiden
     erfahrung: dict                 # was das Gedächtnis dazu beigetragen hat, siehe gedaechtnis.py
+    variante: dict                  # {"nr", "gruppe": [{"nr", "name", "wahl"}]}: aus welcher Variante sie kommt und was es sonst gab, siehe varianten.py
 
 
 def abweichung(plan):

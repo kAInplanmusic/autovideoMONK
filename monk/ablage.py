@@ -3,6 +3,9 @@
 Alles, was vom Browser kommt, gilt als unsicher: Namen, Pfade, Nummern. Gelöscht wird nur, was vom Handy hochgeladen
 wurde und seitdem gleich geblieben ist, oder was monk selbst angelegt hat. Alles andere sind Originale.
 """
+import ctypes
+import errno
+import os
 import re
 import shutil
 import threading
@@ -25,6 +28,36 @@ def ohne_pfade(text, *ordner):
     for o in ordner:
         text = text.replace(f"{o}/", "").replace(str(o), Path(o).name)
     return re.sub(r"(?<![\w.:/])/(?:[^\s/\"']+/)+", "", text)
+
+
+def _renameat2(alt, neu):
+    """Umbenennen, das nie etwas überschreibt, in einem einzigen Schritt. Liefert die Fehlernummer, 0 heißt geklappt."""
+    try:
+        f = ctypes.CDLL(None, use_errno=True).renameat2
+    except (OSError, AttributeError):
+        return errno.ENOSYS
+    ordner, nicht_ueberschreiben = -100, 1          # AT_FDCWD, RENAME_NOREPLACE
+    return ctypes.get_errno() or errno.EIO if f(ordner, os.fsencode(alt), ordner, os.fsencode(neu), ctypes.c_uint(nicht_ueberschreiben)) else 0
+
+
+def lege_hin(alt, neu):
+    """alt bekommt den Namen neu. False: Den Namen gibt es schon, nichts ist geschehen."""
+    nr = _renameat2(alt, neu)
+    if nr == errno.EEXIST:
+        return False
+    if nr not in (0, errno.EINVAL, errno.ENOSYS, errno.ENOTSUP, errno.EPERM):
+        raise OSError(nr, os.strerror(nr), str(neu))
+    if nr:          # manche Dateisysteme können das nicht: erst den Namen sichern, dann ablegen
+        try:
+            os.close(os.open(neu, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))
+        except FileExistsError:
+            return False
+        try:
+            Path(alt).replace(neu)
+        except BaseException:
+            Path(neu).unlink(missing_ok=True)
+            raise
+    return True
 
 
 # --- Ordner und Dateien ---------------------------------------------------------------

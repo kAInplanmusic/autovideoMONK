@@ -3,12 +3,13 @@
 monk sucht im Bild markante Punkte und findet sie eine Viertelsekunde später wieder. Wandern alle nach links, schwenkt die Kamera nach rechts.
 Laufen sie auseinander, fährt sie heran. Ein Schwenk und eine seitliche Fahrt sehen dabei gleich aus. Gemessen wird erst, wenn jemand danach fragt.
 """
+import itertools
 import re
 
 import cv2
 import numpy as np
 
-from .ff import ffmpeg
+from .ff import ffmpeg_stuecke
 
 JE_S, BREITE = 4, 320
 FENSTER_S = 1.5                 # so lange muss eine Bewegung anhalten
@@ -56,12 +57,13 @@ def deute(text):
 
 
 def _bilder(clip):
+    """Kleine graue Bilder, eines nach dem anderen"""
     b, h = BREITE, max(16, round(BREITE * clip.info["hoehe"] / max(1, clip.info["breite"]) / 2) * 2)
     if h > 1.3 * b:
         b, h = max(16, round(BREITE * b / h / 2) * 2), BREITE
-    roh = ffmpeg("-v", "error", "-t", clip.info["dauer"], "-i", clip.pfad, "-map", "0:v:0", "-an", "-vf", f"fps={JE_S},scale={b}:{h}:flags=area,format=gray", "-f", "rawvideo", "-", roh=True)
-    n = len(roh) // (b * h)
-    return np.frombuffer(roh, np.uint8, n * b * h).reshape(n, h, b)
+    for roh in ffmpeg_stuecke(b * h, "-t", clip.info["dauer"], "-i", clip.pfad, "-map", "0:v:0", "-an", "-vf", f"fps={JE_S},scale={b}:{h}:flags=area,format=gray", "-f", "rawvideo", "-"):
+        if len(roh) == b * h:
+            yield np.frombuffer(roh, np.uint8).reshape(h, b)
 
 
 def _schritt(a, b):
@@ -85,10 +87,10 @@ def _schritt(a, b):
 
 def miss(clip):
     """Bewegung je Viertelsekunde: (n, 3) in Bildbreiten je Sekunde. Dreht sich die Kamera nach rechts, wandert das Bild nach links, hier zählt die Kamera."""
-    bilder = _bilder(clip)
-    if len(bilder) < 2:
+    s = [_schritt(a, b) for a, b in itertools.pairwise(_bilder(clip))]
+    if not s:
         return np.zeros((1, 3), np.float32)
-    s = np.array([_schritt(a, b) for a, b in zip(bilder, bilder[1:])], np.float32) * JE_S
+    s = np.array(s, np.float32) * JE_S
     s[:, 0] *= -1               # nach rechts und nach oben ist plus
     return np.vstack([s, s[-1:]])
 

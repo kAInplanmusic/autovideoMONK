@@ -20,7 +20,7 @@ from . import MonkFehler
 from .projekt import fest
 
 BEHALTE = 14                # so viele Tagessicherungen
-ART = {"fassung": "Video", "aenderung": "Änderung", "note": "Note", "merksatz": "Merksatz"}
+ART = {"fassung": "Video", "aenderung": "Änderung", "note": "Note", "wahl": "Wahl", "merksatz": "Merksatz", "ausgang": "Hinausgegangen"}
 TAFEL = """create table if not exists eintrag (nr integer primary key, wann text not null, art text not null, projekt text not null, fassung integer,
            text text not null, plan blob, kennung text not null unique)"""
 

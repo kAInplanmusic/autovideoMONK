@@ -14,7 +14,7 @@ import numpy as np
 
 from . import MonkFehler
 from .ff import ffmpeg
-from .projekt import BILD, VIDEO
+from .projekt import BILD, VIDEO, fest
 
 STAND = 1
 MODELLE = {"finden": ("opencv/face_detection_yunet", "3cc26e7f1014a5ee5d74a42acee58bafc9d0a310", "face_detection_yunet_2023mar.onnx",
@@ -54,14 +54,18 @@ def _modell(was, laden=False, melde=print):
     return str(ort / datei)
 
 
+def _leise():
+    try:
+        cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)        # sonst kommt je Bild eine Warnung ohne Bedeutung
+    except AttributeError:
+        pass
+
+
 class Blick:
     """Gesichter in einem Bild: finden, gerade rücken, in 128 Zahlen fassen"""
 
     def __init__(self, laden=False, melde=print):
-        try:
-            cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)        # sonst kommt je Bild eine Warnung ohne Bedeutung
-        except AttributeError:
-            pass
+        _leise()
         self.finder = cv2.FaceDetectorYN.create(_modell("finden", laden, melde), "", (320, 320), .75, .3, 50)
         self.kenner = cv2.FaceRecognizerSF.create(_modell("kennen", laden, melde), "")
 
@@ -91,8 +95,8 @@ def _lies_bild(f):
         return np.asarray(x)[..., ::-1].copy()
 
 
-def _filmbilder(f, je_s, hoechstens, breite=BREITE):
-    roh = ffmpeg("-v", "error", "-i", f, "-map", "0:v:0", "-an", "-vf", f"fps={je_s:.5f}:round=near,scale='min({breite},iw)':-2,format=bgr24",
+def _filmbilder(f, je_s, hoechstens, breite=BREITE, ab=0):
+    roh = ffmpeg("-v", "error", *(["-ss", f"{ab:.3f}"] if ab else []), "-i", f, "-map", "0:v:0", "-an", "-vf", f"fps={je_s:.5f}:round=near,scale='min({breite},iw)':-2,format=bgr24",
                  "-frames:v", hoechstens, "-c:v", "bmp", "-f", "image2pipe", "-", roh=True)
     aus, i = [], 0
     while i + 6 <= len(roh) and roh[i:i + 2] == b"BM":
@@ -171,6 +175,7 @@ def lerne(name, ort, augen, melde=print, blick=None):
     ziel.chmod(0o700)
     tmp = ziel / f".{os.getpid()}.npz"
     np.savez(tmp, name=name, art=art, stand=STAND, **daten)
+    fest(tmp)
     tmp.chmod(0o600)
     tmp.replace(ziel / f"{_datei(name)}.npz")
     _bekannt.clear()
@@ -192,21 +197,35 @@ def bekannte():
     dateien = sorted(o.glob("[!.]*.npz")) if o.is_dir() else []
     stand = tuple((str(f), f.stat().st_mtime_ns) for f in dateien)
     if _bekannt.get("stand") != stand:
-        alle = {}
+        alle, kaputt = {}, []
         for f in dateien:
+            name = f.stem.replace("_", " ").title()          # so gut es der Dateiname hergibt
             try:
                 with np.load(f, allow_pickle=False) as z:
+                    name = str(z["name"])
                     if int(z["stand"]) == STAND:
-                        alle[str(z["name"])] = {"art": str(z["art"]), "werte": z["werte"], "sorte": str(z["sorte"]), "streng": float(z["streng"])}
-            except Exception:           # beschädigt: gilt als nicht gelernt
-                continue
+                        alle[name] = {"art": str(z["art"]), "werte": z["werte"], "sorte": str(z["sorte"]), "streng": float(z["streng"])}
+                        continue
+            except Exception:           # beschädigt
+                pass
+            kaputt.append(name)         # auch Messwerte einer älteren Fassung von monk passen nicht mehr
         _bekannt.clear()
-        _bekannt.update(stand=stand, alle=alle)
+        _bekannt.update(stand=stand, alle=alle, kaputt=kaputt)
     return _bekannt["alle"]
 
 
+def neu_zu_lernen():
+    """Namen, deren Messwerte beschädigt oder veraltet sind"""
+    bekannte()
+    return _bekannt["kaputt"]
+
+
+def _neu_lernen(name):
+    return f"{name} muss ich neu lernen, die gemerkten Messwerte sind beschädigt oder veraltet: monk personen lerne ORDNER. Oder ganz vergessen: monk personen vergiss \"{name}\""
+
+
 def vergiss(name):
-    treffer = next((n for n in bekannte() if n.lower() == name.lower()), None)
+    treffer = next((n for n in [*bekannte(), *neu_zu_lernen()] if n.lower() == name.lower()), None)
     if treffer is None:
         raise MonkFehler(f"{name} kenne ich nicht." + (f" Gelernt sind: {', '.join(bekannte())}." if bekannte() else ""))
     (ordner() / f"{_datei(treffer)}.npz").unlink(missing_ok=True)
@@ -220,6 +239,9 @@ def deute(text):
     da = []
     if not text:
         return da, text
+    for n in neu_zu_lernen():           # sonst suchte das Bildmodell nach dem Namen und fände irgendwen
+        if n not in bekannte() and re.search(rf"(?<!\w){re.escape(n)}s?(?!\w)", text, re.I):
+            raise MonkFehler(_neu_lernen(n))
     for n in sorted(bekannte(), key=len, reverse=True):
         m = re.search(rf"(?<!\w)(?:(?:mit|von|with|of)\s+)?{re.escape(n)}s?(?!\w)", text, re.I)
         if m:
@@ -257,6 +279,71 @@ def _gesichter(clip, blick=None):
         tmp.replace(ablage)
     clip.gesichter = t, v
     return clip.gesichter
+
+
+# --- „Keine Gesichter mehr“ --------------------------------------------------------------
+FEHLT = "Gesichter finde ich nur sicher, wenn die Gesichtserkennung da ist. Einmal mit Internet: monk personen laden"
+
+
+def meint_gesichter(text):
+    """„Gesichter“, „ein Gesicht“, „faces“: irgendein Gesicht. „Gesicht aus Stein“ sucht das Bildmodell."""
+    return bool(re.fullmatch(r"\W*(?:(?:die|das|irgendwelche|irgendein|ein|alle|fremden?|erkennbaren?|any|the)\s+)*(?:gesicht(?:er|ern|s)?|faces?)\W*", text or "", re.I))
+
+
+class Finder:
+    """Sagt nur, ob ein Gesicht im Bild ist, auch ein kleines. Vergleicht niemanden."""
+
+    def __init__(self):
+        _leise()
+        self.netz = cv2.FaceDetectorYN.create(_modell("finden"), "", (320, 320), .7, .3, 50)
+
+    def __call__(self, bgr):
+        h, b = bgr.shape[:2]
+        self.netz.setInputSize((b, h))
+        return self.netz.detect(bgr)[1] is not None
+
+
+def _mit_gesicht(clip, finder):
+    """(Sekunden mit Gesicht, Bilder je Sekunde). Einmal gemessen, dann gemerkt."""
+    if getattr(clip, "mit_gesicht", None) is not None:
+        return clip.mit_gesicht
+    ablage = clip.ablage.with_name(re.sub(r"_[\d.]+\.npz$", "_gesicht.npz", clip.ablage.name)) if getattr(clip, "ablage", None) else None
+    try:
+        with np.load(ablage) as z:
+            if int(z["stand"]) == STAND:
+                clip.mit_gesicht = z["t"], float(z["je_s"])
+                return clip.mit_gesicht
+    except Exception:           # noch nicht da, alt oder beschädigt: messen
+        pass
+    dauer = clip.info["dauer"]
+    je_s, zeit = min(2.0, max(.2, 1200 / dauer)), []
+    for ab in np.arange(0, dauer, 60 / je_s):           # stückweise, sonst wird bei langen Clips der Speicher knapp
+        for i, x in enumerate(_filmbilder(clip.pfad, je_s, 60, ab=float(ab))):
+            if finder(x):
+                zeit.append(ab + i / je_s)
+    t = np.array(zeit, np.float32)
+    if ablage:
+        tmp = ablage.with_suffix(".tmp.npz")
+        np.savez_compressed(tmp, t=t, stand=STAND, je_s=je_s)
+        tmp.replace(ablage)
+    clip.mit_gesicht = t, je_s
+    return clip.mit_gesicht
+
+
+def gesichter_da(clips):
+    """Messpunkte aller Clips hintereinander, an denen ein Gesicht zu sehen ist. None: Die Gesichtserkennung ist nicht geladen."""
+    try:
+        finder = Finder()
+    except MonkFehler:
+        return None
+    aus = []
+    for c in clips:
+        da = np.zeros(len(c.t), bool)
+        t, je_s = _mit_gesicht(c, finder)
+        for z in t:
+            da |= np.abs(c.t - z) <= max(.8, 1.05 / je_s)
+        aus.append(da)
+    return np.concatenate(aus)
 
 
 def _wie(v, werte):
@@ -360,7 +447,9 @@ def befehl(a):
     else:
         for n, p in bekannte().items():
             print(f"{n}: {p['sorte'] or 'Person'}, aus {len(p['werte'])} Beispielen")
-        if not bekannte():
+        for n in neu_zu_lernen():
+            print(_neu_lernen(n))
+        if not bekannte() and not neu_zu_lernen():
             print("Ich kenne noch niemanden. Leg je Name einen Ordner mit 8 bis 15 Bildern an, dann: monk personen lerne ORDNER")
     return 0
 

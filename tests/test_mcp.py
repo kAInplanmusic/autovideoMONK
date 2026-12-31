@@ -141,4 +141,5 @@ def test_projekte_nur_mit_namen(tmp_path, monkeypatch):
 
 def test_einrichten_nennt_den_hermes_befehl(capsys):
     assert cli.main(["mcp", "--einrichten"]) == 0
-    assert "hermes mcp add monk --command" in capsys.readouterr().out
+    aus = capsys.readouterr().out
+    assert "hermes mcp add monk --command" in aus and "~/.deepcode/settings.json" in aus and '"mcpServers"' in aus

@@ -26,6 +26,7 @@ fi
 # Beide Stände laufen gleichzeitig und teilen sich die Kerne
 kerne=$(( $(nproc) / ${#staende[@]} )); [ "$kerne" -ge 1 ] || kerne=1
 ablage="$(mktemp -d)"
+geprueft="$(git rev-parse HEAD 2>/dev/null || true)"; [ -z "$(git status --porcelain 2>/dev/null)" ] || geprueft=""
 
 pruefe() {
   local stand="$1"
@@ -33,16 +34,20 @@ pruefe() {
   git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' f; do [ ! -e "$f" ] || printf '%s\0' "$f"; done \
     | tar --null -T - -c | docker run --rm -i --network host -v monk-pip:/pip "${netz[@]}" -e "TEIL=$teil" -e "KERNE=$kerne" "ubuntu:$stand" bash -euc '
       export DEBIAN_FRONTEND=noninteractive
-      apt-get update -qq && apt-get install -yqq ffmpeg python3-venv git >/dev/null 2>&1
+      apt-get update -qq && apt-get install -yqq ffmpeg python3-venv git libatomic1 >/dev/null 2>&1
       useradd -m pruefer
       mkdir /home/pruefer/monk && tar -x -C /home/pruefer/monk --no-same-owner
+      # Ein Browser für tests/test_browser.py, beim nächsten Mal liegt er schon da. Geht das nicht, werden nur diese Tests übersprungen.
+      export PLAYWRIGHT_BROWSERS_PATH=/pip/browser BROWSER=""
+      python3 -m venv /tmp/pw && PIP_CACHE_DIR=/pip /tmp/pw/bin/pip install -q "playwright>=1.45,<2" && /tmp/pw/bin/playwright install --with-deps chromium >/tmp/pw.log 2>&1 \
+        && BROWSER="playwright==$(/tmp/pw/bin/pip show playwright | sed -n "s/^Version: //p")" || { echo "Ohne Browser, tests/test_browser.py wird übersprungen."; tail -n 3 /tmp/pw.log || true; }
       chown -R pruefer /home/pruefer /pip
       export HOME=/home/pruefer PIP_CACHE_DIR=/pip
       cd /home/pruefer/monk
       exec setpriv --reuid pruefer --regid pruefer --clear-groups bash -euc "
         ffmpeg -version | head -1; python3 -V
         ./install.sh
-        .venv/bin/pip install -q pytest pytest-xdist \"ruff>=0.6,<1\"
+        .venv/bin/pip install -q pytest pytest-xdist \"ruff>=0.6,<1\" $BROWSER
         .venv/bin/ruff check .
         cd tests && ../.venv/bin/python -m pytest -q --tb=short -o tmp_path_retention_policy=failed -n \$KERNE --dist worksteal \$TEIL"'
 }
@@ -61,3 +66,8 @@ for stand in "${staende[@]}"; do
   fi
 done
 [ ${#schlecht[@]} -eq 0 ] || { echo "Fehler auf: ${schlecht[*]}. Alles steht in $ablage"; exit 1; }
+# monk aktualisieren holt nur Stände mit so einer Marke
+if [ "${#staende[@]}" = 2 ] && [ "$teil" = . ] && [ -n "$geprueft" ]; then
+  n=1; while git rev-parse -q --verify "refs/tags/geprueft-$(date -u +%F)-$n" >/dev/null; do n=$((n + 1)); done
+  echo "Ist das auf main, bekommt es eine Marke: git tag geprueft-$(date -u +%F)-$n ${geprueft:0:12} && git push origin geprueft-$(date -u +%F)-$n"
+fi

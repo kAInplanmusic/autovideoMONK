@@ -399,7 +399,8 @@
    "format": "16:9",
    "dauer_s": 120,
    "untertitel": true,
-   "titel": "Lisbon in May"
+   "titel": "Lisbon in May",
+   "look": "vlog"
   },
   "bereich": "social"
  },
@@ -1529,7 +1530,8 @@
    "ende": [
     "Ofen"
    ],
-   "dauer_s": 120
+   "dauer_s": 120,
+   "look": "doku"
   },
   "bereich": "film"
  }

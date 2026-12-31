@@ -13,7 +13,7 @@ from zlib import error as ZlibFehler
 import cv2
 import numpy as np
 
-from . import MonkFehler, bibliothek as bib, eckdaten
+from . import MonkFehler, begleit, bibliothek as bib, eckdaten
 from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, sonde
 from .projekt import fest
 from .sehen import ETIKETTEN
@@ -381,6 +381,9 @@ def einlesen(projekt, augen=None, melde=print, fotos=None, nur_gesichtet=False):
         if warum:
             probleme.append(f"{projekt.rel(p)}: {warum}, übersprungen")
         else:
+            i["tags"] = {**(i.get("tags") or {}), **begleit.lies(p)}
+            if begleit.verlangsamt(i):
+                i["ton"] = False            # auch der Ton ist gedehnt, das will niemand hören
             infos.append((p, i))
     if not nur_gesichtet:
         eckdaten.sichere(projekt, dateien)
@@ -470,7 +473,7 @@ def _lies_clips(projekt, augen, melde, infos, schritte, ablagen, voraus, clips, 
 
 def als_zeitlupe(info):
     """Mit hoher Bildrate gefilmt. fps ist hier Bilderzahl durch echte Zeit, nicht der Wert aus dem Dateikopf."""
-    return info["fps"] >= 95
+    return info["fps"] >= 95 or begleit.verlangsamt(info) is not None
 
 
 def _schriftzeilen(g):

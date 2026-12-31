@@ -40,7 +40,7 @@ def dreh(tmp_path):
         lege(o / n, b"Original " + n.encode())
     e = o / "autovideomonk"
     for n in (f"cache/szenen/{H}.mkv", "cache/bau/ton.wav", "cache/bau/liste.txt", f"cache/spiel/{H}.mp4", f"cache/spiel/{H}_1.50.jpg", f"cache/spiel/{H}/1.jpg",
-              f"cache/sicht/{H[:20]}_1.0.npz", f"cache/musik_{H[:16]}.json", "cache/laengen.json", f"cache/fotos/{H[:20]}_25.mp4", f"cache/fotos/{H[:20]}_25.json"):
+              f"cache/sicht/{H[:20]}_1.0.npz", f"cache/sicht/{H[:20]}_gesicht.npz", f"cache/musik_{H[:16]}.json", "cache/laengen.json", f"cache/fotos/{H[:20]}_25.mp4", f"cache/fotos/{H[:20]}_25.json"):
         lege(e / n)
     for n in ("beschreibung.json", "gesprochen.json", "erzeugt.json", "gespraech.json", "material.json"):
         lege(e / n, b"{}")

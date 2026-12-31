@@ -18,7 +18,7 @@ from . import effekte as ef
 from . import gestaltung as g
 from . import wissen
 from . import titel
-from . import farbe, klang, zusammen
+from . import farbe, klang, kopien, zusammen
 from .ff import Restzeit, ffmpeg, ffmpeg_mit_stand, filter_da, hardware, hdr_filter, kodierer, option_da, rauschfilter_verzug, xfades
 from .musik import lade
 from .projekt import fest
@@ -41,6 +41,7 @@ ZIELE = {
 }
 DECKEL = {"ausgewogen": 20, "schnell": 25, "klein": 5}       # höchstens so viele Mbit/s bei Full HD
 FEIN = ("standard", "youtube", "prores", "archiv")          # Zwischenbilder fast verlustfrei, sorgfältiger verkleinert
+SANFT = "equalizer=f=3200:t=o:w=1.6:g=-5,treble=g=-2.5:f=7500,acompressor=threshold=-24dB:ratio=2.2:attack=12:release=220"          # nimmt der Stimme die Schärfe
 STIMME = "highpass=f=85,acompressor=threshold=-22dB:ratio=3:attack=8:release=160,equalizer=f=3000:t=q:w=1:g=3,equalizer=f=250:t=q:w=1:g=-2"
 UNGENAU = ("mpegts", "mpeg", "flv", "asf")
 VERSATZ_S = .5      # so weit ragt der Ton bei J- und L-Cut über den Bildschnitt
@@ -129,7 +130,8 @@ def _bildfilter(info, b, h, fps, s, d, marke, fein=False, ruhig=None):
     return ",".join(f) + ",format=yuv420p" + nach
 
 
-def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, hw=()):
+def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, hw=(), klein=True):
+    """klein: für die Vorschau die kleinen Kopien nehmen. Der Name der Szene hängt nur am Original."""
     fps, s = plan["fps"], plan["plaetze"][i]
     n = s["bis"] - s["von"]
     vor = plan["plaetze"][i - 1] if i else None
@@ -139,6 +141,8 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
     teile = [c.name, c.pfad.stat().st_size, c.pfad.stat().st_mtime_ns // 2_000_000_000, n, b, h, fps, schnell, 8 if c.info.get("hdr") else 7, json.dumps(
         [s["ab_s"]] + [s.get(x) for x in ("ausschnitt", "effekt", "korrektur", "filter")] + ([True] if s.get("ganz") else []))]
     teile += [f"{x}{json.dumps(s[x])}" for x in ("wandert", "kurve", "besser") if s.get(x)]
+    if s.get("effekt") == "blitz":
+        teile.append("420")          # früher in einem anderen Farbformat gespeichert, das zerriss das fertige Video
     if fein:
         teile.append("fein")
     if c.info.get("halbbilder"):
@@ -163,6 +167,9 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
         return ziel
     tmp = ziel.with_name(f"tmp_{os.getpid()}_{i}_{ziel.name}")
     halt = "tpad=stop_mode=clone:stop_duration=600"       # Quelle zu kurz: letztes Bild hält an, Bildzahl bleibt exakt
+    if klein := klein and schnell:
+        c, cv = (x and kopien.fuer(projekt, x) for x in (c, cv if art else None))
+        klein = c is not clips[s["quelle"]] or bool(art) and cv is not clips[vor["quelle"]]
     ein, null = _ab(c, s["ab_s"], hw)
     messung = tempfile.TemporaryDirectory(prefix="monk_") if ruhig(s) else None
     weg = _beruhigt(c, s["ab_s"], s, n + _blendlaenge(plan, i + 1), fps, hw, messung.name) if messung else None
@@ -186,16 +193,16 @@ def _szene(projekt, clips, plan, i, b, h, schnell, nur_name=False, fein=False, h
     try:
         _rechne_szene(ein, kette, n, fps, schnell, fein, tmp, messung and messung.name)
     except MonkFehler:
-        if not hw:
+        if not hw and not klein:
             raise
-        return _szene(projekt, clips, plan, i, b, h, schnell, fein=fein)       # der Grafikchip konnte es nicht: ohne ihn
+        return _szene(projekt, clips, plan, i, b, h, schnell, fein=fein, klein=False)       # der Grafikchip konnte es nicht oder die Kopie ist kaputt: ohne
     fest(tmp)
     tmp.replace(ziel)
     return ziel
 
 
 def _rechne_szene(ein, kette, n, fps, schnell, fein, tmp, ordner=None):
-    ffmpeg("-v", "error", "-copyts", *ein, "-filter_complex", kette, "-map", "[v]", "-an", "-frames:v", n, "-r", fps, "-c:v", "libx264",
+    ffmpeg("-v", "error", "-copyts", *ein, "-filter_complex", kette, "-map", "[v]", "-an", "-frames:v", n, "-r", fps, "-pix_fmt", "yuv420p", "-c:v", "libx264",
            "-preset", "ultrafast" if schnell else "veryfast", "-crf", 24 if schnell else 6 if fein else 15, "-g", fps, "-bf", 0, tmp, ein=ordner)
 
 
@@ -229,7 +236,7 @@ def ton(projekt, clips, plan, ziel):
     n = round(plan["bilder"] / fps * SR)
     mix, spur = np.zeros((n, 2), np.float32), np.zeros((n, 2), np.float32)
     duck, reden = np.ones(n, np.float32), []
-    klar = "," + STIMME if plan["auftrag"].get("stimme_klar") else ""
+    klar = "".join("," + f for k, f in (("stimme_klar", STIMME), ("stimme_sanft", SANFT)) if plan["auftrag"].get(k))
     rein = {q: entrauscht(clips[q]) for q in {s["quelle"] for s in plan["plaetze"] if s.get("originalton")}} if plan["auftrag"].get("ton_rein") else {}
     if plan["musik"].get("datei"):
         x = lade(projekt.wurzel / plan["musik"]["datei"], SR, 2, round(plan["musik"]["ab_s"] * SR), n)
@@ -278,12 +285,16 @@ def ton(projekt, clips, plan, ziel):
         q = (projekt.wurzel / plan["auftrag"]["sprecher"]).resolve()
         if not q.is_file() or not q.is_relative_to(projekt.wurzel.resolve()):
             raise MonkFehler(f"Die Sprecherdatei fehlt: {plan['auftrag']['sprecher']}")
-        x, a = lade(q, SR, 2, 0, max(0, n - SR // 2)), SR // 2
+        x, a = lade(q, SR, 2, 0, max(0, n - SR // 2), klar), SR // 2
         pegel = float(np.sqrt(np.mean(x[np.abs(x).max(1) > .01] ** 2))) if len(x) and np.abs(x).max() > .01 else 0
         if pegel:
             _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
             spur *= .35
-            spur[a:a + len(x)] += x * min(8.0, 10 ** (-17 / 20) / pegel)
+            stimme = np.zeros_like(spur)
+            stimme[a:a + len(x)] = x * min(8.0, 10 ** (-17 / 20) / pegel) * 10 ** (plan["auftrag"].get("originalton_db", 0) / 20)
+            _stelle_ein(stimme, plan, "originalton_db")
+            spur += stimme
+            del stimme
     laut = float(np.sqrt(np.mean(mix ** 2))) if plan["musik"].get("datei") else 0.0
     if plan.get("stille"):
         _rampe(duck, *(round(x / fps * SR) for x in plan["stille"]), 0.0, int(.02 * SR))

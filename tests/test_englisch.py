@@ -7,24 +7,19 @@ from saetze_messen import miss
 from monk import auftrag as at, englisch, verstehen as vs
 
 # Was monk aus saetze.json noch nicht versteht. Hier darf nur etwas verschwinden, nichts dazukommen.
-LUECKEN = {
-    "quadratisch, 30 Sekunden, das Brot kommt am Ende aus dem Ofen, los gehts mit dem Mehl",
-    "ich hab heute ein Cover-up gestochen, fang mit dem alten Tattoo an und hör mit dem neuen auf, halbe Minute",
-    "bitte die Nadel nicht in Nahaufnahme, meine Kundin kippt sonst um, 25 Sekunden reichen",
-    "Drachenboot-Rennen, eine Minute dreißig, erst der Start, am Ende die Siegerehrung",
-}
+LUECKEN = set()
 
 
 def test_zweihundert_echte_saetze():
     fehler, zahlen = miss()
     assert set(fehler) <= LUECKEN, {s: f for s, f in fehler.items() if s not in LUECKEN}
-    assert zahlen["alle"][1] >= 199
+    assert zahlen["alle"][1] >= 208
 
 
 def test_die_saetze_der_blindprobe():
     """saetze_blind.json: 133 Sätze, die beim Bauen niemand kannte. Gemessen wurde einmal vorher (tests/messung.md), seitdem gehören sie dazu."""
     fehler, zahlen = miss(Path(__file__).parent / "saetze_blind.json")
-    assert zahlen["alle"][1] == 133 and zahlen["alle"][0] >= 129, fehler
+    assert zahlen["alle"][1] == 133 and not fehler, fehler
 
 
 @pytest.mark.parametrize("satz,suche", [("am Anfang die Farben", "Farben"), ("am Anfang sieht man wie die Farben gemischt werden, am Ende das Haus", "Farben mischen")])

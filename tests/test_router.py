@@ -13,7 +13,7 @@ import pytest
 from PIL import Image
 from hilfen import ff, plan_von
 
-from monk import MonkFehler, auftrag, cli, router, wissen, zwischen
+from monk import MonkFehler, auftrag, cli, erlaubnis, router, wissen, zwischen
 from monk.bau import deute_aenderung
 from monk.projekt import Projekt
 
@@ -209,6 +209,7 @@ def test_neue_adresse_ohne_schluessel_nimmt_den_alten_nicht_mit(einrichten, serv
 
 
 def test_beschreiben_macht_suche_schlauer(server, ordner, capsys):
+    erlaubnis.setze(ordner, True)
     assert cli.main(["beschreibe", str(ordner)]) == 0
     n = len(server.anfragen)
     assert "Fräse" in capsys.readouterr().out
@@ -222,6 +223,7 @@ def test_beschreiben_macht_suche_schlauer(server, ordner, capsys):
 
 
 def test_mitschreiben_und_untertitel(server, ordner):
+    erlaubnis.setze(ordner, True)
     for v in list(ordner.rglob("*.mp4")):
         v.unlink()
     ff("-f", "lavfi", "-i", "testsrc2=s=640x360:r=25:d=8", "-f", "lavfi", "-i", "sine=300:d=8", "-c:v", "libx264", "-g", "25", "-pix_fmt", "yuv420p", "-c:a", "aac", ordner / "rede.mp4")
@@ -260,6 +262,7 @@ def test_lautstaerke_in_worten(satz, feld):
 
 
 def test_erzeugtes_bild_wird_ein_clip(server, ordner):
+    erlaubnis.setze(ordner, True)
     cli.main(["erzeuge", str(ordner), "bild", "rote", "Fläche", "--sekunden", "2"])
     assert next(ordner.glob("KI_Bild_*.mp4")) and "rote Fläche" in (ordner / "autovideomonk" / "erzeugt.json").read_text()
     clip = Projekt(ordner).videos()[0].name

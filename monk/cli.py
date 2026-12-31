@@ -9,12 +9,13 @@ import time
 import traceback
 from pathlib import Path
 
-from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, grund, kameras, ki, lexikon, mcp, personen, rede, sichten, tagebuch, varianten
+from . import MonkFehler, __version__, aktuell, aufraeumen, drehbuch, erlaubnis, grund, kameras, ki, lexikon, mcp, personen, rede, regisseur, sichten, tagebuch, varianten, vorbilder, wortlaut
 from .bau import aendere, bildmodell_von, fertig_rechnen, keine_szene, mach, melde, zweiter_blick
 from .formate import MASSE, RATEN, waehle, waehle_rate
 
 
 def bewerte(a):
+    """a.vorschlaege, falls da: Liste, in die Regelvorschläge kommen. Dann fragt das Gespräch selbst danach."""
     from . import gedaechtnis as gd
     from .projekt import Projekt
     p = Projekt(a.ordner)
@@ -34,10 +35,12 @@ def bewerte(a):
         if w:
             print(f"  {gd.NAME[d]} \"{w}\": Note {n:.0f}")
     if not noten:
-        print("  Als Gesamtnote abgelegt, keinem einzelnen Bereich gutgeschrieben.\n  Nenne gern, was gut oder schlecht war: Tempo, Anfang, Übergänge, Farben.")
+        print("  Als Gesamtnote abgelegt, keinem einzelnen Bereich gutgeschrieben.\n  Nenne gern, was gut oder schlecht war: Tempo, Anfang, Übergänge, Farben, Spannung.")
     eintrag = max((b for b in g["belege"] if b["quelle"] == "note"), key=lambda b: g["belege"].index(b))
     for x in gd.vorschlaege(g):
-        if eintrag["nr"] in x["aus"]:
+        if eintrag["nr"] in x["aus"] and hasattr(a, "vorschlaege"):
+            a.vorschlaege.append(x)
+        elif eintrag["nr"] in x["aus"]:
             print(f"Vorschlag: {x['text']} Annehmen: monk gedaechtnis --annehmen {x['nr']}")
     return 0
 
@@ -45,10 +48,16 @@ def bewerte(a):
 def vorbild(a):
     from . import gedaechtnis as gd
     video = Path(a.video).expanduser()
+    if video.is_dir():
+        n, m, fehler = vorbilder.lerne(video, melde)
+        neu = f"Neu gelernt: {n} {'Video' if n == 1 else 'Videos'}" + (f", {m} {'Link' if m == 1 else 'Links'} mit Notiz" if m else "") + "."
+        print("\n".join(["  Hinweis: " + x for x in fehler] + [neu if n or m else "Nichts Neues in den Vorbildern."] + vorbilder.bericht(gd.lade())))
+        return 0
     gd.lade()                                  # kaputtes Gedächtnis vor dem langen Messen melden
-    v = gd.vermesse(video, melde)
+    f = vorbilder.fokus(" ".join(a.grund))
+    v = vorbilder.vermesse(video, f, melde)
     with gd.offen() as g:
-        v, k = gd.vorbild(g, video, " ".join(a.grund), a.art, a.schlecht, melde, v)
+        v, k = gd.vorbild(g, video, f["text"] if f["weg"] else " ".join(a.grund), a.art, a.schlecht, melde, v, f)
     print(f"Vermessen: {v['dauer']} s, {v['schnitte']} Schnitte, im Mittel {v['laenge_im_mittel']} s je Einstellung"
           + (f", {v['auf_dem_schlag']:.0%} der Schnitte auf dem Schlag" if v["auf_dem_schlag"] is not None else ""))
     print(f"Farben: Sättigung {v['saettigung']}, Kontrast {v['kontrast']}, Wärme {v['waerme']}")
@@ -213,10 +222,8 @@ def bibliothek(a):
     if not alle:
         raise MonkFehler("Ich kenne noch kein Projekt. Erst: monk zeig ORDNER")
     if a.vergiss:
-        rest = [x for x in alle if x != Path(a.vergiss).expanduser().resolve()]
-        from .projekt import schreibe_json
-        schreibe_json(bib._liste(), [str(x) for x in rest])
-        print(f"{len(alle) - len(rest)} Projekt aus der Liste genommen, der Ordner bleibt, wie er ist.")
+        n = bib.vergiss_projekt(Path(a.vergiss).expanduser().resolve())
+        print(f"{n} Projekt aus der Liste genommen, der Ordner bleibt, wie er ist.")
         return 0
     if a.text:
         return _suche_ueberall(a, " ".join(a.text), bildmodell_von(a))
@@ -249,15 +256,18 @@ def bibliothek(a):
 
 def render(a):
     from . import material
-    from .projekt import Projekt, lies_json
+    from .projekt import Projekt, lies_json, pruefe_plan
     p = Projekt(a.ordner)
-    plan = lies_json(a.plan, "Plandatei") if a.plan else p.plan_laden(a.version)
-    if isinstance(plan, dict):
-        plan.pop("umbau", None)
+    plan = pruefe_plan(lies_json(a.plan, "Plandatei"), f"Die Plandatei {a.plan}") if a.plan else p.plan_laden(a.version)
+    plan.pop("umbau", None)
     clips, _ = material.einlesen(p, None, melde, fotos=isinstance(plan.get("auftrag"), dict) and plan["auftrag"].get("fotos") or None)
     if a.aufloesung and isinstance(plan.get("auftrag"), dict):
         plan["auftrag"]["aufloesung"] = a.aufloesung
-    return fertig_rechnen(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern)
+    war = plan["version"] if not a.plan else None
+    r = fertig_rechnen(p, clips, plan, a.vorschau, a.ziel, not a.ohne_nummern, war)
+    if not a.vorschau:
+        varianten.gewaehlt(p, plan, genannt=a.version is not None or bool(a.plan), war=war)
+    return r
 
 
 def looks(a):
@@ -421,7 +431,8 @@ def doktor(a):
     s = gs.schriften()
     z("Schrift für Titel", bool(s), s[0] if s else "eingebauter Notbehelf. Besser: sudo apt install fonts-dejavu-core", muss=False)
     from . import sprache
-    z("Mitschreiben auf diesem Rechner", sprache.da(), "" if sprache.da() else "für Sprechvideos und Untertitel, freiwillig: bash install.sh --sprache", muss=False)
+    klein = "mit dem kleinen Modell. Weniger Hörfehler: monk mitschreiben ORDNER --genau" if sprache.welches()[0] == "klein" else ""
+    z("Mitschreiben auf diesem Rechner", sprache.da(), klein if sprache.da() else "für Sprechvideos und Untertitel, freiwillig: bash install.sh --sprache", muss=False)
     if ff:
         z("Beruhigen (vidstab)", filter_da("vidstabdetect"), "" if filter_da("vidstabdetect") else "„Wackler raus“ geht mit diesem FFmpeg nicht", muss=False)
     if n := aktuell.letzter():
@@ -502,7 +513,7 @@ def parser():
     ki.melde_an(neu, None)
 
     def look(x):
-        x.add_argument("--stil", metavar="NAME", help="z. B. cinematic, vhs, doku (alle: monk katalog Stil)")
+        x.add_argument("--look", "--stil", dest="stil", metavar="NAME", help="z. B. cinematic, vhs, doku (alle: monk katalog Stil)")
         x.add_argument("--regie", metavar="NAME", help="Schnitt-Handschrift, z. B. tarkowski, godard (alle: monk katalog Handschrift)")
         x.add_argument("--filter", action="append", metavar="NAME[:STÄRKE]", help="Stärke 0 bis 1, mehrfach möglich; \"aus\" entfernt alle")
         x.add_argument("--lut", metavar="DATEI", help=".cube-Datei im Projektordner")
@@ -539,6 +550,8 @@ def parser():
     x.add_argument("--vorschau", action="store_true", help="klein und schnell")
     x.add_argument("--ohne-nummern", action="store_true", help="keine Szenennummer und Zeit in der Vorschau")
     x.add_argument("--nur-plan", action="store_true")
+    x.add_argument("--regisseur", choices=("ki", "eingebaut", "aus"), help="wer den Ablauf plant. Ohne Angabe die KI, wenn eine eingerichtet ist, sonst monk selbst")
+    x.add_argument("--ablauf", metavar="DATEI", help="Ablauf aus einem Chat oder von einem Agenten, siehe monk ablauf")
     x.add_argument("--zweiter-blick", action="store_true", help="Bildmodell über MONK_LLM_URL prüft den Schnitt (Standbilder verlassen den Rechner)")
     ohne(x)
     x = neu("aendere", aendere, "Letzten Schnitt ändern")
@@ -548,6 +561,7 @@ def parser():
     x.add_argument("--raus", action="append", metavar="NR", help="Szene entfernen, das Video wird kürzer")
     x.add_argument("--laenge", action="append", nargs=2, metavar=("NR", "SEKUNDEN"), help="Szene so lang zeigen, z. B. 3 2.5 oder 3 +1, einrastend auf den Takt")
     x.add_argument("--setze", action="append", nargs=2, metavar=("NR", "CLIP@SEKUNDE"), help="genau diese Stelle in Szene NR zeigen")
+    x.add_argument("--untertitel", dest="wortlaut", action="append", nargs=2, metavar=("NR", "TEXT"), help="Untertitel NR (siehe monk untertitel) oder ein verhörtes Wort berichtigen")
     x.add_argument("--sprecher", metavar="DATEI", help="Tondatei im Projektordner über die Musik legen, \"aus\" nimmt sie weg")
     x.add_argument("--tausche", action="append", nargs=2, metavar=("NR", "BILD"))
     x.add_argument("--tempo", type=float, help="Faktor, z. B. 1.3 = schneller")
@@ -557,7 +571,7 @@ def parser():
     x.add_argument("--uebergang", nargs="+", metavar="[NR] NAME", help="für alle Szenen oder nur vor Szene NR")
     look(x)
     x.add_argument("--neu", action="store_true", help="alles neu auswählen")
-    x.add_argument("--version", type=int, help="von dieser Planversion ausgehen")
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="von dieser Fassung ausgehen, sonst von der letzten")
     x.add_argument("--vorschau", action="store_true")
     ohne(x)
     rede.melde_an(neu, bildform)
@@ -567,16 +581,18 @@ def parser():
     x = neu("looks", looks, "Alle Farblooks an einem Bild aus deinem Material zeigen")
     x.add_argument("ordner")
     x.add_argument("szene", nargs="?", type=int, help="an dieser Szene zeigen, sonst an der längsten")
-    x.add_argument("--version", type=int)
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")
     x.add_argument("--lut", metavar="LOOK|BILD", help="aus einem Look oder einem Vorbild eine Farbtabelle (.cube) machen")
     varianten.melde_an(neu, bildform, ohne)
+    regisseur.melde_an(neu, ohne)
+    wortlaut.melde_an(neu)
     x = neu("warum", warum, "Erklären, warum monk eine Szene gewählt hat")
     x.add_argument("ordner")
     x.add_argument("szene", nargs="*", help="Nummer der Szene, auch mehrere. Ohne Nummer: alle in Kurzform")
-    x.add_argument("--version", type=int)
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")
     x = neu("blick", blick, "Letzten Schnitt vom Bildmodell über MONK_LLM_URL prüfen und verbessern lassen (Standbilder verlassen den Rechner)")
     x.add_argument("ordner")
-    x.add_argument("--version", type=int)
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")
     x.add_argument("--vorschau", action="store_true")
     ohne(x)
     x = neu("zeig", zeig, "Material beschreiben und Kontaktbogen anlegen")
@@ -598,7 +614,7 @@ def parser():
     x.add_argument("ordner")
     x.add_argument("--plan", help="Pfad zu einer Plandatei")
     x.add_argument("--ziel", help="qualitaet (Vorgabe), ausgewogen, klein, schnell, youtube, social, web, h265, av1, prores, archiv")
-    x.add_argument("--version", type=int)
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")
     x.add_argument("--vorschau", action="store_true")
     x.add_argument("--aufloesung", type=_hoehe, metavar="4k|1080", help="Größe ändern, z. B. nach der Vorschau in 4K rechnen")
     x.add_argument("--ohne-nummern", action="store_true", help="keine Szenennummer und Zeit in der Vorschau")
@@ -610,22 +626,22 @@ def parser():
     x.add_argument("ordner")
     x.add_argument("--zeit", type=float, default=1.0)
     x.add_argument("--szene", type=int)
-    x.add_argument("--version", type=int)
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")
     x = neu("sichern", sichern, "Speicherkarte oder Ordner kopieren und jede Datei per Prüfsumme prüfen")
     x.add_argument("quelle")
     x.add_argument("ziel")
     x = neu("archiv", archiv, "Projekt mit allen benutzten Quellen geprüft wegsichern")
     x.add_argument("ordner")
     x.add_argument("ziel")
-    x.add_argument("--version", type=int)
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")
     aufraeumen.melde_an(neu)
     x = neu("bewerte", bewerte, "Video bewerten, damit das nächste besser wird")
     x.add_argument("ordner")
     x.add_argument("urteil", nargs="+", help='z. B. 4 "Tempo super, Übergänge nerven"')
-    x.add_argument("--version", type=int)
-    x = neu("vorbild", vorbild, "Aus einem Video lernen, das dir gefällt (Datei auf deinem Rechner)")
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="diese Fassung, sonst die letzte")
+    x = neu("vorbild", vorbild, "Aus Videos lernen, die dir gefallen: eine Datei oder ein Ordner mit Stilrichtungen")
     x.add_argument("video")
-    x.add_argument("grund", nargs="*", help="was daran gut ist und warum")
+    x.add_argument("grund", nargs="*", help="was daran gut ist und was du nicht übernehmen willst")
     x.add_argument("--art", help="Videoart, für die es gelten soll")
     x.add_argument("--schlecht", action="store_true", help="als abschreckendes Beispiel merken")
     x = neu("merke", merke, "Merksatz fürs Gedächtnis")
@@ -640,6 +656,7 @@ def parser():
     x.add_argument("--vergiss-regel", type=int, metavar="NR", help="Regel löschen")
     tagebuch.melde_an(neu)
     aktuell.melde_an(neu)
+    erlaubnis.melde_an(neu)
     sichten.melde_an(neu, ohne)
     mcp.melde_an(neu)
     lexikon.melde_an(neu)
@@ -650,7 +667,7 @@ def parser():
     x = neu("lerne", lerne, "Im Schnittprogramm korrigierte Timeline auswerten")
     x.add_argument("ordner")
     x.add_argument("timeline", help=".otio oder .xml")
-    x.add_argument("--version", type=int, help="Planversion, von der die Korrektur ausging")
+    x.add_argument("--fassung", "--version", dest="version", type=int, metavar="NR", help="Fassung, von der die Korrektur ausging")
     x = neu("regel", zeige_regel, "Gelernte Handschrift zeigen oder annehmen")
     x.add_argument("--ja", action="store_true", help="Vorschläge annehmen")
     x.add_argument("--vergiss", action="store_true", help="alles Gelernte löschen")

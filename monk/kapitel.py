@@ -215,7 +215,9 @@ def deute(text, streng=False):
     if not re.search(rf"\b(?:{_K}|kapitel\w+|chapter|{_ANDERE}\s*{_Z}\s*(?::|[-–—]))", text, re.I):
         return aus
     halter = _Halter(text)
-    t = halter.text
+    # „Kapitel sind nicht nötig“, „ich brauche keine Kapitel“: kein Kapitel mit diesem Namen
+    t = re.sub(r"\b(?:die\s+)?kapitel\s+(?:sind|brauch\w*|müssen|will|möchte)\s+(?:(?:ich|wir|es|hier|auch)\s+)*nicht(?:\s+(?:nötig|sein|notwendig|haben))?(?=\s*(?:$|[,;.!?]))"
+               r"|\b(?:ich|wir)\s+(?:brauch\w*|will|wollen|möchten?)\s+keine\s+kapitel\b(?:\s+haben)?", "", halter.text, flags=re.I)
     aus["titel"], t = _im_bild(t)
     kapitel, t, aus["nummern"] = _nummeriert(t, halter, streng)
     if not kapitel:

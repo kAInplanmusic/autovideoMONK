@@ -7,7 +7,7 @@ import pytest
 
 from hilfen import FARBEN, _llm, bilder, ff, klick, plan_von
 
-from monk import auftrag, cli, material, musik, plan as pl, regel, rendern, timeline
+from monk import auftrag, cli, erlaubnis, material, musik, plan as pl, regel, rendern, timeline
 from monk.projekt import Projekt
 
 
@@ -256,6 +256,7 @@ def test_mindestens_ein_schnitt_bei_kurzem_video(ordner):
 
 
 def test_zweiter_blick_ersetzt_nur_beanstandete_szenen(ordner, monkeypatch, capsys):
+    erlaubnis.setze(ordner, True)
     assert cli.main(["mach", str(ordner), "12 Sekunden", "--vorschau"]) == 0
     a = plan_von(ordner)
     s, H = _llm('{"gesamt": "Ordentlich.", "schlecht": [{"nr": 2, "warum": "leer", "stattdessen": "gelb"}, {"nr": 999}, {"nr": "3"}, "x"]}')
@@ -270,6 +271,7 @@ def test_zweiter_blick_ersetzt_nur_beanstandete_szenen(ordner, monkeypatch, caps
 
 
 def test_zweiter_blick_ausgefallen_laesst_video_stehen(ordner, monkeypatch, capsys):
+    erlaubnis.setze(ordner, True)
     s, _ = _llm("Tolles Video!")
     monkeypatch.setenv("MONK_LLM_URL", f"http://127.0.0.1:{s.server_port}/v1")
     assert cli.main(["mach", str(ordner), "6 Sekunden", "--vorschau", "--zweiter-blick"]) == 0

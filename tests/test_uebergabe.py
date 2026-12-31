@@ -2,6 +2,7 @@
 import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
+import numpy as np
 import opentimelineio as otio
 import pytest
 from hilfen import ff
@@ -154,7 +155,7 @@ def test_marke_wo_handarbeit_noetig_ist(dreh):
     s = plan["plaetze"]
     s[0]["effekt"], s[1]["uebergang"], s[2]["filter"] = "rampe", "wischen", [["sepia", 1]]
     timeline.exportiere(p, plan, clips)
-    assert [(m.findtext("in"), m.findtext("comment")) for m in _xml(p).findall("./sequence/marker")] == [("0", "Tempo-Rampe"), ("50", "Übergang „wipes“ davor"), ("100", "Look: sepia")]
+    assert [(m.findtext("in"), m.findtext("comment")) for m in _xml(p).findall("./sequence/marker")] == [("0", "Tempo-Rampe"), ("50", "Übergang davor: Wischblende, hier vorläufig eine weiche Blende"), ("100", "Look: sepia")]
     tl = _otio(p)
     assert [bool(c.markers) for c in _bild(tl)] == [True, True, True, False]
 
@@ -162,3 +163,79 @@ def test_marke_wo_handarbeit_noetig_ist(dreh):
 def test_fehlende_datei_bricht_nichts_ab(dreh):
     dreh[2][0].pfad.unlink()
     assert len(timeline.exportiere(*dreh)) == 3
+
+
+def test_jeder_uebergang_steht_an_seiner_stelle(dreh):
+    p, plan, clips = dreh
+    plan["plaetze"][1]["uebergang"], plan["plaetze"][3]["uebergang"] = "schwarz", "uhr"
+    timeline.exportiere(p, plan, clips)
+    tl = _otio(p)
+    k = [c for c in tl.tracks[0] if isinstance(c, otio.schema.Transition)]
+    assert [x.out_offset.value for x in k] == [15, 15]
+    x = _xml(p).findall("./sequence/media/video/track/transitionitem")
+    assert [(t.findtext("start"), t.findtext("end"), t.findtext("effect/startratio"), t.findtext("effect/endratio")) for t in x] == [("50", "65", "0", "1"), ("150", "165", "0", "1")]
+    assert [m.findtext("comment") for m in _xml(p).findall("./sequence/marker")] == [f"Übergang davor: {n}, hier vorläufig eine weiche Blende" for n in ("Schwarzblende", "Uhrblende")]
+    for endung in ("otio", "xml"):
+        assert timeline.laengen(p.eigen / "export" / f"schnitt_v001.{endung}", 25) == [(0, 50), (50, 50), (100, 50), (150, 50)], endung
+
+
+def test_titel_und_namen_kommen_mit(dreh):
+    """Als kleine durchsichtige Filme auf eigenen Spuren: So sehen sie überall aus wie im fertigen Video"""
+    p, plan, clips = dreh
+    plan["auftrag"].update(titel="Unser Tag", abspann="Danke")
+    plan["plaetze"][0]["name"] = ["Muster", "Werkstatt"]            # steht gleichzeitig mit dem Titel da
+    timeline.exportiere(p, plan, clips)
+    tl = _otio(p)
+    spuren = [t for t in tl.tracks if t.kind == "Video"]
+    schrift = [c for t in spuren[1:] for c in t if isinstance(c, otio.schema.Clip)]
+    assert len(spuren) == 3 and sorted(c.name for c in schrift) == ["Danke", "Muster, Werkstatt", "Unser Tag"]
+    danke = next(c for c in schrift if c.name == "Danke")
+    ende = danke.range_in_parent().end_time_exclusive().rescaled_to(25).value
+    assert 190 <= ende <= 200 and danke.media_reference.available_range.duration >= danke.source_range.duration
+    x = _xml(p).findall("./sequence/media/video/track")
+    assert len(x) == 3 and {c.findtext("name") for t in x[1:] for c in t.findall("clipitem")} == {"Danke", "Muster, Werkstatt", "Unser Tag"}
+    assert not _xml(p).findall("./sequence/marker")
+    datei = danke.media_reference.target_url
+    roh = fff.ffmpeg("-ss", 1, "-i", datei, "-frames:v", 1, "-vf", "scale=192:108", "-f", "rawvideo", "-pix_fmt", "rgba", "-", roh=True)
+    b = np.frombuffer(roh, np.uint8).reshape(108, 192, 4)
+    assert b[:5, :, 3].max() == 0 and b[40:70, 60:130, 3].max() > 200 and b[40:70, 60:130, 0].max() > 180           # außen durchsichtig, in der Mitte helle Schrift
+    alt = {f.name: f.stat().st_mtime_ns for f in (p.eigen / "export" / "titel").iterdir()}
+    plan["version"] = 2
+    timeline.exportiere(p, plan, clips)
+    assert alt == {f.name: f.stat().st_mtime_ns for f in (p.eigen / "export" / "titel").iterdir()} and len(alt) == 3           # nicht noch einmal gerechnet
+    from monk import aufraeumen
+    assert aufraeumen._titelfilme(p, set()) == [] and len(aufraeumen._titelfilme(p, set((p.eigen / "export").glob("schnitt_v*")))) == 3
+    for endung in ("otio", "xml"):          # „monk lerne“ zählt weiter nur die Szenen
+        assert len(timeline.laengen(p.eigen / "export" / f"schnitt_v002.{endung}", 25)) == 4
+
+
+def test_vorschau_rechnet_keine_titel_sondern_setzt_marken(dreh):
+    p, plan, clips = dreh
+    plan["auftrag"].update(titel="Unser Tag", abspann="Danke")
+    plan["plaetze"][1]["name"] = ["Muster", ""]
+    timeline.exportiere(p, plan, clips, titel=False)
+    assert not (p.eigen / "export" / "titel").exists() and len(_xml(p).findall("./sequence/media/video/track")) == 1
+    assert [(m.findtext("in"), m.findtext("comment")) for m in _xml(p).findall("./sequence/marker")] == [("0", "Titel: Unser Tag"), ("50", "Name im Bild: Muster"), ("150", "Abspann: Danke")]
+
+
+def test_halb_geschriebener_titelfilm_wird_nie_benutzt(dreh, monkeypatch):
+    """Bricht das Ablegen ab, etwa weil die Platte voll ist, darf der halbe Film nicht beim nächsten Mal als fertig gelten"""
+    from pathlib import Path
+
+    from monk import aufraeumen
+    p, plan, clips = dreh
+    plan["auftrag"].update(titel="Unser Tag")
+    echt = timeline.shutil.move
+
+    def halb(von, nach):
+        Path(nach).write_bytes(Path(von).read_bytes()[:500])
+        raise OSError("voll")
+    monkeypatch.setattr(timeline.shutil, "move", halb)
+    with pytest.raises(OSError):
+        timeline.exportiere(p, plan, clips)
+    monkeypatch.setattr(timeline.shutil, "move", echt)
+    timeline.exportiere(p, plan, clips)
+    liegt = list((p.eigen / "export" / "titel").iterdir())
+    reste = aufraeumen._titelfilme(p, set())
+    gut = [f for f in liegt if f not in reste]
+    assert len(gut) == 1 and gut[0].stat().st_size > 500 and all(f.name.startswith("tmp_") for f in reste)

@@ -1,6 +1,7 @@
 """Neues Rohmaterial von selbst ansehen: zu festen Zeiten durch alle Projektordner gehen und fertig sichten, was noch keiner angesehen hat.
 
-Geschnitten wird nichts. Je Projekt läuft ein eigener Prozess. Braucht der Mensch den Ordner, wird er beendet: Fertige Clips sind schon
+Von 4K-Aufnahmen entstehen dabei kleine Kopien für schnellere Vorschauen (kopien.py). Geschnitten wird nur mit --vorschau, und nur in
+Projekten, in denen es noch keine Fassung gibt. Je Projekt läuft ein eigener Prozess. Braucht der Mensch den Ordner, wird er beendet: Fertige Clips sind schon
 gespeichert, der Rest kommt beim nächsten Mal dran.
 """
 import argparse
@@ -17,7 +18,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import MonkFehler, aktuell, grund
+from . import MonkFehler, aktuell, grund, vorbilder
 from .projekt import EIGEN, SICHTET, VIDEO, Projekt, einstellungsdatei, schreibe_json, sperre
 
 NAME = "monk-sichten"
@@ -75,7 +76,7 @@ def projekte(haupt):
     haupt = Path(haupt).expanduser().resolve()
     if not haupt.is_dir():
         raise MonkFehler(f"Ordner nicht gefunden: {haupt}")
-    unter = sorted((o for o in haupt.iterdir() if o.is_dir() and o.name != EIGEN and not o.name.startswith(".")), key=lambda o: o.name.lower())
+    unter = sorted((o for o in haupt.iterdir() if o.is_dir() and o.name != EIGEN and o.name.lower() != vorbilder.NAME and not o.name.startswith(".")), key=lambda o: o.name.lower())
     selbst = (haupt / EIGEN).is_dir() or any(f.suffix.lower() in VIDEO and f.is_file() for f in haupt.iterdir())
     if selbst and not any((o / EIGEN).is_dir() for o in unter):
         return [haupt]
@@ -136,6 +137,19 @@ def offen(p, modell=True, alles=False):
     return aus
 
 
+def _vorschau_zettel(p):
+    return p.eigen / "cache" / "vorschau.versuch"
+
+
+def braucht_vorschau(p):
+    """Noch keine Fassung da und heute noch nicht daran gescheitert?"""
+    try:
+        frisch = time.time() - _vorschau_zettel(p).stat().st_mtime < 86400
+    except OSError:
+        frisch = False
+    return not frisch and not p.plaene() and bool(p.videos())
+
+
 def _wird_kopiert(dateien):
     grenze = time.time() - FRISCH
     for f in dateien:
@@ -146,9 +160,9 @@ def _wird_kopiert(dateien):
 
 
 # --- Ein Projekt, im eigenen Prozess ---------------------------------------------------------------
-def _einer(ordner, bis, ohne_modell):
-    """Sichtet einen Ordner. Nach der Zeit bis fängt er keinen neuen Clip mehr an."""
-    from . import bau, kamera, material, personen
+def _einer(ordner, bis, ohne_modell, wunsch=None):
+    """Sichtet einen Ordner. Nach der Zeit bis fängt er keinen neuen Clip mehr an. wunsch: danach eine Vorschau bauen, wenn es noch keine Fassung gibt"""
+    from . import bau, kamera, kopien, material, personen
     p = Projekt(ordner)
     with sperre(p.wurzel, lesen=True) as frei:
         if not frei:
@@ -183,15 +197,39 @@ def _einer(ordner, bis, ohne_modell):
             _merke_dir(p, rest)            # nicht alle Viertelstunde wieder daran scheitern
             for x in probleme:
                 print(f"  Hinweis: {x}")
+            if wunsch is not None and not offen(p, _mit_modell(ohne_modell)) and braucht_vorschau(p) and not (bis and time.time() >= bis):
+                _baue_vorschau(p, wunsch, ohne_modell)
+            for f in kopien.offen(p):
+                if bis and time.time() >= bis:
+                    break
+                try:
+                    kopien.mache(p, f)
+                except (MonkFehler, OSError) as x:
+                    print(f"  Hinweis: {p.rel(f)}: {grund(x) if isinstance(x, OSError) else x}")
         finally:
             zeichen.unlink(missing_ok=True)
     return 0
 
 
-def _starte(o, bis, ohne_modell):
+def _baue_vorschau(p, wunsch, ohne_modell):
+    """Dieselbe Vorschau wie mit monk mach. Die Sperre hält schon _einer."""
+    from . import cli
+    zettel = p.pfad("cache", _vorschau_zettel(p).name)
+    zettel.touch()
+    a = cli.lies_befehl(["mach", str(p.wurzel), "--vorschau", "--sicher", *(["--ohne-bildmodell"] if ohne_modell else []), "--", wunsch])
+    try:
+        a.f(a)
+    except (MonkFehler, OSError) as f:
+        print(f"  Hinweis: Eine Vorschau ging noch nicht. {grund(f) if isinstance(f, OSError) else f}")
+        return
+    zettel.unlink(missing_ok=True)
+
+
+def _starte(o, bis, ohne_modell, wunsch=None):
     """Liefert die Rückgabe. GESTOPPT: Der Mensch brauchte den Ordner. None: Die Zeit war um."""
     with tempfile.TemporaryDirectory(prefix="monk_sichten_") as tmp:         # bleibt nach einem harten Ende nichts liegen
-        k = subprocess.Popen([sys.executable, "-m", "monk.cli", "sichten", "--einer", str(o), "--bis", str(int(bis)), *(["--ohne-bildmodell"] if ohne_modell else [])],
+        k = subprocess.Popen([sys.executable, "-m", "monk.cli", "sichten", "--einer", str(o), "--bis", str(int(bis)), *(["--ohne-bildmodell"] if ohne_modell else []),
+                              *(["--vorschau", "--wunsch", wunsch] if wunsch is not None else [])],
                              env={**os.environ, "TMPDIR": tmp}, start_new_session=True)
         try:
             r = k.wait(max(1, bis - time.time()) + NACHLAUF if bis else None)
@@ -239,42 +277,67 @@ def _groesse(dateien):
     return aus
 
 
-def rundgang(haupt, bis=0, ohne_modell=False, leise=False):
-    """Geht einmal durch alle Ordner. leise: nur sagen, was getan wurde."""
+def _getan(o, bis, r, p, modell, d, klein, bauen):
+    """(was in diesem Ordner geschehen ist als Satz, was offen blieb)"""
+    from . import kopien
+    p.doppelt = None
+    teile, rest, fertig = [], offen(p, modell), 0
+    if d:
+        kaputt = [p.rel(f) for f in offen(p, modell, alles=True) if f not in rest]
+        fertig = len([f for f in d if f not in rest and p.rel(f) not in kaputt])
+        teile.append(f"{fertig} von {len(d)} fertig angesehen" + (f", nicht lesbar: {', '.join(kaputt[:4])}{' und mehr' if len(kaputt) > 4 else ''}" if kaputt else ""))
+    if bauen:
+        teile.append("Eine erste Vorschau liegt bereit" if p.plaene() else "" if rest else "Eine Vorschau gibt es noch nicht")
+    if n := len(set(klein) - set(kopien.offen(p))):
+        teile.append(f"{n} kleine {'Kopie' if n == 1 else 'Kopien'} für schnellere Vorschauen gemacht")
+    text = ". ".join(filter(None, teile)) or "Nichts geschafft"
+    if rest:
+        text += (". Du brauchtest den Ordner, der Rest kommt später dran" if r == GESTOPPT else ". Die Zeit war um, der Rest kommt beim nächsten Mal dran" if bis and time.time() >= bis
+                 else ". Da ging etwas schief, ich versuche es morgen noch einmal")
+        if r is None and not fertig:
+            text += f". Kommt das wieder, reicht die Zeit für ein langes Video nicht. Dann einmal von Hand: monk sichten \"{o}\""
+    return text, rest
+
+
+def rundgang(haupt, bis=0, ohne_modell=False, leise=False, wunsch=None):
+    """Geht einmal durch alle Ordner. leise: nur sagen, was getan wurde. wunsch: Projekten ohne Fassung eine erste Vorschau bauen"""
+    from . import kopien
     sag = (lambda *a: None) if leise else print
     modell, arbeit, getan, wartet = _mit_modell(ohne_modell), [], [], 0
     alle = list(dict.fromkeys(o for h in haupt for o in projekte(h)))
     for o in alle:
         try:
             p = Projekt(o)
-            d = offen(p, modell)
-            if d and _wird_kopiert(d):
+            d, klein, bauen = offen(p, modell), kopien.offen(p), wunsch is not None and braucht_vorschau(p)
+            if (d or klein or bauen) and _wird_kopiert([*d, *klein, *(p.videos() if bauen else [])]):
                 wartet += 1
                 sag(f"{o.name}: Hier wird vielleicht noch kopiert, das kommt in ein paar Minuten dran.")
-            elif d:
-                arbeit.append((_groesse(d), o, p, d))
+            elif d or klein or bauen:
+                arbeit.append((_groesse(d), o, p, d, klein, bauen))
         except (MonkFehler, OSError) as f:
             sag(f"{o.name}: {grund(f) if isinstance(f, OSError) else f}")
+    for v in (o for h in haupt for o in Path(h).expanduser().iterdir() if o.is_dir() and o.name.lower() == vorbilder.NAME):
+        try:
+            if _wird_kopiert(f for f in v.rglob("*") if f.is_file()):         # ein halbes Video ergäbe falsche Werte
+                sag(f"{v.name}: Hier wird vielleicht noch kopiert, das kommt in ein paar Minuten dran.")
+                continue
+            n, m, _ = vorbilder.lerne(v, sag)
+            if n or m:
+                print(f"{v.name}: {n} neue Vorbilder und {m} Links mit Notiz gelernt.", flush=True)
+        except (MonkFehler, OSError) as f:
+            sag(f"{v.name}: {grund(f) if isinstance(f, OSError) else f}")
     if not arbeit and not wartet:
         sag(f"Nichts Neues. {len(alle)} Projekt{'e' if len(alle) != 1 else ''} durchgesehen.")
-    for _, o, p, d in sorted(arbeit, key=lambda x: x[0]):          # Kleines zuerst, dann hält ein langer Film nicht alles auf
+    for _, o, p, d, klein, bauen in sorted(arbeit, key=lambda x: x[0]):          # Kleines zuerst, dann hält ein langer Film nicht alles auf
         if bis and time.time() >= bis:
             break
-        print(f"{o.name}: {len(d)} {'neue Datei' if len(d) == 1 else 'neue Dateien'}", flush=True)
-        r = _starte(o, bis, ohne_modell)
+        was = f"{len(d)} {'neue Datei' if len(d) == 1 else 'neue Dateien'}" if d else "Ich baue eine erste Vorschau" if bauen else "Ich mache kleine Kopien für schnellere Vorschauen"
+        print(f"{o.name}: {was}", flush=True)
+        r = _starte(o, bis, ohne_modell, wunsch if bauen else None)
         if r == BELEGT:
             print(f"{o.name}: Hier arbeitet gerade jemand, das kommt später dran.")
             continue
-        p.doppelt = None
-        rest = offen(p, modell)
-        kaputt = [p.rel(f) for f in offen(p, modell, alles=True) if f not in rest]
-        fertig = len([f for f in d if f not in rest and p.rel(f) not in kaputt])
-        text = f"{fertig} von {len(d)} fertig angesehen" + (f", nicht lesbar: {', '.join(kaputt[:4])}{' und mehr' if len(kaputt) > 4 else ''}" if kaputt else "")
-        if rest:
-            text += (". Du brauchtest den Ordner, der Rest kommt später dran" if r == GESTOPPT else ". Die Zeit war um, der Rest kommt beim nächsten Mal dran" if bis and time.time() >= bis
-                     else ". Da ging etwas schief, ich versuche es morgen noch einmal")
-            if r is None and not fertig:
-                text += f". Kommt das wieder, reicht die Zeit für ein langes Video nicht. Dann einmal von Hand: monk sichten \"{o}\""
+        text, rest = _getan(o, bis, r, p, modell, d, klein, bauen)
         print(f"{o.name}: {text}", flush=True)
         if rest and r not in (0, None, GESTOPPT):           # abgestürzt: erst morgen wieder versuchen, sonst scheitert es alle Viertelstunde
             _merke_dir(p, {p.rel(f): [*_merkmal(f), int(time.time())] for f in rest if f.exists()})
@@ -288,6 +351,8 @@ def rundgang(haupt, bis=0, ohne_modell=False, leise=False):
 def _zeig_stand():
     n = letzter() or {}
     if n.get("haupt"):
+        if n.get("wunsch") is not None:
+            print("Projekte ohne Fassung bekommen dabei eine erste Vorschau" + (f": „{n['wunsch']}“" if n["wunsch"] else "") + ".")
         print(f"An: Ich sehe jeden Tag von {_in_worten(zeiten(n['zeiten']))} nach, in {', '.join(n['haupt'])}")
     else:
         print("Aus. Einschalten: monk sichten HAUPTORDNER --automatisch an")
@@ -297,17 +362,19 @@ def _zeig_stand():
     return 0
 
 
-def _automatisch(an, haupt, text):
+def _automatisch(an, haupt, text, wunsch=None):
     if an and not haupt:
         raise MonkFehler("Sag mir, in welchem Ordner deine Projekte liegen: monk sichten HAUPTORDNER --automatisch an")
     fenster = zeiten(text)
     for h in haupt if an else []:
         projekte(h)             # sagt gleich, wenn es den Ordner nicht gibt
     h = _stunden(fenster)
-    befehl = ["sichten", *haupt, "--zeiten", text, "--von-selbst"]
+    befehl = ["sichten", *haupt, "--zeiten", text, "--von-selbst", *(["--vorschau", "--wunsch", wunsch] if wunsch is not None else [])]
     aktuell.stelle_uhr(NAME, an, "autovideoMONK neues Material ansehen", befehl, f"*-*-* {','.join(f'{x:02}' for x in h)}:00/15:00", f"*/15 {','.join(map(str, h))} * * *")
-    _notiere(haupt=haupt if an else [], zeiten=text)
+    _notiere(haupt=haupt if an else [], zeiten=text, wunsch=wunsch if an else None)
     if an:
+        if wunsch is not None:
+            print("Hat ein Projekt noch keine Fassung, baue ich dort auch gleich eine erste Vorschau. Projekte, an denen du schon arbeitest, lasse ich in Ruhe.")
         print(f"Ab jetzt sehe ich jeden Tag von {_in_worten(fenster)} nach, ob es neues Rohmaterial gibt, und sehe es fertig an.\n"
               "Der Rechner muss dafür an sein und du angemeldet. Willst du selbst an einem Projekt arbeiten, höre ich dort sofort auf.\n"
               "Nachsehen, was passiert ist: monk sichten --stand. Ausschalten: monk sichten --automatisch aus")
@@ -318,13 +385,14 @@ def _automatisch(an, haupt, text):
 
 def sichten(a):
     """Befehl monk sichten"""
+    wunsch = (a.wunsch or "") if a.vorschau or a.wunsch is not None else None
     if a.einer:
-        return _einer(a.einer, a.bis, a.ohne_bildmodell)
+        return _einer(a.einer, a.bis, a.ohne_bildmodell, wunsch)
     if a.stand:
         return _zeig_stand()
     haupt = [str(Path(x).expanduser().resolve()) for x in a.haupt or ([os.environ["MONK_PROJEKTE"]] if os.environ.get("MONK_PROJEKTE") else [])]
     if a.automatisch:
-        return _automatisch(a.automatisch == "an", haupt, a.zeiten or ZEITEN)
+        return _automatisch(a.automatisch == "an", haupt, a.zeiten or ZEITEN, wunsch)
     if not haupt:
         raise MonkFehler("Sag mir, in welchem Ordner deine Projekte liegen: monk sichten HAUPTORDNER")
     dauer = uebrig(zeiten(a.zeiten)) if a.zeiten else 0
@@ -342,14 +410,16 @@ def sichten(a):
             raise MonkFehler("Ich sehe gerade schon neues Material an. Wie weit ich bin: monk sichten --stand")
         if a.von_selbst:
             haupt = [h for h in haupt if Path(h).is_dir()]          # Platte gerade nicht angesteckt
-        return rundgang(haupt, time.time() + dauer if dauer else 0, a.ohne_bildmodell, a.von_selbst)
+        return rundgang(haupt, time.time() + dauer if dauer else 0, a.ohne_bildmodell, a.von_selbst, wunsch)
 
 
 def melde_an(neu, ohne):
-    x = neu("sichten", sichten, "Neues Rohmaterial in allen Projektordnern ansehen, auf Wunsch jeden Tag von selbst. Geschnitten wird nichts")
+    x = neu("sichten", sichten, "Neues Rohmaterial in allen Projektordnern ansehen, auf Wunsch jeden Tag von selbst. Geschnitten wird nur mit --vorschau")
     x.add_argument("haupt", nargs="*", metavar="HAUPTORDNER", help="darin ist jeder Ordner ein Projekt (Vorgabe: MONK_PROJEKTE)")
     x.add_argument("--automatisch", choices=("an", "aus"), help="jeden Tag von selbst")
     x.add_argument("--zeiten", help=f'nur dann, z. B. "{ZEITEN}" (das ist die Vorgabe bei --automatisch)')
+    x.add_argument("--vorschau", action="store_true", help="Projekten ohne Fassung gleich eine erste Vorschau bauen")
+    x.add_argument("--wunsch", help='was die Vorschau werden soll, z. B. "30 Sekunden, hochkant", ohne Angabe entscheidet monk')
     x.add_argument("--stand", action="store_true", help="zeigen, wann zuletzt nachgesehen wurde und was dabei herauskam")
     x.add_argument("--von-selbst", action="store_true", help=argparse.SUPPRESS)
     x.add_argument("--einer", help=argparse.SUPPRESS)

@@ -62,6 +62,18 @@ Schrift im Bild, 127 Stellen aus 50 Clips, Ausschnitt 9:16: Bei 19 Stellen fand 
 
 Texttafeln (mehr als ein Fünftel genau einfarbig, dazu eine Zeile Schrift): Beide Tafeln in den 50 Clips erkannt, kein anderer Clip fälschlich.
 
+## Arbeitsspeicher (29. Dezember 2026)
+
+Vier Kerne, vier künstliche Clips in 4K zu je 20 Sekunden, mit Bildmodell, 15 Sekunden Video. Höchster Stand von monk samt FFmpeg, alle 0,3 Sekunden gemessen.
+
+| Schritt | Speicher | Dauer |
+|---|---:|---:|
+| Alles ansehen und Vorschau bauen | 2,6 GB | 91 s |
+| Volle Größe, Full HD | 0,9 GB | 27 s |
+| Volle Größe, 4K | 2,2 GB | 78 s |
+
+Sprechvideos und Rechner mit mehr Kernen sind nicht gemessen.
+
 ## Fachwörter und Englisch (26. Dezember 2026)
 
 729 Fotos und Filmbilder in 38 Gruppen, davon 19 zum Tätowieren, dazu 16 Begriffe, die nicht vorkommen. Gezählt wird die mittlere Genauigkeit: 1 heißt, alle passenden Bilder stehen vorn.
@@ -83,6 +95,28 @@ Mit den Texten aus `lexikon.txt`, gleiche Bilder, 57 Suchwörter: 0,49 vorher, 0
 Sätze verstehen, `saetze.json`, 199 Sätze: 42 % vorher, 98 % nachher. Das sind die Sätze, an denen entwickelt wurde.
 
 **Blindprobe**, `saetze_blind.json`, 133 Sätze, die beim Bauen niemand angesehen hat: 42 % vorher, **80 %** nachher. Das ist die ehrliche Zahl für neue Sätze. Danach wurden die Lücken geschlossen (131 von 133), seitdem ist es keine Blindprobe mehr. Die Sätze hat ein Sprachmodell geschrieben, keine echten Nutzer.
+
+28. Dezember 2026: `saetze.json` 208 von 208, `saetze_blind.json` 133 von 133. Zwei Sätze der Blindprobe („travel vlog“, „Dokumentarisch und langsam“) galten bis dahin als falsch, weil sie einen Look bekamen. Er ist dort aber verlangt, die Vorgabe wurde berichtigt. An beiden Listen ist inzwischen entwickelt worden, für neue Sätze sagen sie also nichts mehr aus. Die neuen Lexikoneinträge sind nicht mit dem Bildmodell nachgemessen.
+
+## Regisseur (29. Dezember 2026)
+
+Zwei alte, frei verfügbare Filme, in Einstellungen zerlegt, nach Augenschein beurteilt, keine Zählung mit Fremden.
+
+- 40 Sekunden, 18 Szenen: Die Themen bleiben zusammen (Frau, Huhn, Mann, Kuh, Schwein). Gruppen mit vielem Verschiedenen hießen manchmal falsch, etwa „Mann“ für einen Schuppen. Jetzt muss der Name bei mindestens 55 % der Bilder unter den ersten drei liegen (richtige Namen: 60 bis 100 %, falsche: 0 bis 52 %), sonst heißt die Gruppe „Verschiedenes“.
+- Gewünschter Höhepunkt „Wasserfall“: liegt genau auf dem Einsatz der Musik und kommt vorher nicht vor.
+- Klare Momente für den Schlag: in 3 von 36 Szenen. Alter Film zittert und zeigt wenig einzelne Bewegungen, bei Werkstatt oder Sport dürften es mehr sein. Noch nicht gemessen.
+- Sprachmodell auf vier Prozessorkernen: 3 Milliarden Werte 165 s, die Antwort war kaputt und nur nachsichtig lesbar. 8 Milliarden 242 s, gültiger Ablauf. DeepSeek ist nicht mit echtem Schlüssel geprüft.
+
+## Sprechvideo, zwei Kameras, Greenscreen (29. Dezember 2026)
+
+Freie Aufnahmen aus dem Netz, nichts davon liegt im Repo.
+
+- Spracherkennung, 150 s gemeinfreie Lesung mit bekanntem Text: kleines Modell 10,3 % falsche Wörter, genaues 4 bis 5 %. Arbeitsspeicher 0,9 und 2,1 GB.
+- Freie Rede, 320 s: Füllwörter gefunden vorher 0 und 1, jetzt je 10.
+- Zwei Sprechvideos aus je 110 s echter Rede, Ergebnis noch einmal mitgeschrieben und verglichen: anfangs fehlten „um“, „von“, „aufgrund“ und „Naja“ ganz oder halb. Jetzt fehlen nur noch gewollt entfernte Wiederholungen, dazu Hörunterschiede.
+- Zwei Kameras: echte Rede, die zweite Spur mit Hall und Rauschen versehen, also keine echte zweite Kamera. 27 von 27 richtig gelegt, höchstens 0,1 ms daneben, auch bei nur 8 s. Fremder Ton wurde zweimal abgelehnt.
+- Greenscreen: ein Computerbild vor Grün, sauber freigestellt. Echter Stoff mit Falten und Haaren ist noch nicht geprüft.
+- 112 Fälle mit kaputten Dateien (Texte, Notizen, Ablauf, Farbtabellen, Fotos, Videos, Zwischenspeicher): kein Absturz.
 
 ## Genauigkeit (automatische Tests)
 

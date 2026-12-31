@@ -132,7 +132,7 @@ def test_neues_format_behaelt_handgemachte_laengen():
     laenge.aendere(plan, clips, m, laengen=[(2, "um", 1.)])
     slots = [(s["von"], s["bis"], "mittel") for s in plan["plaetze"]]
     gesehen = {}
-    alt, pl.fuelle = pl.fuelle, lambda plan, clips, m, au, augen, regel, slots=None: gesehen.update(slots=slots)
+    alt, pl.fuelle = pl.fuelle, lambda plan, clips, m, au, augen, regel, slots=None, **_: gesehen.update(slots=slots)
     try:
         for c in clips:
             c.info.update(breite=1920, hoehe=1080)

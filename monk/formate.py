@@ -158,6 +158,14 @@ def absage(x):
         return f"Ein Video hat immer nur ein Format, ich nehme {NAME[z[1][1]]}. Das andere geht danach als eigene Fassung"
     if falsches_datum(x) == x:
         return f"Den {x} gibt es nicht, ich lasse ihn weg"
+    if re.search(r"\bwie\s+(?:\w+\s+)?(?:letzte|vorige)", x, re.I):
+        return "Welches Video du meinst, weiß ich hier nicht. Frühere findest du mit: monk erinnere \"Stichwort\""
+    if re.match(r"(?:outro|abspann)\s+mit\b", x, re.I):
+        return f"Den Text für „{x}“ kenne ich nicht. Schreib ihn dazu, zum Beispiel: Abspann „Komm vorbei“"
+    if x.lower() == "intro":
+        return "Ein eigenes Intro baue ich nicht. Ein Titel am Anfang geht: Titel „Mein Titel“"
+    if re.match(r"(?:genau\s+)?auf\s+(?:die|den|der|jede)\b.*(?:snare|kick|drum|hat|trommel|becken)", x, re.I):
+        return "Einzelne Trommeln höre ich nicht heraus, ich schneide auf den Takt"
     if x == "Bildrate":
         return f"Welche Bildrate du meinst, weiß ich nicht. {_MOEGLICH}"
     if x.endswith(" Bilder je Sekunde"):

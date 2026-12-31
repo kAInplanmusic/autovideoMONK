@@ -4,7 +4,7 @@ Hier steht, wie man es sagt (deute) und wie es in den Schnittplan kommt (setze).
 """
 import re
 
-from . import klang
+from . import klang, wirkung
 
 _SZ = r"(?:(?:in|bei|zu|an|auf|at|in|on|für|for)\s+)?(?:der\s+|die\s+|the\s+)?(?:(?:szene|scene|shot)\s+(?P<nr>\d+)|(?P<ord>erste[nr]?|letzte[nr]?|first|last)\s+(?:szene|scene|shot))"
 _ENDE = r"(?=\s*(?:$|[,.;!?\n]|\b(?:und|and|aber|but|dann|then)\b))"
@@ -158,6 +158,11 @@ def deute(text):
          r"|(?:langsam\s+)?(?:build(?:ing)?|builds)\s+(?:up\s+)?(?:the\s+)?tension)\b", lambda m: aus["felder"].update(bogen="steigend"))
     nimm(r"\b(?:(?:das\s+)?tempo\s+)?(?:soll\s+)?(?:sich\s+)?(?:langsam|immer\s+mehr|nach\s+und\s+nach|allmählich)\s+(?:steigern|steigernd|schneller\s+werden(?:d)?)\b",
          lambda m: aus["felder"].update(bogen="steigend"))
+
+    # --- Mehr Wirkung ---
+    was_, klar, text = wirkung.deute(text)
+    if was_:
+        aus["felder"]["wirkung"], aus["klar"] = was_, aus["klar"] + klar
 
     # --- Bild verbessern ---
     material = r"(?:(?:das|die|den|the|mein|alle)\s+)?(?:(?:schlechte[ns]?|altes?|verrauschte[ns]?|old|bad)\s+)?(?:material|bildqualität|qualität|aufnahmen|videoqualität|footage"\

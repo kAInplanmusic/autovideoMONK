@@ -27,11 +27,11 @@ from pathlib import Path
 from queue import Queue
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
-from . import MonkFehler, aufraeumen, grund
-from .ablage import Ablage, Nein, _hochgeladen, loesche_datei, merke_upload, ohne_pfade, saubere_datei, vom_handy
+from . import MonkFehler, aufraeumen, erlaubnis, grund, router, varianten
+from .ablage import Ablage, Nein, _hochgeladen, lege_hin, loesche_datei, merke_upload, ohne_pfade, saubere_datei, vom_handy
 from .bibliothek import falsches_datum
-from .router import speichere
-from .projekt import BILD, EIGEN, MUSIK, TEXT, VIDEO, fest, nummer, schreibe_json
+from .router import gespeichert, speichere
+from .projekt import BILD, EIGEN, MUSIK, TEXT, VIDEO, dateisperre, einstellungsdatei, fest, nummer, schreibe_json
 
 TYP = {
     ".mp4": "video/mp4",
@@ -60,7 +60,7 @@ TYP = {
 MB, GB = 1 << 20, 1 << 30
 TEIL, GROESSTE, RESERVE = 8 * MB, 100 * GB, 2 * GB     # Stück beim Hochladen, größte Datei, so viel Platz bleibt immer frei
 GESPRAECHE, UNTAETIG, STROEME = 2, 2 * 3600, 24
-ANGEMELDET = 90 * 86400
+ANGEMELDET = 30 * 86400            # so lange darf man wegbleiben, siehe Zugang.verlaengert
 ARTEN = {"standard": "Beste Qualität", "ausgewogen": "Ausgewogen", "klein": "Klein", "schnell": "Schnell"}
 
 
@@ -91,7 +91,7 @@ def _bilder_wie(plan):
 def projekt_stand(name, p):
     hoch = _hochgeladen(p)
     datei = lambda f: {"datei": p.rel(f), "mb": round(f.stat().st_size / 1e6, 1), "zeit": int(f.stat().st_mtime), "weg": vom_handy(p, p.rel(f), hoch)}
-    fassungen, wie = [], []
+    fassungen, wie, kaputt = [], [], []
     for x in p.plaene():
         try:
             plan = p.plan_laden(nummer(x))
@@ -105,6 +105,7 @@ def projekt_stand(name, p):
                 {
                     "von": von,
                     "nr": plan["version"],
+                    "variante": varianten.name_von(plan),
                     "dauer": round(plan["bilder"] / plan["fps"], 2),
                     "szenen": len(plan["plaetze"]),
                     "groesse": plan.get("groesse"),
@@ -114,9 +115,10 @@ def projekt_stand(name, p):
                 }
             )
         except (MonkFehler, KeyError, TypeError, ZeroDivisionError, OSError):
-            continue
+            kaputt.append(nummer(x))
     return {
         "name": name,
+        "kaputt": kaputt,
         "videos": [datei(f) for f in p.videos()],
         "musik": [datei(f) for f in p.musik()],
         "fotos": [datei(f) for f in p.bilder()],
@@ -131,7 +133,7 @@ GEHT = {None: ["austauschen", "suchen", "raus", "laenger", "kuerzer", "zeitlupe"
 
 
 def fassung_stand(name, p, nr):
-    from . import fassung, kameras, looks, rede, warum
+    from . import fassung, kameras, looks, rede, warum, wortlaut
     plan = p.plan_laden(nr)
     art = plan["auftrag"].get("bauart")
     fps, alle = plan["fps"], [nummer(x) for x in p.plaene()]
@@ -148,6 +150,7 @@ def fassung_stand(name, p, nr):
     return {"nr": plan["version"], "looks": [{"id": k, "name": n, "satz": looks.satz(k)} for k, n in looks.NAMEN.items()],
             "vorher": vorher, "satz": satz, "vierk": plan["auftrag"].get("aufloesung") == 2160,
             "geht": GEHT.get(art, GEHT[None]), "saetze": rede.stand(plan) if art == "rede" else [],
+            "untertitel": [{"nr": i, "bei": z[0], "text": z[2].replace("\n", " ")} for i, z in enumerate(wortlaut.karten(p, plan), 1)],
             "szenen": [{"nr": s["nr"], "von": round(s["von"] / fps, 3), "bis": round(s["bis"] / fps, 3), "quelle": Path(s["quelle"]).name, "suche": s.get("suche"), "effekt": s.get("effekt"),
                         **({"kameras": sorted(kameras.laufende(plan, s)), "kamera": s["quelle"]} if art == "kameras" else {}),
                         "kapitel": next((k["titel"] for i, k in enumerate(plan["auftrag"].get("kapitel") or [], 1) if i == s.get("kapitel")), None),
@@ -535,11 +538,8 @@ class Hochladen:
                 t.unlink()
                 t.with_suffix(".json").unlink(missing_ok=True)
                 return {"name": z.name, "doppelt": True, "lesbar": True}
-            try:
-                os.close(os.open(z, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))        # Namen sichern, dann erst ablegen: nichts wird überschrieben
-            except FileExistsError:
+            if not lege_hin(t, z):
                 continue
-            t.replace(z)
             if d.get("zeit"):
                 os.utime(z, (time.time(), d["zeit"]))
             t.with_suffix(".json").unlink(missing_ok=True)
@@ -714,17 +714,88 @@ class Zugang:
         if self.neu:
             code, geheim = f"{secrets.randbelow(10 ** 12):012}", secrets.token_hex(32)
             speichere(MONK_APP_CODE=code, MONK_APP_GEHEIM=geheim)
-        self.code = re.sub(r"\D", "", code)
+        self.fehl, self.schloss, self.stand = {}, threading.RLock(), None
+        self._nimm(code, geheim)
+        # Steht der Code in der Datei, gilt dort auch ein neuer. Wer ihn beim Start selbst mitgibt, behält seinen.
+        self.aus_datei = (gespeichert("MONK_APP_CODE"), gespeichert("MONK_APP_GEHEIM")) == (code, geheim)
+        self._frisch()
+
+    def _nimm(self, code, geheim):
+        self.code, self.geheim = re.sub(r"\D", "", code), geheim
         self._schluessel = (geheim + self.code).encode()
-        self.fehl, self.schloss = {}, threading.Lock()
+
+    def _liste(self):
+        """Abgemeldete Geräte: {Kennung: bis wann der letzte Keks gelten könnte}"""
+        return einstellungsdatei().with_name("abgemeldet.json")
+
+    def _frisch(self):
+        """Übernimmt, was ein zweiter Lauf geändert hat, etwa „monk app --neuer-code“ bei laufender Oberfläche"""
+        def stand(f):
+            try:
+                s = f.stat()
+                return s.st_mtime_ns, s.st_size, s.st_ino
+            except OSError:
+                return None
+        with self.schloss:
+            if (neu := (stand(einstellungsdatei()), stand(self._liste()))) == self.stand:
+                return
+            if self.aus_datei:
+                code, geheim = gespeichert("MONK_APP_CODE"), gespeichert("MONK_APP_GEHEIM")
+                if len(re.sub(r"\D", "", code)) >= 8 and len(geheim) >= 32:
+                    self._nimm(code, geheim)
+            try:
+                d = json.loads(self._liste().read_text(encoding="utf-8"))
+                self.weg = {k: v for k, v in d.items() if type(v) in (int, float)}
+            except FileNotFoundError:
+                self.weg = {}
+            except (OSError, ValueError, AttributeError):
+                print("Die Liste der abgemeldeten Geräte ist beschädigt. Zur Sicherheit müssen sich alle neu anmelden.", file=sys.stderr)
+                self.weg = {}
+                self.alle_abmelden()
+                return
+            self.stand = neu
+
+    def alle_abmelden(self):
+        """Ein neues Geheimnis macht jeden Keks ungültig. Der Code bleibt."""
+        with self.schloss:
+            geheim = secrets.token_hex(32)
+            self._nimm(self.code, geheim)
+            if self.aus_datei:
+                speichere(MONK_APP_GEHEIM=geheim)
+            else:
+                print("MONK_APP_GEHEIM ist fest vorgegeben. Ändere es dort auch, sonst gelten die alten Anmeldungen nach dem nächsten Start wieder.", file=sys.stderr)
+            self._liste().unlink(missing_ok=True)
+            self.weg, self.stand = {}, None
+
+    def abmelden(self, keks):
+        """Nur dieses Gerät. Gilt auch nach einem Neustart."""
+        if not self.gilt(keks):
+            return
+        bis, kennung, _ = keks.split(".")
+        with self.schloss, dateisperre(self._liste()):
+            self.stand = None
+            self._frisch()
+            jetzt = time.time()
+            self.weg = {k: v for k, v in self.weg.items() if v > jetzt} | {kennung: max(int(bis), int(jetzt) + ANGEMELDET)}
+            schreibe_json(self._liste(), self.weg)
 
     def lesbar(self):
         return " ".join(self.code[i:i + 4] for i in range(0, len(self.code), 4))
+
+    def _keks(self, kennung):
+        bis = int(time.time()) + ANGEMELDET
+        return f"{bis}.{kennung}.{self._zeichen(bis, kennung)}"
+
+    def verlaengert(self, keks):
+        """Ein neuer Keks für dasselbe Gerät, höchstens einmal am Tag. None: noch nicht nötig. Wer regelmäßig da ist, bleibt so angemeldet."""
+        bis, kennung, _ = keks.split(".")
+        return self._keks(kennung) if not -86400 <= int(bis) - time.time() - ANGEMELDET <= 0 else None
 
     def _zeichen(self, bis, zufall):
         return hmac.new(self._schluessel, f"{bis}.{zufall}".encode(), "sha256").hexdigest()
 
     def anmelden(self, code, von):
+        self._frisch()
         with self.schloss:
             jetzt = time.monotonic()
             self.fehl = {k: v for k, v in self.fehl.items() if jetzt - v[1] < 3600}
@@ -736,12 +807,12 @@ class Zugang:
                 self.fehl[von] = (n, jetzt + (min(900, 5 * 2 ** (n - 5)) if n >= 5 else 0))
                 raise Nein(401, "Der Code stimmt nicht.")
             self.fehl.pop(von, None)
-        bis, zufall = int(time.time()) + ANGEMELDET, secrets.token_hex(8)
-        return f"{bis}.{zufall}.{self._zeichen(bis, zufall)}"
+        return self._keks(secrets.token_hex(8))
 
     def gilt(self, keks):
+        self._frisch()
         m = re.fullmatch(r"(\d{1,12})\.([0-9a-f]{16})\.([0-9a-f]{64})", keks or "")
-        return bool(m and hmac.compare_digest(self._zeichen(m[1], m[2]), m[3]) and int(m[1]) > time.time())
+        return bool(m and hmac.compare_digest(self._zeichen(m[1], m[2]), m[3]) and int(m[1]) > time.time() and m[2] not in self.weg)
 
 
 # --- Server ---------------------------------------------------------------------------
@@ -870,6 +941,12 @@ def handlung(d):
         if not isinstance(k, str) or not 0 < len(k) <= 1000:
             raise Nein(404, "Diese Kamera gibt es nicht.")
         return {"tu": was, "version": v, "nr": n, "kamera": k}, f"Szene {n}: Kamera {k.rsplit('/', 1)[-1]}"
+    if was == "untertitel":
+        l = d.get("texte")
+        if not isinstance(l, list) or not 0 < len(l) <= 500 or not all(isinstance(x, dict) for x in l):
+            raise Nein(400, "Ändere erst einen Untertitel.")
+        texte = [[str(_nr(x.get("nr"), "Diesen Untertitel gibt es nicht.")), _text(x, "text", 300)] for x in l]
+        return {"tu": was, "version": v, "texte": texte}, "Untertitel berichtigen: " + ", ".join(f"„{t}“" if t else f"Nummer {n} weg" for n, t in texte[:3]) + (" und mehr" if len(texte) > 3 else "")
     if was == "setze":
         n, datei, ab = _nr(d.get("nr"), "Diese Szene gibt es nicht."), d.get("datei"), d.get("ab")
         if not isinstance(datei, str) or len(datei) > 1000 or any(unicodedata.category(c)[0] == "C" for c in datei):
@@ -951,7 +1028,13 @@ class Bedienung(BaseHTTPRequestHandler):
             k = SimpleCookie(self.headers.get("Cookie", "")).get("monk")
         except CookieError:
             k = None
-        return self.app.zugang.gilt(k.value if k else None)
+        self.keks = k.value if k else None
+        return self.app.zugang.gilt(self.keks)
+
+    def _bleib(self):
+        """Kopfzeile, die die Anmeldung verlängert, wenn es Zeit ist"""
+        neu = self.app.zugang.verlaengert(self.keks)
+        return self._keks(neu, ANGEMELDET) if neu else {}
 
     def _laenge(self, hoechstens):
         n = self.headers.get("Content-Length", "")
@@ -1037,6 +1120,7 @@ class Bedienung(BaseHTTPRequestHandler):
         "/api/abbrechen": "p_abbrechen",
         "/api/hochweg": "p_hochweg",
         "/api/umbenennen": "p_umbenennen",
+        "/api/erlaube": "p_erlaube",
         "/api/loeschen": "p_loeschen",
     }
 
@@ -1061,18 +1145,22 @@ class Bedienung(BaseHTTPRequestHandler):
         self._json({"ok": True}, **self._keks(self.app.zugang.anmelden(self._koerper().get("code", ""), self._wer()), ANGEMELDET))
 
     def p_abmelden(self):
-        self._koerper()
+        if self._koerper().get("alle") is True:
+            self.app.zugang.alle_abmelden()
+        else:
+            self.app.zugang.abmelden(self.keks)
         self._json({"ok": True}, **self._keks("", 0))
 
     def g_projekte(self):
-        self._json({"projekte": self.app.ablage.liste()})
+        self._json({"projekte": self.app.ablage.liste()}, **self._bleib())
 
     def p_projekt(self):
         self._json({"name": self.app.ablage.anlegen(_text(self._koerper(), "name", 200))})
 
     def g_projekt(self):
         p, f = self._projekt(), self.app.faden(self.q["p"])
-        self._json({**projekt_stand(self.q["p"], p), "laeuft": f.laeuft()})
+        netz = {"da": router.da(), "erlaubt": erlaubnis.erlaubt(p.wurzel)}
+        self._json({**projekt_stand(self.q["p"], p), "netz": netz, "laeuft": f.laeuft()}, **self._bleib())
 
     def g_fassung(self):
         self._json(fassung_stand(self.q.get("p"), self._projekt(), _nr(self.q.get("v"))))
@@ -1145,13 +1233,23 @@ class Bedienung(BaseHTTPRequestHandler):
     # --- Verwalten
     def p_umbenennen(self):
         d = self._koerper()
-        self._projekt(d.get("p"))
+        alt = self._projekt(d.get("p")).wurzel
         self.app.ruhe(d["p"])
         with self.app.schloss:
             n = self.app.ablage.umbenennen(d["p"], _text(d, "name", 200))
             if n != d["p"]:
                 self.app.faeden.pop(d["p"], None)
+                erlaubnis.ziehe_um(alt, alt.with_name(n))
         self._json({"name": n})
+
+    def p_erlaube(self):
+        """Dürfen Agenten Standbilder und Ton aus diesem Projekt an die KI-Quellen geben?"""
+        d = self._koerper()
+        p = self._projekt(d.get("p"))
+        if not isinstance(d.get("an"), bool):
+            raise Nein(400, "Ja oder nein?")
+        erlaubnis.setze(p.wurzel, d["an"])
+        self._json({"erlaubt": d["an"]})
 
     def p_loeschen(self):
         """Eine Datei, eine Fassung oder das ganze Projekt"""
@@ -1171,6 +1269,7 @@ class Bedienung(BaseHTTPRequestHandler):
         else:
             with self.app.schloss:
                 self.app.ablage.loeschen(d["p"])
+                erlaubnis.ziehe_um(p.wurzel, None)
                 self.app.faeden.pop(d["p"], None)
         self._json({"ok": True})
 
@@ -1236,6 +1335,8 @@ class Bedienung(BaseHTTPRequestHandler):
                     if f.nr <= ab:
                         f.neues.wait(15)
                     neu, laeuft = [x for x in f.verlauf if x[0] > ab], f.laeuft()
+                if not self.app.zugang.gilt(self.keks):         # inzwischen abgemeldet
+                    return
                 for n, d in neu:
                     self.wfile.write(f"id: {f.lauf}-{n}\ndata: {json.dumps(d, ensure_ascii=False)}\n\n".encode())
                     ab = n

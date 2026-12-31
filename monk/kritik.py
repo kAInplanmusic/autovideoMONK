@@ -1,7 +1,9 @@
 """Zweiter Blick auf den fertigen Schnitt: eintönig, springend oder wiederholt? Nur Handwerk, keine Note. Ob ein Video berührt, kann niemand ausrechnen."""
 import numpy as np
 
+from . import kamera
 from .effekte import bedarf
+from .ff import ffmpeg_stuecke, sonde
 
 EINTOENIG = 8           # so viele fast gleich lange Szenen hintereinander
 GLEICH = .12            # so wenig unterscheiden sich ihre Längen
@@ -71,7 +73,68 @@ def wiederholt(plan, clips):
     return aus
 
 
-def hinweise(plan, clips):
+FARBSTICH, HELLER = .1, 1.4         # so verschieden müssen zwei Szenen am selben Ort mindestens aussehen
+SELBER_ORT = .86                    # wie bibliothek.AEHNLICH
+
+
+def farbsprung(plan, clips):
+    """Zwei Szenen hintereinander zeigen fast dasselbe Motiv, aber mit anderem Farbstich oder anderer Helligkeit. Ohne Bildmodell weiß monk das nicht."""
+    au, idx, aus = plan.get("auftrag") or {}, {c.name: c for c in clips}, []
+    if au.get("farbangleich") or au.get("vorbild"):
+        return aus
+    for a, b in zip(plan["plaetze"], plan["plaetze"][1:]):
+        x, y = idx.get(a["quelle"]), idx.get(b["quelle"])
+        if x is None or y is None or x is y or any(getattr(c, "vek", None) is None for c in (x, y)):
+            continue
+        i, j = int(np.argmin(np.abs(x.t - _strecke(a, x.info, plan["fps"])[1]))), int(np.argmin(np.abs(y.t - b["ab_s"])))
+        if float(x.vek[i] @ y.vek[j]) < SELBER_ORT * float(np.linalg.norm(x.vek[i]) * np.linalg.norm(y.vek[j])):
+            continue
+        f, g = np.maximum(x.farbe[i], 4), np.maximum(y.farbe[j], 4)
+        if np.abs(f / f.mean() - g / g.mean()).max() > FARBSTICH or max(f.mean(), g.mean()) / min(f.mean(), g.mean()) > HELLER:
+            aus.append((a["nr"], b["nr"]))
+    return aus
+
+
+NAH_S = .28             # so weit vor und nach dem Schnitt wird die Bewegung gemessen
+_WOHIN = {(0, 1): "nach rechts", (0, -1): "nach links", (1, 1): "nach oben", (1, -1): "nach unten"}
+
+
+def _wohin(v):
+    """Schwenk oder Zoom aus (seitlich, hoch, Zoom) je Sekunde: (Achse, Richtung), None: steht, unklar oder schräg"""
+    if np.isnan(v).any():
+        return None
+    k = int(np.argmax(np.abs(v[:2])))
+    if abs(v[2]) > max(kamera.ZOOM, .8 * abs(v[k])):
+        return 2, int(np.sign(v[2]))
+    return (k, int(np.sign(v[k]))) if abs(v[k]) > kamera.BEWEGT and abs(v[k]) > 2 * abs(v[1 - k]) else None
+
+
+def gegenlaeufig(plan, video):
+    """Harte Schnitte, an denen die Kamera erst in die eine und sofort danach in die andere Richtung geht. Gemessen am fertigen Bild, also samt Zuschnitt und Effekten."""
+    fps, i = plan["fps"], sonde(video)
+    d = max(2, round(NAH_S * fps))
+    stellen = {b["von"]: (a["nr"], b["nr"]) for a, b in zip(plan["plaetze"], plan["plaetze"][1:])
+               if b.get("uebergang", "schnitt") == "schnitt" and min(a["bis"] - a["von"], b["bis"] - b["von"]) >= d + 2}
+    if not stellen:
+        return []
+    br, h = kamera.BREITE, max(16, round(kamera.BREITE * i["hoehe"] / i["breite"] / 2) * 2)
+    if h > 1.3 * br:
+        br, h = max(16, round(kamera.BREITE ** 2 / h / 2) * 2), kamera.BREITE
+    will = {n + x for n in stellen for x in (-1 - d, -1, 0, d)}
+    film = ffmpeg_stuecke(br * h, "-i", video, "-map", "0:v:0", "-an", "-vf", f"scale={br}:{h}:flags=area,format=gray", "-f", "rawvideo", "-")
+    da = {n: np.frombuffer(roh, np.uint8).reshape(h, br) for n, roh in enumerate(film) if n in will and len(roh) == br * h}
+    aus = []
+    for n, nrn in stellen.items():
+        if not all(n + x in da for x in (-1 - d, -1, 0, d)):
+            continue
+        vor, nach = (_wohin(np.array(kamera._schritt(da[x], da[y])) * fps / d * (-1, 1, 1)) for x, y in ((n - 1 - d, n - 1), (n, n + d)))
+        if vor and nach and vor[0] == nach[0] and vor[1] == -nach[1]:
+            aus.append((*nrn, "Die Kamera fährt erst " + ("heran und dann weg" if vor[1] > 0 else "weg und dann heran") if vor[0] == 2 else
+                        f"Die Kamera schwenkt erst {_WOHIN[vor]} und dann {_WOHIN[nach]}"))
+    return aus
+
+
+def hinweise(plan, clips, video=None):
     """Was am Schnitt auffällt, in Worten. Leer heißt: nichts Handwerkliches gefunden, nicht: gutes Video."""
     au = plan.get("auftrag") or {}
     if au.get("bauart") == "kameras":           # dort ist jeder Schnitt ein Wechsel der Kamera, die Längen kommen vom Lied
@@ -85,6 +148,14 @@ def hinweise(plan, clips):
             aus += [f"Szene {a} und {b} zeigen fast dasselbe Bild, der Schnitt dazwischen wirkt wie ein Sprung. Zum Beispiel: \"Szene {b} austauschen\"." for a, b in p[:3]]
             if len(p) > 3:
                 aus.append(f"Solche Sprünge gibt es noch {len(p) - 3} Mal.")
+    if not au.get("bauart") and not au.get("wort"):
+        if p := farbsprung(plan, clips):
+            aus.append("Fast dasselbe Motiv, aber andere Farben oder Helligkeit: Szene " + "; Szene ".join(_reihe(list(x)) for x in p[:3]) + (f" und {len(p) - 3} weitere" if len(p) > 3 else "")
+                       + ". Zum Beispiel: \"Farben angleichen\".")
+        p = gegenlaeufig(plan, video) if video else []
+        aus += [f"{was}, von Szene {a} zu {b}. Das kann ruckartig wirken. Zum Beispiel: \"Szene {b} austauschen\"." for a, b, was in p[:3]]
+        if len(p) > 3:
+            aus.append(f"Solche Richtungswechsel gibt es noch {len(p) - 3} Mal.")
     if p := wiederholt(plan, clips):
         aus.append("Dieselbe Stelle kommt zweimal: Szene " + "; Szene ".join(_reihe(list(x)) for x in p[:3]) + (f" und {len(p) - 3} weitere" if len(p) > 3 else "")
                    + ". Mehr Material oder ein kürzeres Video hilft.")
