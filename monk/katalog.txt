@@ -296,7 +296,7 @@ Flash Cuts | zukunft | Einzelbilder von 1 bis 3 Frames. Vorsicht: Schnelles Flac
 Distance Montage (Pelechian) | wissen | Ähnliche Bilder weit auseinander wiederholen, etwa das gleiche Motiv am Anfang und am Ende.
 Polyvalent Editing | wissen | Bilder bewusst mehrdeutig lassen. Gut für Kunst, schlecht für Anleitungen.
 Microdrama-Editing | wissen | Frage öffnen, Antwort hinauszögern, dann einlösen. Nie die Antwort schuldig bleiben.
-Split-Screen, Desktop Montage = split screen, Bildteilung, geteilter Bildschirm | zukunft | Zwei Bilder gleichzeitig. Geplant als eigene Szenenart.
+Split-Screen, Desktop Montage = split screen, Bildteilung, geteilter Bildschirm | befehl | Zwei Bilder gleichzeitig. Beispiel: "Szene 3 geteilt mit Szene 5".
 
 # Wirkung: Faustregeln (Erfahrung, nicht bewiesen)
 Wann schneiden = Schnittzeitpunkt, offene Frage je Einstellung | wissen | Jede Einstellung wirft eine Frage auf: Wo sind wir? Klappt es? Beantwortet und keine neue da: zu lang. Probe: die Frage in fünf Wörtern nennen.
@@ -578,7 +578,7 @@ Coverage = Einstellungen zur Auswahl, Deckungsmaterial | wissen | Dieselbe Handl
 Vorspann = Titelsequenz, title sequence, opening titles, intro title | befehl | monk zeigt einen Titel am Anfang. Beispiel: Titel "Neubau". Eine animierte Folge geht nicht.
 Nachspann = Credits, end credits, closing credits, Rolltitel, credit roll | befehl | Beispiel: Abspann "Danke an alle". Der Text steht, er läuft nicht durch.
 Bauchbinde = lower third, lower thirds, Namenseinblendung | zukunft | Name und Funktion unten im Bild. Bis dahin im Schnittprogramm.
-Picture in Picture = PiP, Bild-in-Bild | zukunft | Kleines Bild über dem großen. Geht wie Split-Screen noch nicht.
+Picture in Picture = PiP, Bild-in-Bild | befehl | Kleines Bild über dem großen. Beispiel: "Szene 4 als Bild-im-Bild mit Szene 2".
 Greenscreen = Green Screen, Chroma Key, Keying, Bluescreen | zukunft | Hintergrund austauschen. Beim Dreh Stoff glatt und gleichmäßig beleuchten, Abstand halten.
 Rotoskopie = rotoscoping, Freistellen, masking, Maskieren | nein | Eine Person Bild für Bild ausschneiden. Das braucht eine starke Grafikkarte oder viel Handarbeit.
 Motion Tracking = Tracking, Objektverfolgung, object tracking | nein | Text oder Grafik klebt an etwas Bewegtem. Dafür ein Compositing-Programm nehmen.

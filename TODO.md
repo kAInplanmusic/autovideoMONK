@@ -65,7 +65,7 @@ Anlass: Rückmeldung nach dem ersten echten Video („mehr Wow, mehr individuell
 Neue Felder stehen in `schema.py` und `auftrag.LEER`. Ohne den neuen Wunsch bleibt jedes Video wie bisher. 5.0 bis 5.3 gehen zusammen in einen Prüflauf, 5.4 und 5.5 je einzeln.
 Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material angesehen.
 
-- [ ] **5.0 Nachschlagewerk stimmt nicht** (klein, gelesen): `katalog.txt` führt „Split-Screen“ und „Bild-in-Bild“ als Zukunft, `zusammen.py` kann beides.
+- [x] **5.0 Nachschlagewerk stimmt nicht** (klein, gelesen): `katalog.txt` führt „Split-Screen“ und „Bild-in-Bild“ als Zukunft, `zusammen.py` kann beides.
   - Test zuerst: Beide Begriffe sind „auf Wunsch“, und der genannte Beispielsatz wird verstanden.
 
 - [ ] **5.1 Rhythmus zum Höhepunkt** (groß, das meiste Wow): Davor wird immer kürzer geschnitten, ein Schlag Stille, dann bleibt der Höhepunkt länger stehen.

@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Nachschlagewerk:** Split-Screen und Bild-in-Bild sind jetzt als „auf Wunsch“ geführt. Beispielsätze werden verstanden.
 
 ## Noch ohne Nummer
 
