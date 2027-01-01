@@ -1269,6 +1269,12 @@ _ALLES_AUSSER = (r"(?:bitte\s+)?(?:(?:alles|alle(?:\s+szenen)?)\s+(?:außer|auss
                  r"(?:nur|lediglich)\s+(?:noch\s+)?szene\s+[\d~+]+\s+behalten|behalte\w*\s+nur\s+szene\s+[\d~+]+)")
 
 
+
+def _schleife(text):
+    if re.search(r"\b(?:als\s+schleife|mit\s+loop|nahtlos(?:e)?\s+(?:schleife|wiederholbar)|seamless\s+loop|perfect\s+loop)\b", text, re.I):
+        return True
+    return False
+
 def aenderung(text, lieder=(), anzahl=None, stand=None):
     """Änderungswunsch -> feste Felder. e['offen'] sind unverstandene Teile, e['rat'] dazu (Grund, A, B), e['klar'] die verstandenen Sätze.
 
@@ -1276,6 +1282,9 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
     stand: Kapitel im Video, siehe kapitel.stand. Ohne ihn kommen auch Sätze wie "Kapitel 2 raus" nach e['jede']."""
     import copy
     e = copy.deepcopy(LEER)
+    if _schleife(text):
+        e["felder"]["schleife"] = True
+        e["klar"].append("als Schleife")
     from . import auftrag, beiwerk, bibliothek, englisch, kapitel, rede
     e["saetze"], gesagt, text = rede.satzwunsch(text)
     aufbau = kapitel.wunsch(text, stand)

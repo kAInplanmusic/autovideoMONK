@@ -43,6 +43,7 @@ LEER = {
     "ein_take": False,
     "hook": False,
     "stille": False,
+    "schleife": False,
     "wirkung": [],
     "regie": None,
     "musik_db": 0,
