@@ -25,6 +25,30 @@ def _motiv_vor_himmel(text):
     return None if re.search(_WEITE, motiv, re.I) else motiv
 
 
+
+# Wirkungsziele: wenige Einstellungen je Ziel (Vorrang hat, was der Mensch selbst sagt)
+ZIEL_EINSTELLUNG = {
+    "spannend": {"tempo": 1.15, "bogen": "steigend", "stille": True},
+    "gefuehlvoll": {"tempo": 0.85, "bogen": "ruhig", "stille": False},
+    "lernen": {"tempo": 0.7, "untertitel": True},
+    "social": {"tempo": 1.2, "format_hint": "9:16"},
+    "werbung": {"tempo": 1.1, "hook": True},
+}
+
+def wirkungsziel(text):
+    t = (text or "").lower()
+    if any(w in t for w in ("spannend", "aufregend", "exciting")):
+        return "spannend"
+    if any(w in t for w in ("gefühlvoll", "emotional", "rührend", "touching")):
+        return "gefuehlvoll"
+    if any(w in t for w in ("zum lernen", "tutorial", "erklär", "lernen")):
+        return "lernen"
+    if any(w in t for w in ("für social", "social media", "instagram", "tiktok", "reel")):
+        return "social"
+    if any(w in t for w in ("werbung", "werbe", "advert", "commercial")):
+        return "werbung"
+    return None
+
 ZIEL_S = {"ruhig": 4.0, "mittel": 2.3, "laut": 1.6}
 
 # Richtwerte für mittlere Einstellungslänge je Videoart (Startwerte, noch ungeprüft)
@@ -662,6 +686,14 @@ def bogen(form, x):
 
 
 def fuelle(plan, clips, m, auftrag, augen, regel, slots=None, ablauf=None, melde=print):
+    ziel = wirkungsziel(auftrag.get("text") or "")
+    if ziel and ziel in ZIEL_EINSTELLUNG and not auftrag.get("tempo_anfang"):
+        ein = ZIEL_EINSTELLUNG[ziel]
+        if "tempo" in ein:
+            auftrag = {**auftrag, "tempo": auftrag.get("tempo", 1) * ein["tempo"]}
+        if ein.get("untertitel") and auftrag.get("untertitel") is None:
+            auftrag = {**auftrag, "untertitel": True}
+        plan.setdefault("hinweise", []).append(f"Wirkungsziel „{ziel}“: Tempo und einige Einstellungen angepasst.")
     ta, te = auftrag.get("tempo_anfang", 1), auftrag.get("tempo_ende", 1)
     fps, ab, dauer = plan["fps"], plan["musik"]["ab_s"], plan["bilder"] / plan["fps"]
     if auftrag.get("ein_take"):
