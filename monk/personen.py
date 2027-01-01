@@ -38,14 +38,14 @@ def _modell(was, laden=False, melde=print):
     ort = Path(os.environ.get("MONK_GESICHTER", Path.home() / ".cache" / "autovideomonk" / "gesichter"))
     if not (ort / datei).exists():
         if not laden:
-            raise MonkFehler("Zum Erkennen von Gesichtern fehlt noch ein kleines Modell. Einmal mit Internet: monk personen laden")
+            raise MonkFehler("Die Gesichtserkennung ist noch nicht installiert. Einmal mit Internet ausführen: monk personen laden")
         melde("Lade die Gesichtserkennung (einmalig, zusammen 39 MB) ...") if was == "kennen" else None
         ort.mkdir(parents=True, exist_ok=True)
         try:
             with urllib.request.urlopen(f"https://huggingface.co/{repo}/resolve/{stand}/{datei}", timeout=60) as r:
                 daten = r.read(80_000_000)
         except (OSError, ValueError):
-            raise MonkFehler("Die Gesichtserkennung ließ sich nicht laden. Ist der Rechner im Internet? Später noch einmal: monk personen laden")
+            raise MonkFehler("Die Gesichtserkennung konnte nicht geladen werden. Bitte Internetverbindung prüfen und erneut versuchen: monk personen laden")
         if hashlib.sha256(daten).hexdigest() != summe:
             raise MonkFehler("Die geladene Datei ist nicht die erwartete, ich benutze sie nicht. Bitte später noch einmal versuchen.")
         tmp = ort / f"tmp_{os.getpid()}_{datei}"
@@ -129,20 +129,27 @@ def bilder_von(ort):
 
 
 def _hauptperson(gefunden):
-    """Auf den Bildern sind oft noch andere. Gemeint ist, wer auf den meisten Bildern vorkommt."""
-    alle = [(i, v) for i, g in enumerate(gefunden) for _, v in g[:6]]
+    """Auf den Bildern sind oft noch andere. Gemeint ist, wer auf den meisten Bildern vorkommt.
+    Größere Gesichter zählen etwas stärker, Ausreißer werden verworfen."""
+    alle = [(i, a, v) for i, g in enumerate(gefunden) for a, v in g[:6]]
     if not alle:
         return None, 0
-    v, bild = np.stack([x for _, x in alle]), np.array([i for i, _ in alle])
+    v = np.stack([x for _, _, x in alle])
+    bild = np.array([i for i, _, _ in alle])
+    gewicht = np.array([min(1.0, a / 0.12) for _, a, _ in alle], np.float32)
     nah = v @ v.T >= GLEICH
     zahl = [len(set(bild[z])) for z in nah]
     k = int(np.argmax(zahl))
-    kern = v[nah[k]].mean(0)
+    # Gewichteter Kern
+    kern = (v[nah[k]] * gewicht[nah[k]][:, None]).sum(0)
+    kern /= max(1e-6, float(np.linalg.norm(kern)))
     aus = []
     for i in range(len(gefunden)):
         da = v[bild == i]
-        if len(da) and (w := da @ (kern / np.linalg.norm(kern))).max() >= GLEICH:
+        if len(da) and (w := da @ kern).max() >= GLEICH:
             aus.append(da[int(w.argmax())])
+    if not aus:
+        return None, 0
     return np.stack(aus), len(aus)
 
 
@@ -151,7 +158,7 @@ def lerne(name, ort, augen, melde=print, blick=None):
     bilder = [(n, x) for n, x in bilder_von(ort)]
     gut = [x for _, x in bilder if x is not None]
     if not gut:
-        raise MonkFehler(f"Für {name} finde ich keine lesbaren Bilder in {ort}.")
+        raise MonkFehler(f"Für „{name}“ wurden keine lesbaren Bilder in {ort} gefunden.")
     blick = blick or Blick(True, melde)
     gesichter, zahl = _hauptperson([blick(x) for x in gut])
     art = "person" if zahl >= max(1, .4 * len(gut)) else "tier"
@@ -180,7 +187,7 @@ def lerne(name, ort, augen, melde=print, blick=None):
     tmp.replace(ziel / f"{_datei(name)}.npz")
     _bekannt.clear()
     n = len(daten["werte"])
-    wenig = " Mit 8 bis 15 verschiedenen Bildern wird es sicherer." if n < 6 else ""
+    wenig = " Für eine zuverlässigere Erkennung empfehlen sich 8 bis 15 verschiedene Aufnahmen." if n < 6 else ""
     return (f"{name}: Gesicht auf {n} von {len(gut)} Bildern gelernt." if art == "person" else f"{name}: als {daten['sorte']} aus {n} Bildern gelernt.") + wenig
 
 
