@@ -53,9 +53,12 @@ class MonkPlanAdapter:
         laengen = [(int(s.get("bis", 0)) - int(s.get("von", 0))) / fps for s in plaetze if fps]
         uebergaenge = Counter(str(s.get("uebergang") or "schnitt") for s in plaetze)
         effekte = Counter(str(s.get("effekt")) for s in plaetze if s.get("effekt"))
+                dauer = sum((p.get("bis", 0) - p.get("von", 0)) for p in plaetze) / fps if plaetze else 0
+        spm = round(len(plaetze) / (dauer / 60), 1) if dauer > 5 else None
         return {
             "dauer_s": round(dauer_s, 3),
             "szenen": len(plaetze),
+            "szenen_pro_minute": spm,
             "schnittdichte": round(len(plaetze) / dauer_s, 4) if dauer_s else 0.0,
             "mittlere_laenge_s": round(sum(laengen) / len(laengen), 3) if laengen else 0.0,
             "min_laenge_s": round(min(laengen), 3) if laengen else 0.0,

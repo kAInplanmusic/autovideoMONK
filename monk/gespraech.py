@@ -1137,6 +1137,23 @@ class Gespraech:
         with contextlib.redirect_stdout(_Kurz(self.sage)), lebenszeichen():
             return a.f(a)
 
+
+    def _qualitaet_hinweis(self):
+        """Nach einer Vorschau: kurze, gesprächsartige Hinweise aus dem Qualitätscheck."""
+        from . import kritik
+        try:
+            plan = self.plan or {}
+            clips = getattr(self, "clips", None) or []
+            hin = kritik.hinweise(plan, clips)
+            if hin:
+                self.sage("Ein paar Beobachtungen zum Schnitt:")
+                for h in hin[:3]:
+                    self.sage("• " + h)
+                if len(hin) > 3:
+                    self.sage(f"… und {len(hin)-3} weitere. Sag Bescheid, wenn ich sie alle zeigen soll.")
+        except Exception:
+            pass
+
     def _baue(self, text=None):
         """Vorschau bauen. False, wenn es nicht ging: Das Gespräch geht mit allen Antworten weiter. text: der Satz, der eine Textdatei als Drehbuch nennt"""
         self.s.warte(self._stand)
@@ -1162,6 +1179,7 @@ class Gespraech:
         self.phase = "verbessern"
         self._sichere()
         self._zeige()
+        self._qualitaet_hinweis()
         if not text:
             self._bericht(gesagt)
         if saetze := rede.stand(self.plan):
