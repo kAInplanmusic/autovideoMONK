@@ -10,16 +10,16 @@
 <title>monk</title>
 <style>
 :root {
-  --grund: #1b2322; --flaeche: #26302e; --hoch: #33403d; --linie: #465551;
-  --schrift: #eef0e6; --leise: #aebbb4; --stift: #f2c94c; --rot: #f08a72; --auf-stift: #221c05;
-  --schmal: "Avenir Next Condensed", "Roboto Condensed", "Ubuntu Condensed", "Arial Narrow", sans-serif;
-  --text: "Avenir Next", "Seravek", "Ubuntu", "Roboto", "Noto Sans", sans-serif;
+  --grund: #0d0d0f; --flaeche: #1c1c1e; --hoch: #2c2c2e; --linie: #3a3a3c;
+  --schrift: #f5f5f7; --leise: #8e8e93; --stift: #00c7be; --rot: #ff453a; --auf-stift: #000;
+  --schmal: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+  --text: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
-  :root { --grund: #f6f6f0; --flaeche: #e9ebe2; --hoch: #dde1d6; --linie: #bcc4b8; --schrift: #1b2322; --leise: #4d5a55; --stift: #7d5f00; --rot: #a8341c; --auf-stift: #fff; color-scheme: light; }
-  .streifen { --schrift: #eef0e6; --leise: #aebbb4; --stift: #f2c94c; }
-  .haupt:active { background: #614a00; }
+  :root { --grund: #f5f5f7; --flaeche: #ffffff; --hoch: #e5e5ea; --linie: #d1d1d6; --schrift: #1d1d1f; --leise: #6e6e73; --stift: #00a8a0; --rot: #ff3b30; --auf-stift: #fff; color-scheme: light; }
+  .streifen { --schrift: #f5f5f7; --leise: #8e8e93; --stift: #00c7be; }
+  .haupt:active { background: #008f88; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -31,14 +31,14 @@ h1, h2, h3 { font-family: var(--schmal); font-weight: 600; line-height: 1.15; }
 h2 { font-size: 24px; }
 h3 { font-size: 20px; }
 button, input, textarea { font: inherit; color: inherit; }
-button, .knopf { min-height: 48px; padding: 10px 16px; border: 0; border-radius: 6px; background: var(--hoch); color: var(--schrift); text-decoration: none; cursor: pointer; touch-action: manipulation; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+button, .knopf { min-height: 44px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--hoch); color: var(--schrift); text-decoration: none; cursor: pointer; touch-action: manipulation; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 button:active, .knopf:active { background: var(--linie); }
 button[disabled] { opacity: .45; cursor: default; }
 .haupt { background: var(--stift); color: var(--auf-stift); font-weight: 600; }
 .haupt:active { background: #dcb236; }
 .still { background: none; color: var(--leise); padding-inline: 10px; }
 .breit { width: 100%; }
-input[type=text], input[type=search], textarea { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid var(--linie); border-radius: 6px; background: var(--grund); }
+input[type=text], input[type=search], textarea { width: 100%; min-height: 44px; padding: 11px 13px; border: 1px solid var(--linie); border-radius: 12px; background: var(--grund); }
 textarea { resize: none; display: block; }
 :focus-visible { outline: 3px solid var(--stift); outline-offset: 2px; }
 .leise { color: var(--leise); font-size: 15px; }
@@ -48,7 +48,7 @@ textarea { resize: none; display: block; }
 .reihe { display: flex; gap: 8px; align-items: center; }
 .reihe > .fuellt { flex: 1; min-width: 0; }
 
-header { flex: none; padding: max(8px, env(safe-area-inset-top)) 8px 8px; display: flex; align-items: center; min-height: 60px; gap: 4px; border-bottom: 1px solid var(--linie); }
+header { flex: none; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: max(8px, env(safe-area-inset-top)) 8px 8px; display: flex; align-items: center; min-height: 60px; gap: 4px; border-bottom: 1px solid var(--linie); }
 header h1 { font-size: 23px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; }
 header button svg { width: 24px; height: 24px; }
 main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -63,16 +63,16 @@ main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
 .dateien li { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--linie); }
 .dateien button { flex: 1; min-width: 0; justify-content: flex-start; text-align: left; background: none; padding: 8px 0; gap: 12px; min-height: 64px; border-radius: 0; }
-.dateien .weg { flex: none; min-height: 48px; padding: 0 8px; color: var(--leise); font-size: 15px; }
-.dateien .bildchen { flex: none; width: 76px; height: 48px; background: var(--flaeche); border-radius: 3px; object-fit: cover; display: grid; place-items: center; color: var(--leise); }
+.dateien .weg { flex: none; min-height: 44px; padding: 0 8px; color: var(--leise); font-size: 15px; }
+.dateien .bildchen { flex: none; width: 76px; height: 48px; background: var(--flaeche); border-radius: 8px; object-fit: cover; display: grid; place-items: center; color: var(--leise); }
 .dateien .wer { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
-.balken { height: 6px; background: var(--hoch); border-radius: 3px; overflow: hidden; }
+.balken { height: 6px; background: var(--hoch); border-radius: 8px; overflow: hidden; }
 .balken i { display: block; height: 100%; width: 100%; background: var(--stift); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
 .balken.offen i { transform: scaleX(.3); animation: wandern 1.8s ease-in-out infinite alternate; }
 @keyframes wandern { to { transform: translateX(70%) scaleX(.3); } }
 .hoch li { padding: 10px 0; border-bottom: 1px solid var(--linie); }
 
-nav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--linie); padding-bottom: env(safe-area-inset-bottom); background: var(--grund); }
+nav { flex: none; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--linie); padding-bottom: env(safe-area-inset-bottom); background: var(--grund); }
 nav button { background: none; border-radius: 0; min-height: 56px; padding: 4px 2px; color: var(--leise); font-size: 16px; border-top: 3px solid transparent; margin-top: -1px; }
 nav button[aria-current] { color: var(--schrift); font-weight: 600; border-top-color: var(--stift); }
 
@@ -100,14 +100,14 @@ nav button[aria-current] { color: var(--schrift); font-weight: 600; border-top-c
 .fassungswahl { display: flex; align-items: center; gap: 4px; }
 .fassungswahl h2 { flex: 1; text-align: center; }
 .fassungswahl button { width: 52px; background: none; font-size: 26px; }
-.umschalter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--linie); border-radius: 6px; overflow: hidden; }
+.umschalter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--linie); border-radius: 12px; overflow: hidden; }
 .umschalter button { background: none; border-radius: 0; color: var(--leise); }
 .umschalter button[aria-pressed=true], .umschalter button[aria-checked=true] { background: var(--hoch); color: var(--schrift); font-weight: 600; box-shadow: inset 0 -3px var(--stift); }
 
 .streifen { overflow-x: auto; background: #0e1312; padding: 14px 16px 10px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .streifen::-webkit-scrollbar { display: none; }
 .streifen ol { display: flex; gap: 3px; width: max-content; }
-summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 details .treffer { margin-top: 12px; }
 .szene { position: relative; padding: 0; background: none; display: block; border-radius: 0; text-align: left; min-width: 68px; }
 .szene img { display: block; height: 76px; width: 100%; object-fit: cover; background: var(--flaeche); }
@@ -151,7 +151,7 @@ legend { font: 600 20px/1.2 var(--schmal); padding: 0 0 8px; }
 .wahl input { width: 24px; height: 24px; flex: none; accent-color: var(--stift); margin: 0; }
 .wahl b { display: block; font-weight: 600; }
 .formen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.wahl .formen label { flex-direction: column; justify-content: flex-end; gap: 6px; min-height: 108px; padding: 10px 4px; border: 1px solid var(--linie); border-radius: 6px; text-align: center; font-size: 14px; }
+.wahl .formen label { flex-direction: column; justify-content: flex-end; gap: 6px; min-height: 108px; padding: 10px 4px; border: 1px solid var(--linie); border-radius: 12px; text-align: center; font-size: 14px; }
 .formen input { position: absolute; opacity: 0; }
 .formen i { border: 2px solid var(--leise); border-radius: 2px; }
 .formen b { font-size: 16px; }
