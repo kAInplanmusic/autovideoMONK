@@ -447,6 +447,21 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     if vorschau:
         k = 640 / max(b, h)
         b, h = round(b * k / 2) * 2, round(h * k / 2) * 2
+
+    # Optionale Auto-Editor-Vorstufe bei langen Quellvideos
+    from . import autoeditor
+    if autoeditor.verfuegbar() and not vorschau:
+        for c in cliplist:
+            try:
+                dauer = float(c.info.get("dauer") or 0)
+                if dauer > 180:  # länger als 3 Minuten
+                    vor = c.pfad.with_name(c.pfad.stem + "_ae.mp4")
+                    if autoeditor.schneide(c.pfad, vor, rand="0.3sec"):
+                        melde(f"Auto-Editor: Stille in {c.name} entfernt.")
+                        c.pfad = vor  # temporär auf das geschnittene Material zeigen
+            except Exception:
+                pass
+
     melde(f"Rendere {len(plan['plaetze'])} Szenen in {b}x{h} ...")
     chip = hardware() if vorschau or ziel_art == "schnell" else None       # beste Qualität rechnet immer x264
     hw = chip["entpacken"] if chip and os.environ.get("MONK_HARDWARE", "").lower() == "alles" else ()
