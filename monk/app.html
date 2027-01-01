@@ -10,16 +10,17 @@
 <title>monk</title>
 <style>
 :root {
-  --grund: #0d0d0f; --flaeche: #1c1c1e; --hoch: #2c2c2e; --linie: #3a3a3c;
-  --schrift: #f5f5f7; --leise: #8e8e93; --stift: #00c7be; --rot: #ff453a; --auf-stift: #000;
+  --grund: #050508; --flaeche: #0f0f14; --hoch: #1a1a22; --linie: #2a2a35;
+  --schrift: #f0f0f5; --leise: #8888a0; --stift: #ff2d92; --rot: #ff4d6d; --auf-stift: #000;
+  --cyan: #00e5ff;
   --schmal: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
   --text: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
-  :root { --grund: #f5f5f7; --flaeche: #ffffff; --hoch: #e5e5ea; --linie: #d1d1d6; --schrift: #1d1d1f; --leise: #6e6e73; --stift: #00a8a0; --rot: #ff3b30; --auf-stift: #fff; color-scheme: light; }
-  .streifen { --schrift: #f5f5f7; --leise: #8e8e93; --stift: #00c7be; }
-  .haupt:active { background: #008f88; }
+  :root { --grund: #f8f8fa; --flaeche: #ffffff; --hoch: #ececf0; --linie: #d8d8e0; --schrift: #1a1a1f; --leise: #6a6a78; --stift: #e91e63; --rot: #ff3b5c; --auf-stift: #fff; color-scheme: light; }
+  .streifen { --schrift: #f0f0f5; --leise: #8888a0; --stift: #ff2d92; }
+  .haupt:active { background: #c2185b; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -34,7 +35,7 @@ button, input, textarea { font: inherit; color: inherit; }
 button, .knopf { min-height: 44px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--hoch); color: var(--schrift); text-decoration: none; cursor: pointer; touch-action: manipulation; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 button:active, .knopf:active { background: var(--linie); }
 button[disabled] { opacity: .45; cursor: default; }
-.haupt { background: var(--stift); color: var(--auf-stift); font-weight: 600; }
+.haupt { background: linear-gradient(135deg, var(--stift), #ff5cad); color: #000; font-weight: 600; box-shadow: 0 0 12px rgba(255, 45, 146, 0.35); }
 .haupt:active { background: #dcb236; }
 .still { background: none; color: var(--leise); padding-inline: 10px; }
 .breit { width: 100%; }
@@ -74,7 +75,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
 nav { flex: none; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--linie); padding-bottom: env(safe-area-inset-bottom); background: var(--grund); }
 nav button { background: none; border-radius: 0; min-height: 56px; padding: 4px 2px; color: var(--leise); font-size: 16px; border-top: 3px solid transparent; margin-top: -1px; }
-nav button[aria-current] { color: var(--schrift); font-weight: 600; border-top-color: var(--stift); }
+nav button[aria-current] { color: var(--schrift); font-weight: 600; border-top-color: var(--stift); text-shadow: 0 0 8px rgba(255, 45, 146, 0.4); }
 
 .meldung { flex: none; background: var(--flaeche); border-top: 1px solid var(--linie); padding: 8px 8px 8px 16px; }
 .meldung .reihe { max-width: 720px; margin: 0 auto; }
