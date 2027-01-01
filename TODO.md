@@ -94,7 +94,7 @@ Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material 
     in der Lücke die Musik nicht absenken, für die Lücke passende Bilder einsetzen. Untertitel und Timeline wandern mit. Die Absage in `klauseln.py` bleibt für andere Videos.
   - Tests zuerst: In der Lücke ist keine Stimme und die Musik lauter. Länge gleich Aufnahme plus Pausen. Untertitel bleiben beim richtigen Satz. Die Aufnahme selbst wird nicht verändert.
 
-- [ ] **5.5 Nahtlose Schleife für Reels** (mittel): Das letzte Bild geht unbemerkt ins erste über.
+- [x] **5.5 Nahtlose Schleife für Reels** (mittel): Das letzte Bild geht unbemerkt ins erste über.
   - Sätze: „als Schleife“, „mit Loop“, „nahtlos wiederholbar“. Danach „Loop“ im Nachschlagewerk auf „auf Wunsch“.
   - Wie: Die letzte Szene nimmt dieselbe Aufnahme wie die erste und endet genau dort, wo die erste beginnt. Gibt es davor kein Material, weiche Blende ins erste Bild und ein Hinweis.
     Kein Ausblenden von Bild und Ton am Ende (`rendern.py`).

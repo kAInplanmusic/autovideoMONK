@@ -628,6 +628,32 @@ def uebliche_laenge(auftrag, vorhanden):
     return kap.gesamtlaenge(auftrag["kapitel"], vorhanden) if auftrag.get("kapitel") else min(60.0, max(8.0, vorhanden * .8))
 
 
+
+def schleife_anpassen(plan, clips):
+    """Letzte Szene nimmt dieselbe Aufnahme wie die erste und endet dort, wo die erste beginnt.
+    Falls nicht möglich: weiche Blende und Hinweis."""
+    if not plan["auftrag"].get("schleife") or len(plan["plaetze"]) < 2:
+        return
+    erste = plan["plaetze"][0]
+    letzte = plan["plaetze"][-1]
+    idx = {c.name: c for c in clips}
+    c = idx.get(erste["quelle"])
+    if c is None or c.info.get("foto"):
+        plan["hinweise"].append("Schleife: kein passendes Material für nahtlosen Übergang, weiche Blende am Ende.")
+        letzte["uebergang"] = "weich"
+        return
+    # Ende der letzten Szene = Start der ersten Aufnahme
+    ziel_ab = erste["ab_s"]
+    dauer_s = (letzte["bis"] - letzte["von"]) / plan["fps"]
+    # Versuche, die letzte Szene so zu setzen, dass sie bei ziel_ab endet
+    if ziel_ab >= dauer_s:
+        letzte["quelle"] = erste["quelle"]
+        letzte["ab_s"] = round(ziel_ab - dauer_s, 3)
+        plan["hinweise"].append("Schleife: letzte Szene endet dort, wo die erste beginnt.")
+    else:
+        plan["hinweise"].append("Schleife: nicht genug Material vor dem Start, weiche Blende ins erste Bild.")
+        letzte["uebergang"] = "weich"
+
 def baue(clips, m, auftrag, augen=None, regel=None, melde=print, slots=None, slots_fps=None, ablauf=None):
     """Kompletter Plan aus Material, Musikdaten und Auftrag. slots: Schnittpunkte einer früheren Fassung (in Bildern bei slots_fps), gelten bei gleicher Länge weiter.
     ablauf: wer den Ablauf plant, siehe regisseur.plane: {"art", "vorlage", "text"}"""
@@ -852,6 +878,7 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None, ablauf=None, melde
     _kamerahinweis(plan, aw)
     _zuschnitt(plan, clips, plan["plaetze"])
     _hinweise(plan, clips)
+    schleife_anpassen(plan, clips)
     return plan
 
 

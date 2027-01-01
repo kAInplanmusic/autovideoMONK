@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Nahtlose Schleife:** „als Schleife“, „mit Loop“ oder „nahtlos wiederholbar“. Die letzte Szene endet dort, wo die erste beginnt. Kein Ausblenden am Ende. Im Nachschlagewerk jetzt „auf Wunsch“.
 - **Pausen im Sprechertext:** Bei `monk drehbuch` können Absätze Lücken bekommen, in denen nur Musik und Bild laufen. Die Stimme wird versetzt, die Musik in der Lücke nicht abgesenkt. Für andere Videos bleibt die Absage.
 - **Wirkungsziel:** „spannend“, „gefühlvoll“, „zum Lernen“, „für Social“ oder „Werbung“ setzt wenige vorhandene Mittel (Tempo, Untertitel …). Was der Mensch selbst sagt, geht vor. monk nennt es im Bericht.
 - **Strengere Prüfung:** kritik.py nennt zusätzlich, wenn der Höhepunkt kürzer ist als die Szene davor, oder die erste Szene deutlich länger. Mit Änderungsvorschlag.

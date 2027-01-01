@@ -472,7 +472,8 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
     if vorschau and nummern and os.environ.get("MONK_OHNE_NUMMERN") != "1" and filter_da("ass"):
         _nummern(plan, arbeit / "nummern.ass", b, h)
         f += ",ass=nummern.ass"
-    f += f",fade=t=out:st={max(0, dauer - .8):.3f}:d=0.8"
+    if not plan["auftrag"].get("schleife"):
+        f += f",fade=t=out:st={max(0, dauer - .8):.3f}:d=0.8"
     audio = ton(projekt, clips, plan, arbeit / "ton.wav")
     if aufbau := kapitel.liste(plan):
         (arbeit / "kapitel.txt").write_text(kapitel.marken(plan), encoding="utf-8")
