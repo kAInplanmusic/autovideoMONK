@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Komfort:** Kurzer Projekt-Start-Assistent (Format, Art, Länge) und leichte Zufalls-Umfrage (speichert Antworten lokal).
 - **Splash:** Reiner CSS-Loop auf dem Anmeldebildschirm (rotierender Neon-Ring + pulsierendes Play-Symbol).
 - **Startbildschirm:** Dezenter Neon-Akzent (Pink/Cyan) auf dem Anmeldebildschirm, rein in CSS, ohne zusätzliche Dateien.
 - **Design:** Farben an das neue Logo angepasst (Neon-Pink/Magenta als Akzent, dunkler Hintergrund).

@@ -244,7 +244,25 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
     <p id="keineprojekte" class="leise" hidden>Noch kein Projekt. Leg eins an und lade deine Videos hoch.</p>
     <form id="neuesprojekt" class="stapel">
       <h2><label for="projektname">Neues Projekt</label></h2>
-      <div class="reihe"><input class="fuellt" type="text" id="projektname" maxlength="80" placeholder="Zum Beispiel: Lautsprecherbau" autocomplete="off" required><button class="haupt">Anlegen</button></div>
+      <div class="reihe"><input class="fuellt" type="text" id="projektname" maxlength="80" placeholder="Zum Beispiel: Lautsprecherbau" autocomplete="off" required></div>
+      <div id="wizard" class="stapel">
+        <fieldset class="wahl"><legend>Format</legend>
+          <label><input type="radio" name="wformat" value="quadrat" checked><span>Quadrat</span></label>
+          <label><input type="radio" name="wformat" value="hoch"><span>Hochkant</span></label>
+          <label><input type="radio" name="wformat" value="breit"><span>Breitbild</span></label>
+        </fieldset>
+        <fieldset class="wahl"><legend>Art</legend>
+          <label><input type="radio" name="wart" value="social" checked><span>Social Media</span></label>
+          <label><input type="radio" name="wart" value="doku"><span>Dokumentation</span></label>
+          <label><input type="radio" name="wart" value="film"><span>Film / Clip</span></label>
+        </fieldset>
+        <fieldset class="wahl"><legend>Länge ungefähr</legend>
+          <label><input type="radio" name="wlaenge" value="kurz" checked><span>Kurz</span></label>
+          <label><input type="radio" name="wlaenge" value="mittel"><span>Mittel</span></label>
+          <label><input type="radio" name="wlaenge" value="lang"><span>Lang</span></label>
+        </fieldset>
+      </div>
+      <button class="haupt breit" type="submit">Anlegen</button>
     </form>
     <button type="button" class="breit still" id="alleabmelden">Alle Geräte abmelden</button>
   </section>
@@ -368,6 +386,17 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
       <button class="breit">Note geben</button>
     </form>
   </section>
+  <dialog id="umfrage" class="blatt">
+    <form method="dialog" class="stapel">
+      <h3 id="umfragetitel">Kurze Frage</h3>
+      <p id="umfragetext"></p>
+      <div id="umfragewahl" class="wahl"></div>
+      <div class="reihe">
+        <button type="button" class="still" id="umfrageweg">Später</button>
+        <button class="haupt" id="umfrageok">Antwort</button>
+      </div>
+    </form>
+  </dialog>
 </main>
 
 <div class="meldung" id="meldung" hidden>
@@ -505,7 +534,17 @@ function zeigeProjekte(liste) {
 }
 $("neuesprojekt").onsubmit = async e => {
   e.preventDefault();
-  try { const n = (await hole("/api/projekte", { name: $("projektname").value })).name; $("projektname").value = ""; location.hash = `#/${encodeURIComponent(n)}/material`; } catch (f) { sagFehler(f); }
+  try {
+    const n = (await hole("/api/projekte", { name: $("projektname").value })).name;
+    const w = {
+      format: document.querySelector('input[name=wformat]:checked')?.value || "quadrat",
+      art: document.querySelector('input[name=wart]:checked')?.value || "social",
+      laenge: document.querySelector('input[name=wlaenge]:checked')?.value || "kurz"
+    };
+    try { localStorage.setItem("monk_wizard_" + n, JSON.stringify(w)); } catch {}
+    $("projektname").value = "";
+    location.hash = `#/${encodeURIComponent(n)}/material`;
+  } catch (f) { sagFehler(f); }
 };
 
 // --- Material
@@ -981,6 +1020,41 @@ $("note").onsubmit = async e => {
   if (await tu({ was: "note", note, text: $("warum").value.trim(), fassung: +$("note").dataset.nr })) { $("warum").value = ""; note = 0; zeigeNoten(); geh("gespraech"); }
 };
 weg();
+
+// --- Leichte Zufalls-Umfrage
+const UMFRAGE = [
+  { t: "Was gefällt dir an einem Schnitt am meisten?", w: ["Ruhiger Fluss", "Klare Schnitte", "Überraschende Momente", "Egal"] },
+  { t: "Welcher Farblook wirkt auf dich am professionellsten?", w: ["Warm", "Kühl", "Neutral", "Egal"] },
+  { t: "Wie wichtig ist dir, dass die App selbst Vorschläge macht?", w: ["Sehr", "Manchmal", "Lieber selbst", "Egal"] },
+  { t: "Was nervt dich bei Schnittprogrammen am meisten?", w: ["Zu langsam", "Zu kompliziert", "Zu viele Optionen", "Nichts"] },
+  { t: "Wie oft möchtest du kurze Rückfragen sehen?", w: ["Selten", "Gelegentlich", "Öfter", "Nie"] }
+];
+function umfrageZeigen() {
+  if (Math.random() > 0.35) return;   // nur gelegentlich
+  const q = UMFRAGE[Math.floor(Math.random() * UMFRAGE.length)];
+  $("umfragetext").textContent = q.t;
+  const w = $("umfragewahl");
+  w.innerHTML = "";
+  q.w.forEach((a, i) => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="radio" name="u" value="${i}" ${i===0?"checked":""}><span>${a}</span>`;
+    w.appendChild(l);
+  });
+  $("umfrage").showModal();
+}
+$("umfrageok").onclick = () => {
+  const a = document.querySelector('input[name=u]:checked')?.value;
+  try {
+    const bisher = JSON.parse(localStorage.getItem("monk_umfrage") || "[]");
+    bisher.push({ t: $("umfragetext").textContent, a, z: Date.now() });
+    localStorage.setItem("monk_umfrage", JSON.stringify(bisher.slice(-50)));
+  } catch {}
+  $("umfrage").close();
+};
+$("umfrageweg").onclick = () => $("umfrage").close();
+// Gelegentlich nach dem Laden zeigen
+setTimeout(umfrageZeigen, 1800);
+
 </script>
 </body>
 </html>
