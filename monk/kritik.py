@@ -155,15 +155,46 @@ def wirkung_hinweise(plan):
 
 
 def lautstaerke_hinweis(video):
-    """Einfacher Hinweis auf extrem laute oder leise Stellen, falls ffprobe das hergibt."""
-    if not video:
+    """Leichte Loudness-Prüfung mit ebur128 (falls FFmpeg es kann)."""
+    if not video or not Path(video).exists():
         return []
     try:
         import subprocess
-        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=bit_rate",
-                            "-of", "default=noprint_wrappers=1:nokey=1", str(video)],
-                           capture_output=True, text=True, timeout=8)
-        # Platzhalter: echte Loudness-Analyse wäre teurer; hier nur ein leichter Hinweis
+        r = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-i", str(video), "-af", "ebur128=peak=true", "-f", "null", "-"],
+            capture_output=True, text=True, timeout=30
+        )
+        out = r.stderr
+        hinweise = []
+        # Integrated loudness
+        if "I:" in out:
+            for line in out.splitlines():
+                if "I:" in line and "LUFS" in line:
+                    try:
+                        lufs = float(line.split("I:")[1].split()[0])
+                        if lufs < -30:
+                            hinweise.append(f"Sehr leise (ca. {lufs:.1f} LUFS). Vielleicht normalisieren?")
+                        elif lufs > -8:
+                            hinweise.append(f"Sehr laut (ca. {lufs:.1f} LUFS). Könnte übersteuern.")
+                    except Exception:
+                        pass
+        return hinweise
+    except Exception:
+        return []
+
+def pausen_hinweis(video):
+    """Sucht längere Stille-Abschnitte mit silencedetect."""
+    if not video or not Path(video).exists():
+        return []
+    try:
+        import subprocess
+        r = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-i", str(video), "-af", "silencedetect=noise=-40dB:d=1.5", "-f", "null", "-"],
+            capture_output=True, text=True, timeout=40
+        )
+        stille = [l for l in r.stderr.splitlines() if "silence_end" in l or "silence_duration" in l]
+        if len(stille) > 2:
+            return [f"Mehrere längere Pausen erkannt ({len(stille)//2} Stellen). Auto-Editor könnte helfen."]
         return []
     except Exception:
         return []
@@ -194,6 +225,7 @@ def hinweise(plan, clips, video=None):
             aus.append(f"Wenig Schnitte: etwa {spm} Szenen pro Minute. Das kann langsam wirken. Zum Beispiel: "mehr Schnitte" oder kürzere Einstellungen.")
     aus += wirkung_hinweise(plan)
     aus += lautstaerke_hinweis(video)
+    aus += pausen_hinweis(video)
     if (p := spruenge(plan, clips)) and not au.get("wort"):
         if au.get("bauart") == "rede":
             aus.append(f"An {len(p)} Stellen springt das Bild ein wenig, weil etwas herausgeschnitten ist. --naeher verdeckt das." if len(p) > 1 else
