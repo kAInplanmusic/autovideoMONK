@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Startbildschirm:** Dezenter Neon-Akzent (Pink/Cyan) auf dem Anmeldebildschirm, rein in CSS, ohne zusätzliche Dateien.
 - **Design:** Farben an das neue Logo angepasst (Neon-Pink/Magenta als Akzent, dunkler Hintergrund).
 - **Design:** Oberfläche im high-end Apple-Stil mit Türkis-Akzenten, weicheren Rundungen und System-Schrift.
 - **Qualitätscheck und Gespräch:** Szenen pro Minute werden geprüft und als gesprächsartige Hinweise nach der Vorschau genannt. Adapter liefert die Dichte mit.

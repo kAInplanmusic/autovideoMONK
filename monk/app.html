@@ -56,7 +56,25 @@ main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .blatt { max-width: 720px; margin: 0 auto; padding: 18px 16px 28px; }
 
 #anmelden { margin: auto; padding: 24px; max-width: 400px; width: 100%; }
-#anmelden h1 { font-size: 46px; }
+#anmelden::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin: 12px auto 0;
+  width: 120px;
+  background: linear-gradient(90deg, transparent, #ff2d92, #00e5ff, transparent);
+  border-radius: 2px;
+  opacity: 0.7;
+}
+#anmelden h1 {
+  font-size: 42px;
+  background: linear-gradient(90deg, #ff2d92, #ff5cad, #00e5ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 18px rgba(255, 45, 146, 0.35);
+  letter-spacing: -0.5px;
+}
 #anmelden input { font-size: 26px; letter-spacing: .06em; font-variant-numeric: tabular-nums; min-height: 60px; }
 
 .projekte button { width: 100%; justify-content: space-between; text-align: left; gap: 12px; min-height: 68px; background: none; border-bottom: 1px solid var(--linie); border-radius: 0; padding: 10px 4px; }
