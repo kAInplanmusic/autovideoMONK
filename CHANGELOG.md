@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Workflow:** Auto-Editor als optionale Vorstufe bei langen Quellvideos (>3 min) im normalen Rendern. Still, wenn nicht installiert.
 - **Hoher Mehrwert:** Optionales Auto-Editor-Backend für Silence-Cuts, leichte lossless Vorverarbeitung und Hardware-Hinweise. Filter-Katalog war bereits stark ausgebaut.
 - **Präferenz:** Achsen erweitert um Größe, Geschwindigkeit, Effekte, Techniken und Rhythmus. Fragen decken alle relevanten Punkte ab.
 - **Präferenz:** Schlanke Vektoren aus Antworten. Die App fragt gezielt nach Lücken (Schnitt, Farbe, Emotion, Personen) und merkt sich die Richtung.
