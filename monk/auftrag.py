@@ -376,16 +376,28 @@ HARTE_SCHNITTE = r"\b(?:nur\s+|mit\s+)*harte[nr]?\s+(?:schnitte?n?|cuts?)\b(?=\s
 _KNALL = r"(?:knall|knaller|paukenschlag|kracher)\b"
 
 
-_TRAURIG = r"(?:traurig|melancholisch|wehmütig|schwermütig|sad|melancholic)"
+_TRAURIG = r"(?:traurig|melancholisch|wehmütig|schwermütig|sad|melancholic|emotional|gefühlvoll|rührend|touching)"
 _DUESTER = r"(?:düster|duester|finster|bedrückend|beklemmend|gloomy|dark(?=\s*(?:,|and\b|video|film|clip|reel|mood)))"
-_GEMUET = rf"(?:(?:sehr|richtig|eher|etwas|ganz|leicht|ziemlich|very|really)\s+)?(?:{_TRAURIG}|{_DUESTER})(?:e[nrsm]?|er\w?)?"
+_FREUDIG = r"(?:freudig|fröhlich|happy|joyful|heiter|lustig|cheerful|uplifting|positiv)"
+_SPANNEND = r"(?:spannend|aufregend|exciting|thrilling|dramatisch|intensiv|packend)"
+_RUHIG = r"(?:ruhig|calm|peaceful|entspannt|sanft|gentle|beruhigend)"
+_GEMUET = rf"(?:(?:sehr|richtig|eher|etwas|ganz|leicht|ziemlich|very|really)\s+)?(?:{_TRAURIG}|{_DUESTER}|{_FREUDIG}|{_SPANNEND}|{_RUHIG})(?:e[nrsm]?|er\w?)?"
 _GEMUETER = rf"(?:(?:ein(?:en|em|e)?|im|in|als|mit|a|eher)\s+)*{_GEMUET}(?:\s*(?:,|\bund\b|\band\b|\baber\b)?\s*(?:auch\s+)?{_GEMUET})*(?!\w|-(?!(?:look|stil|style|optik)\b))"
 
 
 def stimmung(t):
     """„trauriges, düsteres Video“ -> ("duester", Rest). „trauriger Hund“ ist ein Bild und bleibt stehen."""
     for m in re.finditer(_GEMUETER, t, re.I):
-        stil = "duester" if re.search(rf"{_DUESTER}|dark", m[0], re.I) else "traurig"
+        if re.search(rf"{_DUESTER}|dark", m[0], re.I):
+            stil = "duester"
+        elif re.search(rf"{_FREUDIG}", m[0], re.I):
+            stil = "freudig"
+        elif re.search(rf"{_SPANNEND}", m[0], re.I):
+            stil = "spannend"
+        elif re.search(rf"{_RUHIG}", m[0], re.I):
+            stil = "ruhig"
+        else:
+            stil = "traurig"
         if d := re.match(r"\s*,?\s*(?:[- ]?(?:look|stil|style|optik)|stimmung|atmosphäre|mood|feeling|gefühl|grundstimmung|musikvideo|video|film|clip|reel|kurzfilm|edit|farben)\b", t[m.end():], re.I):
             return stil, t[:m.start()] + " , " + t[m.end() + d.end():]
         if ef.allein(t, m) and not re.search(r"\b(?:nicht|kein\w*|weniger|zu)\s*$", t[:m.start()], re.I):
