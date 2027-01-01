@@ -482,6 +482,38 @@ def app(a):
     from . import app as oberflaeche
     return oberflaeche.starte(a)
 
+def wirkung(a):
+    """Analyse des letzten Plans mit dem Wirkungslabor-Adapter (fest im Workflow)."""
+    from pathlib import Path
+    try:
+        from wirkungslabor.adapters import MonkPlanAdapter
+    except ImportError:
+        print("Wirkungslabor ist nicht verfügbar. Es liegt im Ordner wirkungslabor/.")
+        return 1
+    # Look for the newest plan in the current or given project
+    ort = Path(a.wert or ".").expanduser()
+    plaene = sorted((ort / ".monk" / "plaene").glob("plan_v*.json") if (ort / ".monk").exists() else [])
+    if not plaene:
+        # fallback: look for any plan json
+        plaene = sorted(ort.rglob("plan_v*.json"))
+    if not plaene:
+        print(f"Kein Schnittplan in {ort} gefunden. Zuerst einen Plan erstellen.")
+        return 1
+    plan_pfad = plaene[-1]
+    bericht = plan_pfad.parent.parent / "berichte" / plan_pfad.name.replace("plan", "bericht")
+    try:
+        plan = MonkPlanAdapter.lese_plan(plan_pfad)
+        merkmale = MonkPlanAdapter.artefakt_merkmale(plan)
+        print(f"Analyse für {plan_pfad.name}:")
+        for k, v in merkmale.items():
+            print(f"  {k}: {v}")
+        if bericht.exists():
+            print(f"  Prüfbericht: {bericht.name}")
+    except Exception as e:
+        print(f"Analyse fehlgeschlagen: {e}")
+        return 1
+    return 0
+
 
 def _hoehe(t):
     w = {"4k": 2160, "2160": 2160, "2160p": 2160, "uhd": 2160, "1080": 1080, "1080p": 1080, "hd": 1080, "fullhd": 1080}.get(t.lower())
@@ -674,6 +706,8 @@ def parser():
     x.add_argument("--vergiss", action="store_true", help="alles Gelernte löschen")
     x = neu("app", app, "Oberfläche im Browser, auch fürs Handy über Tailscale")
     x.add_argument("--ordner", dest="haupt", metavar="ORDNER", help="Hauptordner, darin ist jeder Ordner ein Projekt (Vorgabe: MONK_PROJEKTE oder der aktuelle Ordner)")
+    x = neu("wirkung", wirkung, "Letzten Schnittplan mit dem Wirkungslabor analysieren (fest im Workflow)")
+    x.add_argument("wert", nargs="?", help="Projektordner (Vorgabe: aktueller Ordner)")
     x.add_argument("--port", type=int, default=8420)
     x.add_argument("--tailscale", action="store_true", help="auch über die Tailscale-Adresse erreichbar, sonst nur auf diesem Rechner")
     x.add_argument("--offen", action="store_true", help="Vorsicht: im ganzen Netz erreichbar, unverschlüsselt")
