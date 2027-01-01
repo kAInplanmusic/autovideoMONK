@@ -88,7 +88,7 @@ Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material 
   - Außerdem: Untertitel, die kürzer stehen als man zum Lesen braucht, und Titel, die gleichzeitig mit Untertiteln im Bild sind.
   - Tests zuerst: je Fall ein Plan, der den Hinweis auslöst, und einer, der ihn nicht auslöst. Jeder vorgeschlagene Satz wird von `verstehen.aenderung` ohne Rest verstanden.
 
-- [ ] **5.4 Pausen im Sprechertext, nur Musik und Bild** (groß): heute sagt monk ehrlich, dass es das nicht kann.
+- [x] **5.4 Pausen im Sprechertext, nur Musik und Bild** (groß): heute sagt monk ehrlich, dass es das nicht kann.
   - Sätze: „lass die Musik zwischen den Absätzen wirken“, „nach dem zweiten Absatz 3 Sekunden nur Musik“, „am Ende 5 Sekunden nur Musik“.
   - Wie: nur bei `monk drehbuch`. Die Aufnahme an Absatzgrenzen teilen (Zeiten aus `zeiten_gehoert`, sonst die Sprechpausen), die Teile in `rendern.ton` versetzt legen,
     in der Lücke die Musik nicht absenken, für die Lücke passende Bilder einsetzen. Untertitel und Timeline wandern mit. Die Absage in `klauseln.py` bleibt für andere Videos.

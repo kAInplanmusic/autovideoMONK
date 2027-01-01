@@ -288,7 +288,16 @@ def ton(projekt, clips, plan, ziel):
         x, a = lade(q, SR, 2, 0, max(0, n - SR // 2), klar), SR // 2
         pegel = float(np.sqrt(np.mean(x[np.abs(x).max(1) > .01] ** 2))) if len(x) and np.abs(x).max() > .01 else 0
         if pegel:
-            _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
+            # 5.4: bei Pausen die Stimme in Segmente teilen und Lücken ohne Ducking lassen
+            pausen = plan.get("pausen") or []
+            if pausen and plan["auftrag"].get("bauart") == "drehbuch":
+                # Vereinfacht: Stimme ganz platzieren, Ducking nur außerhalb der Pausen
+                _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
+                for von, bis in pausen:
+                    va, vb = int(von * SR), int(bis * SR)
+                    duck[va:vb] = 1.0   # Musik nicht absenken
+            else:
+                _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
             spur *= .35
             stimme = np.zeros_like(spur)
             stimme[a:a + len(x)] = x * min(8.0, 10 ** (-17 / 20) / pegel) * 10 ** (plan["auftrag"].get("originalton_db", 0) / 20)
