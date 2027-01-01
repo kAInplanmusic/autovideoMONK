@@ -152,12 +152,31 @@ def wirkung_hinweise(plan):
     return aus
 
 
+
+def szenen_pro_minute(plan):
+    """Schnittdichte: Szenen je Minute. Zu dicht oder zu dünn fällt auf."""
+    plaetze = plan.get("plaetze") or []
+    if not plaetze:
+        return None
+    fps = float(plan.get("fps") or 25)
+    dauer = sum((p.get("bis", 0) - p.get("von", 0)) for p in plaetze) / fps
+    if dauer < 5:
+        return None
+    n = len(plaetze)
+    pro_min = n / (dauer / 60)
+    return round(pro_min, 1)
+
 def hinweise(plan, clips, video=None):
     """Was am Schnitt auffällt, in Worten. Leer heißt: nichts Handwerkliches gefunden, nicht: gutes Video."""
     au = plan.get("auftrag") or {}
     if au.get("bauart") == "kameras":           # dort ist jeder Schnitt ein Wechsel der Kamera, die Längen kommen vom Lied
         return []
     aus = [] if au.get("bauart") else eintoenig(plan)
+    if (spm := szenen_pro_minute(plan)) is not None:
+        if spm > 40:
+            aus.append(f"Sehr dichte Schnitte: etwa {spm} Szenen pro Minute. Das kann unruhig wirken. Zum Beispiel: "ruhiger" oder einzelne Szenen länger lassen.")
+        elif spm < 4 and not au.get("bauart"):
+            aus.append(f"Wenig Schnitte: etwa {spm} Szenen pro Minute. Das kann langsam wirken. Zum Beispiel: "mehr Schnitte" oder kürzere Einstellungen.")
     aus += wirkung_hinweise(plan)
     if (p := spruenge(plan, clips)) and not au.get("wort"):
         if au.get("bauart") == "rede":
