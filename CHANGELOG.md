@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Ein Framework, eine App:** CLI und Browser-App teilen dieselben Kernmodule. Wirkungslabor bleibt optionales Analyse-Werkzeug, kein zweites System.
 - **Gesichtserkennung geschärft:** Gewichtete Aggregation der Embeddings (größere Gesichter zählen stärker), robustere Ausreißerbehandlung in `_hauptperson`. Fehlermeldungen und Hinweise professioneller formuliert.
 - **Unsichtbare Verarbeitung präzisiert:** Subtile Korrekturen (z. B. Musik unter der Stimme) bleiben unter der Wahrnehmungsschwelle und werden im Bericht genannt. Mit „keine unsichtbaren Korrekturen“ oder „Korrekturen sichtbar machen“ abschaltbar.
 - **Emotionserkennung geschärft:** „freudig“, „spannend“, „ruhig“, „gefühlvoll“ usw. werden jetzt als Stimmung erkannt und können den Look beeinflussen. Bisher nur traurig/düster.

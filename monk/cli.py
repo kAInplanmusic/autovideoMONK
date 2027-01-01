@@ -478,6 +478,7 @@ def start(a):
 
 
 def app(a):
+    """Die eine Oberfläche. CLI und App nutzen dieselben Module (Auftrag, Plan, Personen, Effekte, Suche)."""
     from . import app as oberflaeche
     return oberflaeche.starte(a)
 
