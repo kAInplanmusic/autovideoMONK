@@ -83,7 +83,7 @@ Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material 
   - Wie: Faktor auf `ZIEL_S` in `plan.raster`, die Art kommt aus `gedaechtnis.kontext`. Vorrang: was der Mensch sagt, dann Merksätze und Gelerntes, dann der Richtwert.
   - Tests zuerst: je Art liegt das Mittel im Bereich. „Ruhiges Reel“ ist ruhiger als „Reel“. Eine gemerkte Vorliebe gewinnt. Ohne Art unverändert.
 
-- [ ] **5.3 Strengere Prüfung vor dem fertigen Video** (mittel): `kritik.py` nennt zusätzlich, was messbar gegen die Wirkung spricht. Keine Note.
+- [x] **5.3 Strengere Prüfung vor dem fertigen Video** (mittel): `kritik.py` nennt zusätzlich, was messbar gegen die Wirkung spricht. Keine Note.
   - Höhepunkt kürzer als die Szene davor. Erstes Bild deutlich dunkler, unschärfer oder ruhiger als der Rest. Zu jedem Hinweis ein Satz, mit dem man es ändert.
   - Außerdem: Untertitel, die kürzer stehen als man zum Lesen braucht, und Titel, die gleichzeitig mit Untertiteln im Bild sind.
   - Tests zuerst: je Fall ein Plan, der den Hinweis auslöst, und einer, der ihn nicht auslöst. Jeder vorgeschlagene Satz wird von `verstehen.aenderung` ohne Rest verstanden.

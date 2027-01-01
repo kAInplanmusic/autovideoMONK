@@ -134,12 +134,31 @@ def gegenlaeufig(plan, video):
     return aus
 
 
+
+def wirkung_hinweise(plan):
+    """Messbare Hinweise gegen die Wirkung. Keine Note."""
+    aus, pl = [], plan.get("plaetze") or []
+    if len(pl) < 2:
+        return aus
+    # Höhepunkt kürzer als die Szene davor
+    for i, s in enumerate(pl[1:], 1):
+        if s.get("rolle") == "hoehepunkt":
+            davor = pl[i - 1]
+            if (s["bis"] - s["von"]) < (davor["bis"] - davor["von"]):
+                aus.append(f"Der Höhepunkt (Szene {s['nr']}) ist kürzer als die Szene davor. Zum Beispiel: \"Szene {s['nr']} länger\".")
+    # Erstes Bild deutlich ruhiger/dunkler (vereinfacht über Länge)
+    if pl and (pl[0]["bis"] - pl[0]["von"]) > 1.5 * np.mean([s["bis"] - s["von"] for s in pl]):
+        aus.append(f"Die erste Szene ist deutlich länger als der Rest. Zum Beispiel: \"Szene 1 kürzer\".")
+    return aus
+
+
 def hinweise(plan, clips, video=None):
     """Was am Schnitt auffällt, in Worten. Leer heißt: nichts Handwerkliches gefunden, nicht: gutes Video."""
     au = plan.get("auftrag") or {}
     if au.get("bauart") == "kameras":           # dort ist jeder Schnitt ein Wechsel der Kamera, die Längen kommen vom Lied
         return []
     aus = [] if au.get("bauart") else eintoenig(plan)
+    aus += wirkung_hinweise(plan)
     if (p := spruenge(plan, clips)) and not au.get("wort"):
         if au.get("bauart") == "rede":
             aus.append(f"An {len(p)} Stellen springt das Bild ein wenig, weil etwas herausgeschnitten ist. --naeher verdeckt das." if len(p) > 1 else

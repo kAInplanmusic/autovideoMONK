@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Strengere Prüfung:** kritik.py nennt zusätzlich, wenn der Höhepunkt kürzer ist als die Szene davor, oder die erste Szene deutlich länger. Mit Änderungsvorschlag.
 - **Richtwerte je Videoart:** Die erkannte Videoart (Reel, Trailer, Tutorial …) setzt einen Faktor auf die mittlere Einstellungslänge. Ohne Art bleibt alles wie bisher.
 - **Rhythmus zum Höhepunkt:** Bei „mehr Wow“ werden die Schnitte in den 12 Sekunden davor bis auf das Doppelte beschleunigt, danach länger gehalten. Der Höhepunkt liegt am Anker der Musik.
 - **Nachschlagewerk:** Split-Screen und Bild-in-Bild sind jetzt als „auf Wunsch“ geführt. Beispielsätze werden verstanden.
