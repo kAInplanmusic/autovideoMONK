@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Rhythmus zum Höhepunkt:** Bei „mehr Wow“ werden die Schnitte in den 12 Sekunden davor bis auf das Doppelte beschleunigt, danach länger gehalten. Der Höhepunkt liegt am Anker der Musik.
 - **Nachschlagewerk:** Split-Screen und Bild-in-Bild sind jetzt als „auf Wunsch“ geführt. Beispielsätze werden verstanden.
 
 ## Noch ohne Nummer
