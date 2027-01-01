@@ -462,6 +462,25 @@ def rendere(projekt, cliplist, plan, vorschau=False, melde=print, ziel_art="stan
             except Exception:
                 pass
 
+
+    # Optionale LUFS-Normalisierung (MONK_LUFS=1)
+    if os.environ.get("MONK_LUFS") and not vorschau:
+        try:
+            ziel_lufs = float(os.environ.get("MONK_LUFS_ZIEL", "-14"))
+            for c in cliplist:
+                if not c.info.get("ton"):
+                    continue
+                temp = c.pfad.with_name(c.pfad.stem + "_lufs.mp4")
+                # Messung + Normalisierung in einem Durchgang
+                r = ffmpeg("-hide_banner", "-y", "-i", str(c.pfad),
+                           "-af", f"loudnorm=I={ziel_lufs}:TP=-1.5:LRA=11:print_format=summary",
+                           "-c:v", "copy", str(temp))
+                if temp.exists() and temp.stat().st_size > 1000:
+                    melde(f"LUFS-Normalisierung auf {ziel_lufs} für {c.name}")
+                    c.pfad = temp
+        except Exception as e:
+            melde(f"LUFS-Normalisierung übersprungen: {e}")
+
     melde(f"Rendere {len(plan['plaetze'])} Szenen in {b}x{h} ...")
     chip = hardware() if vorschau or ziel_art == "schnell" else None       # beste Qualität rechnet immer x264
     hw = chip["entpacken"] if chip and os.environ.get("MONK_HARDWARE", "").lower() == "alles" else ()
