@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Design:** Oberfläche im high-end Apple-Stil mit Türkis-Akzenten, weicheren Rundungen und System-Schrift.
 - **Qualitätscheck und Gespräch:** Szenen pro Minute werden geprüft und als gesprächsartige Hinweise nach der Vorschau genannt. Adapter liefert die Dichte mit.
 - **Wirkungslabor fest im Workflow:** Neuer Befehl `monk wirkung` analysiert den letzten Schnittplan direkt mit dem Wirkungslabor-Adapter.
 - **Ein Framework, eine App:** CLI und Browser-App teilen dieselben Kernmodule. Wirkungslabor bleibt optionales Analyse-Werkzeug, kein zweites System.
