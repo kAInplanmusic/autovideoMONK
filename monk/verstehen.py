@@ -1275,6 +1275,14 @@ def _schleife(text):
         return True
     return False
 
+
+def _unsichtbar(text):
+    if re.search(r"\b(?:keine?|ohne)\s+unsichtbare[nr]?\s+(?:korrekturen|verarbeitung|eingriffe)\b", text, re.I):
+        return False
+    if re.search(r"\b(?:korrekturen|verarbeitung)\s+(?:ruhig\s+)?(?:sichtbar|deutlich)\b", text, re.I):
+        return False
+    return True
+
 def aenderung(text, lieder=(), anzahl=None, stand=None):
     """Änderungswunsch -> feste Felder. e['offen'] sind unverstandene Teile, e['rat'] dazu (Grund, A, B), e['klar'] die verstandenen Sätze.
 
@@ -1282,6 +1290,7 @@ def aenderung(text, lieder=(), anzahl=None, stand=None):
     stand: Kapitel im Video, siehe kapitel.stand. Ohne ihn kommen auch Sätze wie "Kapitel 2 raus" nach e['jede']."""
     import copy
     e = copy.deepcopy(LEER)
+    e["felder"]["unsichtbar"] = _unsichtbar(text)
     if _schleife(text):
         e["felder"]["schleife"] = True
         e["klar"].append("als Schleife")

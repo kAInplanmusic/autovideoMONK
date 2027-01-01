@@ -43,6 +43,7 @@ LEER = {
     "ein_take": False,
     "hook": False,
     "stille": False,
+    "unsichtbar": True,  # subtile Korrekturen nur unter der Wahrnehmungsschwelle
     "schleife": False,
     "wirkung": [],
     "regie": None,
