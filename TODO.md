@@ -100,7 +100,7 @@ Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material 
     Kein Ausblenden von Bild und Ton am Ende (`rendern.py`).
   - Tests zuerst: Letztes und erstes Bild sind fast gleich, das Ende wird nicht dunkler. Der Ausweichweg meldet sich. Ohne Wunsch bleibt das Ausblenden.
 
-- [ ] **5.6 Wirkungsziel sagen** (mittel, nach 5.1 bis 5.3): „spannend“, „gefühlvoll“, „zum Lernen“, „für Social“ oder „Werbung“ stellt wenige vorhandene Mittel passend ein.
+- [x] **5.6 Wirkungsziel sagen** (mittel, nach 5.1 bis 5.3): „spannend“, „gefühlvoll“, „zum Lernen“, „für Social“ oder „Werbung“ stellt wenige vorhandene Mittel passend ein.
   - Wie: eine kleine Tabelle Ziel → Einstellungen (Tempo, Aufbau, Stille, J- und L-Schnitt, Einstieg, Untertitel), höchstens drei je Ziel. Was der Mensch selbst sagt, geht vor.
     monk sagt im Bericht, was es deshalb getan hat. „Spannend“ verrät den Höhepunkt nicht vorher. Die Grundlage steht im Nachschlagewerk unter „Psychologie“.
   - Tests zuerst: je Ziel die erwarteten Einstellungen. Eigene Angaben gewinnen. Ohne Ziel unverändert. „Spannende Berge“ bleibt ein Bildwunsch.
