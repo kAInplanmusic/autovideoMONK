@@ -239,6 +239,13 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
 </header>
 
 <main id="inhalt" hidden tabindex="-1">
+  
+  <section id="s-personen" class="blatt stapel" hidden>
+    <h2>Personen und Tiere</h2>
+    <p class="leise">Hier siehst du gelernte Profile. Neue Fotos lernst du im Terminal mit <code>monk personen lerne</code>.</p>
+    <ul id="personenliste" class="projekte"></ul>
+    <p id="keinepersonen" class="leise" hidden>Noch keine Profile.</p>
+  </section>
   <section id="s-projekte" class="blatt stapel" hidden>
     <ul class="projekte" id="projektliste"></ul>
     <p id="keineprojekte" class="leise" hidden>Noch kein Projekt. Leg eins an und lade deine Videos hoch.</p>
@@ -264,6 +271,7 @@ dialog .unter { background: var(--flaeche); padding: 12px 16px max(12px, env(saf
       </div>
       <button class="haupt breit" type="submit">Anlegen</button>
     </form>
+    <button type="button" class="breit still" id="personenbtn">Personen und Tiere</button>
     <button type="button" class="breit still" id="alleabmelden">Alle Geräte abmelden</button>
   </section>
 
@@ -1054,6 +1062,24 @@ $("umfrageok").onclick = () => {
 $("umfrageweg").onclick = () => $("umfrage").close();
 // Gelegentlich nach dem Laden zeigen
 setTimeout(umfrageZeigen, 1800);
+
+
+$("personenbtn").onclick = async () => {
+  for (const x of document.querySelectorAll("main > section")) x.hidden = true;
+  $("s-personen").hidden = false;
+  try {
+    const d = await hole("/api/personen");
+    const ul = $("personenliste");
+    ul.innerHTML = "";
+    const liste = d.profile || [];
+    $("keinepersonen").hidden = liste.length > 0;
+    for (const n of liste) {
+      const li = document.createElement("li");
+      li.innerHTML = `<b>${n}</b>`;
+      ul.appendChild(li);
+    }
+  } catch (f) { sagFehler(f); }
+};
 
 </script>
 </body>

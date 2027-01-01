@@ -1099,6 +1099,7 @@ class Bedienung(BaseHTTPRequestHandler):
 
     WEGE = {
         "/api/projekte": "g_projekte",
+        "/api/personen": "g_personen",
         "/api/projekt": "g_projekt",
         "/api/fassung": "g_fassung",
         "/api/spiel": "g_spiel",
@@ -1151,6 +1152,19 @@ class Bedienung(BaseHTTPRequestHandler):
             self.app.zugang.abmelden(self.keks)
         self._json({"ok": True}, **self._keks("", 0))
 
+
+    def g_personen(self):
+        """Liste gelernter Personen und Tiere (nur Namen, keine Bilder)."""
+        try:
+            from . import personen
+            o = personen.ordner()
+            namen = []
+            if o.is_dir():
+                for f in sorted(o.glob("[!.]*.npz")):
+                    namen.append(f.stem)
+            self._json({"profile": namen})
+        except Exception:
+            self._json({"profile": []})
     def g_projekte(self):
         self._json({"projekte": self.app.ablage.liste()}, **self._bleib())
 
