@@ -77,7 +77,7 @@ Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material 
     1,5 mal so lang wie die drei davor. Sein Schnitt liegt genau auf dem Anker. Länge gleich, alle Schnitte auf Schlägen. Ohne „Wow“ ist das Raster unverändert. Unter 12 Sekunden kein Aufbau.
   - Fertig wenn: an echtem Material der Aufbau im Kontaktbogen und beim Ansehen erkennbar ist.
 
-- [ ] **5.2 Richtwerte je Videoart** (mittel): Die Videoart aus dem Satz bestimmt, wie lang eine Einstellung im Mittel steht.
+- [x] **5.2 Richtwerte je Videoart** (mittel): Die Videoart aus dem Satz bestimmt, wie lang eine Einstellung im Mittel steht.
   - Die Zahlen stammen aus ungeprüften Quellen. Startwerte in Sekunden: Reel, Short, TikTok, Story 1,5 bis 3. Trailer 1,5 bis 4. Vlog und YouTube 2,5 bis 5. Werbung 3 bis 8. Tutorial 5 bis 9. Hochzeit 4 bis 10.
     Ohne Videoart bleibt alles wie heute (1,6 bis 4).
   - Wie: Faktor auf `ZIEL_S` in `plan.raster`, die Art kommt aus `gedaechtnis.kontext`. Vorrang: was der Mensch sagt, dann Merksätze und Gelerntes, dann der Richtwert.

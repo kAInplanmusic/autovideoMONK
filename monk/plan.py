@@ -27,6 +27,17 @@ def _motiv_vor_himmel(text):
 
 ZIEL_S = {"ruhig": 4.0, "mittel": 2.3, "laut": 1.6}
 
+# Richtwerte für mittlere Einstellungslänge je Videoart (Startwerte, noch ungeprüft)
+# Faktor relativ zum heutigen Default (ca. 1.6–4 s)
+ART_FAKTOR = {
+    "reel": 0.55, "short": 0.55, "tiktok": 0.55, "story": 0.55,
+    "trailer": 0.65,
+    "vlog": 0.9, "youtube": 0.9,
+    "werbung": 1.1,
+    "tutorial": 1.6,
+    "hochzeit": 1.8,
+}
+
 
 def dreissiger(f):
     """Passt diese Bildrate besser zu 30 als zu 25 Bildern je Sekunde? Handys schwanken, 27,8 im Schnitt sind gefilmte 30."""
@@ -677,8 +688,10 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None, ablauf=None, melde
         return 1.0
     if not slots:
         je_kapitel = kap.tempo_bei(kapitel, dauer) if kapitel else lambda x: 1
-        slots = raster(m, ab, dauer, fps, auftrag["tempo"], regel.get("tempo"),
-                   lambda x: (ta if x < .25 else te if x > .75 else 1) * bogen(auftrag.get("bogen"), x) * je_kapitel(x) * wow_tempo(x),
+        art = (auftrag.get("art") or "").lower()
+        art_f = ART_FAKTOR.get(art, 1.0)
+        slots = raster(m, ab, dauer, fps, auftrag["tempo"], {**regel.get("tempo", {}), **{k: v * art_f for k, v in (regel.get("tempo") or {}).items()}},
+                   lambda x: (ta if x < .25 else te if x > .75 else 1) * bogen(auftrag.get("bogen"), x) * je_kapitel(x) * wow_tempo(x) / art_f,
                    [ab + t for t in [*beginn[1:], *([anker] if anker is not None else [])]])
     anfaenge = kap.auf_schnitte(slots, beginn, fps) if kapitel else []
     if kapitel:
