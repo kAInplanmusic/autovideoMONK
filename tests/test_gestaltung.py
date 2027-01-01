@@ -280,3 +280,11 @@ def test_handschrift_aus_text_und_wunsch_geht_vor():
     assert a["regie"] == "tarkowski" and a["tempo"] == .3 and a["szenen"] == [{"wo": "ende", "suche": "Werkstatt"}]
     assert auftrag.regeln("schnelle Schnitte, im Stil von Wong Kar-wai, Straße")["tempo"] == 1.4
     assert auftrag.regeln("Lynch steht im Garten")["regie"] is None
+
+
+def test_split_und_bild_im_bild_sind_auf_wunsch():
+    from monk import katalog
+    for name in ("Split-Screen, Desktop Montage", "Picture in Picture"):
+        e = katalog.suche(name)[0]
+        assert e["art"] == "auf Wunsch", e
+        assert "Beispiel" in e["text"]
