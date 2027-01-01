@@ -20,7 +20,48 @@ from .projekt import TEXT
 ENDUNGEN = ", ".join(sorted(TEXT, reverse=True))
 ZEICHEN_JE_S = 14.5         # ruhig gesprochen, ohne Pausen
 ATEM, ABSATZ = .35, .8      # Pause nach einem Satz, zusätzlich nach einem Absatz
-VORLAUF, NACHLAUF = .5, 1.0         # so spät setzt die Stimme ein, siehe rendern.ton
+VORLAUF, NACHLAUF = .5, 1.0
+
+# --- Pausen nur Musik (5.4) ------------------------------------------------
+def _pausen_aus_wunsch(wunsch, n_abschnitte):
+    """Erkennt Pausenwünsche. Liefert Liste (nach_welchem_Abschnitt, sekunden) oder Default zwischen allen."""
+    if not wunsch:
+        return []
+    t = wunsch.lower()
+    pausen = []
+    if re.search(r"zwischen\s+den\s+absätzen|musik\s+zwischen\s+den\s+absätzen|lass\s+die\s+musik\s+zwischen", t):
+        # Standard: 2.5 s nach jedem Absatz außer dem letzten
+        for i in range(n_abschnitte - 1):
+            pausen.append((i, 2.5))
+    m = re.search(r"nach\s+dem\s+(?:(\d+)\.|zweiten|dritten|ersten)\s+absatz\s+(\d+(?:[.,]\d+)?)\s*sekunden?", t)
+    if m:
+        nr = {"ersten": 1, "zweiten": 2, "dritten": 3}.get(m[1], int(m[1]) if m[1] and m[1].isdigit() else 2)
+        sek = float(m[2].replace(",", "."))
+        pausen.append((nr - 1, sek))
+    if re.search(r"am\s+ende\s+(\d+(?:[.,]\d+)?)\s*sekunden?\s+nur\s+musik", t):
+        sek = float(re.search(r"(\d+(?:[.,]\d+)?)", t)[1].replace(",", "."))
+        pausen.append((n_abschnitte - 1, sek))
+    return pausen
+
+
+def _fuege_pausen_ein(abschnitte, pausen):
+    """Verschiebt die Zeiten nach den angegebenen Abschnitten um die Pausenlänge."""
+    if not pausen:
+        return
+    extra = [0.0] * (len(abschnitte) + 1)
+    for idx, sek in pausen:
+        if 0 <= idx < len(extra):
+            extra[idx + 1] += sek
+    laufend = 0.0
+    for i, a in enumerate(abschnitte):
+        laufend += extra[i]
+        for e in a:
+            if "von" in e:
+                e["von"] += laufend
+                e["bis"] += laufend
+    # Gesamtdauer wächst um die Summe
+    return sum(sek for _, sek in pausen)
+         # so spät setzt die Stimme ein, siehe rendern.ton
 KURZ = .8                   # kürzer steht kein Bild
 BILD_S = 4.0                # so lang steht ein Bild bei normalem Tempo
 PDF_ZEIT = 60               # Sekunden. Ein beschädigtes PDF kann das Leseprogramm endlos beschäftigen
@@ -572,6 +613,20 @@ def drehbuch(a):
         hinweise.append("Die Kapitel nehme ich aus den Überschriften in deinem Text." if buch["kapitel"] else
                         "Kapitel lege ich hier nach Überschriften im Text an. Schreib sie auf eigene Zeilen mit # davor, zum Beispiel: # Werkstatt")
     au["kapitel"] = [{"titel": t, "szenen": [], "ab_s": round(abschnitte[i][0]["von"], 3) if i else 0.0} for t, i in buch["kapitel"]] if len(slots) >= len(buch["kapitel"]) else []
+    # 5.4: Pausen nur Musik einfügen, wenn gewünscht
+    if (pausen := _pausen_aus_wunsch(getattr(a, "wunsch", None) and " ".join(a.wunsch) or "", len(abschnitte))):
+        extra = _fuege_pausen_ein(abschnitte, pausen)
+        if extra:
+            dauer += extra
+            # Pausenintervalle für rendern merken (Start der Lücke)
+            plan_pausen = []
+            lauf = 0.0
+            for i, a_ in enumerate(abschnitte):
+                if i < len(pausen) and pausen[i][0] == i:  # grob
+                    plan_pausen.append((lauf, lauf + pausen[i][1]))
+                lauf = a_[-1]["bis"] if a_ else lauf
+            plan["pausen"] = plan_pausen
+            hinweise.append(f"Pausen nur Musik eingefügt: {extra:.1f} s insgesamt.")
     text = [[round(e["von"], 2), round(e["bis"], 2), e["text"]] for x in abschnitte for e in x if e["text"]]
     au.update(bauart="drehbuch", drehbuch=text, sprecher=stimme, dauer_s=slots[-1][1] / fps, format=fmt, fps=fps, szenen=[s for s in au["szenen"] if s["wo"] == "ueberall"] + wuensche,
               untertitel=bool(a.untertitel or au["untertitel"] or not stimme and not a.ohne_text), ohne_musik=True, chronologisch=False, ein_take=False)
