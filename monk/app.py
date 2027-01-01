@@ -1099,6 +1099,7 @@ class Bedienung(BaseHTTPRequestHandler):
 
     WEGE = {
         "/api/projekte": "g_projekte",
+        "/api/praeferenz": "g_praeferenz",
         "/api/personen": "g_personen",
         "/api/projekt": "g_projekt",
         "/api/fassung": "g_fassung",
@@ -1113,6 +1114,7 @@ class Bedienung(BaseHTTPRequestHandler):
         "/api/anmelden": "p_anmelden",
         "/api/abmelden": "p_abmelden",
         "/api/projekte": "p_projekt",
+        "/api/praeferenz": "p_praeferenz",
         "/api/hoch": "p_hoch_beginn",
         "/api/start": "p_start",
         "/api/sag": "p_sag",
@@ -1165,6 +1167,16 @@ class Bedienung(BaseHTTPRequestHandler):
             self._json({"profile": namen})
         except Exception:
             self._json({"profile": []})
+
+    def g_praeferenz(self):
+        from . import praeferenz
+        self._json(praeferenz.frage())
+
+    def p_praeferenz(self):
+        from . import praeferenz
+        k = self._koerper()
+        praeferenz.antwort(k.get("achse", ""), k.get("wahl", ""))
+        self._json({"ok": True})
     def g_projekte(self):
         self._json({"projekte": self.app.ablage.liste()}, **self._bleib())
 
