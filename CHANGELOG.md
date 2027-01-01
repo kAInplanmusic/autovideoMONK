@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Unsichtbare Verarbeitung präzisiert:** Subtile Korrekturen (z. B. Musik unter der Stimme) bleiben unter der Wahrnehmungsschwelle und werden im Bericht genannt. Mit „keine unsichtbaren Korrekturen“ oder „Korrekturen sichtbar machen“ abschaltbar.
 - **Emotionserkennung geschärft:** „freudig“, „spannend“, „ruhig“, „gefühlvoll“ usw. werden jetzt als Stimmung erkannt und können den Look beeinflussen. Bisher nur traurig/düster.
 - **Nahtlose Schleife:** „als Schleife“, „mit Loop“ oder „nahtlos wiederholbar“. Die letzte Szene endet dort, wo die erste beginnt. Kein Ausblenden am Ende. Im Nachschlagewerk jetzt „auf Wunsch“.
 - **Pausen im Sprechertext:** Bei `monk drehbuch` können Absätze Lücken bekommen, in denen nur Musik und Bild laufen. Die Stimme wird versetzt, die Musik in der Lücke nicht abgesenkt. Für andere Videos bleibt die Absage.

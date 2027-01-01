@@ -292,12 +292,14 @@ def ton(projekt, clips, plan, ziel):
             pausen = plan.get("pausen") or []
             if pausen and plan["auftrag"].get("bauart") == "drehbuch":
                 # Vereinfacht: Stimme ganz platzieren, Ducking nur außerhalb der Pausen
-                _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
+                staerke = 10 ** (-10 / 20) if plan["auftrag"].get("unsichtbar", True) else 10 ** (-13 / 20)
+            _rampe(duck, a, a + len(x), staerke, int(.4 * SR))
                 for von, bis in pausen:
                     va, vb = int(von * SR), int(bis * SR)
                     duck[va:vb] = 1.0   # Musik nicht absenken
             else:
-                _rampe(duck, a, a + len(x), 10 ** (-13 / 20), int(.4 * SR))
+                staerke = 10 ** (-10 / 20) if plan["auftrag"].get("unsichtbar", True) else 10 ** (-13 / 20)
+            _rampe(duck, a, a + len(x), staerke, int(.4 * SR))
             spur *= .35
             stimme = np.zeros_like(spur)
             stimme[a:a + len(x)] = x * min(8.0, 10 ** (-17 / 20) / pegel) * 10 ** (plan["auftrag"].get("originalton_db", 0) / 20)
@@ -307,6 +309,8 @@ def ton(projekt, clips, plan, ziel):
     laut = float(np.sqrt(np.mean(mix ** 2))) if plan["musik"].get("datei") else 0.0
     if plan.get("stille"):
         _rampe(duck, *(round(x / fps * SR) for x in plan["stille"]), 0.0, int(.02 * SR))
+    if plan["auftrag"].get("unsichtbar", True) and plan["auftrag"].get("sprecher"):
+        plan.setdefault("hinweise", []).append("Unsichtbare Verarbeitung: Musik unter der Stimme nur leicht abgesenkt.")
     mix *= duck[:, None]        # an Ort und Stelle: bei 15 Minuten zählt jede Kopie
     mix += spur
     del spur, duck
