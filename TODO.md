@@ -68,7 +68,7 @@ Die Zahlen unten sind Startwerte. Sie werden vor dem Abhaken an echtem Material 
 - [x] **5.0 Nachschlagewerk stimmt nicht** (klein, gelesen): `katalog.txt` führt „Split-Screen“ und „Bild-in-Bild“ als Zukunft, `zusammen.py` kann beides.
   - Test zuerst: Beide Begriffe sind „auf Wunsch“, und der genannte Beispielsatz wird verstanden.
 
-- [ ] **5.1 Rhythmus zum Höhepunkt** (groß, das meiste Wow): Davor wird immer kürzer geschnitten, ein Schlag Stille, dann bleibt der Höhepunkt länger stehen.
+- [x] **5.1 Rhythmus zum Höhepunkt** (groß, das meiste Wow): Davor wird immer kürzer geschnitten, ein Schlag Stille, dann bleibt der Höhepunkt länger stehen.
   - Sätze: „mehr Wow“ (schon verstanden), „steigere zum Höhepunkt“, „immer schneller bis zum fertigen Teil“.
   - Wie: In `plan.fuelle` den Anker nehmen (`musik.hoehepunkt`, ohne sicheren Takt der Energiesprung aus `_stille`). In den etwa 12 Sekunden davor steigt das Tempo bis aufs Doppelte
     (`tempo_bei` für `raster`), nach dem Anker fallen die Schnitte für mindestens zwei Takte weg. `wirkung._hoehepunkt` nimmt genau die Szene am Anker.

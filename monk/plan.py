@@ -661,11 +661,25 @@ def fuelle(plan, clips, m, auftrag, augen, regel, slots=None, ablauf=None, melde
     kapitel = auftrag.get("kapitel") or []
     beginn = kap.beginne(kapitel, dauer) if kapitel else []
     los = hoehepunkt(m, ab, dauer)          # hier legt die Musik los, also gehört genau dorthin ein Schnitt
+    wow = "wow" in (auftrag.get("wirkung") or [])
+    anker = los
+    if wow and anker is None:
+        anker = 0.7 * dauer   # Fallback wenn kein klarer Sprung
+    def wow_tempo(x):
+        if not wow or anker is None:
+            return 1.0
+        t = x * dauer
+        vor = 12.0
+        if anker - vor < t < anker:
+            return 1.0 + 1.0 * (t - (anker - vor)) / vor   # bis 2x
+        if anker <= t < anker + 4.0:   # nach dem Anker länger halten (langsamer)
+            return 0.6
+        return 1.0
     if not slots:
         je_kapitel = kap.tempo_bei(kapitel, dauer) if kapitel else lambda x: 1
         slots = raster(m, ab, dauer, fps, auftrag["tempo"], regel.get("tempo"),
-                   lambda x: (ta if x < .25 else te if x > .75 else 1) * bogen(auftrag.get("bogen"), x) * je_kapitel(x),
-                   [ab + t for t in [*beginn[1:], *([los] if los is not None else [])]])
+                   lambda x: (ta if x < .25 else te if x > .75 else 1) * bogen(auftrag.get("bogen"), x) * je_kapitel(x) * wow_tempo(x),
+                   [ab + t for t in [*beginn[1:], *([anker] if anker is not None else [])]])
     anfaenge = kap.auf_schnitte(slots, beginn, fps) if kapitel else []
     if kapitel:
         plan["hinweise"] += kap.passt_nicht(kapitel, dauer)
