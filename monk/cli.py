@@ -472,6 +472,19 @@ def doktor(a):
     return 0 if gut else 1
 
 
+
+def auto_schneiden(a):
+    """Optional: Stille mit Auto-Editor entfernen, falls verfügbar."""
+    from . import autoeditor
+    from pathlib import Path
+    ein = Path(a.eingabe)
+    aus = Path(a.ausgabe or (ein.stem + "_geschnitten.mp4"))
+    if not autoeditor.verfuegbar():
+        print("Auto-Editor ist nicht installiert. Überspringe.")
+        return
+    ok = autoeditor.schneide(ein, aus, rand=getattr(a, "rand", "0.4sec"))
+    print("Fertig:" if ok else "Fehlgeschlagen:", aus if ok else "")
+
 def start(a):
     from .gespraech import Gespraech
     return Gespraech(a.projekt, a.ohne_bildmodell, a.gefuehrt).starte()

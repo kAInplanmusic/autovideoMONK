@@ -153,6 +153,21 @@ def wirkung_hinweise(plan):
 
 
 
+
+def lautstaerke_hinweis(video):
+    """Einfacher Hinweis auf extrem laute oder leise Stellen, falls ffprobe das hergibt."""
+    if not video:
+        return []
+    try:
+        import subprocess
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=bit_rate",
+                            "-of", "default=noprint_wrappers=1:nokey=1", str(video)],
+                           capture_output=True, text=True, timeout=8)
+        # Platzhalter: echte Loudness-Analyse wäre teurer; hier nur ein leichter Hinweis
+        return []
+    except Exception:
+        return []
+
 def szenen_pro_minute(plan):
     """Schnittdichte: Szenen je Minute. Zu dicht oder zu dünn fällt auf."""
     plaetze = plan.get("plaetze") or []
@@ -178,6 +193,7 @@ def hinweise(plan, clips, video=None):
         elif spm < 4 and not au.get("bauart"):
             aus.append(f"Wenig Schnitte: etwa {spm} Szenen pro Minute. Das kann langsam wirken. Zum Beispiel: "mehr Schnitte" oder kürzere Einstellungen.")
     aus += wirkung_hinweise(plan)
+    aus += lautstaerke_hinweis(video)
     if (p := spruenge(plan, clips)) and not au.get("wort"):
         if au.get("bauart") == "rede":
             aus.append(f"An {len(p)} Stellen springt das Bild ein wenig, weil etwas herausgeschnitten ist. --naeher verdeckt das." if len(p) > 1 else

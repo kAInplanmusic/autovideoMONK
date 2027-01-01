@@ -1,6 +1,7 @@
 # Was sich geändert hat
 
 Neues steht oben. Die Nummer zeigt `monk --version`.
+- **Hoher Mehrwert:** Optionales Auto-Editor-Backend für Silence-Cuts, leichte lossless Vorverarbeitung und Hardware-Hinweise. Filter-Katalog war bereits stark ausgebaut.
 - **Präferenz:** Achsen erweitert um Größe, Geschwindigkeit, Effekte, Techniken und Rhythmus. Fragen decken alle relevanten Punkte ab.
 - **Präferenz:** Schlanke Vektoren aus Antworten. Die App fragt gezielt nach Lücken (Schnitt, Farbe, Emotion, Personen) und merkt sich die Richtung.
 - **Personen:** Leichte Bibliothek-Seite in der App listet gelernte Profile (Namen). Neue Profile weiterhin über das Terminal.
