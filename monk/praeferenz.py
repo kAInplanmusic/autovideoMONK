@@ -6,17 +6,29 @@ Alles bleibt auf dem eigenen Rechner.
 """
 import json
 import os
-import random
 from pathlib import Path
 
-ACHSEN = ("schnitt_tempo", "farbe_warm", "emotion_fokus", "personen_fokus", "ueberraschung")
+ACHSEN = (
+    "schnitt_tempo",      # Rhythmus / Tempo
+    "farbe_warm",         # Color / Look
+    "emotion_fokus",      # Emotion
+    "personen_fokus",     # Personen
+    "ueberraschung",      # Techniken / Unerwartetes
+    "effekte_staerke",    # Effekte
+    "qualitaet_groesse",  # Größe vs. Qualität
+    "geschwindigkeit",    # Laufzeitgeschwindigkeit
+)
 
 def _ort():
     return Path(os.environ.get("MONK_PRAEFERENZ", Path.home() / ".config" / "autovideomonk" / "praeferenz.json"))
 
 def laden():
     try:
-        return json.loads(_ort().read_text())
+        d = json.loads(_ort().read_text())
+        # fehlende Achsen mit Neutralwert auffüllen
+        for a in ACHSEN:
+            d.setdefault(a, 0.5)
+        return d
     except (OSError, ValueError):
         return {a: 0.5 for a in ACHSEN}
 
@@ -41,7 +53,10 @@ def frage(d=None):
         "farbe_warm": ("Wärmere oder kühlere Farben?", ["Wärmer", "Kühler", "Egal"]),
         "emotion_fokus": ("Mehr auf Gefühl oder auf Inhalt achten?", ["Gefühl", "Inhalt", "Beides"]),
         "personen_fokus": ("Personen stärker hervorheben?", ["Ja", "Nein", "Egal"]),
-        "ueberraschung": ("Mehr unerwartete Schnitte oder klarer Fluss?", ["Überraschend", "Klar", "Egal"]),
+        "ueberraschung": ("Mehr unerwartete Techniken oder klarer Fluss?", ["Überraschend", "Klar", "Egal"]),
+        "effekte_staerke": ("Effekte stärker oder dezenter?", ["Stärker", "Dezenter", "Egal"]),
+        "qualitaet_groesse": ("Lieber höhere Qualität oder kleinere Datei?", ["Qualität", "Kleinere Datei", "Egal"]),
+        "geschwindigkeit": ("Lieber schneller fertig oder gründlicher rechnen?", ["Schneller", "Gründlicher", "Egal"]),
     }
     t, w = fragen[achse]
     return {"achse": achse, "text": t, "wahl": w}
@@ -49,9 +64,16 @@ def frage(d=None):
 def antwort(achse, wahl):
     """Verschiebt die Achse leicht in Richtung der Antwort."""
     d = laden()
-    ziel = {"Schneller": 0.75, "Ruhiger": 0.25, "Wärmer": 0.75, "Kühler": 0.25,
-            "Gefühl": 0.75, "Inhalt": 0.25, "Beides": 0.5,
-            "Ja": 0.75, "Nein": 0.25, "Überraschend": 0.75, "Klar": 0.25}.get(wahl, 0.5)
+    ziel = {
+        "Schneller": 0.75, "Ruhiger": 0.25,
+        "Wärmer": 0.75, "Kühler": 0.25,
+        "Gefühl": 0.75, "Inhalt": 0.25, "Beides": 0.5,
+        "Ja": 0.75, "Nein": 0.25,
+        "Überraschend": 0.75, "Klar": 0.25,
+        "Stärker": 0.75, "Dezenter": 0.25,
+        "Qualität": 0.75, "Kleinere Datei": 0.25,
+        "Gründlicher": 0.75,
+    }.get(wahl, 0.5)
     aktuell = d.get(achse, 0.5)
     d[achse] = round(aktuell * 0.7 + ziel * 0.3, 3)
     speichern(d)
